@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -152,6 +153,7 @@ private const val END_SHEET_GUARD_MS = 600L
 private const val HOLD_TO_FINISH_MS = 700
 
 /** The colour of a phase, told apart from across the room. A paused run is grey. */
+@Composable @ReadOnlyComposable
 internal fun phaseColor(phase: TimerPhase, paused: Boolean): Color = when {
     paused -> EisenColors.MutedForeground
     phase == TimerPhase.READY -> EisenColors.Warn
@@ -531,6 +533,7 @@ private fun WodRoundCard(card: RoundCard, color: Color, compact: Boolean, pictur
  * The colours of the distance to the best: lime ahead, amber behind, plain on pace.
  * The first run, with nothing to beat, is muted.
  */
+@Composable @ReadOnlyComposable
 private fun paceColor(tone: PaceTone): Color = when (tone) {
     PaceTone.AHEAD -> EisenColors.Primary
     PaceTone.BEHIND -> EisenColors.Warn
@@ -966,6 +969,7 @@ internal fun EndSheet(dispatch: (Msg) -> Unit, wod: Boolean = false) {
 }
 
 /** The colour of how a timer ended: lime when completed, amber when stopped early or at its cap. */
+@Composable @ReadOnlyComposable
 internal fun outcomeColor(outcome: TimerOutcome): Color = if (outcome == TimerOutcome.COMPLETED) EisenColors.Primary else EisenColors.Warn
 
 /**

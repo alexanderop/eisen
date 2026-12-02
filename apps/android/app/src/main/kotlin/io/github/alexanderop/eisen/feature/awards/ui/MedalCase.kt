@@ -141,7 +141,7 @@ private fun MedalCell(medal: Medal, shine: Boolean, modifier: Modifier = Modifie
     }
 }
 
-/** A lime glow that breathes behind a medal that is new. Still, at its brightest, with the system's animations removed. */
+/** A glow in the accent that breathes behind a medal that is new. Still, at its brightest, with the system's animations removed. */
 @Composable
 internal fun Shining(shine: Boolean, size: Dp, content: @Composable () -> Unit) {
     Box(contentAlignment = Alignment.Center) {
@@ -152,8 +152,9 @@ internal fun Shining(shine: Boolean, size: Dp, content: @Composable () -> Unit) 
                 val breathing = rememberInfiniteTransition(label = "shine")
                 breathing.animateFloat(0.2f, 1f, infiniteRepeatable(tween(1_200), RepeatMode.Reverse), label = "glow").value
             }
+            val primary = EisenColors.Primary
             Canvas(Modifier.size(size * 1.3f)) {
-                drawCircle(Brush.radialGradient(listOf(EisenColors.Primary.copy(alpha = 0.55f * glow), Color.Transparent)))
+                drawCircle(Brush.radialGradient(listOf(primary.copy(alpha = 0.55f * glow), Color.Transparent)))
             }
         }
         content()

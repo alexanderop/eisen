@@ -93,6 +93,17 @@ class RirTest {
         assertEquals(bench(rir = listOf(null, 2)), StateJson.decodeFromJsonElement(ExerciseLog.serializer(), rated))
     }
 
+    @Test fun `an old state without an accent loads lime, and a picked one is saved by its name`() {
+        val state = freshState(kg)
+        val json = StateJson.encodeToJsonElement(AppState.serializer(), state).jsonObject
+        val old = JsonObject(json + ("settings" to JsonObject(json.getValue("settings").jsonObject - "accent")))
+        assertEquals(state, decodeState(old.toString()))
+        val violet = state.copy(settings = state.settings.copy(accent = Accent.VIOLET))
+        val saved = StateJson.encodeToJsonElement(AppState.serializer(), violet).jsonObject.getValue("settings").jsonObject
+        assertEquals("\"violet\"", saved["accent"].toString())
+        assertEquals(violet, decodeState(StateJson.encodeToString(AppState.serializer(), violet)))
+    }
+
     @Test fun `an old state without ratings or the setting loads with tracking on`() {
         val state = freshState(kg).copy(history = listOf(workout(bench())))
         val json = StateJson.encodeToJsonElement(AppState.serializer(), state).jsonObject

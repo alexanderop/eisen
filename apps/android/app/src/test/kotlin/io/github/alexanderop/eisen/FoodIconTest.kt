@@ -288,9 +288,11 @@ class FoodIconTest {
         assertEquals(listOf(null), state.foods.map { it.icon })
         assertEquals(emptyMap<String, String>(), state.plainIcons)
         assertEquals(FoodIcon.YOGURT, iconOf(state.foods.single()))
-        // Saved again, it gains only the empty choices of plain foods.
+        // Saved again, it gains only the empty choices of plain foods and the accent it always had, lime.
         val again = StateJson.parseToJsonElement(encodeState(state)).jsonObject
-        assertEquals(StateJson.parseToJsonElement(text).jsonObject + ("plainIcons" to StateJson.parseToJsonElement("{}")), again)
+        val before = StateJson.parseToJsonElement(text).jsonObject
+        val settings = kotlinx.serialization.json.JsonObject(before.getValue("settings").jsonObject + ("accent" to StateJson.parseToJsonElement("\"lime\"")))
+        assertEquals(before + ("settings" to settings) + ("plainIcons" to StateJson.parseToJsonElement("{}")), again)
     }
 
     // The plain foods

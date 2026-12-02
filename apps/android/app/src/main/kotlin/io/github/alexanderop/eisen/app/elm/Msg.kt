@@ -12,6 +12,7 @@ import io.github.alexanderop.eisen.feature.timer.Activity
 import io.github.alexanderop.eisen.feature.timer.TimerCalls
 import io.github.alexanderop.eisen.feature.timer.TimerConfig
 import io.github.alexanderop.eisen.feature.timer.TimerMode
+import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.timer.wod.WodItem
 import io.github.alexanderop.eisen.feature.food.ProductAnswer
@@ -167,6 +168,7 @@ sealed interface Msg {
         data class SetHaptics(val on: Boolean) : Settings
         data class SetRestFullScreen(val on: Boolean) : Settings
         data class SetTrackRir(val on: Boolean) : Settings
+        data class SetAccent(val accent: Accent) : Settings
 
         /** Discarding a workout puts an increment changed during it back. */
         data class SetIncrement(val id: String, val increment: Double) : Settings

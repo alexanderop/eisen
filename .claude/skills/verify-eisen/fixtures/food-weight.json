@@ -15,7 +15,8 @@
             "phases": true,
             "beeps": true
         },
-        "trackRir": true
+        "trackRir": true,
+        "accent": "lime"
     },
     "progress": {
         "hackSquat": {

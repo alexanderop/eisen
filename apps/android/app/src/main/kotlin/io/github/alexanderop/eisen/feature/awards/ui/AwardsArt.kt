@@ -121,6 +121,7 @@ fun MedalArt(medal: Medal, size: Dp, modifier: Modifier = Modifier) {
     val earned = medal.earned
     val metal = if (earned) metalOf(medal.tier) else Locked
     val edge = if (earned) metal.dark else LockedEdge
+    val ribbon = if (earned) EisenColors.Primary else LockedEdge
     Canvas(modifier.size(size)) {
         val (outer, inner, innerAlpha) = when (medal.group) {
             MedalGroup.RECORDS -> Triple(null, null, 0.35f)
@@ -129,7 +130,7 @@ fun MedalArt(medal: Medal, size: Dp, modifier: Modifier = Modifier) {
         }
         onGrid {
             if (outer == null || inner == null) {
-                drawPath(Ribbon, if (earned) EisenColors.Primary else LockedEdge, style = Stroke(6f, join = StrokeJoin.Round))
+                drawPath(Ribbon, ribbon, style = Stroke(6f, join = StrokeJoin.Round))
                 drawCircle(gradient(metal), radius = 22f, center = Offset(32f, 34f))
                 drawCircle(edge, radius = 22f, center = Offset(32f, 34f), style = Stroke(3f))
                 drawCircle(Color.White.copy(alpha = innerAlpha), radius = 16f, center = Offset(32f, 34f), style = Stroke(1.5f))

@@ -7,11 +7,18 @@ import io.github.alexanderop.eisen.core.MAX_WEIGHT
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import io.github.alexanderop.eisen.core.Accent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -161,7 +168,15 @@ private val TagIcon = pathIcon(
     "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z",
     "M7 7.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0-1 0",
 )
-private val CommitIcon = pathIcon("Commit", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M3 12h6", "M15 12h6")
+private val PaletteIcon = pathIcon(
+    "Palette",
+    "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z",
+    "M13 6.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0-1 0",
+    "M17 10.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0-1 0",
+    "M6 12.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0-1 0",
+    "M8 7.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0-1 0",
+)
+private val CommitIcon =pathIcon("Commit", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M3 12h6", "M15 12h6")
 
 private const val RELEASES_URL = "https://github.com/alexanderop/eisen/releases"
 
@@ -182,6 +197,7 @@ private sealed interface Editing {
     data object Bar : Editing
     data object RestDone : Editing
     data object RestMissed : Editing
+    data object Accent : Editing
 
     /** The working weight (or the added weight) of exercise [id]. */
     data class Exercise(val id: String) : Editing
@@ -189,7 +205,7 @@ private sealed interface Editing {
 
 private const val EXERCISE_KEY = "exercise:"
 
-/** [Editing] as `unit`, `bar`, `restDone`, `restMissed` or `exercise:<id>`, which saved state can hold. */
+/** [Editing] as `unit`, `bar`, `restDone`, `restMissed`, `accent` or `exercise:<id>`, which saved state can hold. */
 private val EditingSaver = Saver<Editing?, String>(
     save = { editing ->
         when (editing) {
@@ -198,6 +214,7 @@ private val EditingSaver = Saver<Editing?, String>(
             Editing.Bar -> "bar"
             Editing.RestDone -> "restDone"
             Editing.RestMissed -> "restMissed"
+            Editing.Accent -> "accent"
             is Editing.Exercise -> EXERCISE_KEY + editing.id
         }
     },
@@ -207,6 +224,7 @@ private val EditingSaver = Saver<Editing?, String>(
             key == "bar" -> Editing.Bar
             key == "restDone" -> Editing.RestDone
             key == "restMissed" -> Editing.RestMissed
+            key == "accent" -> Editing.Accent
             key.startsWith(EXERCISE_KEY) -> Editing.Exercise(key.removePrefix(EXERCISE_KEY))
             else -> null
         }
@@ -324,6 +342,16 @@ fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
             TimerCallsControls(settings.timerCalls, dispatch)
         }
 
+        Section("Look") {
+            SettingRow(
+                icon = PaletteIcon,
+                label = "Accent colour",
+                value = settings.accent.label,
+                swatch = Color(settings.accent.color),
+                onClick = { editing = Editing.Accent },
+            )
+        }
+
         Section("Your data") {
             // The PWA downloads one file. A phone can either keep it in a folder the lifter picks
             // (Downloads, Drive) or hand it straight to another app, so both are offered.
@@ -390,6 +418,15 @@ fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
             current = settings.unit,
             onPick = { unit ->
                 dispatch(Msg.Settings.SetUnit(unit))
+                haptics.perform(Haptic.TOGGLE_ON)
+            },
+            onClose = { editing = null },
+        )
+        // A tap recolours the app behind the sheet at once, so the sheet stays open as its own preview.
+        Editing.Accent -> AccentSheet(
+            current = settings.accent,
+            onPick = { accent ->
+                dispatch(Msg.Settings.SetAccent(accent))
                 haptics.perform(Haptic.TOGGLE_ON)
             },
             onClose = { editing = null },
@@ -528,6 +565,8 @@ private fun SettingRow(
     leading: (@Composable () -> Unit)? = null,
     description: String? = null,
     value: String? = null,
+    /** A dot of colour after [value], for the accent. */
+    swatch: Color? = null,
     tone: Color = EisenColors.Foreground,
     trailing: Trailing = Trailing.CHEVRON,
     enabled: Boolean = true,
@@ -544,6 +583,10 @@ private fun SettingRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (value != null) {
                         Text(value, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = EisenColors.MutedForeground)
+                    }
+                    if (swatch != null) {
+                        Spacer(Modifier.width(10.dp))
+                        Box(Modifier.size(22.dp).background(swatch, CircleShape))
                     }
                     when (trailing) {
                         Trailing.CHEVRON -> {
@@ -633,6 +676,52 @@ private fun UnitSheet(current: WeightUnit, onPick: (WeightUnit) -> Unit, onClose
         Hint("Your weights are converted and rounded to what the plates can load.")
     }
 }
+
+/**
+ * A round swatch per [Accent]. The picked one carries a check and a ring, so it does not rest on colour
+ * alone, and TalkBack reads each as a radio button with its name.
+ */
+@Composable
+private fun AccentSheet(current: Accent, onPick: (Accent) -> Unit, onClose: () -> Unit) {
+    Sheet("Accent colour", onClose) { close ->
+        FlowRow(
+            Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            for (accent in Accent.entries) {
+                val picked = accent == current
+                Column(
+                    Modifier.widthIn(min = 64.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .selectable(selected = picked, role = Role.RadioButton, onClick = { onPick(accent) })
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.size(SWATCH)
+                            .then(if (picked) Modifier.border(3.dp, Color(accent.color), CircleShape).padding(6.dp) else Modifier.padding(3.dp))
+                            .background(Color(accent.color), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (picked) Icon(Icons.Check, contentDescription = null, tint = Color(accent.onColor), modifier = Modifier.size(26.dp))
+                    }
+                    Text(
+                        accent.label,
+                        modifier = Modifier.padding(top = 6.dp),
+                        fontSize = 14.sp,
+                        fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (picked) EisenColors.Foreground else EisenColors.MutedForeground,
+                    )
+                }
+            }
+        }
+        Hint("Buttons, rings and highlights. The timers keep their amber and blue.")
+        DoneButton(close)
+    }
+}
+
+private val SWATCH = 54.dp
 
 @Composable
 private fun NumberSheet(title: String, hint: String, onClose: () -> Unit, stepper: @Composable () -> Unit) {

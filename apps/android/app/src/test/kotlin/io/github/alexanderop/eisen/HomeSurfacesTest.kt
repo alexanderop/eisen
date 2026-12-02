@@ -3,6 +3,7 @@ package io.github.alexanderop.eisen
 import io.github.alexanderop.eisen.feature.workout.ExerciseProgress
 import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.feature.workout.Slot
+import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.app.elm.WorkoutEvent
 import io.github.alexanderop.eisen.app.elm.Cmd
@@ -100,5 +101,13 @@ class HomeSurfacesTest {
         // A logged set changes the widget's count.
         val tapped = started().send(WorkoutEvent.TapSet(0, 0))
         assertTrue(refreshHomeSurfaces(tapped.state) in tapped.cmds)
+    }
+
+    @Test fun `a new accent recolours the widget, and picking the same one again does not`() {
+        val pink = stepOf().send(Msg.Settings.SetAccent(Accent.PINK))
+        assertTrue(pink.cmds.any { it is Cmd.Save })
+        assertEquals(Accent.PINK, (pink.cmds.last { it is Cmd.RefreshHomeSurfaces } as Cmd.RefreshHomeSurfaces).widget.accent)
+        val again = pink.send(Msg.Settings.SetAccent(Accent.PINK))
+        assertTrue(again.cmds.none { it is Cmd.RefreshHomeSurfaces })
     }
 }

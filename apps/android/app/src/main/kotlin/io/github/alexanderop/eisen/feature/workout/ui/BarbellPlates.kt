@@ -40,6 +40,7 @@ import kotlin.math.sqrt
 @Composable
 fun BarbellPlates(plates: List<Double>, largest: Double, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
+    val primary = EisenColors.Primary
     // In dp, not sp: the label has to fit the plate, which does not grow with the font size setting.
     val labelStyle = TextStyle(
         color = EisenColors.OnPrimary,
@@ -68,7 +69,7 @@ fun BarbellPlates(plates: List<Double>, largest: Double, modifier: Modifier = Mo
 
         var x = sleeveLeft + gap
         sized.forEachIndexed { index, plate ->
-            val outline = roundRect(EisenColors.Primary, x, middle, plate.width, plate.height, leftRadius = 4 * unit, rightRadius = 4 * unit)
+            val outline = roundRect(primary, x, middle, plate.width, plate.height, leftRadius = 4 * unit, rightRadius = 4 * unit)
             val label = measurer.measure(formatNumber(plates[index]), labelStyle)
             val centre = Offset(x + plate.width / 2, middle)
             // Reads bottom to top, like the print on a real plate seen from the side. A label too long for its plate is cut off.

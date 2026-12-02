@@ -48,6 +48,7 @@ internal fun FoodWeekBars(week: FoodWeek, onOpen: (String) -> Unit) {
     // The top of the scale is a round number above the highest bar and the goal, as the other charts do it.
     val top = niceTicks(0.0, most * 1.05, target = 3).last().coerceAtLeast(1.0)
     val goal = week.goalKcal
+    val primary = EisenColors.Primary
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (goal != null) Text("Goal ${kcal(goal)} kcal", color = EisenColors.MutedForeground, fontSize = 12.sp)
         Row(
@@ -58,7 +59,7 @@ internal fun FoodWeekBars(week: FoodWeek, onOpen: (String) -> Unit) {
                     if (goal != null) {
                         val y = BAR_AREA.toPx() * (1f - (goal / top).toFloat())
                         drawLine(
-                            EisenColors.Primary,
+                            primary,
                             Offset(0f, y),
                             Offset(size.width, y),
                             strokeWidth = 2.dp.toPx(),

@@ -213,10 +213,11 @@ private fun WeightSection(model: Model, dispatch: (Msg) -> Unit) {
         } else {
             ChoiceGroup(Range.entries, range, { it.label }, { range = it }, fontSize = 14.sp)
             var at by rememberSaveable(range) { mutableStateOf<Long?>(null) }
-            val series = remember(chart) {
+            val primary = EisenColors.Primary
+            val series = remember(chart, primary) {
                 listOf(
                     ChartSeries("weights", "Weights", EisenColors.MutedForeground, chart.weights.map { ChartPoint(it.first, it.second) }, dots = true),
-                    ChartSeries("trend", "Trend", EisenColors.Primary, chart.trend.map { ChartPoint(it.first, it.second) }),
+                    ChartSeries("trend", "Trend", primary, chart.trend.map { ChartPoint(it.first, it.second) }),
                 )
             }
             val unit = model.state.settings.unit
@@ -379,12 +380,13 @@ private fun ExerciseCard(
                 ).joinToString(" · "),
         )
 
-        val series = remember(selected, points) {
+        val primary = EisenColors.Primary
+        val series = remember(selected, points, primary) {
             listOf(
                 ChartSeries(
                     id = selected.id,
                     name = selected.name,
-                    color = EisenColors.Primary,
+                    color = primary,
                     points = points.map { ChartPoint(it.time, it.value, it.missed, it.deload, record = it.best) },
                 ),
             )
@@ -499,13 +501,14 @@ private enum class MarkKind { DONE, MISSED, DELOAD, BEST }
 
 @Composable
 private fun Mark(text: String, mark: MarkKind) {
+    val primary = EisenColors.Primary
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         // Drawn on the web's 16-unit grid so the shapes match the chart markers.
         Canvas(Modifier.size(14.dp)) {
             val unit = size.width / 16f
             val center = Offset(8 * unit, 8 * unit)
             when (mark) {
-                MarkKind.DONE -> drawCircle(EisenColors.Primary, 4.5f * unit, center)
+                MarkKind.DONE -> drawCircle(primary, 4.5f * unit, center)
                 MarkKind.MISSED -> drawCircle(EisenColors.Warn, 4.5f * unit, center, style = Stroke(2 * unit))
                 MarkKind.DELOAD -> drawPath(
                     Path().apply {
@@ -514,11 +517,11 @@ private fun Mark(text: String, mark: MarkKind) {
                         lineTo(8 * unit, 13.5f * unit)
                         close()
                     },
-                    EisenColors.Primary,
+                    primary,
                 )
                 MarkKind.BEST -> {
-                    drawCircle(EisenColors.Primary, 3 * unit, center)
-                    drawCircle(EisenColors.Primary, 6.5f * unit, center, alpha = 0.7f, style = Stroke(1.5f * unit))
+                    drawCircle(primary, 3 * unit, center)
+                    drawCircle(primary, 6.5f * unit, center, alpha = 0.7f, style = Stroke(1.5f * unit))
                 }
             }
         }

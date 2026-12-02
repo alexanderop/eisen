@@ -17,6 +17,7 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.intOrNull
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.Exercise
+import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.catalogExercise
 import io.github.alexanderop.eisen.core.unitDefaults
@@ -70,6 +71,8 @@ data class Settings(
     val timerCalls: TimerCalls = DEFAULT_TIMER_CALLS,
     /** The rest screen asks for the reps in reserve after a set, and a high rating doubles the next weight jump. */
     val trackRir: Boolean = true,
+    /** The colour of buttons, rings and highlights. Older files have none: lime, the colour they had. */
+    val accent: Accent = Accent.LIME,
 )
 
 /** The same shape the PWA stores and exports, so a backup moves between the two apps. */

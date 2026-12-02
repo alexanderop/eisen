@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.app.state.AppState
+import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.loadText
 import io.github.alexanderop.eisen.feature.workout.loadText
@@ -31,12 +32,16 @@ data class WidgetContent(
     val rows: List<WidgetRow>,
     val logged: Int,
     val total: Int,
+    /** The colour of the button and the status line, the app's own. */
+    val accent: Accent = Accent.LIME,
 ) {
     /** A workout without exercises cannot start, like the disabled button on the home screen. */
     val canStart: Boolean get() = running || (routineId != null && rows.isNotEmpty())
 }
 
-fun widgetContent(state: AppState): WidgetContent {
+fun widgetContent(state: AppState): WidgetContent = contentOf(state).copy(accent = state.settings.accent)
+
+private fun contentOf(state: AppState): WidgetContent {
     val unit = state.settings.unit
     val active = state.active
     if (active != null) {

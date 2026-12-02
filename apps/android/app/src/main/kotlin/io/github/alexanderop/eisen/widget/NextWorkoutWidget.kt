@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
 import android.util.SizeF
@@ -79,6 +80,11 @@ private fun build(context: Context, content: WidgetContent, heightDp: Float): Re
     } else {
         views.setViewVisibility(R.id.widget_status, View.GONE)
     }
+
+    // The layout's lime is the default; the lifter's accent replaces it.
+    views.setTextColor(R.id.widget_status, content.accent.color.toInt())
+    views.setColorStateList(R.id.widget_button, "setBackgroundTintList", ColorStateList.valueOf(content.accent.color.toInt()))
+    views.setTextColor(R.id.widget_button, content.accent.onColor.toInt())
 
     if (content.canStart) {
         views.setTextViewText(R.id.widget_button, if (content.running) "Resume" else "Start")

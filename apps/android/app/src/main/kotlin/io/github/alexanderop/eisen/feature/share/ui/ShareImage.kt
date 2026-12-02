@@ -2,6 +2,7 @@ package io.github.alexanderop.eisen.feature.share.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RadialGradient
@@ -11,6 +12,7 @@ import android.graphics.Typeface
 import io.github.alexanderop.eisen.feature.share.SharedExercise
 import io.github.alexanderop.eisen.feature.workout.setText
 import io.github.alexanderop.eisen.feature.share.SharedWorkout
+import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.loadText
 import io.github.alexanderop.eisen.feature.workout.loadText
 import io.github.alexanderop.eisen.feature.share.sharedStats
@@ -30,14 +32,11 @@ private object Palette {
     const val BORDER = 0xFF2B2F37.toInt()
     const val FOREGROUND = 0xFFF4F5F7.toInt()
     const val MUTED = 0xFF8D939F.toInt()
-    const val PRIMARY = 0xFFC8F031.toInt()
-    const val ON_PRIMARY = 0xFF11140A.toInt()
     const val WARN = 0xFFFFB020.toInt()
 }
 
 private fun rgba(red: Int, green: Int, blue: Int, alpha: Double): Int = android.graphics.Color.argb(Math.round(alpha * 255).toInt(), red, green, blue)
 
-private fun lime(alpha: Double): Int = rgba(200, 240, 49, alpha)
 
 private const val WIDTH = 1080
 /** 4:5, the tallest picture a feed shows uncropped. Longer workouts make it taller. */
@@ -57,8 +56,15 @@ private const val PILL_GAP = 12f
 private fun typeface(weight: Int): Typeface = Typeface.create(Typeface.DEFAULT, weight, false)
 
 /** A canvas with the drawing helpers of the web version: one paint, set up per call. */
-private class Card(val canvas: Canvas) {
+private class Card(val canvas: Canvas, accent: Accent) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** The lifter's accent, the one loud colour of the card as of the app. */
+    val primary = accent.color.toInt()
+    val onPrimary = accent.onColor.toInt()
+
+    /** The accent at [alpha], for the glow behind the header. */
+    fun glow(alpha: Double): Int = rgba(Color.red(primary), Color.green(primary), Color.blue(primary), alpha)
     private val rect = RectF()
 
     /** [spacing] is in pixels, like the canvas `letterSpacing` of the web version. */
@@ -132,7 +138,7 @@ private fun Card.background(height: Int) {
     paint.style = Paint.Style.FILL
     paint.shader = RadialGradient(
         WIDTH - 60f, -40f, 900f,
-        intArrayOf(lime(0.30), lime(0.07), lime(0.0)),
+        intArrayOf(glow(0.30), glow(0.07), glow(0.0)),
         floatArrayOf(0f, 0.45f, 1f),
         Shader.TileMode.CLAMP,
     )
@@ -143,14 +149,14 @@ private fun Card.background(height: Int) {
     canvas.save()
     canvas.translate(WIDTH - 250f, 210f)
     canvas.rotate(Math.toDegrees(-0.21).toFloat())
-    barbell(-390f, -236f, 780f, lime(0.05))
+    barbell(-390f, -236f, 780f, glow(0.05))
     canvas.restore()
 }
 
 private fun Card.header(shared: SharedWorkout, date: String) {
-    barbell(PAD, 80f, 66f, Palette.PRIMARY)
+    barbell(PAD, 80f, 66f, primary)
     font(800, 30f, spacing = 5f)
-    middleText("EISEN", PAD + 88, 102f, Palette.PRIMARY)
+    middleText("EISEN", PAD + 88, 102f, primary)
 
     font(700, 30f, spacing = 4f)
     text("WORKOUT DONE", PAD, 250f, Palette.MUTED)
@@ -210,8 +216,8 @@ private fun Card.badgeWidth(): Float {
 
 private fun Card.badge(x: Float, y: Float) {
     val width = badgeWidth()
-    fill(x, y - 31, width, 42f, 21f, Palette.PRIMARY)
-    text("RECORD", x + 18, y - 2, Palette.ON_PRIMARY)
+    fill(x, y - 31, width, 42f, 21f, primary)
+    text("RECORD", x + 18, y - 2, onPrimary)
 }
 
 private fun Card.pill(exercise: SharedExercise, reps: Int?, x: Float, y: Float) {
@@ -223,9 +229,9 @@ private fun Card.pill(exercise: SharedExercise, reps: Int?, x: Float, y: Float) 
             fill(x, y, PILL, PILL, 22f, rgba(255, 176, 32, 0.14))
             stroke(x, y, PILL, PILL, 22f, Palette.WARN, 3f)
         }
-        else -> fill(x, y, PILL, PILL, 22f, Palette.PRIMARY)
+        else -> fill(x, y, PILL, PILL, 22f, primary)
     }
-    val color = if (reps == null) Palette.MUTED else if (missed) Palette.WARN else Palette.ON_PRIMARY
+    val color = if (reps == null) Palette.MUTED else if (missed) Palette.WARN else onPrimary
     val label = reps?.let { setText(it, exercise.timed) } ?: "–"
     // A hold such as "1:30" is wider than a count of reps: it gets a smaller font, not a wider pill.
     var size = 36f
@@ -249,7 +255,7 @@ private fun Card.exerciseRow(shared: SharedWorkout, exercise: SharedExercise, to
     // Plain bodyweight carries no number worth the accent colour; an added weight does.
     val plain = exercise.bodyweight && exercise.weight == 0.0
     font(800, 48f)
-    text(load, right, baseline, if (plain) Palette.MUTED else Palette.PRIMARY, Paint.Align.RIGHT)
+    text(load, right, baseline, if (plain) Palette.MUTED else primary, Paint.Align.RIGHT)
     val loadWidth = measure(load)
 
     val badgeSpace = if (exercise.record) badgeWidth() + 18 else 0f
@@ -275,12 +281,12 @@ private fun Card.footer(height: Int, site: String) {
  * Draws a finished workout as a picture to post or send.
  * [date] is already written out, [site] is where the app lives, shown in the corner.
  */
-fun drawWorkoutImage(shared: SharedWorkout, date: String, site: String): Bitmap {
+fun drawWorkoutImage(shared: SharedWorkout, date: String, site: String, accent: Accent = Accent.LIME): Bitmap {
     val rows = shared.exercises.size
     val content = HEADER + 40 + STATS + rows * (ROW + ROW_GAP) + FOOTER
     val height = max(MIN_HEIGHT, content.toInt())
     val bitmap = Bitmap.createBitmap(WIDTH, height, Bitmap.Config.ARGB_8888)
-    val card = Card(Canvas(bitmap))
+    val card = Card(Canvas(bitmap), accent)
 
     card.background(height)
     card.header(shared, date)

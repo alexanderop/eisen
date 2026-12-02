@@ -15,7 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 
-private val ConfettiColors = listOf(EisenColors.Primary, Color(0xFFFFF1A8), EisenColors.Rest, Color(0xFFF0C08A), EisenColors.Foreground)
+/** The confetti besides the accent, which leads it. */
+private val OtherConfetti = listOf(Color(0xFFFFF1A8), EisenColors.Rest, Color(0xFFF0C08A), EisenColors.Foreground)
 
 private const val PIECES = 40
 private const val FALL_MS = 1_600
@@ -29,6 +30,7 @@ private const val STAGGER_MS = 50
 fun ConfettiBurst(burst: Int, modifier: Modifier = Modifier) {
     if (burst == 0 || rememberReducedMotion()) return
     val fall = remember(burst) { Animatable(0f) }
+    val colors = listOf(EisenColors.Primary) + OtherConfetti
     LaunchedEffect(burst) {
         fall.animateTo(1f, tween(FALL_MS + STAGGER_MS * 9, easing = LinearEasing))
     }
@@ -47,7 +49,7 @@ fun ConfettiBurst(burst: Int, modifier: Modifier = Modifier) {
             val turn = i * 23f + 540f * t
             rotate(turn, pivot = Offset(x + piece.width / 2, y + piece.height / 2)) {
                 drawRoundRect(
-                    ConfettiColors[i % ConfettiColors.size].copy(alpha = 1f - 0.8f * t),
+                    colors[i % colors.size].copy(alpha = 1f - 0.8f * t),
                     topLeft = Offset(x, y),
                     size = piece,
                     cornerRadius = CornerRadius(2.dp.toPx()),

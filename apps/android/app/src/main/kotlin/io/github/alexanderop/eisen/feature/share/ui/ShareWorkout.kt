@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import io.github.alexanderop.eisen.core.ui.LocalAccent
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.feature.workout.recordIds
 import io.github.alexanderop.eisen.feature.share.sharedUrl
@@ -156,11 +157,12 @@ fun ShareWorkoutSheet(workout: Workout, history: List<Workout>, onDismiss: () ->
         toShared(workout, recordIds(history, history.indexOfFirst { it.id == workout.id }))
     }
     val date = formatDate(workout.startedAt)
+    val accent = LocalAccent.current
 
     var picture by remember { mutableStateOf<Picture?>(null) }
-    LaunchedEffect(shared, date) {
+    LaunchedEffect(shared, date, accent) {
         picture = null
-        picture = runCatching { withContext(Dispatchers.Default) { drawWorkoutImage(shared, date, SITE) } }
+        picture = runCatching { withContext(Dispatchers.Default) { drawWorkoutImage(shared, date, SITE, accent) } }
             .fold(onSuccess = { Picture.Ready(it) }, onFailure = { Picture.Failed })
     }
 

@@ -17,6 +17,7 @@ import io.github.alexanderop.eisen.feature.timer.boxing.BoxingRound
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingStance
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingStyle
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingTheme
+import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.feature.workout.ExerciseProgress
 import io.github.alexanderop.eisen.app.elm.Feel
@@ -1543,6 +1544,8 @@ class UpdateTest {
             // before it, so the weekly check-in is due on its first day (1970-01-01, a Thursday).
             val weighing = java.util.Random(seed * 15_485_863)
             val photos = java.util.Random(seed * 32_452_843)
+            // A new accent now and then, mid-workout or not, from a dice of its own too.
+            val looks = java.util.Random(seed * 49_979_687)
             val start = if (seed % 4 == 0L) withHolds.copy(weights = threeWeeks.weights, foodLog = threeWeeks.foodLog, weightGoal = threeWeeks.weightGoal, foodGoal = threeWeeks.foodGoal) else withHolds
             var walk = Walk(stepOf(start))
             var now = STARTED_AT
@@ -1567,6 +1570,7 @@ class UpdateTest {
                 foodMsg(walk.step.model, food)?.let { go(Sent(it, now + 1 + food.nextInt(20), "f$seed-$turn")) }
                 weightMsg(walk.step.model, weighing)?.let { go(Sent(it, now + 21 + weighing.nextInt(20), "g$seed-$turn")) }
                 photoMsg(walk.step.model, photos)?.let { go(Sent(it, now + 41 + photos.nextInt(20), "p$seed-$turn")) }
+                if (looks.nextInt(25) == 0) go(Sent(Msg.Settings.SetAccent(Accent.entries[looks.nextInt(Accent.entries.size)]), now + 61, "a$seed-$turn"))
             }
         }
         assertTrue("only $finished workouts finished", finished >= 10)

@@ -158,9 +158,10 @@ fun TrainingCalendar(weeks: List<List<CalendarDay>>, modifier: Modifier = Modifi
 @Composable
 private fun Day(day: CalendarDay, picked: Boolean, onPick: () -> Unit, modifier: Modifier) {
     val trained = day.trained
+    val primary = EisenColors.Primary
     val square = modifier.aspectRatio(1f)
     if (!trained) {
-        Box(square.drawBehind { drawDay(day, picked = false, trained = false) })
+        Box(square.drawBehind { drawDay(day, picked = false, trained = false, primary) })
         return
     }
     val interaction = remember { MutableInteractionSource() }
@@ -173,7 +174,7 @@ private fun Day(day: CalendarDay, picked: Boolean, onPick: () -> Unit, modifier:
                 scaleX = scale
                 scaleY = scale
             }
-            .drawBehind { drawDay(day, picked, trained = true) }
+            .drawBehind { drawDay(day, picked, trained = true, primary) }
             .semantics {
                 contentDescription = description
                 selected = picked
@@ -183,7 +184,7 @@ private fun Day(day: CalendarDay, picked: Boolean, onPick: () -> Unit, modifier:
 }
 
 /** The rings sit outside the square with a gap in the card colour, like the web's box-shadows. */
-private fun DrawScope.drawDay(day: CalendarDay, picked: Boolean, trained: Boolean) {
+private fun DrawScope.drawDay(day: CalendarDay, picked: Boolean, trained: Boolean, primary: Color) {
     val corner = CORNER.toPx()
     fun ring(spread: Float, color: Color) = drawRoundRect(
         color,
@@ -193,7 +194,7 @@ private fun DrawScope.drawDay(day: CalendarDay, picked: Boolean, trained: Boolea
     )
     when {
         picked -> {
-            ring(4.dp.toPx(), EisenColors.Primary)
+            ring(4.dp.toPx(), primary)
             ring(2.dp.toPx(), EisenColors.Card)
         }
         day.today -> {
@@ -202,7 +203,7 @@ private fun DrawScope.drawDay(day: CalendarDay, picked: Boolean, trained: Boolea
         }
     }
     when {
-        trained -> drawRoundRect(EisenColors.Primary, cornerRadius = CornerRadius(corner))
+        trained -> drawRoundRect(primary, cornerRadius = CornerRadius(corner))
         day.future -> {
             val line = 1.dp.toPx()
             drawRoundRect(

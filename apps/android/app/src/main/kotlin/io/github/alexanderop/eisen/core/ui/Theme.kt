@@ -13,6 +13,10 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import io.github.alexanderop.eisen.core.Accent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -21,14 +25,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** The accent the lifter picked in Settings. [EisenTheme] provides it; everything that is the loud colour reads it. */
+val LocalAccent = staticCompositionLocalOf { Accent.LIME }
+
 /** The palette of the PWA (`apps/web/src/style.css`). The app is dark only. */
 object EisenColors {
     val Background = Color(0xFF0B0C0E)
     val Foreground = Color(0xFFF4F5F7)
     val Card = Color(0xFF15171B)
-    /** Lime: the one loud colour. */
-    val Primary = Color(0xFFC8F031)
-    val OnPrimary = Color(0xFF11140A)
+    /** The one loud colour: the lifter's [Accent], lime unless they picked another. */
+    val Primary: Color
+        @Composable @ReadOnlyComposable get() = Color(LocalAccent.current.color)
+    val OnPrimary: Color
+        @Composable @ReadOnlyComposable get() = Color(LocalAccent.current.onColor)
     val Muted = Color(0xFF1F2228)
     val MutedForeground = Color(0xFF8D939F)
     val Border = Color(0xFF2B2F37)
@@ -41,15 +50,15 @@ object EisenColors {
     val Tile = Color(0xFFECEEF1)
 }
 
-private val Scheme = darkColorScheme(
-    primary = EisenColors.Primary,
-    onPrimary = EisenColors.OnPrimary,
-    primaryContainer = Color(0xFF3A4610),
-    onPrimaryContainer = Color(0xFFE4F99A),
-    secondary = EisenColors.Primary,
-    onSecondary = EisenColors.OnPrimary,
-    secondaryContainer = Color(0xFF2E3713),
-    onSecondaryContainer = Color(0xFFE4F99A),
+private fun schemeOf(accent: Accent) = darkColorScheme(
+    primary = Color(accent.color),
+    onPrimary = Color(accent.onColor),
+    primaryContainer = Color(accent.container),
+    onPrimaryContainer = Color(accent.onContainer),
+    secondary = Color(accent.color),
+    onSecondary = Color(accent.onColor),
+    secondaryContainer = Color(accent.subtle),
+    onSecondaryContainer = Color(accent.onContainer),
     tertiary = EisenColors.Warn,
     onTertiary = Color(0xFF2A1C00),
     background = EisenColors.Background,
@@ -74,9 +83,11 @@ private val Scheme = darkColorScheme(
     // Snackbars: a raised dark surface with a lime action, not the default pale one.
     inverseSurface = EisenColors.Border,
     inverseOnSurface = EisenColors.Foreground,
-    inversePrimary = EisenColors.Primary,
+    inversePrimary = Color(accent.color),
     scrim = Color.Black,
 )
+
+private val Schemes = Accent.entries.associateWith(::schemeOf)
 
 private val EisenShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -92,9 +103,11 @@ private val EisenShapes = Shapes(
  * removed ([rememberReducedMotion]) every one of them is a snap: the end state on the next frame.
  */
 @Composable
-fun EisenTheme(content: @Composable () -> Unit) {
+fun EisenTheme(accent: Accent = Accent.LIME, content: @Composable () -> Unit) {
     val motion = if (rememberReducedMotion()) InstantMotion else MotionScheme.expressive()
-    MaterialTheme(colorScheme = Scheme, motionScheme = motion, shapes = EisenShapes, content = content)
+    CompositionLocalProvider(LocalAccent provides accent) {
+        MaterialTheme(colorScheme = Schemes.getValue(accent), motionScheme = motion, shapes = EisenShapes, content = content)
+    }
 }
 
 /**

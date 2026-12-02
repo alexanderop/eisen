@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
         // The widget or a launcher shortcut may have opened the app to start a workout.
         WorkoutLaunch.message(intent, restored = savedInstanceState != null)?.let(Eisen.dispatch)
         setContent {
-            EisenTheme {
+            EisenTheme(Eisen.model.state.settings.accent) {
                 CompositionLocalProvider(LocalHapticsEnabled provides Eisen.model.state.settings.haptics) {
                     App(Eisen.model, Eisen.dispatch)
                 }
