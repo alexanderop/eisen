@@ -18,6 +18,9 @@ import io.github.alexanderop.eisen.app.elm.checkIn
 import io.github.alexanderop.eisen.app.elm.goalWeightView
 import io.github.alexanderop.eisen.app.elm.init
 import io.github.alexanderop.eisen.app.elm.weightCard
+import io.github.alexanderop.eisen.app.elm.weightChart
+import io.github.alexanderop.eisen.app.elm.weekRows
+import io.github.alexanderop.eisen.app.elm.WeekRow
 import io.github.alexanderop.eisen.app.elm.Direction
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.app.state.freshState
@@ -176,9 +179,33 @@ class WeightUpdateTest {
         assertEquals("80.5 kg", card.trend)
         assertEquals("0.5 kg", card.change)
         assertEquals(Direction.DOWN, card.direction)
-        assertEquals("Weight trend 80.5 kg, down 0.5 kg a week", card.label)
+        assertEquals("−0.5 kg since Nov 19", card.total)
+        assertEquals("Weight trend 80.5 kg, down 0.5 kg a week, −0.5 kg since Nov 19", card.label)
         assertTrue(card.loggedToday)
         assertNull(weightCard(stepAt(freshState(WeightUnit.KG)).model))
+    }
+
+    @Test fun `Progress lists the last weeks of the trend, and the total and its average since the first weight`() {
+        // 82 on Monday the 9th, 81 on the 16th, 80 on Thursday the 26th, today. The trend: 82 to the 15th, 81.9 from the
+        // 16th to the 25th, 81.71 today.
+        val weights = listOf(WeightEntry("2026-11-09", 82.0, 0), WeightEntry("2026-11-16", 81.0, 0), WeightEntry(thursday, 80.0, 0))
+        val model = stepAt(freshState(WeightUnit.KG).copy(weights = weights)).model
+        assertEquals(
+            listOf(
+                WeekRow("This week", "−0.2 kg", "so far, 1 weight", "This week: down 0.2 kg, so far, 1 weight"),
+                WeekRow("Last week", "−0.1 kg", "1 weight", "Last week: down 0.1 kg, 1 weight"),
+                WeekRow("Week of Nov 9", "0 kg", "1 weight", "Week of Nov 9: steady, 1 weight"),
+            ),
+            weekRows(model),
+        )
+        val chart = weightChart(model, null)!!
+        assertEquals("−0.3 kg", chart.totalText)
+        assertEquals("since Nov 9", chart.totalSince)
+        // 0.29 kg over 17 days: 0.12 kg a week.
+        assertEquals("−0.1 kg a week", chart.averageText)
+        // Only the last weeks show, however long the log.
+        val year = (0..400).map { WeightEntry(plusDays(thursday, -it.toLong()), 80.0, 0) }
+        assertEquals(8, weekRows(stepAt(freshState(WeightUnit.KG).copy(weights = year)).model).size)
     }
 
     // The weekly check-in

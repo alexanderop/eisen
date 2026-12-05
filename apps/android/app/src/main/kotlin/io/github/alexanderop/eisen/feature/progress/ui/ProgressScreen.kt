@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -67,6 +68,7 @@ import io.github.alexanderop.eisen.app.elm.FOOD_WEEK_DAYS
 import io.github.alexanderop.eisen.app.elm.FoodWeek
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
+import io.github.alexanderop.eisen.app.elm.WeekRow
 import io.github.alexanderop.eisen.app.elm.foodWeek
 import io.github.alexanderop.eisen.app.elm.exercises
 import io.github.alexanderop.eisen.app.elm.progressOf
@@ -241,11 +243,13 @@ private fun WeightSection(model: Model, dispatch: (Msg) -> Unit) {
                 listOf(
                     Stat("Trend", chart.trendText ?: "–"),
                     Stat("Change", chart.changeText ?: "–", if (chart.changeText == null) "needs a week" else "a week"),
-                    Stat("You burn", chart.burnValue, chart.burnUnit),
+                    Stat("Total", chart.totalText ?: "–", chart.totalSince ?: "needs two weights"),
                 ),
             )
+            Stats(listOf(Stat("You burn", chart.burnValue, chart.burnUnit)))
             chart.burnNote?.let { Text(it, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, fontSize = 13.sp) }
             Text(LOGGED_DAY_NOTE, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, fontSize = 13.sp)
+            WeekByWeek(chart.weeks, chart.averageText)
         }
         FilledTonalButton(
             onClick = { dispatch(Msg.Weight.Open()) },
@@ -253,6 +257,29 @@ private fun WeightSection(model: Model, dispatch: (Msg) -> Unit) {
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
         ) {
             Text("Log weight", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+    }
+}
+
+/** The trend's change in each of the last weeks, newest first, and its average a week since the first weight. */
+@Composable
+private fun WeekByWeek(weeks: List<WeekRow>, average: String?) {
+    if (weeks.isEmpty()) return
+    Column(Modifier.padding(top = 16.dp)) {
+        HorizontalDivider(color = EisenColors.Border)
+        Text("Week by week", Modifier.padding(top = 12.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        average?.let { Text("On average $it since your first weight.", Modifier.padding(top = 2.dp), color = EisenColors.MutedForeground, fontSize = 13.sp) }
+        for (week in weeks) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp).clearAndSetSemantics { contentDescription = week.label },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(week.title, fontWeight = FontWeight.SemiBold)
+                    Text(week.note, color = EisenColors.MutedForeground, fontSize = 12.sp)
+                }
+                Text(week.change, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

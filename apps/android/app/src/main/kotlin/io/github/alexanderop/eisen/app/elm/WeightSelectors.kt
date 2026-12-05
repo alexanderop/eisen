@@ -21,7 +21,9 @@ import io.github.alexanderop.eisen.feature.food.signedPace
 import io.github.alexanderop.eisen.feature.food.targetOf
 import io.github.alexanderop.eisen.feature.food.trendAt
 import io.github.alexanderop.eisen.feature.food.trendChange
+import io.github.alexanderop.eisen.feature.food.totalChange
 import io.github.alexanderop.eisen.feature.food.trendOf
+import io.github.alexanderop.eisen.feature.food.weeklyChanges
 import io.github.alexanderop.eisen.feature.food.weightOf
 import io.github.alexanderop.eisen.feature.food.WeightGoal
 import kotlin.math.abs
@@ -52,7 +54,15 @@ const val STEADY_KG = 0.05
  * null with less than a week of trend), and whether today has a weight. Null before the first weight: the card asks
  * for one.
  */
-data class WeightCard(val trend: String, val change: String?, val direction: Direction?, val loggedToday: Boolean, val label: String)
+data class WeightCard(
+    val trend: String,
+    val change: String?,
+    val direction: Direction?,
+    val loggedToday: Boolean,
+    val label: String,
+    /** How far the trend moved since the first weight, "−3.2 kg since Oct 1"; null before a second weight. */
+    val total: String? = null,
+)
 
 fun weightCard(model: Model): WeightCard? {
     val trend = trendToday(model)
@@ -60,9 +70,41 @@ fun weightCard(model: Model): WeightCard? {
     val unit = model.state.settings.unit
     val change = trendChange(trend, today(model))
     val direction = change?.let { directionOf(it) }
-    val said = listOfNotNull("Weight trend ${bodyText(now, unit)}", change?.let { changeWords(it, unit) }).joinToString(", ")
+    val total = totalChange(trend)?.let { "${changeText(it, unit)} since ${shortDay(trend.first().day, today(model))}" }
+    val said = listOfNotNull("Weight trend ${bodyText(now, unit)}", change?.let { changeWords(it, unit) }, total).joinToString(", ")
     // The arrow says which way: the change is without its sign ("↓ 0.3 kg / week").
-    return WeightCard(bodyText(now, unit), change?.let { bodyText(abs(it), unit) }, direction, weightOf(model.state.weights, today(model)) != null, said)
+    return WeightCard(bodyText(now, unit), change?.let { bodyText(abs(it), unit) }, direction, weightOf(model.state.weights, today(model)) != null, said, total)
+}
+
+/** "Nov 3", with the year when it is not the year of [today]: "Nov 3, 2025". */
+fun shortDay(day: String, today: String): String {
+    val date = runCatching { java.time.LocalDate.parse(day) }.getOrNull() ?: return day
+    val month = date.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase)
+    return if (day.take(4) == today.take(4)) "$month ${date.dayOfMonth}" else "$month ${date.dayOfMonth}, ${date.year}"
+}
+
+/** The weeks Progress lists, newest first. */
+const val SHOWN_WEEKS = 8
+
+/** A row of the week-by-week list: "This week", "Last week" or "Week of Nov 16", the change "−0.4 kg", and "so far, 3 weights". */
+data class WeekRow(val title: String, val change: String, val note: String, val label: String)
+
+/** The last [SHOWN_WEEKS] calendar weeks of the trend, newest first. */
+fun weekRows(model: Model): List<WeekRow> {
+    val now = today(model)
+    val unit = model.state.settings.unit
+    val thisWeek = io.github.alexanderop.eisen.feature.food.mondayOf(now)
+    return weeklyChanges(model.state.weights, now).take(SHOWN_WEEKS).map { week ->
+        val title = when (week.week) {
+            thisWeek -> "This week"
+            plusDays(thisWeek, -7) -> "Last week"
+            else -> "Week of ${shortDay(week.week, now)}"
+        }
+        val weights = if (week.weighIns == 0) "no weights" else io.github.alexanderop.eisen.core.counted(week.weighIns, "weight")
+        val note = if (week.partial) "so far, $weights" else weights
+        val change = changeText(week.kg, unit)
+        WeekRow(title, change, note, "$title: ${changeWords(week.kg, unit, perWeek = false)}, $note")
+    }
 }
 
 private fun directionOf(kgPerWeek: Double): Direction = when {
@@ -71,11 +113,14 @@ private fun directionOf(kgPerWeek: Double): Direction = when {
     else -> Direction.STEADY
 }
 
-/** "down 0.3 kg a week", as TalkBack says the arrow. */
-private fun changeWords(kgPerWeek: Double, unit: WeightUnit): String = when (directionOf(kgPerWeek)) {
-    Direction.DOWN -> "down ${bodyText(abs(kgPerWeek), unit)} a week"
-    Direction.UP -> "up ${bodyText(kgPerWeek, unit)} a week"
-    Direction.STEADY -> "steady"
+/** "down 0.3 kg a week", as TalkBack says the arrow; without "a week" for the change of one week. */
+private fun changeWords(kgPerWeek: Double, unit: WeightUnit, perWeek: Boolean = true): String {
+    val per = if (perWeek) " a week" else ""
+    return when (directionOf(kgPerWeek)) {
+        Direction.DOWN -> "down ${bodyText(abs(kgPerWeek), unit)}$per"
+        Direction.UP -> "up ${bodyText(kgPerWeek, unit)}$per"
+        Direction.STEADY -> "steady"
+    }
 }
 
 /** The weight sheet as it shows: its day's title, the limits of the number in the unit, and whether the day has a weight to delete. */
@@ -135,6 +180,12 @@ data class WeightChart(
     val trend: List<Pair<Long, Double>>,
     val trendText: String?,
     val changeText: String?,
+    /** Since the first weight: "−3.2 kg", and "since Oct 1"; null before a second weight. */
+    val totalText: String?,
+    val totalSince: String?,
+    /** The average change a week since the first weight, "−0.4 kg a week"; null with less than two weeks of trend. */
+    val averageText: String?,
+    val weeks: List<WeekRow>,
     val burn: Estimate,
     /** What the lifter burns as Progress shows it: "2,750" and "kcal a day", or "Learning" and "9 of 14 days", and a note to read it with. */
     val burnValue: String,
@@ -171,5 +222,10 @@ fun weightChart(model: Model, days: Long?): WeightChart? {
         is Estimate.Ready -> kcalText(burn.kcal) to "kcal a day"
         is Estimate.Learning -> "Learning" to "${burn.days} of ${io.github.alexanderop.eisen.core.counted(burn.needed, "day")}"
     }
-    return WeightChart(weights, line, trendNow?.let { bodyText(it, unit) }, change?.let { changeText(it, unit) }, burn, value, per, noteText((burn as? Estimate.Ready)?.note), summary)
+    val total = totalChange(trend)
+    val span = trend.size - 1
+    val average = total?.takeIf { span >= 14 }?.let { "${changeText(it / span * 7, unit)} a week" }
+    return WeightChart(
+        weights, line, trendNow?.let { bodyText(it, unit) }, change?.let { changeText(it, unit) },
+        total?.let { changeText(it, unit) }, total?.let { "since ${shortDay(trend.first().day, now)}" }, average, weekRows(model), burn, value, per, noteText((burn as? Estimate.Ready)?.note), summary)
 }

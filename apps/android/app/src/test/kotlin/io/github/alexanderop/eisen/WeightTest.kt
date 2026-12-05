@@ -28,7 +28,10 @@ import io.github.alexanderop.eisen.feature.food.signedPace
 import io.github.alexanderop.eisen.feature.food.targetOf
 import io.github.alexanderop.eisen.feature.food.trendAt
 import io.github.alexanderop.eisen.feature.food.trendChange
+import io.github.alexanderop.eisen.feature.food.totalChange
 import io.github.alexanderop.eisen.feature.food.trendOf
+import io.github.alexanderop.eisen.feature.food.WeekChange
+import io.github.alexanderop.eisen.feature.food.weeklyChanges
 import io.github.alexanderop.eisen.feature.food.weightGoalWithin
 import io.github.alexanderop.eisen.feature.food.weightsWithin
 import io.github.alexanderop.eisen.feature.food.withWeight
@@ -53,6 +56,30 @@ class WeightTest {
         val trend = trendOf(listOf(w("2026-11-01", 80.0), w("2026-11-02", 81.0), w("2026-11-03", 81.0)), "2026-11-03")
         assertEquals(listOf(80.0, 80.1, 80.19), trend.map { round(it.trend) })
         assertEquals(listOf(80.0, 81.0, 81.0), trend.map { it.weight })
+    }
+
+    // Week by week
+
+    @Test fun `each calendar week shows how far the trend moved, newest first, the running week so far`() {
+        // 80 on Wednesday the 4th carries to Sunday the 8th: the first week moved 0. 79 on Tuesday the 10th: 80 − 0.1 = 79.9,
+        // carried to Wednesday the 11th, the day asked for, in the week still running.
+        val weights = listOf(w("2026-11-04", 80.0), w("2026-11-10", 79.0))
+        val weeks = weeklyChanges(weights, "2026-11-11").map { it.copy(kg = round(it.kg)) }
+        assertEquals(listOf(WeekChange("2026-11-09", -0.1, 1, partial = true), WeekChange("2026-11-02", 0.0, 1, partial = false)), weeks)
+        // A week without a weight carries the trend: it moved 0, with no weights.
+        val gap = weeklyChanges(weights, "2026-11-18").map { it.copy(kg = round(it.kg)) }
+        assertEquals(listOf("2026-11-16", "2026-11-09", "2026-11-02"), gap.map { it.week })
+        assertEquals(WeekChange("2026-11-16", 0.0, 0, partial = true), gap.first())
+        assertEquals(WeekChange("2026-11-09", -0.1, 1, partial = false), gap[1])
+        assertEquals(emptyList<WeekChange>(), weeklyChanges(emptyList(), "2026-11-11"))
+        assertEquals(emptyList<WeekChange>(), weeklyChanges(weights, "2026-11-01"))
+    }
+
+    @Test fun `the total is the trend's change since the first weight, from a second weight on`() {
+        val weights = listOf(w("2026-11-04", 80.0), w("2026-11-10", 79.0))
+        assertEquals(-0.1, round(totalChange(trendOf(weights, "2026-11-11"))!!), 1e-9)
+        assertEquals(null, totalChange(trendOf(weights.take(1), "2026-11-11")))
+        assertEquals(null, totalChange(emptyList()))
     }
 
     @Test fun `a day without a weight carries the trend, a gap of days too`() {

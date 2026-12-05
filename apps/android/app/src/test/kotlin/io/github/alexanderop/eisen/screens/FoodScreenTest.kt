@@ -288,20 +288,22 @@ class FoodScreenTest {
         screen.tap("weight 82.1 kg")
         screen.type("82.8")
         screen.tap("Save 82.8 kg")
-        screen.has("Weight trend 82.7 kg")
+        // A second weight: the card adds how far the trend moved since the first.
+        screen.has("Weight trend 82.7 kg, −0.1 kg since Nov 24")
         assertEquals(json("""[[82.8, "2026-11-24"], [82.1, "2026-11-25"]]"""), savedRows("weights", "kg", "day"))
 
         screen.tap("Change today's weight")
         screen.tap("Delete")
         screen.has("Deleted the weight of today", "Weight trend 82.8 kg")
         screen.tap("Undo")
-        screen.has("Weight trend 82.7 kg")
+        screen.has("Weight trend 82.7 kg, −0.1 kg since Nov 24")
         assertEquals(json("[[82.8], [82.1]]"), savedRows("weights", "kg"))
 
         screen.tab("Progress")
         screen.tap("Charts")
         screen.has("Weight", "Trend", "82.7 kg", "You burn", "Learning", "0 of 14 days", "Log weight")
         screen.has("Weight over time, 2 weights, trend 82.7 kg, from 82.8 kg yesterday")
+        screen.has("Total", "−0.1 kg", "since Nov 24", "Week by week", "This week: down 0.1 kg, so far, 2 weights")
     }
 
     @Test fun `pictures - a category's, a name's, and one chosen that stays after a restart`() {
@@ -465,7 +467,7 @@ class FoodScreenTest {
         screen.tab("Food")
         screen.has("2,200 kcal left")
         screen.gone("WEEKLY CHECK-IN")
-        screen.has(Regex("Weight trend 83.3 kg, (down|up) 0\\.[0-9] kg a week|Weight trend 83.3 kg, steady"))
+        screen.has(Regex("Weight trend 83.3 kg, ((down|up) 0\\.[0-9] kg a week|steady), [−+]?[0-9.]+ kg since .*"))
         screen.has("WEIGHT", "Log weight")
 
         screen.tab("Progress")
@@ -474,6 +476,8 @@ class FoodScreenTest {
         screen.has(Regex("Weight over time, 22 weights, trend 83.3 kg, .*"), Regex("[0-9],[0-9]{3}"))
         screen.tap("All")
         screen.has(Regex("Weight over time, 22 weights, trend 83.3 kg, .*, from 84.2 kg on .*"))
+        screen.has("Total", "Week by week", Regex("On average [−+]?[0-9.]+ kg a week since your first weight\\."))
+        screen.has(Regex("This week: .*, so far, .*"), Regex("Last week: .*, [0-9] weights?"))
     }
 
     @Test @Fixture("food-weight") fun `the check-in after a restart, the goal's pace, its switch off and on, and the check-in kept`() {

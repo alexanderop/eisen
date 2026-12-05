@@ -51,8 +51,8 @@ private fun arrow(direction: Direction?): String = when (direction) {
 }
 
 /**
- * The weight card of the Food tab, compact: the trend, its arrow and its change a week, and "Log weight". Before the
- * first weight it says what to do.
+ * The weight card of the Food tab, compact: the trend, its arrow and its change a week, the change since the first
+ * weight, and "Log weight". Before the first weight it says what to do.
  */
 @Composable
 internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
@@ -75,6 +75,7 @@ internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                         color = EisenColors.MutedForeground,
                     )
+                    card.total?.let { Text(it, fontWeight = FontWeight.SemiBold, color = EisenColors.MutedForeground) }
                 }
             }
             SecondaryButton(if (card?.loggedToday == true) "Change today's weight" else "Log weight", onLog)

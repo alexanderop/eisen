@@ -275,3 +275,41 @@ fun proteinFor(kg: Double): Int = roundKcal(finite(kg) * PROTEIN_PER_KG).coerceI
 
 /** The Monday of the week [day] is in, as `2026-11-23`. */
 fun mondayOf(day: String): String = weekOf(day).firstOrNull() ?: day
+
+// Week by week
+
+/**
+ * A calendar week of the trend, Monday [week] to Sunday: how far the trend moved over it ([kg], negative when it fell),
+ * from the end of the week before (the first weight for the first week) to its Sunday, or to the day asked for in the
+ * week still running ([partial]). [weighIns]: the weights logged that week.
+ */
+data class WeekChange(val week: String, val kg: Double, val weighIns: Int, val partial: Boolean)
+
+/**
+ * Every week from the one of the first weight to the one of [through], newest first. The trend, not the scale, so one
+ * salty dinner does not make a week look like a gain. Empty before the first weight.
+ */
+fun weeklyChanges(weights: List<WeightEntry>, through: String): List<WeekChange> {
+    val trend = trendOf(weights, through)
+    val first = trend.firstOrNull() ?: return emptyList()
+    val logged = weightsWithin(weights)
+    val weeks = mutableListOf<WeekChange>()
+    var monday = mondayOf(first.day)
+    while (monday <= through) {
+        val sunday = plusDays(monday, 6)
+        val end = if (sunday < through) sunday else through
+        val from = trendAt(trend, plusDays(monday, -1)) ?: first.trend
+        val to = trendAt(trend, end) ?: break
+        weeks += WeekChange(monday, to - from, logged.count { it.day >= monday && it.day <= end }, partial = sunday > through)
+        val next = plusDays(monday, 7)
+        if (next <= monday) break
+        monday = next
+    }
+    return weeks.asReversed()
+}
+
+/** How far the trend moved from the first weight to its last day, in kilograms; null before a second weight. */
+fun totalChange(trend: List<TrendDay>): Double? {
+    if (trend.count { it.weight != null } < 2) return null
+    return trend.last().trend - trend.first().trend
+}
