@@ -123,7 +123,7 @@ line), the sheet stays for the next one; `Log 270 kcal` logs it.
 
 ```sh
 eisenctl launch --state food
-eisenctl visible "Settings" "0 of 2,400 kcal today\. Opens the Food diary\." && for i in 1 2 3 4; do eisenctl visible "FOOD TODAY" "\+ Add" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Settings" && for i in 1 2 3 4; do eisenctl visible "FOOD TODAY" "\+ Add" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "2,400 kcal left" "0 / 2,400 kcal" "Protein 0 / 160 g, carbs 0 g, fat 0 g" "Scan" "\+ Add" && eisenctl small && eisenctl shot 01-home-card
 eisenctl tap "\+ Add" && eisenctl wait "COMMON FOODS" && eisenctl has "Add food" "Search foods" "Scan" "Banana" && eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl tap "Log 105 kcal" && eisenctl wait "Logged 1 food"
 eisenctl has "2,295 kcal left" "Banana, 118 g, 105 kcal" && eisenctl shot 02-banana

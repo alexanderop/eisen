@@ -11,6 +11,17 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import io.github.alexanderop.eisen.app.elm.todayRings
+import io.github.alexanderop.eisen.core.ui.ProgressRing
+import io.github.alexanderop.eisen.core.ui.ProgressTrack
+import io.github.alexanderop.eisen.core.ui.TabularNumbers
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -24,41 +35,61 @@ import io.github.alexanderop.eisen.app.elm.foodToday
 import io.github.alexanderop.eisen.app.elm.kcalHeadline
 import io.github.alexanderop.eisen.app.elm.kcalLine
 import io.github.alexanderop.eisen.feature.food.macroText
-import io.github.alexanderop.eisen.feature.food.roundKcal
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.pressShapes
-import io.github.alexanderop.eisen.feature.food.gramsText
-import io.github.alexanderop.eisen.feature.food.kcalText
 
 /**
- * "Food today" on Home: the same kcal line as the Food tab, the calories and the three macros in one line, and Scan and
- * Add, one tap from logging. A tap on the card switches to the Food tab. Below the workout, so "Start workout" stays on
- * the first screen.
+ * "Food today" on Home: the day's calories once, as a ring against the goal beside the same headline and kcal line as
+ * the Food tab, the three macros as bars, and Scan and Add, one tap from logging. A tap on the card switches to the Food
+ * tab. Below the workout, so "Start workout" stays on the first screen.
  */
 @Composable
 fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Modifier) {
     val day = foodToday(model)
     val totals = day.totals
     val goal = day.goal
+    val ring = todayRings(model).kcal
     EisenCard(modifier.fillMaxWidth(), onClick = { dispatch(Msg.Food.Open) }) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Eyebrow("Food today")
-            Text(kcalHeadline(day), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground, modifier = Modifier.semantics { heading() })
-            Text(kcalLine(totals.kcal, goal.kcal), color = EisenColors.MutedForeground)
-            val macros = listOf("P" to macroShort(totals.protein, goal.protein), "C" to macroShort(totals.carbs, goal.carbs), "F" to macroShort(totals.fat, goal.fat))
-            Text(
-                macros.joinToString("  ·  ") { (letter, text) -> "$letter $text" },
-                color = EisenColors.MutedForeground,
-                // TalkBack reads the words, not the letters.
-                modifier = Modifier.clearAndSetSemantics {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Without a goal there is nothing to fill: the number stands alone.
+                if ((goal.kcal ?: 0) > 0) {
+                    // The lines beside it say the same in words, so TalkBack skips the ring.
+                    ProgressRing(ring.fraction, if (ring.over) EisenColors.Warn else EisenColors.Primary, size = 72.dp, stroke = 8.dp, modifier = Modifier.clearAndSetSemantics {}) {
+                        // A large font shrinks the number instead of pushing it out of the ring.
+                        Text(
+                            "${(ring.fraction * 100).roundToInt()}%",
+                            Modifier.width(48.dp),
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 15.sp),
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(kcalHeadline(day), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground, modifier = Modifier.semantics { heading() })
+                    Text(kcalLine(totals.kcal, goal.kcal), color = EisenColors.MutedForeground)
+                }
+            }
+            Column(
+                // TalkBack reads the three as one sentence.
+                Modifier.clearAndSetSemantics {
                     contentDescription = "Protein ${macroText(totals.protein, goal.protein)}, carbs ${macroText(totals.carbs, goal.carbs)}, fat ${macroText(totals.fat, goal.fat)}"
                 },
-            )
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                MacroRow("Protein", totals.protein, goal.protein)
+                MacroRow("Carbs", totals.carbs, goal.carbs)
+                MacroRow("Fat", totals.fat, goal.fat)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { dispatch(Msg.Food.OpenScan) },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -77,5 +108,14 @@ fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Mo
     }
 }
 
-/** A macro in a few characters: "96/160", or "96 g" without a goal. */
-private fun macroShort(eaten: Double, goal: Int?): String = if (goal == null) gramsText(eaten) else "${roundKcal(eaten)}/$goal"
+/** A macro of today: its name, "96 / 160 g" (or "96 g" without a goal), and with a goal a bar under them. */
+@Composable
+private fun MacroRow(label: String, eaten: Double, goal: Int?) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = EisenColors.MutedForeground, fontSize = 14.sp, modifier = Modifier.padding(end = 8.dp))
+            Text(macroText(eaten, goal), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = LocalTextStyle.current.merge(TabularNumbers))
+        }
+        if (goal != null && goal > 0) ProgressTrack((eaten / goal).toFloat(), EisenColors.Primary)
+    }
+}

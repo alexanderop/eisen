@@ -37,7 +37,7 @@ class FoodScreenTest {
     }
 
     @Test fun `one food in two taps, and a typed barcode the phone knows onto the plate`() {
-        screen.has("Settings", "0 of 2,400 kcal today. Opens the Food diary.")
+        screen.has("Settings")
         screen.has("FOOD TODAY", "2,400 kcal left", "0 / 2,400 kcal", "Protein 0 / 160 g, carbs 0 g, fat 0 g", "Scan", "+ Add")
         screen.tap("+ Add")
         screen.has("COMMON FOODS", "Add food", "Search foods", "Scan", "Banana")

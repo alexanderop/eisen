@@ -1,6 +1,26 @@
 package io.github.alexanderop.eisen.core.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
@@ -114,11 +134,11 @@ internal fun ConfirmButton(
 
 /** The small uppercase label above a section. */
 @Composable
-internal fun Eyebrow(text: String, modifier: Modifier = Modifier) {
+internal fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = EisenColors.MutedForeground) {
     Text(
         text.uppercase(),
         modifier = modifier,
-        color = EisenColors.MutedForeground,
+        color = color,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.2.sp,
@@ -148,3 +168,59 @@ internal fun EisenCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = n
 
 /** The PWA's main buttons are 52px high, sized for a thumb in a gym. */
 internal val ButtonHeight = 52.dp
+
+/**
+ * The one card of a screen that says what to do next: the accent's faint ground fading into the card, and the accent's
+ * border. One a screen, or none of them is the hero.
+ */
+@Composable
+internal fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val accent = LocalAccent.current
+    val colors = CardDefaults.outlinedCardColors(containerColor = EisenColors.Card, contentColor = EisenColors.Foreground)
+    OutlinedCard(modifier = modifier, shape = MaterialTheme.shapes.large, colors = colors, border = BorderStroke(1.dp, Color(accent.container))) {
+        Column(Modifier.background(Brush.verticalGradient(0f to Color(accent.subtle), HERO_FADE to EisenColors.Card)), content = content)
+    }
+}
+
+/** How far down a [HeroCard] its tint reaches: the rows below it stand on the plain card. */
+private const val HERO_FADE = 0.55f
+
+/** Digits of one width, so numbers below each other line up. */
+internal val TabularNumbers = TextStyle(fontFeatureSettings = "tnum")
+
+/**
+ * [target] as it is drawn: it grows from nothing when the screen first shows and follows every change after that. With
+ * the system's animations removed it is [target] at once, see [EisenTheme].
+ */
+@Composable
+internal fun grownFraction(target: Float): Float {
+    val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(target) { shown.animateTo(target, spec) }
+    return shown.value
+}
+
+/** A ring that is full at [fraction] 1 (and stays full past it), with [content] in its middle. */
+@Composable
+internal fun ProgressRing(fraction: Float, color: Color, size: Dp, stroke: Dp, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
+    val shown = grownFraction(fraction.coerceIn(0f, 1f))
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val width = stroke.toPx()
+            val inset = Offset(width / 2, width / 2)
+            val arc = Size(this.size.width - width, this.size.height - width)
+            drawArc(EisenColors.Muted, 0f, 360f, false, inset, arc, style = Stroke(width))
+            if (shown > 0f) drawArc(color, -90f, 360f * shown, false, inset, arc, style = Stroke(width, cap = StrokeCap.Round))
+        }
+        content()
+    }
+}
+
+/** A thin bar that is full at [fraction] 1 (and stays full past it). */
+@Composable
+internal fun ProgressTrack(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp) {
+    val shown = grownFraction(fraction.coerceIn(0f, 1f))
+    Box(modifier.fillMaxWidth().height(height).clip(CircleShape).background(EisenColors.Muted)) {
+        if (shown > 0f) Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(CircleShape).background(color))
+    }
+}

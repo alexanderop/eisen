@@ -301,7 +301,7 @@ fun matchRank(name: String, typed: String): Int? {
     return if (Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(needle)).containsMatchIn(text)) 0 else 1
 }
 
-private const val WEEK_MILLIS = 7L * 24 * 60 * 60 * 1000
+internal const val WEEK_MILLIS = 7L * 24 * 60 * 60 * 1000
 
 /**
  * What the home screen counts: [total] trainings, [lastWeek] of them in the seven days before now, and when

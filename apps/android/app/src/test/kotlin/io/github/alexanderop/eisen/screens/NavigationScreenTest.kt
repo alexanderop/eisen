@@ -13,11 +13,16 @@ class NavigationScreenTest {
     @get:Rule val app = EisenApp("food")
     private val screen get() = app.screen
 
-    @Test fun `Today shows the rings, the next workout and the food card`() {
-        screen.has("Settings", "New", "Today", "Workouts", "Timer", "Food", "Progress", "0 of 3 workouts in the last 7 days. Opens Progress.", "0 of 2,400 kcal today. Opens the Food diary.")
-        screen.find("Start workout")
+    @Test fun `Today shows the week, the next workout and the food card`() {
+        screen.has("Settings", "New", "Today", "Workouts", "Timer", "Food", "Progress", "0 of 3 workouts in the last 7 days. Opens Progress.")
+        // The workout leads the page: what it is and how much of it, above its button.
+        screen.has("NEXT UP", "Workout A", "4 exercises · 18 sets", "Start workout")
         screen.find("FOOD TODAY")
+        // The day's calories stand on Today once, in the food card.
+        screen.has("2,400 kcal left", "0 / 2,400 kcal", "Protein 0 / 160 g, carbs 0 g, fat 0 g")
+        screen.gone("0 of 2,400 kcal today. Opens the Food diary.")
     }
+
 
     @Test fun `the bar opens every tab`() {
         screen.tab("Food")
@@ -51,8 +56,8 @@ class NavigationScreenTest {
         screen.gone("New")
     }
 
-    @Test fun `a ring opens what it counts`() {
-        screen.tap("0 of 2,400 kcal today. Opens the Food diary.")
+    @Test fun `the food card and the week strip open what they count`() {
+        screen.tap("FOOD TODAY")
         screen.has("Change goal")
         screen.tab("Today")
         screen.tap("0 of 3 workouts in the last 7 days. Opens Progress.")

@@ -73,6 +73,10 @@ import io.github.alexanderop.eisen.core.ui.formatShortDate
 import io.github.alexanderop.eisen.app.elm.trainingStats
 import io.github.alexanderop.eisen.core.ui.ButtonHeight
 import io.github.alexanderop.eisen.core.ui.EisenCard
+import io.github.alexanderop.eisen.core.ui.HeroCard
+import io.github.alexanderop.eisen.core.ui.LocalAccent
+import io.github.alexanderop.eisen.core.ui.TabularNumbers
+import androidx.compose.material3.LocalTextStyle
 import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.PillBadge
 import io.github.alexanderop.eisen.feature.share.ui.ShareWorkoutSheet
@@ -150,8 +154,8 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit) {
         if (changes != null) {
             SavedCard(changes, lastWorkout, history, model.settings.unit, onDismiss = { dispatch(Msg.Home.DismissSummary) }) { SavedAwardsReveal(model) }
         }
-        // The week and the day at a glance; a finished interval timer counts like a workout.
-        TodayRings(model, dispatch)
+        // The week at a glance, slim, so the workout below it is the first thing on the page.
+        WeekStrip(model, dispatch)
         NextCard(model, dispatch)
         // Below the workout, so "Start workout" stays near the top at any font size.
         FoodTodayCard(model, dispatch)
@@ -269,11 +273,13 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
     val next = nextRoutine(model)
     val rows = rows(model)
 
-    EisenCard(Modifier.fillMaxWidth()) {
+    // The one tinted card of Today: what to do next.
+    HeroCard(Modifier.fillMaxWidth()) {
         // Children pad themselves, so the chip row can scroll to the card's edges.
         Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val inset = Modifier.padding(horizontal = 16.dp)
-            Eyebrow(if (active != null) "In progress" else "Next up", inset)
+            val onTint = Color(LocalAccent.current.onContainer)
+            Eyebrow(if (active != null) "In progress" else "Next up", inset, color = onTint)
             if (active == null && routines.size > 1) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -301,9 +307,18 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
             Text(
                 active?.name ?: next.name,
                 modifier = inset.semantics { heading() },
-                fontSize = 24.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.4).sp,
             )
+            if (rows.isNotEmpty()) {
+                Text(
+                    "${counted(rows.size, "exercise")} · ${counted(rows.sumOf { it.sets }, "set")}",
+                    modifier = inset,
+                    color = onTint.copy(alpha = 0.8f),
+                    fontSize = 15.sp,
+                )
+            }
             if (rows.isEmpty()) {
                 Text(
                     "This workout has no exercises yet. Add some in the Workouts tab.",
@@ -311,21 +326,22 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
                     color = EisenColors.MutedForeground,
                 )
             } else {
-                Column(inset) {
-                    rows.forEachIndexed { index, row ->
-                        if (index > 0) HorizontalDivider(color = EisenColors.Border)
+                // No lines between the rows: the pictures carry the rhythm.
+                Column(inset.padding(top = 4.dp)) {
+                    rows.forEach { row ->
                         Row(
-                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            Modifier.fillMaxWidth().padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             ExerciseTile(row.image, row.name, size = 40.dp)
                             Text(row.name, modifier = Modifier.weight(1f))
-                            Text("${row.sets}×${targetText(row.reps, row.timed)}", color = EisenColors.MutedForeground)
+                            Text("${row.sets}×${targetText(row.reps, row.timed)}", color = EisenColors.MutedForeground, style = LocalTextStyle.current.merge(TabularNumbers))
                             Text(
                                 row.load,
                                 modifier = Modifier.widthIn(min = 76.dp),
                                 maxLines = 1,
+                                style = LocalTextStyle.current.merge(TabularNumbers),
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.End,
                             )
