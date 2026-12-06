@@ -476,7 +476,8 @@ class FoodScreenTest {
         screen.has(Regex("Weight over time, 22 weights, trend 83.3 kg, .*"), Regex("[0-9],[0-9]{3}"))
         screen.tap("All")
         screen.has(Regex("Weight over time, 22 weights, trend 83.3 kg, .*, from 84.2 kg on .*"))
-        screen.has("Total", "Week by week", Regex("On average [−+]?[0-9.]+ kg a week since your first weight\\."))
+        screen.has("Total", "Week by week")
+        screen.has(Regex("On average [−+]?[0-9.]+ kg a week since your first weight\\."))
         screen.has(Regex("This week: .*, so far, .*"), Regex("Last week: .*, [0-9] weights?"))
     }
 
