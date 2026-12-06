@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
+import io.github.alexanderop.eisen.core.ui.PlusClearance
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -193,7 +194,7 @@ private fun TimerHome(model: Model, dispatch: (Msg) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
         state = list,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 4.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = PlusClearance, top = 4.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "modes") {

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.core.ui.PlusClearance
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -116,7 +117,7 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, title: Boolean = true)
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(top = if (title) 20.dp else 4.dp, bottom = 24.dp),
+            .padding(top = if (title) 20.dp else 4.dp, bottom = PlusClearance),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (title) {

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.wod.ui
 
+import io.github.alexanderop.eisen.core.ui.PlusClearance
 import io.github.alexanderop.eisen.app.elm.schemeNote
 import io.github.alexanderop.eisen.app.elm.schemeChip
 import io.github.alexanderop.eisen.core.counted
@@ -453,7 +454,7 @@ private fun WodsList(
     LazyColumn(
         Modifier.fillMaxSize(),
         state = list,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = PlusClearance),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "heading") { Box(Modifier.bleed(16.dp)) { heading() } }

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
+import io.github.alexanderop.eisen.core.ui.PlusClearance
 import io.github.alexanderop.eisen.feature.workout.MAX_LOGGED_REPS
 import io.github.alexanderop.eisen.core.MAX_WEIGHT
 import androidx.compose.foundation.BorderStroke
@@ -216,7 +217,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 4.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = PlusClearance, top = 4.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (items.isEmpty()) {

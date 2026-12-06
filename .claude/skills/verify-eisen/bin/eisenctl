@@ -223,17 +223,14 @@ case "${1:-}" in
     die "'$2' did not appear within ${3:-15}s"
     ;;
   tab)
-    # A place of the app: "Today" and "Progress" are in the bar (the lowest match: Food's day is called "Today" too),
-    # "Workouts", "Timer" and "Food" open from the bar's `+`.
+    # A tab of the bar: the lowest match of its name (Food's day is called "Today" too). The bar slides away while a
+    # page scrolls down: scroll up a little first if it is gone.
     self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
     case "${2:-}" in
-      Today|Progress)
+      Today|Progress|Workouts|Timer|Food)
         n="$(nodes | grep -E "^(text|content-desc)=$2$TAB" | awk -F'\t' '{ split($2, a, /[^0-9]+/); if (a[3] + 0 >= best) { best = a[3] + 0; n = NR } } END { print n }')"
         [ -n "$n" ] || die "'$2' is not on screen"
         exec "$self" tap "$2" "$n" ;;
-      Workouts|Timer|Food)
-        row="$2"; [ "$2" = Food ] && row="Food diary"
-        "$self" tap "New" && "$self" wait "$row" && exec "$self" tap "$row" ;;
       *) die "tab Today|Progress|Workouts|Timer|Food" ;;
     esac
     ;;

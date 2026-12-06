@@ -192,6 +192,9 @@ object Icons {
 private val images = HashMap<String, ImageBitmap?>()
 
 /** The picture of an exercise from the shared assets. Null when it has none. */
+/** Room at the end of a list the round `+` floats over (56 dp and its margins), so the last row can scroll out from under it. */
+val PlusClearance = 96.dp
+
 @Composable
 fun exerciseBitmap(image: String?): ImageBitmap? {
     if (image == null) return null

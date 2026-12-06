@@ -340,13 +340,9 @@ fun assertSaid(vararg sounds: String) {
     }
 }
 
-/** The bar: "Today" and "Progress" are its tabs (the last of the same text on screen), the rest opens from its `+`. */
+/** A tab of the bar: "Today", "Workouts", "Timer", "Food" or "Progress" (the last of the same text on screen). */
 fun Screen.tab(name: String) {
-    when (name) {
-        "Today", "Progress" -> onAllNodesWithText(name).onLast().performClick()
-        "Food" -> { tap("New"); tap("Food diary") }
-        else -> { tap("New"); tap(name) }
-    }
+    onAllNodesWithText(name).onLast().performClick()
     waitForIdle()
 }
 

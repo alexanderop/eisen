@@ -1,5 +1,24 @@
 package io.github.alexanderop.eisen
 
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import io.github.alexanderop.eisen.app.elm.showsPlus
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.remember
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.text.TextAutoSize
@@ -19,10 +38,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -208,28 +225,46 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
 
     val tab = model.nav.tab
     val screens = rememberSaveableStateHolder()
-    // The bar's `+`. Only a menu: what it opens is in the model.
+    // The round `+`. Only a menu: what it opens is in the model.
     var plus by rememberSaveable { mutableStateOf(false) }
+    // The bar slides away while the page scrolls down and comes back on the way up; the `+` stays. Every tab starts with it.
+    var bar by remember { mutableStateOf(true) }
+    LaunchedEffect(tab) { bar = true }
+    val turn = with(LocalDensity.current) { 24.dp.toPx() }
+    val barOnScroll = remember(tab, turn) {
+        object : NestedScrollConnection {
+            var moved = 0f
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                // A pull at the top of a page shows it too: a page that got short enough not to scroll must not lose the bar.
+                if (available.y > 0f) bar = true
+                if (consumed.y == 0f) return Offset.Zero
+                if ((consumed.y < 0f) != (moved < 0f)) moved = 0f
+                moved += consumed.y
+                if (moved < -turn) bar = false else if (moved > turn) bar = true
+                return Offset.Zero
+            }
+        }
+    }
     Scaffold(
         containerColor = EisenColors.Background,
         // On the Food tab above its Scan and Add, which a snackbar with Undo must not cover.
         snackbarHost = { SnackbarHost(Eisen.snackbars.host, Modifier.padding(bottom = if (showsFood(model)) 72.dp else 0.dp)) },
+        floatingActionButton = {
+            if (showsPlus(model)) {
+                FloatingActionButton(onClick = { plus = true }, shape = CircleShape, containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary) {
+                    Icon(Icons.Plus, contentDescription = "New", modifier = Modifier.size(28.dp))
+                }
+            }
+        },
         bottomBar = {
-            NavigationBar(containerColor = EisenColors.Card) {
-                // The screens that are no tab open from Today, so Today stays lit under them.
+            // The strip under the bar (the system's gesture line or buttons) stays, so the `+` never sinks into it.
+            Column(Modifier.background(EisenColors.Card)) {
+            AnimatedVisibility(bar, enter = expandVertically(expandFrom = Alignment.Top), exit = shrinkVertically(shrinkTowards = Alignment.Top)) {
+            NavigationBar(containerColor = EisenColors.Card, windowInsets = WindowInsets(0, 0, 0, 0)) {
+                // Settings opens from Today, so Today stays lit under it.
                 val lit = if (tab in BAR_TABS) tab else Tab.HOME
-                for ((index, item) in BAR_TABS.withIndex()) {
-                    if (index == 1) {
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = { plus = true },
-                            icon = {
-                                Box(Modifier.size(52.dp, 40.dp).background(EisenColors.Primary, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Plus, contentDescription = "New", tint = EisenColors.OnPrimary, modifier = Modifier.size(26.dp))
-                                }
-                            },
-                        )
-                    }
+                for (item in BAR_TABS) {
                     NavigationBarItem(
                         selected = lit == item,
                         onClick = { dispatch(Msg.Nav.SelectTab(item)) },
@@ -253,10 +288,13 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
                     )
                 }
             }
+            }
+            Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
         },
     ) { padding ->
         if (plus) PlusSheet(model, dispatch) { plus = false }
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().padding(padding).nestedScroll(barOnScroll)) {
             // Each tab keeps its scroll position and open sections while another one shows.
             screens.SaveableStateProvider(tab) {
                 when (tab) {
@@ -268,7 +306,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
                     Tab.SETTINGS -> SettingsScreen(model, dispatch)
                 }
             }
-            // The weight is logged from the Food diary, from Progress and from the bar's `+`, over any screen.
+            // The weight is logged from the Food diary, from Progress and from the round `+`, over any screen.
             WeightSheet(model, dispatch)
         }
     }
