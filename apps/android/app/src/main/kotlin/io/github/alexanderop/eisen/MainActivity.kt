@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -231,11 +233,14 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
     var bar by remember { mutableStateOf(true) }
     LaunchedEffect(tab) { bar = true }
     val turn = with(LocalDensity.current) { 24.dp.toPx() }
+    // Only a finger moves the bar (a drag, and the fling after it): a scroll TalkBack or a keyboard asks for leaves it.
+    var touching by remember { mutableStateOf(false) }
     val barOnScroll = remember(tab, turn) {
         object : NestedScrollConnection {
             var moved = 0f
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && !touching) return Offset.Zero
                 // A pull at the top of a page shows it too: a page that got short enough not to scroll must not lose the bar.
                 if (available.y > 0f) bar = true
                 if (consumed.y == 0f) return Offset.Zero
@@ -294,7 +299,13 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
         },
     ) { padding ->
         if (plus) PlusSheet(model, dispatch) { plus = false }
-        Box(Modifier.fillMaxSize().padding(padding).nestedScroll(barOnScroll)) {
+        Box(
+            Modifier.fillMaxSize().padding(padding).nestedScroll(barOnScroll).pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) touching = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
+                }
+            },
+        ) {
             // Each tab keeps its scroll position and open sections while another one shows.
             screens.SaveableStateProvider(tab) {
                 when (tab) {

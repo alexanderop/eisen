@@ -1,5 +1,9 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollAction
 import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -204,7 +208,21 @@ fun Screen.find(pattern: Regex): SemanticsNodeInteraction = find(matcher(pattern
 private fun Screen.find(matcher: SemanticsMatcher, handle: Any): SemanticsNodeInteraction {
     waitForIdle()
     check(reach(matcher)) { missing(handle) }
-    return onAllNodes(matcher).onFirst().also { runCatching { it.performScrollTo() } }
+    return onAllNodes(matcher).onFirst().also { runCatching { it.performScrollTo() }; clearOfPlus(it, matcher) }
+}
+
+/**
+ * Scrolled just into view, a row at the bottom can sit under the round `+`, which would take the tap. A finger scrolls a
+ * little further first; so does this, by as much as the two overlap.
+ */
+private fun Screen.clearOfPlus(node: SemanticsNodeInteraction, matcher: SemanticsMatcher) {
+    val plus = onAllNodes(hasContentDescription("New")).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return
+    val bounds = runCatching { node.fetchSemanticsNode().boundsInRoot }.getOrNull() ?: return
+    if (!bounds.overlaps(plus)) return
+    val list = onAllNodes(hasScrollAction() and hasAnyDescendant(matcher)).fetchSemanticsNodes().lastOrNull() ?: return
+    onNode(SemanticsMatcher("the list that holds it") { it.id == list.id })
+        .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, bounds.bottom - plus.top + 8f) }
+    waitForIdle()
 }
 
 fun Screen.tap(handle: String) {
