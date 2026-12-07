@@ -1,6 +1,16 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
@@ -154,6 +164,8 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                 IconButton(onClick = { dispatch(Msg.Food.OpenCredit) }, modifier = Modifier.size(48.dp)) { Icon(Info, contentDescription = "Food data") }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = EisenColors.Background),
+            // As high as its buttons and no higher: the room goes to the day.
+            expandedHeight = 48.dp,
             // A tab: the bar of the app already keeps it clear of the status bar.
             windowInsets = WindowInsets(0),
         )
@@ -224,8 +236,8 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
 }
 
 /**
- * The week of the day shown: a small bar per day against the goal (or against the fullest day without one), today in
- * the colour of the app, the day shown on a tile. A tap opens a day; a day to come is not tappable. The arrows and a
+ * The week of the day shown: a ring per day around its date, filled against the goal (or against the fullest day
+ * without one), today's letter in the colour of the app, the day shown on a tile. A tap opens a day; a day to come is not tappable. The arrows and a
  * swipe move a week, never into the weeks to come.
  */
 @Composable
@@ -275,7 +287,6 @@ private fun StripCell(day: StripDay, scale: Int, modifier: Modifier, onOpen: () 
     val label = listOfNotNull("${day.name} ${day.date}", if (day.logged) "${kcalText(day.kcal)} kcal" else null, if (day.today) "today" else null).joinToString(", ")
     Column(
         modifier
-            .heightIn(min = 72.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(if (day.shown) EisenColors.Muted else Color.Transparent)
             .then(if (day.future) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = "Show") { onOpen() })
@@ -288,11 +299,32 @@ private fun StripCell(day: StripDay, scale: Int, modifier: Modifier, onOpen: () 
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(day.name.take(1), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (day.today) EisenColors.Primary else EisenColors.MutedForeground)
-        Box(Modifier.width(10.dp).height(28.dp).clip(RoundedCornerShape(5.dp)).background(EisenColors.Muted), contentAlignment = Alignment.BottomCenter) {
-            val fraction = (day.kcal.toFloat() / scale).coerceIn(0f, 1f)
-            if (fraction > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(fraction).clip(RoundedCornerShape(5.dp)).background(if (day.future) EisenColors.Muted else EisenColors.Primary))
+        // The ring grows with the font, so the date stays inside it; a cell is 48 dp at its narrowest.
+        val ring = with(LocalDensity.current) { 30.sp.toDp() }.coerceIn(32.dp, 44.dp)
+        val fraction = if (day.future) 0f else (day.kcal.toFloat() / scale).coerceIn(0f, 1f)
+        // A day to come has no ring to fill and cannot be opened: it stands back.
+        val track = if (day.future) Color.Transparent else EisenColors.Border
+        val fill = EisenColors.Primary
+        Box(
+            Modifier.size(ring).drawBehind {
+                val width = 3.dp.toPx()
+                val inset = Offset(width / 2, width / 2)
+                val arc = Size(size.width - width, size.height - width)
+                drawArc(track, 0f, 360f, useCenter = false, topLeft = inset, size = arc, style = Stroke(width))
+                if (fraction > 0f) drawArc(fill, -90f, 360f * fraction, useCenter = false, topLeft = inset, size = arc, style = Stroke(width, cap = StrokeCap.Round))
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                day.date.toString(),
+                fontWeight = if (day.shown) FontWeight.Bold else FontWeight.Normal,
+                color = if (day.future) EisenColors.MutedForeground.copy(alpha = 0.6f) else EisenColors.Foreground,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp),
+                modifier = Modifier.padding(horizontal = 5.dp),
+            )
         }
-        Text(day.date.toString(), fontSize = 13.sp, fontWeight = if (day.shown) FontWeight.Bold else FontWeight.Normal, color = if (day.future) EisenColors.MutedForeground else EisenColors.Foreground)
     }
 }
 
@@ -306,50 +338,68 @@ private fun monthOf(day: String): String =
     runCatching { java.time.LocalDate.parse(day).month.name.take(3).lowercase().replaceFirstChar(Char::uppercase) }.getOrDefault("")
 
 /**
- * The headline, the calories and the three macros against their goals, and the goal's button. Over a goal reads
- * "120 over" in the same colours: nothing here warns.
+ * What is left of the day, biggest; the calories as one bar with the numbers under it; the three macros side by side.
+ * The goal is changed by the pencil in the corner, which costs the card no row; a day without a goal asks for one in
+ * words. Over a goal reads "120 over" in the same colours: nothing here warns.
  */
 @Composable
 private fun DaySummary(day: FoodDay, onGoal: () -> Unit) {
+    val goal = day.goal
+    val hasGoal = goal != FoodGoal()
     EisenCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(kcalHeadline(day), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground, modifier = Modifier.semantics { heading() })
-            val goal = day.goal
-            val kcal = day.totals.kcal
-            Bar("Calories", kcal.toDouble(), goal.kcal?.toDouble(), kcalLine(kcal, goal.kcal))
-            // The three macros side by side, so the timeline starts on the first screen.
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MacroCell("Protein", day.totals.protein, goal.protein, Modifier.weight(1f))
-                MacroCell("Carbs", day.totals.carbs, goal.carbs, Modifier.weight(1f))
-                MacroCell("Fat", day.totals.fat, goal.fat, Modifier.weight(1f))
+        Box {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        kcalHeadline(day),
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = EisenColors.Foreground,
+                        // Clear of the pencil.
+                        modifier = Modifier.padding(end = if (hasGoal) 36.dp else 0.dp).semantics { heading() },
+                    )
+                    goal.kcal?.let { CalorieBar(day.totals.kcal, it) }
+                }
+                // The three macros side by side, so the timeline starts on the first screen.
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MacroCell("Protein", day.totals.protein, goal.protein, Modifier.weight(1f))
+                    MacroCell("Carbs", day.totals.carbs, goal.carbs, Modifier.weight(1f))
+                    MacroCell("Fat", day.totals.fat, goal.fat, Modifier.weight(1f))
+                }
+                if (!hasGoal) {
+                    TextButton(onClick = onGoal, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Text("Set a goal", fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
-            TextButton(onClick = onGoal, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                Text(if (goal == FoodGoal()) "Set a goal" else "Change goal", fontWeight = FontWeight.SemiBold)
+            if (hasGoal) {
+                IconButton(onClick = onGoal, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(48.dp)) {
+                    Icon(Icons.Pencil, contentDescription = "Change goal", tint = EisenColors.MutedForeground, modifier = Modifier.size(20.dp))
+                }
             }
         }
     }
 }
 
-/** A labelled bar: what was eaten against the goal, full at the goal and past it. Without a goal only the number. */
+/**
+ * The calories against their goal: a bar, full at the goal and past it, and "1,160 / 2,400 kcal" under it. The headline
+ * above already says what is left or over, so that is not written twice; TalkBack reads the whole line. A day without
+ * a calorie goal has no bar: its headline is what was eaten.
+ */
 @Composable
-private fun Bar(label: String, value: Double, goal: Double?, text: String) {
+private fun CalorieBar(kcal: Int, goal: Int) {
+    val fraction = (kcal.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f)
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-            contentDescription = "$label $text"
-            if (goal != null && goal > 0) progressBarRangeInfo = ProgressBarRangeInfo((value / goal).toFloat().coerceIn(0f, 1f), 0f..1f)
+            contentDescription = "Calories ${kcalLine(kcal, goal)}"
+            progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
         },
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = EisenColors.MutedForeground, modifier = Modifier.padding(end = 8.dp))
-            Text(text, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, color = EisenColors.Foreground)
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(EisenColors.Muted)) {
+            if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(EisenColors.Primary))
         }
-        if (goal != null && goal > 0) {
-            val fraction = (value / goal).toFloat().coerceIn(0f, 1f)
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(EisenColors.Muted)) {
-                if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(EisenColors.Primary))
-            }
-        }
+        Text("${kcalText(kcal)} / ${kcalText(goal)} kcal", color = EisenColors.MutedForeground, fontSize = 14.sp)
     }
 }
 
@@ -400,15 +450,15 @@ private fun GroupRow(group: TimeGroup, open: Boolean, modifier: Modifier, onTogg
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(time, fontWeight = FontWeight.Bold, color = EisenColors.MutedForeground)
+        TimeText(time)
         Text(names, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(kcalText(group.totals.kcal), fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+        KcalText(group.totals.kcal)
         Icon(if (open) Icons.ChevronUp else Icons.ChevronDown, contentDescription = null, tint = EisenColors.MutedForeground)
     }
 }
 
 /**
- * An entry: its time when it stands alone in the timeline, its picture, its name, its amount and its calories. A tap
+ * An entry: its time when it stands alone in the timeline, its picture, its name, its amount and protein and its calories. A tap
  * changes it. The picture is decoration: the row reads the name.
  */
 @Composable
@@ -426,14 +476,39 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, onOpen: ()
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (time != null) Text(time, fontWeight = FontWeight.Bold, color = EisenColors.MutedForeground)
+        if (time != null) TimeText(time)
         RowIcon(icon)
         Column(Modifier.weight(1f)) {
             Text(entry.name, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
-            if (amount != null) Text(amount, color = EisenColors.MutedForeground, fontSize = 14.sp)
+            // The protein beside the amount: it is the macro a lifter counts, and the day's goal above is made of these.
+            val detail = listOfNotNull(amount, if (entry.protein >= 0.5) "${gramsText(entry.protein)} protein" else null).joinToString(" · ")
+            if (detail.isNotEmpty()) Text(detail, color = EisenColors.MutedForeground, fontSize = 14.sp)
         }
-        Text(kcalText(entry.kcal), fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+        KcalText(entry.kcal)
     }
+}
+
+/** The time of a row of the timeline: the quiet column on the left, so the eye lands on the food. */
+@Composable
+private fun TimeText(time: String) {
+    Text(time, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = EisenColors.MutedForeground)
+}
+
+/**
+ * The calories of a row: the number, and its unit small beside it. At a large font the unit goes, so the name keeps
+ * its room; the day's headline above says what the numbers are.
+ */
+@Composable
+private fun KcalText(kcal: Int) {
+    val unit = LocalDensity.current.fontScale <= 1.3f
+    Text(
+        buildAnnotatedString {
+            append(kcalText(kcal))
+            if (unit) withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal, color = EisenColors.MutedForeground)) { append(" kcal") }
+        },
+        fontWeight = FontWeight.Bold,
+        color = EisenColors.Foreground,
+    )
 }
 
 /** "Copy yesterday" on an empty day, with what it copies. */
@@ -492,22 +567,23 @@ private fun BottomActions(dispatch: (Msg) -> Unit) {
         Modifier.fillMaxWidth().background(EisenColors.Card).padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Button(onClick = { dispatch(Msg.Food.Scan) }, modifier = Modifier.weight(1f).height(52.dp), shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+        Button(onClick = { dispatch(Msg.Food.Scan) }, modifier = Modifier.weight(0.9f).height(52.dp), shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
             Icon(ScanIcon, contentDescription = null, modifier = Modifier.size(18.dp))
             ButtonLabel("Scan", Modifier.padding(start = 6.dp))
         }
         val tonal = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground)
-        FilledTonalButton(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = Modifier.weight(1f).height(52.dp), shapes = pressShapes(14.dp), colors = tonal, contentPadding = PaddingValues(horizontal = 8.dp)) {
+        FilledTonalButton(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = Modifier.weight(0.9f).height(52.dp), shapes = pressShapes(14.dp), colors = tonal, contentPadding = PaddingValues(horizontal = 8.dp)) {
             ButtonLabel("+ Add")
         }
         FilledTonalButton(
             onClick = { dispatch(Msg.Food.OpenQuick) },
-            modifier = Modifier.weight(1f).height(52.dp).semantics { contentDescription = "Quick kcal" },
+            // A little wider than the other two: its name says what it does and has to fit.
+            modifier = Modifier.weight(1.2f).height(52.dp),
             shapes = pressShapes(14.dp),
             colors = tonal,
             contentPadding = PaddingValues(horizontal = 8.dp),
         ) {
-            ButtonLabel("kcal")
+            ButtonLabel("Quick kcal")
         }
     }
 }

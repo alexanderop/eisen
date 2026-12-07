@@ -65,6 +65,19 @@ class FoodScreenTest {
         screen.has(Regex("Protein 51 / 160 g, carbs [0-9]+ g, fat [0-9]+ g"))
     }
 
+    @Test fun `the day reads at a glance - the numbers under the bar, the goal's pencil, a row's protein and unit`() {
+        screen.tab("Food")
+        // The headline says what is left; the bar's line says the rest once, and the goal is the pencil in the corner.
+        screen.has("2,400 kcal left", "0 / 2,400 kcal", "Calories 0 / 2,400 kcal", "Change goal", "Scan", "+ Add", "Quick kcal")
+        screen.gone("Calories", "kcal")
+        screen.tap("+ Add")
+        screen.tap("Put Banana on the plate")
+        screen.tap("Log 105 kcal")
+        screen.has("2,295 kcal left", "105 / 2,400 kcal", "Banana, 118 g, 105 kcal", "118 g · 1 g protein", "105 kcal")
+        screen.tap("Change goal")
+        screen.has("Goal per day")
+    }
+
     @Test fun `a run of typed barcodes - known, found, not found and no network - onto the plate`() {
         app.answers("product/4260999999990", "product/3017620422003")
         screen.tab("Food")

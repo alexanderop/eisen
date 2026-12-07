@@ -3,6 +3,12 @@ package io.github.alexanderop.eisen.feature.food.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.platform.LocalDensity
+import io.github.alexanderop.eisen.core.ui.pressShapes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -51,34 +57,50 @@ private fun arrow(direction: Direction?): String = when (direction) {
 }
 
 /**
- * The weight card of the Food tab, compact: the trend, its arrow and its change a week, the change since the first
- * weight, and "Log weight". Before the first weight it says what to do.
+ * The weight card of the Food tab, one row under the day: the trend, under it its arrow with the change a week and the
+ * change since the first weight, and the button beside them. The weight is one tap a morning, so the button is small;
+ * at a large font it goes under the numbers and takes the width. Before the first weight the card says what to do.
  */
 @Composable
 internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
+    val action = if (card?.loggedToday == true) "Change today's weight" else "Log weight"
     EisenCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Eyebrow("Weight")
             if (card == null) {
                 Text("Log your weight on a few mornings to see your trend.", color = EisenColors.MutedForeground)
+                SecondaryButton(action, onLog)
+            } else if (LocalDensity.current.fontScale > 1.3f) {
+                WeightTrend(card, Modifier.fillMaxWidth())
+                SecondaryButton(action, onLog)
             } else {
-                FlowRow(
-                    Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = card.label },
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text("Trend ${card.trend}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground)
-                    val change = card.change
-                    Text(
-                        if (change == null) "A week of weights shows the change" else "${arrow(card.direction)} $change / week",
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                        fontWeight = FontWeight.SemiBold,
-                        color = EisenColors.MutedForeground,
-                    )
-                    card.total?.let { Text(it, fontWeight = FontWeight.SemiBold, color = EisenColors.MutedForeground) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    WeightTrend(card, Modifier.weight(1f))
+                    FilledTonalButton(
+                        onClick = onLog,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { if (card.loggedToday) contentDescription = action },
+                        shapes = pressShapes(14.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                    ) {
+                        // The card and the day above say whose weight and which day.
+                        Text(if (card.loggedToday) "Change" else "Log weight", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
                 }
             }
-            SecondaryButton(if (card?.loggedToday == true) "Change today's weight" else "Log weight", onLog)
+        }
+    }
+}
+
+/** The trend, and under it how it moves: "↓ 0.4 kg / week" and "−1.2 kg since Nov 24". TalkBack reads the card's sentence. */
+@Composable
+private fun WeightTrend(card: WeightCard, modifier: Modifier) {
+    Column(modifier.clearAndSetSemantics { contentDescription = card.label }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("Trend ${card.trend}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground)
+        val week = card.change?.let { "${arrow(card.direction)} $it / week" } ?: "A week of weights shows the change"
+        // Two texts, so a narrow card breaks between the two changes and not inside a date.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (line in listOfNotNull(week, card.total)) Text(line, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = EisenColors.MutedForeground)
         }
     }
 }

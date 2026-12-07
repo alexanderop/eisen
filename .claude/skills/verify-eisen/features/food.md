@@ -16,7 +16,7 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   switches to the Food tab.
 - `food-tab` the Food tab (between Timer and History): the day's title, the week strip, the summary, the timeline, Scan,
   `+ Add` and quick kcal at the bottom; a waiting plate shows above them.
-- `food-strip` the week strip: the seven days of the week of the day shown as bars against the goal, today marked, a tap
+- `food-strip` the week strip: the seven days of the week of the day shown, each a ring around its date filled against the goal, today marked, a tap
   opens a day, a day to come is not tappable, the arrows (or a swipe) move a week, never into the future.
 - `food-macros` calories, protein, carbs and fat against their goals; past a goal "N over" in the same colours.
 - `food-goal` the goal sheet: calories, protein, carbs and fat (the last two optional), "Fill carbs and fat from the rest".
@@ -75,13 +75,13 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
 
 The `Food` tab, or Home › the "Food today" card (`FOOD TODAY`, `Scan`, `+ Add`). On the Food tab: the day at the top
 with `Food data`; `Previous week`, the days of the week (described `Wed 25, 1,366 kcal`, today `..., today`), `Next week`;
-the summary with `Change goal` (or `Set a goal`); the timeline (a group described `07:30, 3 foods, 546 kcal`, an entry
+the summary with its pencil, described `Change goal` (or `Set a goal` in words while there is none); the timeline (a group described `07:30, 3 foods, 546 kcal`, an entry
 `Skyr Natur, 450 g, 270 kcal`); `Save as meal`, `MEALS · ONE TAP ADDS` with `Edit meals`, `AGAIN · ONE TAP ADDS`; at
-the bottom `Scan`, `+ Add`, `kcal` (described `Quick kcal`) and, with something on the plate, `On the plate: N foods · X
+the bottom `Scan`, `+ Add`, `Quick kcal` and, with something on the plate, `On the plate: N foods · X
 kcal`. The add screen: `Back`, `Add food`, `Search foods`, `Scan`, the sections, a row's `Put <name> on the plate` (or
 `Take <name> off the plate`), the plate `Plate, N foods · X kcal` with `Clear` and `Log X kcal`. History › `Progress`
 has the `Food` section once anything was ever logged. Under the day's entries the `WEIGHT` card (described `Weight trend 83.3
-kg, down 0.3 kg a week`) with `Log weight` (`Change today's weight` once today has one); its sheet `Weight` with `Previous day`,
+kg, down 0.3 kg a week`) with `Log weight` (`Change`, described `Change today's weight`, once today has one); its sheet `Weight` with `Previous day`,
 the day, `Next day`, the number (described `weight 82.4 kg`, a tap types it), `Save 82.4 kg` and, for a day with a weight,
 `Delete`. On or after a Monday with enough data, `WEEKLY CHECK-IN` on top of the tab with `Take X kcal` and `Keep Y kcal`. The
 goal sheet (`Change goal`) has `WEIGHT GOAL` below the macros: `Lose`, `Maintain`, `Gain`, the pace (described `pace 0.5 kg a
