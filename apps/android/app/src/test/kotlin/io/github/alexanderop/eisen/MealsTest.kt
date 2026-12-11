@@ -274,6 +274,6 @@ class MealsTest {
     @Test fun `a new meal saved says where it went`() {
         val saved = saved()
         val text = saved.cmds.filterIsInstance<Cmd.Ui>().map { it.event }.filterIsInstance<UiEvent.Snackbar>().single().text
-        assertEquals("Saved Breakfast. One tap under Meals adds it.", text)
+        assertEquals("Saved Breakfast. One tap under Log again adds it.", text)
     }
 }

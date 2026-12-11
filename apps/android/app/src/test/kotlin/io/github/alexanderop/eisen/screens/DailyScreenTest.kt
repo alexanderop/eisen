@@ -49,7 +49,7 @@ class DailyScreenTest {
         screen.has("Banana, Planned 10:00, 105 kcal, not counted yet", "Log Banana now", "Skip Banana today")
         screen.later(150)
         screen.gone("Log Banana now")
-        screen.has("Daily · 118 g")
+        screen.has("10:00 · Daily · 118 g")
         assertEquals(json("""[["Banana", "2026-11-25"], ["Banana", "2026-11-26"]]"""), bananas())
         // Dated at its time, 10:00, and marked as the daily's.
         assertEquals(json("${NOW + day}"), saved("foodLog.1.at"))

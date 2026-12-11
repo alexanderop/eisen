@@ -134,7 +134,7 @@ class FoodScreenTest {
 
     @Test fun `macros, the goal and its fill, quick kcal past the goal, yesterday on the strip, the credit`() {
         screen.tab("Food")
-        screen.has("2,400 kcal left", "Today", "Previous week", "Food data", "Calories 0 / 2,400 kcal", "Protein 0 / 160 g", "Carbs 0 g", "Fat 0 g", "Change goal")
+        screen.has("2,400 kcal left", "Today", "Previous week", "More", "Calories 0 / 2,400 kcal", "Protein 0 / 160 g", "Carbs 0 g", "Fat 0 g", "Change goal")
         screen.tap("Change goal")
         screen.has("Goal per day")
         screen.tap("Fill carbs and fat from the rest")
@@ -160,6 +160,7 @@ class FoodScreenTest {
         assertEquals(json("""{"kcal": 2400, "protein": 160, "carbs": 289, "fat": 67}"""), saved("foodGoal"))
         assertEquals(json("[[2520, \"2026-11-25\"], [500, \"2026-11-24\"]]"), savedRows("foodLog", "kcal", "day"))
 
+        screen.tap("More")
         screen.tap("Food data")
         screen.has("Food data: Open Food Facts (ODbL) and USDA FoodData Central")
         screen.tap("Close")
@@ -218,11 +219,12 @@ class FoodScreenTest {
         screen.has("1,827 kcal left")
         // The snackbar of the log sits over the end of the list until it times out.
         screen.later(10)
+        screen.tap("More")
         screen.tap("Save as meal")
         screen.has("New meal", "Name of the meal", "Breakfast", "Save meal")
         screen.has(Regex("2 foods · 573 kcal · 60 g protein, .* carbs, .* fat"))
         screen.tap("Save meal")
-        screen.has("MEALS · ONE TAP ADDS", "Add meal Breakfast, 573 kcal", "Edit meals")
+        screen.has("LOG AGAIN · ONE TAP", "Add meal Breakfast, 573 kcal")
 
         screen.tab("Food")
         screen.has("Today", "Nothing logged on this day yet.", "Copy yesterday", "2 foods · 573 kcal")
@@ -237,6 +239,7 @@ class FoodScreenTest {
         assertEquals(json("""[["Skyr Natur", 450, 270], ["Oats, rolled", 80, 303], ["Skyr Natur", 450, 270], ["Oats, rolled", 80, 303]]"""), savedRows("foodLog", "name", "amount", "kcal"))
 
         screen.later(10)
+        screen.tap("More")
         screen.tap("Edit meals")
         screen.has("Meals")
         screen.tap("Breakfast")
@@ -285,7 +288,7 @@ class FoodScreenTest {
         screen.type("oats")
         screen.tap("Put Oats, rolled on the plate")
         screen.tap("Log 573 kcal")
-        screen.has("07:00", "10:00, 2 foods, 573 kcal")
+        screen.has("07:00 · 118 g", "10:00, 2 foods, 573 kcal", "10:00 · 2 foods")
         screen.later(10)
 
         // A long press starts picking: the bar at the bottom takes the place of Scan and Add.
@@ -313,7 +316,7 @@ class FoodScreenTest {
         screen.tap("Take Oats, rolled out")
         screen.has(Regex("2 foods · 375 kcal · 51 g protein, 45 g carbs, 1 g fat"))
         screen.tap("Save meal")
-        screen.has("Saved Breakfast. One tap under Meals adds it.", "Add meal Breakfast, 375 kcal", "Scan")
+        screen.has("Saved Breakfast. One tap under Log again adds it.", "Add meal Breakfast, 375 kcal", "Scan")
         screen.gone("2 picked")
         assertEquals(json("""[["Banana", 118, 105], ["Skyr Natur", 450, 270]]"""), savedRows("meals.0.items", "name", "amount", "kcal"))
         // Nothing of the log changed.
@@ -322,7 +325,7 @@ class FoodScreenTest {
 
     @Test fun `a weight logged, corrected, an earlier day, deleted with Undo, and what the lifter burns still learning`() {
         screen.tab("Food")
-        screen.has("WEIGHT", "Log your weight on a few mornings to see your trend.", "Log weight")
+        screen.has("Weight", "Log your weight on a few mornings to see your trend.", "Log weight")
         screen.tap("Log weight")
         screen.has("Save 80 kg", "Weight", "Previous day", "Today", "weight 80 kg")
         screen.tap("weight 80 kg")
@@ -432,6 +435,7 @@ class FoodScreenTest {
         screen.tap("Close")
         screen.has("Search foods")
         screen.tap("Back")
+        screen.tap("More")
         screen.tap("Food data")
         screen.has("A photo of a label is read on this phone and then thrown away: it is not kept, and not sent anywhere.")
         screen.has(Regex("A photo of a dish is shown to Gemini Nano.*"))
@@ -441,6 +445,7 @@ class FoodScreenTest {
 
     @Test fun `the day copied as Markdown, and shared`() {
         screen.tab("Food")
+        screen.tap("More")
         screen.tap("Copy day as Markdown")
         screen.has("Nothing is logged on this day.")
         screen.tap("+ Add")
@@ -448,6 +453,7 @@ class FoodScreenTest {
         screen.tap("Put Banana on the plate")
         screen.tap("Log 408 kcal")
         screen.has("1,992 kcal left")
+        screen.tap("More")
         screen.tap("Copy day as Markdown")
         screen.has("Copied as Markdown", "Share")
         val clipboard = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
@@ -523,7 +529,7 @@ class FoodScreenTest {
         screen.has("2,200 kcal left")
         screen.gone("WEEKLY CHECK-IN")
         screen.has(Regex("Weight trend 83.3 kg, ((down|up) 0\\.[0-9] kg a week|steady), [−+]?[0-9.]+ kg since .*"))
-        screen.has("WEIGHT", "Log weight")
+        screen.has("Weight", "Log weight")
 
         screen.tab("Progress")
         screen.tap("Charts")

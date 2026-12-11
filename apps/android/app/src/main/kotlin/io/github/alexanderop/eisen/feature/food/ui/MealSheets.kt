@@ -1,6 +1,5 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -32,14 +31,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -72,37 +69,6 @@ import io.github.alexanderop.eisen.feature.food.itemWithAmount
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.mealTotals
 import io.github.alexanderop.eisen.feature.food.totalsOf
-
-/** "Breakfast · 646 kcal". */
-private fun mealText(meal: Meal): String = "${meal.name} · ${kcalText(mealTotals(meal).kcal)} kcal"
-
-/** The meals as chips: one tap logs every food of one, with Undo. [onEdit] adds "Edit meals" after them. */
-@Composable
-internal fun MealChips(meals: List<Meal>, modifier: Modifier = Modifier, onEdit: (() -> Unit)? = null, onAdd: (Meal) -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Eyebrow("Meals · one tap adds")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (meal in meals) {
-                SuggestionChip(
-                    onClick = { onAdd(meal) },
-                    label = { Text(mealText(meal), fontWeight = FontWeight.SemiBold) },
-                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Add meal ${meal.name}, ${kcalText(mealTotals(meal).kcal)} kcal" },
-                    colors = SuggestionChipDefaults.suggestionChipColors(containerColor = EisenColors.Muted, labelColor = EisenColors.Foreground),
-                    border = BorderStroke(1.dp, EisenColors.Border),
-                )
-            }
-            if (onEdit != null) {
-                SuggestionChip(
-                    onClick = onEdit,
-                    label = { Text("Edit meals", fontWeight = FontWeight.SemiBold) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    colors = SuggestionChipDefaults.suggestionChipColors(labelColor = EisenColors.Primary),
-                    border = null,
-                )
-            }
-        }
-    }
-}
 
 /** The sheet of the meals, as the model says. */
 @Composable

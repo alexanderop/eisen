@@ -1,17 +1,21 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -51,34 +55,35 @@ private fun arrow(direction: Direction?): String = when (direction) {
 }
 
 /**
- * The weight card of the Food tab, compact: the trend, its arrow and its change a week, the change since the first
- * weight, and "Log weight". Before the first weight it says what to do.
+ * The weight of the Food tab, in a line: the trend, its arrow and its change a week, the change since the first weight,
+ * and "Log" at its end. Before the first weight it says what to do.
  */
 @Composable
 internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
-    EisenCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Eyebrow("Weight")
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(EisenColors.Card).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Weight", fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
             if (card == null) {
-                Text("Log your weight on a few mornings to see your trend.", color = EisenColors.MutedForeground)
+                Text("Log your weight on a few mornings to see your trend.", color = EisenColors.MutedForeground, fontSize = 14.sp)
             } else {
-                FlowRow(
-                    Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = card.label },
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text("Trend ${card.trend}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground)
+                Column(Modifier.clearAndSetSemantics { contentDescription = card.label }) {
                     val change = card.change
                     Text(
-                        if (change == null) "A week of weights shows the change" else "${arrow(card.direction)} $change / week",
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                        fontWeight = FontWeight.SemiBold,
+                        "Trend ${card.trend} · " + if (change == null) "a week of weights shows the change" else "${arrow(card.direction)} $change / week",
                         color = EisenColors.MutedForeground,
+                        fontSize = 14.sp,
                     )
-                    card.total?.let { Text(it, fontWeight = FontWeight.SemiBold, color = EisenColors.MutedForeground) }
+                    card.total?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 14.sp) }
                 }
             }
-            SecondaryButton(if (card?.loggedToday == true) "Change today's weight" else "Log weight", onLog)
+        }
+        val today = card?.loggedToday == true
+        TextButton(onClick = onLog, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = if (today) "Change today's weight" else "Log weight" }) {
+            Text(if (today) "Change" else "Log", fontWeight = FontWeight.SemiBold)
         }
     }
 }

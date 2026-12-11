@@ -52,7 +52,7 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
             val meal = mealWithin(Meal("meal:${env.newId()}", msg.name, entries.map(::mealItemOf))) ?: return model.only()
             // Said where it went: the chips of the meals, which log it again with one tap.
             sheet(null).withState { it.copy(meals = it.meals + meal) } and
-                Cmd.Ui(UiEvent.Snackbar("Saved ${meal.name}. One tap under Meals adds it.", tag = FOOD_SNACKBAR))
+                Cmd.Ui(UiEvent.Snackbar("Saved ${meal.name}. One tap under Log again adds it.", tag = FOOD_SNACKBAR))
         }
         is Msg.Food.EditMeal -> {
             val meal = meals.firstOrNull { it.id == msg.id } ?: return model.only()
