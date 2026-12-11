@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eisen · Tägliche Foods automatisch loggen</title>
+<style>
+  :root{
+    --bg:#0B0C0E; --fg:#F4F5F7; --card:#15171B; --muted:#1F2228; --mfg:#8D939F; --border:#2B2F37;
+    --lime:#C8F031; --onlime:#1A2200; --warn:#FFB020; --rest:#5BC8FF; --red:#FF6464;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1100px;margin:0 auto;padding:48px 24px 96px}
+  h1{font-size:40px;line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
+  h2{font-size:26px;margin:64px 0 16px;letter-spacing:-.01em}
+  h3{font-size:18px;margin:0 0 8px}
+  p{margin:0 0 12px;color:#D5D8DE}
+  .lead{font-size:19px;color:#C9CDD4;max-width:760px}
+  .eyebrow{color:var(--lime);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+  .muted{color:var(--mfg)}
+  code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+  code{background:var(--muted);padding:1px 6px;border-radius:6px}
+  pre{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;overflow:auto;line-height:1.5;color:#DDE1E7}
+  .grid{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px}
+  .card.pick{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--muted);color:var(--mfg);margin-right:6px}
+  .tag.lime{background:var(--lime);color:var(--onlime)}
+  ul{margin:0 0 12px;padding-left:20px} li{margin:4px 0;color:#D5D8DE}
+  .pro li::marker{content:"+  ";color:var(--lime)} .con li::marker{content:"–  ";color:var(--red)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--mfg);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  .callout{border-left:3px solid var(--lime);background:#12150c;padding:16px 20px;border-radius:0 14px 14px 0;margin:16px 0}
+
+  /* ---------- Phone ---------- */
+  .stage{display:grid;grid-template-columns:380px 1fr;gap:32px;align-items:start}
+  @media (max-width:860px){.stage{grid-template-columns:1fr}}
+  .phone{width:360px;height:740px;border-radius:44px;background:#000;border:10px solid #1b1d22;position:relative;overflow:hidden;margin:0 auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .screen{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;font-size:15px}
+  .status{height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:13px;color:var(--fg);font-weight:600}
+  .scroll{flex:1;overflow:auto;padding:4px 16px 90px}
+  .scroll::-webkit-scrollbar{display:none}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin:6px 0 14px}
+  .topbar .title{font-size:24px;font-weight:800}
+  .daypick{color:var(--mfg);font-size:14px}
+  .pc{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px}
+  .pe{color:var(--mfg);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+  .kcal{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+  .bar{height:6px;border-radius:6px;background:var(--muted);overflow:hidden;position:relative;margin-top:6px}
+  .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--lime);border-radius:6px;transition:width .35s}
+  .bar b{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(200,240,49,.35) 0 4px,transparent 4px 8px);transition:all .35s}
+  .row{display:flex;align-items:center;gap:12px;padding:10px 0}
+  .row+.row{border-top:1px solid #1c1f24}
+  .ico{width:40px;height:40px;border-radius:12px;background:var(--tile,#ECEEF1);display:grid;place-items:center;font-size:20px;flex:none}
+  .row .nm{flex:1;min-width:0}
+  .row .nm div:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .nm div:last-child{color:var(--mfg);font-size:13px}
+  .row .k{font-variant-numeric:tabular-nums;font-weight:600}
+  .grp{display:flex;justify-content:space-between;color:var(--mfg);font-size:13px;margin:14px 2px 4px;font-weight:600}
+  .rep{display:inline-flex;align-items:center;gap:3px;color:var(--lime);font-size:12px;font-weight:700}
+  .ghost{opacity:1}
+  .ghost .ico{background:transparent;border:1.5px dashed #4a505b;filter:grayscale(1);opacity:.7}
+  .ghost .nm div:first-child{color:#B8BDC6}
+  .ghost .k{color:var(--mfg)}
+  .chk{width:44px;height:36px;border-radius:12px;border:1.5px solid var(--lime);color:var(--lime);background:transparent;font-weight:800;font-size:13px;cursor:pointer}
+  .chk:hover{background:rgba(200,240,49,.12)}
+  .xbtn{background:none;border:0;color:var(--mfg);font-size:13px;cursor:pointer;padding:6px}
+  .btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font-weight:700;font-size:15px;cursor:pointer}
+  .btn.p{background:var(--lime);color:var(--onlime)}
+  .btn.t{background:var(--muted);color:var(--fg)}
+  .btn.s{background:transparent;color:var(--mfg);padding:10px}
+  .fab{position:absolute;right:18px;bottom:84px;width:58px;height:58px;border-radius:18px;background:var(--lime);color:var(--onlime);font-size:30px;font-weight:700;display:grid;place-items:center}
+  .nav{position:absolute;left:0;right:0;bottom:0;height:68px;background:#101114;border-top:1px solid #1c1f24;display:flex;justify-content:space-around;align-items:center;color:var(--mfg);font-size:11px}
+  .nav span{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .nav .on{color:var(--fg)} .nav .on i{background:rgba(200,240,49,.18);color:var(--lime)}
+  .nav i{font-style:normal;padding:3px 16px;border-radius:999px;font-size:16px}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#17191e;border-radius:26px 26px 0 0;padding:10px 18px 22px;box-shadow:0 -20px 60px rgba(0,0,0,.6)}
+  .sheet .grab{width:36px;height:4px;border-radius:4px;background:#3a3f48;margin:0 auto 14px}
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+  .chip{border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600;color:#D5D8DE;cursor:pointer;background:transparent}
+  .chip.on{background:var(--lime);color:var(--onlime);border-color:var(--lime)}
+  .day{width:36px;height:36px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--muted);border-radius:14px;padding:4px;gap:4px;margin:8px 0 6px}
+  .seg button{border:0;border-radius:10px;padding:10px;font-weight:700;color:var(--mfg);background:transparent;cursor:pointer;font-size:14px}
+  .seg button.on{background:#2c3038;color:var(--fg)}
+  .field{display:flex;justify-content:space-between;align-items:center;background:var(--muted);border-radius:14px;padding:12px 14px;margin:8px 0}
+  .field b{font-variant-numeric:tabular-nums}
+  .lbl{color:var(--mfg);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:12px}
+  .toggle{width:46px;height:28px;border-radius:999px;background:var(--lime);position:relative;flex:none}
+  .toggle:after{content:"";position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--onlime)}
+  .toggle.off{background:#3a3f48}.toggle.off:after{left:3px;right:auto;background:#8D939F}
+  .snack{position:absolute;left:14px;right:14px;bottom:84px;background:#2a2e35;color:var(--fg);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .snack a{color:var(--lime);font-weight:700;cursor:pointer}
+  .sugg{border:1px solid rgba(200,240,49,.35);background:linear-gradient(180deg,rgba(200,240,49,.08),transparent)}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .tabs button{background:var(--card);border:1px solid var(--border);color:var(--fg);padding:10px 14px;border-radius:12px;font-weight:600;cursor:pointer;font-size:14px}
+  .tabs button.on{background:var(--lime);color:var(--onlime);border-color:var(--lime)}
+  .clock{display:flex;align-items:center;gap:12px;margin:8px 0 18px;flex-wrap:wrap}
+  .clock input{accent-color:var(--lime);width:220px}
+  .note h3{color:var(--lime)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<main>
+
+<div class="eyebrow">Eisen · Food · Brainstorming</div>
+<h1>„Jeden Tag dasselbe“ – automatisch geloggt</h1>
+<p class="lead">50 g Proteinpulver, der Kaffee mit Milch, Kreatin, die Haferflocken am Morgen: Viele Lifter essen jeden Tag ein paar gleiche Dinge. Heute heißt das jeden Tag: Food-Tab → Add → suchen oder „Usual at this time“ → Plate → Log. Das soll einmal eingerichtet werden und danach von selbst laufen, ohne dass falsche Zahlen im Log landen.</p>
+
+<div class="callout">
+  <b>Empfehlung in einem Satz:</b> Ein neues Konzept <b>„Daily“</b>: ein Food oder ein Meal mit Uhrzeit und Wochentagen. Es loggt sich <b>zu seiner Uhrzeit selbst</b>. Bis dahin steht es als <b>geplante Zeile</b> in der Timeline, und ein Tap loggt es sofort. Ein geloggtes Daily lässt sich mit einem Tap <b>für heute auslassen</b>. Wer lieber selbst bestätigt, stellt das Daily auf <b>„Ask me“</b>.
+</div>
+
+<!-- ============================================================ -->
+<h2>Was es heute schon gibt</h2>
+<div class="grid g3">
+  <div class="card"><h3>Meals</h3><p class="muted"><code>feature/food/Meals.kt</code>: eine benannte Liste von Foods mit Mengen, mit einem Tap geloggt. Die Zahlen sind eingefroren wie bei einem Entry.</p><p>→ Ein Daily kann einfach auf <b>einem Meal oder einem Food</b> aufbauen. Wir brauchen kein neues Konzept für „was“.</p></div>
+  <div class="card"><h3>Usual at this time</h3><p class="muted"><code>Usual.kt</code>: Foods, die in den letzten 28 Tagen ±2 h um diese Uhrzeit geloggt wurden.</p><p>→ Dieselbe Logik <b>erkennt Kandidaten</b> („an 6 von 7 Tagen um 07:30“) und schlägt ein Daily vor.</p></div>
+  <div class="card"><h3>Copy yesterday</h3><p class="muted">Ein leerer Tag bietet an, den Vortag zu kopieren.</p><p>→ Löst das Problem nur halb: Es kopiert <b>alles</b> (auch die Pizza von gestern), und man muss trotzdem jeden Tag tippen.</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2>Drei Wege, durchgedacht</h2>
+<div class="grid g3">
+  <div class="card">
+    <span class="tag">A</span><h3 style="display:inline">Voll automatisch</h3>
+    <p class="muted" style="margin-top:8px">Die Regel schreibt beim Tageswechsel (oder beim Öffnen der App) einfach die Entries.</p>
+    <ul class="pro"><li>Null Aufwand, genau das, was der Nutzer verlangt</li><li>Ringe und Wochen-Chart stimmen ohne Zutun</li></ul>
+    <ul class="con"><li>Lügt, wenn man den Shake ausgelassen hat, und keiner merkt es</li><li>Um 06:00 ist das Protein-Ziel schon zu 40 % voll: ein falsches Signal für den Rest des Tages</li></ul>
+  </div>
+  <div class="card">
+    <span class="tag">B</span><h3 style="display:inline">Abhaken</h3>
+    <p class="muted" style="margin-top:8px">Dailies erscheinen als geplante Zeilen. Ein Tap auf ✓ loggt sie. Ohne Tap zählen sie nicht.</p>
+    <ul class="pro"><li>Das Log ist immer wahr</li><li>Sehr klar, was noch offen ist</li></ul>
+    <ul class="con"><li>Immer noch ein Tap pro Tag und Daily</li><li>Wer die App einen Tag nicht öffnet, hat Lücken, obwohl er den Shake getrunken hat</li></ul>
+  </div>
+  <div class="card pick">
+    <span class="tag lime">Empfohlen</span><span class="tag">A + B</span><h3 style="display:inline">Geplant, dann automatisch</h3>
+    <p class="muted" style="margin-top:8px">Vor seiner Uhrzeit steht ein Daily als geplante Zeile da (Tap = jetzt loggen). Ab seiner Uhrzeit loggt es sich selbst, mit Badge ↻ und einem „Skip today“.</p>
+    <ul class="pro"><li>Null Taps im Normalfall</li><li>Ringe zählen erst, was schon gegessen sein sollte</li><li>Ausnahmen kosten einen Tap</li><li>Pro Daily umschaltbar auf „Ask me“ (= B)</li></ul>
+    <ul class="con"><li>Etwas mehr Zustand: welches Daily an welchem Tag erledigt ist</li></ul>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>So sieht es aus</h2>
+<p class="muted">Klickbar. Die Uhrzeit links verschiebt „jetzt“: Dailies, deren Uhrzeit vorbei ist, loggen sich selbst. Die App-Texte sind englisch wie im Rest der App.</p>
+
+<div class="stage">
+  <div>
+    <div class="phone"><div class="screen" id="screen"></div></div>
+  </div>
+  <div>
+    <div class="tabs" id="tabs">
+      <button data-v="today" class="on">1 · Food today</button>
+      <button data-v="entry">2 · Make it daily</button>
+      <button data-v="editor">3 · Daily editor</button>
+      <button data-v="suggest">4 · Suggestion</button>
+      <button data-v="manage">5 · Manage</button>
+    </div>
+    <div class="clock" id="clockbox">
+      <span class="muted">Jetzt:</span><input type="range" id="clock" min="300" max="1380" step="15" value="420"><b id="clocktxt">07:00</b>
+      <button class="chip" id="reset">Reset</button>
+    </div>
+    <div class="card note" id="note"></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>Die Regeln, die das Feature tragen</h2>
+<div class="grid g2">
+  <div class="card"><h3>1 · Höchstens einmal pro Tag</h3><p>Ein Daily loggt an einem Tag höchstens einen Eintrag, egal wie oft die App startet, die Uhr springt oder ein Neustart passiert. Das ist eine Invariante für den Random Walk in <code>UpdateTest</code>.</p></div>
+  <div class="card"><h3>2 · Weg ist weg</h3><p>„Skip today“ oder das Löschen eines Auto-Eintrags markiert den Tag als erledigt. Der Eintrag kommt nicht zurück, auch nicht nach einem Neustart (<code>init</code>).</p></div>
+  <div class="card"><h3>3 · Die Uhrzeit des Dailys, nicht die des Öffnens</h3><p>Wer die App erst um 13:00 öffnet, sieht den Shake trotzdem um 07:30 in der Timeline: <code>at = atOfDay(day, daily.minute)</code>. Damit gilt <code>hasTime</code>, und die Timeline gruppiert richtig.</p></div>
+  <div class="card"><h3>4 · Ändern wirkt nur nach vorn</h3><p>Wie bei Meals hat jeder Entry seine eigenen Zahlen. Wer ein Daily von 50 g auf 40 g ändert, ändert keinen Eintrag von gestern. Wer es löscht, löscht auch keine Einträge.</p></div>
+  <div class="card"><h3>5 · Verpasste Tage nachtragen, aber begrenzt</h3><p>App drei Tage nicht geöffnet? Nur Dailies im Modus <i>Auto</i> tragen nach, höchstens <code>DAILY_CATCH_UP_DAYS = 7</code> Tage und nie vor dem Tag, an dem das Daily angelegt wurde. Danach eine Snackbar: „Logged 2 days you missed · Undo“.</p></div>
+  <div class="card"><h3>6 · Die Ringe sagen die Wahrheit</h3><p>Geplante Zeilen zählen nicht. Die Bars zeigen den geplanten Rest schraffiert („+ 45 g planned“). So sieht man, was der Tag noch bringt, ohne dass es schon als gegessen zählt.</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2>Auslöser: nicht nur die Uhrzeit</h2>
+<table>
+  <tr><th>Wann</th><th>Beispiel</th><th>Wie</th></tr>
+  <tr><td><b>Zu einer Uhrzeit</b> <span class="tag lime">v1</span></td><td>Kaffee mit Milch um 07:00, Kreatin um 08:00</td><td>Reine Funktion aus <code>model.now</code>, <code>zone</code> und den Dailies. Kein WorkManager, kein Alarm: Es reicht, beim Start, beim Resume und beim Tageswechsel nachzusehen.</td></tr>
+  <tr><td><b>Nur an bestimmten Tagen</b> <span class="tag lime">v1</span></td><td>Shake nur Mo/Mi/Fr</td><td>Wochentag-Chips im Editor, Standard: jeden Tag.</td></tr>
+  <tr><td><b>Nach dem Training</b> <span class="tag">v2</span></td><td>Shake nach jedem Workout, egal wann</td><td>Das, was nur Eisen kann: Beim Beenden eines Workouts wird das Daily mit der Endzeit des Workouts geloggt. An Tagen ohne Training passiert nichts. Passt genau zum Proteinpulver-Fall.</td></tr>
+  <tr><td><b>Erinnerung statt Log</b> <span class="tag">später</span></td><td>„Shake noch nicht geloggt“ um 20:00</td><td>Braucht Notifications. Erst bauen, wenn jemand danach fragt.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>Datenmodell (Skizze)</h2>
+<div class="grid g2">
+<pre><span class="muted">// feature/food/Daily.kt (pure)</span>
+@Serializable
+enum class DailyMode { @SerialName("auto") AUTO, @SerialName("ask") ASK }
+
+@Serializable
+enum class DailyWhen { @SerialName("time") AT_TIME,
+                       @SerialName("workout") AFTER_WORKOUT }
+
+@Serializable
+data class Daily(
+    val id: String,
+    val name: String,                <span class="muted">// "Protein shake"</span>
+    val items: List&lt;MealItem&gt;,      <span class="muted">// ein Food oder ein Meal, Zahlen eingefroren</span>
+    val minute: Int = 450,           <span class="muted">// 07:30</span>
+    val days: Set&lt;DayOfWeek&gt; = ALL,
+    val mode: DailyMode = AUTO,
+    val trigger: DailyWhen = AT_TIME,
+    val from: String,                <span class="muted">// erster Tag, an dem es gilt</span>
+    val paused: Boolean = false,
+)
+
+const val MAX_DAILIES = 20
+const val DAILY_CATCH_UP_DAYS = 7</pre>
+<pre><span class="muted">// FoodEntry bekommt ein optionales Feld</span>
+val daily: String? = null   <span class="muted">// welches Daily ihn geloggt hat → ↻-Badge</span>
+
+<span class="muted">// app/state: was erledigt ist</span>
+val dailies: List&lt;Daily&gt; = emptyList(),
+val dailyDone: Map&lt;String, String&gt; = emptyMap(),
+<span class="muted">//                id     → letzter erledigter Tag</span>
+<span class="muted">// (geloggt ODER ausgelassen; "Weg ist weg" fällt so heraus)</span>
+
+<span class="muted">// Die eine Funktion, die alles entscheidet:</span>
+fun dueDailies(
+    dailies: List&lt;Daily&gt;, done: Map&lt;String, String&gt;,
+    now: Long, zone: ZoneId, firstId: String,
+): Pair&lt;List&lt;FoodEntry&gt;, Map&lt;String, String&gt;&gt;
+
+<span class="muted">// Und für die Timeline:</span>
+fun plannedToday(...): List&lt;Daily&gt;  <span class="muted">// noch offen heute</span></pre>
+</div>
+<p class="muted">Wo es hängt: <code>update</code> ruft <code>dueDailies</code> bei <code>init</code>, beim Resume und beim Tick über Mitternacht oder über die Uhrzeit eines Dailys. Alles bleibt pure, die Uhr kommt rein wie bei <code>usualAt</code>. <code>stateWithin</code> bekommt <code>dailies.mapNotNull(::dailyWithin).take(MAX_DAILIES)</code>. Ältere Dateien laden ohne Dailies.</p>
+
+<!-- ============================================================ -->
+<h2>Grenzfälle</h2>
+<table>
+  <tr><th>Fall</th><th>Verhalten</th></tr>
+  <tr><td>Zeitzone gewechselt (Flug)</td><td>Ein Daily gehört zum lokalen <code>day</code> wie jeder Entry. <code>dailyDone</code> speichert den Tag, nicht den Zeitpunkt, und loggt deshalb nicht doppelt.</td></tr>
+  <tr><td>Uhr zurückgestellt</td><td><code>dailyDone</code> wird nur vorwärts gesetzt. Ein Tag, der schon erledigt ist, wird nie wieder fällig.</td></tr>
+  <tr><td>Food des Dailys gelöscht</td><td>Loggt trotzdem: Die Zahlen stecken im <code>MealItem</code>, so wie bei Meals.</td></tr>
+  <tr><td>Daily heute angelegt, Uhrzeit schon vorbei</td><td>Fragen: „Log it for today too?“ Ohne Ja beginnt es morgen. Kein stilles Nachtragen.</td></tr>
+  <tr><td>Auto-Entry bearbeitet (z. B. 60 g statt 50 g)</td><td>Bleibt ein normaler Entry mit Badge. Das Daily selbst ändert sich nicht. Ein Hinweis bietet an: „Change the daily to 60 g?“</td></tr>
+  <tr><td>Pausieren (Urlaub, Diät-Pause)</td><td>„Pause“ im Manage-Screen. Pausierte Tage gelten als erledigt, nichts wird nachgetragen.</td></tr>
+  <tr><td>Anderer Tag in der Vergangenheit aufgerufen</td><td>Keine geplanten Zeilen auf alten Tagen. Was dort fehlt, fehlt (außer im Nachtrag-Fenster).</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>Wie wir es prüfen</h2>
+<div class="grid g2">
+  <div class="card"><h3>Unit (pure)</h3><ul><li><code>dueDailies</code>: vor, auf und nach der Uhrzeit; Wochentage; <code>from</code>; Nachtragen begrenzt auf 7 Tage; ASK trägt nie nach</li><li>Mitternacht und DST: 02:30 am Umstellungstag</li></ul></div>
+  <div class="card"><h3>Invarianten</h3><ul><li><code>UpdateTest</code>: nach jeder Msg höchstens ein Entry pro (daily, day)</li><li><code>LimitsTest</code>: <code>MAX_DAILIES</code>, <code>MAX_MEAL_ITEMS</code> pro Daily</li><li><code>init</code> nach Neustart: ausgelassene Dailies bleiben aus</li></ul></div>
+  <div class="card"><h3>Screen-Test (Robolectric)</h3><ul><li><code>EisenApp("daily-shake")</code> um 06:00 → <code>has("Planned")</code>, Tap ✓ → <code>has("Logged")</code></li><li>Um 08:00 → Auto-Entry; „Skip today“ → <code>gone</code>; Neustart → bleibt weg</li></ul></div>
+  <div class="card"><h3>Emulator (nur was der JVM fehlt)</h3><ul><li>Layout bei Schriftgröße 1.3 und 2.0: Badge, ✓-Knopf und Wochentag-Chips (<code>features/layout.md</code>)</li></ul></div>
+</div>
+
+<!-- ============================================================ -->
+<h2>Offene Fragen an dich</h2>
+<div class="grid g2">
+  <div class="card"><h3>Standard-Modus: Auto oder Ask?</h3><p>Ich würde <b>Auto</b> nehmen, weil das genau dein Use Case ist. Ask bleibt pro Daily umschaltbar.</p></div>
+  <div class="card"><h3>„Nach dem Training“ schon in v1?</h3><p>Für Proteinpulver ist das der natürlichste Auslöser. Er braucht aber den Workout-Abschluss als Ereignis im Food-Feature. Mein Vorschlag: v1 nur Uhrzeit und Wochentage, v2 Training.</p></div>
+  <div class="card"><h3>Name in der App</h3><p>„Daily“, „Every day“, „Routine“ oder „Staples“? Ich würde <b>„Daily“</b> nehmen: kurz, passt auf einen Chip, beschreibt genau das Verhalten.</p></div>
+  <div class="card"><h3>Vorschlag automatisch zeigen?</h3><p>Die Karte „You log this almost every day“ erscheint frühestens nach 5 von 7 Tagen. Wird sie weggeklickt, kommt sie für dieses Food nie wieder.</p></div>
+</div>
+
+</main>
+
+<script>
+const DAILIES = [
+  {id:"coffee", name:"Coffee with milk", amt:"200 ml milk", min:420, kcal:100, p:7, ico:"☕"},
+  {id:"shake",  name:"Protein shake", amt:"Whey 50 g · Milk 300 ml", min:450, kcal:330, p:52, ico:"🥤"},
+  {id:"crea",   name:"Creatine", amt:"5 g", min:480, kcal:0, p:0, ico:"💊"},
+];
+const MANUAL = [
+  {name:"Oats, rolled", amt:"80 g", min:440, kcal:303, p:11, ico:"🥣"},
+  {name:"Chicken breast, grilled", amt:"200 g", min:770, kcal:330, p:62, ico:"🍗"},
+  {name:"Rice, white, cooked", amt:"250 g", min:772, kcal:325, p:6, ico:"🍚"},
+];
+const GOAL = {kcal:2600, p:170};
+let st = {now:420, logged:{}, skipped:{}, early:{}, snack:null, view:"today", mode:"auto", days:[1,1,1,1,1,1,1], when:"time"};
+
+const $ = s => document.querySelector(s);
+const clk = m => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+
+function stateOf(d){
+  if (st.skipped[d.id]) return "skipped";
+  if (st.logged[d.id]) return "logged";
+  if (st.now >= d.min) { st.logged[d.id] = true; return "logged"; }   // auto: logs itself at its time
+  return "planned";
+}
+
+function today(){
+  const items = [];
+  DAILIES.forEach(d => { const s = stateOf(d); if (s!=="skipped") items.push({...d, daily:true, s, at: st.early[d.id] ?? d.min}); });
+  MANUAL.filter(m => m.min <= st.now).forEach(m => items.push({...m, s:"logged", at:m.min}));
+  items.sort((a,b)=>a.at-b.at);
+  const eaten = items.filter(i=>i.s==="logged");
+  const planned = items.filter(i=>i.s==="planned");
+  const sum = (l,k)=>l.reduce((a,i)=>a+i[k],0);
+  const kcal=sum(eaten,"kcal"), p=sum(eaten,"p"), pk=sum(planned,"kcal"), pp=sum(planned,"p");
+  // group by 30 min
+  let groups=[], last=null;
+  items.forEach(i=>{ if(last && i.at-last.at<=30) last.items.push(i); else { last={at:i.at, items:[i]}; groups.push(last);} });
+  const rows = groups.map(g=>{
+    const gk = g.items.filter(i=>i.s==="logged").reduce((a,i)=>a+i.kcal,0);
+    return `<div class="grp"><span>${clk(g.at)}</span><span>${gk} kcal</span></div><div class="pc" style="padding:4px 14px">`+
+      g.items.map(i=> i.s==="planned" ? `
+        <div class="row ghost">
+          <div class="ico">${i.ico}</div>
+          <div class="nm"><div>${i.name}</div><div><span class="rep">↻ Planned ${clk(i.min)}</span> · ${i.amt}</div></div>
+          <button class="chk" onclick="logNow('${i.id}')" aria-label="Log ${i.name} now">✓</button>
+        </div>` : `
+        <div class="row">
+          <div class="ico">${i.ico}</div>
+          <div class="nm"><div>${i.name}</div><div>${i.daily?'<span class="rep">↻ Daily</span> · ':''}${i.amt}</div></div>
+          ${i.daily ? `<button class="xbtn" onclick="skip('${i.id}')">Skip today</button>` : `<span class="k">${i.kcal}</span>`}
+        </div>`).join("")+`</div>`;
+  }).join("");
+  const w = (v,g)=>Math.min(100,v/g*100);
+  return `
+    <div class="topbar"><div class="title">Food</div><div class="daypick">‹ Today ›</div></div>
+    <div class="pc">
+      <div class="pe">Today</div>
+      <div class="kcal">${kcal} <span class="muted" style="font-size:16px;font-weight:600">/ ${GOAL.kcal} kcal</span></div>
+      <div class="bar"><i style="width:${w(kcal,GOAL.kcal)}%"></i><b style="left:${w(kcal,GOAL.kcal)}%;width:${Math.max(0,w(kcal+pk,GOAL.kcal)-w(kcal,GOAL.kcal))}%"></b></div>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:14px"><span><b>Protein</b> ${p} / ${GOAL.p} g</span>${pp?`<span class="muted">+ ${pp} g planned</span>`:""}</div>
+      <div class="bar"><i style="width:${w(p,GOAL.p)}%"></i><b style="left:${w(p,GOAL.p)}%;width:${Math.max(0,w(p+pp,GOAL.p)-w(p,GOAL.p))}%"></b></div>
+    </div>
+    ${rows || '<p class="muted">Nothing logged yet.</p>'}`;
+}
+
+function logNow(id){ st.logged[id]=true; st.early[id]=Math.max(300, st.now); st.snack={t:"Logged "+DAILIES.find(d=>d.id===id).name, u:()=>{delete st.logged[id]; delete st.early[id];}}; render(); }
+function skip(id){ st.skipped[id]=true; st.snack={t:"Skipped for today", u:()=>{delete st.skipped[id];}}; render(); }
+function undo(){ st.snack && st.snack.u(); st.snack=null; render(); }
+
+const nav = `<div class="nav"><span><i>⌂</i>Home</span><span><i>🏋</i>Train</span><span class="on"><i>🍽</i>Food</span><span><i>📈</i>Progress</span></div>`;
+const status = `<div class="status"><span id="st"></span><span>▂▄▆ ■</span></div>`;
+
+function entrySheet(){
+  return `<div class="scroll" style="opacity:.35">${today()}</div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="row" style="padding-top:0"><div class="ico">🥤</div><div class="nm"><div style="font-size:18px">Whey protein</div><div>ESN · 50 g · 190 kcal · 39 g protein</div></div></div>
+    <div class="chips"><span class="chip">25 g</span><span class="chip on">50 g</span><span class="chip">1 scoop</span></div>
+    <button class="btn t" style="margin-bottom:8px">Edit amount</button>
+    <button class="btn t" style="margin-bottom:8px">Save as meal</button>
+    <button class="btn p" onclick="go('editor')">↻ Log every day</button>
+    <button class="btn s" style="color:var(--red)">Delete</button>
+  </div>`;
+}
+
+function editor(){
+  const D=["M","T","W","T","F","S","S"];
+  return `<div class="scroll">
+    <div class="topbar"><div class="title" style="font-size:20px">New daily</div><div class="daypick">Cancel</div></div>
+    <div class="pc" style="padding:4px 14px">
+      <div class="row"><div class="ico">🥤</div><div class="nm"><div>Whey protein</div><div>50 g · 190 kcal · 39 g</div></div><span class="k">✎</span></div>
+      <div class="row"><div class="ico">🥛</div><div class="nm"><div>Milk, 1.5 % fat</div><div>300 ml · 140 kcal · 13 g</div></div><span class="k">✎</span></div>
+      <div class="row" style="color:var(--lime);font-weight:600"><div class="ico" style="background:var(--muted);color:var(--lime)">+</div>Add food</div>
+    </div>
+    <div class="lbl">Name</div>
+    <div class="field"><span>Protein shake</span></div>
+    <div class="lbl">When</div>
+    <div class="seg"><button class="${st.when==='time'?'on':''}" onclick="st.when='time';render()">At a time</button><button class="${st.when==='wo'?'on':''}" onclick="st.when='wo';render()">After workout</button></div>
+    ${st.when==='time' ? `<div class="field"><span>Time</span><b>07:30</b></div>
+    <div class="chips" style="justify-content:space-between;flex-wrap:nowrap;gap:4px">${D.map((d,i)=>`<button class="chip day ${st.days[i]?'on':''}" onclick="st.days[${i}]=!st.days[${i}];render()">${d}</button>`).join("")}</div>`
+    : `<p class="muted" style="font-size:13px;margin:6px 2px 12px">Logged when you finish a workout, at the time you finish. Days without training stay empty.</p>`}
+    <div class="lbl">Logging</div>
+    <div class="seg"><button class="${st.mode==='auto'?'on':''}" onclick="st.mode='auto';render()">Automatically</button><button class="${st.mode==='ask'?'on':''}" onclick="st.mode='ask';render()">Ask me</button></div>
+    <p class="muted" style="font-size:13px;margin:4px 2px 16px">${st.mode==='auto' ? "Logs itself at its time. Until then it shows as planned; you can skip it any day." : "Shows as planned at its time. It only counts once you tap ✓."}</p>
+    <div class="pc" style="display:flex;justify-content:space-between"><span class="muted">Each day</span><b>330 kcal · 52 g protein</b></div>
+    <button class="btn p" onclick="go('today')">Save daily</button>
+  </div>`;
+}
+
+function suggest(){
+  return `<div class="scroll">
+    <div class="topbar"><div class="title">Food</div><div class="daypick">‹ Today ›</div></div>
+    <div class="pc sugg">
+      <div class="pe" style="color:var(--lime)">↻ Every day?</div>
+      <div style="display:flex;gap:12px;align-items:center;margin:10px 0">
+        <div class="ico">🥤</div>
+        <div><div style="font-weight:700">Whey protein · 50 g</div><div class="muted" style="font-size:13px">You logged it on 6 of the last 7 days, around 07:30.</div></div>
+      </div>
+      <button class="btn p" onclick="go('editor')">Log it every day</button>
+      <button class="btn s">Not now</button>
+    </div>
+    <div class="pc"><div class="pe">Today</div><div class="kcal">0 <span class="muted" style="font-size:16px;font-weight:600">/ 2600 kcal</span></div><div class="bar"><i style="width:0"></i></div></div>
+    <p class="muted" style="font-size:13px">Shown at most once per food, after 5 of 7 days at a similar amount and time. „Not now“ hides it for this food for good.</p>
+  </div>`;
+}
+
+function manage(){
+  const L=[["🥤","Protein shake","07:30 · every day · auto","330 kcal · 52 g",1],["☕","Coffee with milk","07:00 · every day · auto","100 kcal · 7 g",1],["💊","Creatine","08:00 · every day · ask","0 kcal",1],["🍫","Protein bar","after workout · auto","210 kcal · 20 g",0]];
+  return `<div class="scroll">
+    <div class="topbar"><div class="title" style="font-size:20px">Daily foods</div><div class="daypick">Done</div></div>
+    <div class="pc" style="padding:4px 14px">${L.map(l=>`
+      <div class="row"><div class="ico">${l[0]}</div><div class="nm"><div>${l[1]}</div><div>${l[2]}</div></div><div class="toggle ${l[4]?'':'off'}"></div></div>`).join("")}
+    </div>
+    <div class="pc" style="display:flex;justify-content:space-between"><span class="muted">Every day adds</span><b>430 kcal · 59 g protein</b></div>
+    <button class="btn t" style="margin-bottom:8px">Pause all…</button>
+    <button class="btn p">＋ New daily</button>
+    <p class="muted" style="font-size:13px;margin-top:12px">Reached from the Food tab's menu and from Settings → Food. A switched-off daily logs nothing and fills in nothing later.</p>
+  </div>`;
+}
+
+const NOTES = {
+  today:`<h3>1 · Food today</h3><p>Dailies stehen in der Timeline an ihrer Uhrzeit. <b>Vor der Uhrzeit</b> sind sie gestrichelt mit „Planned 07:30“ und einem ✓ zum sofortigen Loggen. Sie zählen noch nicht, die Bars zeigen sie nur schraffiert als „+ 52 g planned“.</p><p><b>Ab der Uhrzeit</b> loggen sie sich selbst, mit ↻-Badge und „Skip today“. Schieb die Uhrzeit und probier ✓ und Skip aus.</p>`,
+  entry:`<h3>2 · Aus einem Entry heraus</h3><p>Der natürlichste Einstieg: Der Shake ist gerade geloggt, im Sheet des Entries steht <b>„Log every day“</b> direkt neben „Save as meal“. Das funktioniert auch für eine Gruppe in der Timeline (wie „Save these as a meal“) und für jedes gespeicherte Meal.</p>`,
+  editor:`<h3>3 · Der Editor</h3><p>Ein Daily ist ein Meal mit einem Zeitplan. Uhrzeit (vorbelegt mit der Uhrzeit des Entries), Wochentage (Standard: alle), Auslöser und Modus. Unten steht, was es <b>jeden Tag</b> beiträgt, damit niemand aus Versehen 1.000 kcal einplant.</p><p>„After workout“ ist der Kandidat für v2.</p>`,
+  suggest:`<h3>4 · Eisen merkt es selbst</h3><p>Mit der Logik von <code>usualAt</code>: dasselbe Food, ähnliche Menge (±10 %), an ≥ 5 von 7 Tagen im selben 2-Stunden-Fenster. Die Karte kommt einmal, ruhig und ohne Badge-Spam. Viele werden das Feature nur so überhaupt finden.</p>`,
+  manage:`<h3>5 · Verwalten</h3><p>Liste aller Dailies mit Schalter, Summe pro Tag und „Pause all…“ (Urlaub, Krankheit). Ein Tap öffnet den Editor. Erreichbar aus dem Menü des Food-Tabs und über Settings → Food.</p>`,
+};
+
+function render(){
+  const v = st.view;
+  $("#clockbox").classList.toggle("hidden", v!=="today");
+  let body = v==="today" ? `<div class="scroll">${today()}</div><div class="fab">+</div>` :
+             v==="entry" ? entrySheet() : v==="editor" ? editor() : v==="suggest" ? suggest() : manage();
+  const snack = (v==="today" && st.snack) ? `<div class="snack"><span>${st.snack.t}</span><a onclick="undo()">Undo</a></div>` : "";
+  $("#screen").innerHTML = status + body + snack + (v==="editor"||v==="manage" ? "" : nav);
+  $("#st").textContent = v==="today" ? clk(st.now) : "07:34";
+  $("#clocktxt").textContent = clk(st.now);
+  $("#note").innerHTML = NOTES[v];
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
+}
+function go(v){ st.view=v; st.snack=null; render(); }
+$("#tabs").onclick = e => { if(e.target.dataset.v) go(e.target.dataset.v); };
+$("#clock").oninput = e => { const n=+e.target.value; if(n<st.now){ st.logged={}; st.early={}; } st.now=n; st.snack=null; render(); };
+$("#reset").onclick = () => { st.now=420; st.logged={}; st.skipped={}; st.early={}; st.snack=null; $("#clock").value=420; render(); };
+render();
+</script>
+</body>
+</html>
