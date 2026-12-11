@@ -177,6 +177,17 @@ class FoodIconTest {
         "Spaghetti mit Tomatensauce" to FoodIcon.PASTA,
     )
 
+    @Test fun `a bar or a shake beats the flavour it is named for, wherever the flavour stands`() = guesses(
+        "DESIGNER PROTEIN BAR Peanut Butter Pretzel" to FoodIcon.BAR,
+        "Protein Bar Nougat Creme" to FoodIcon.BAR,
+        "Erdnussbutter Proteinriegel" to FoodIcon.BAR,
+        "Erdnussbutter Riegel" to FoodIcon.BAR,
+        "Riegel Erdnussbutter" to FoodIcon.BAR,
+        "Whey Peanut Butter" to FoodIcon.SHAKE,
+        "Proteinpulver Schokocreme" to FoodIcon.SHAKE,
+        "Eiweißpulver Eiskaffee" to FoodIcon.SHAKE,
+    )
+
     @Test fun `a name that says nothing gives no guess`() = guesses(
         "" to null,
         "   " to null,

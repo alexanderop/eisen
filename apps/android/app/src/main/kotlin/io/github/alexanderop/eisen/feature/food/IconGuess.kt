@@ -20,6 +20,7 @@ import java.util.Locale
  * - "Joghurt Erdbeere" is a yogurt: a product beats a flavour or an ingredient.
  * - "Hähnchen Schnitzel" is chicken: the animal beats the cut.
  * - "Proteinriegel" is a bar, "Protein Pudding" a yogurt: protein alone is a shake, as an ingredient.
+ * - "Protein Bar Peanut Butter Pretzel" is a bar, "Whey Peanut Butter" a shake: the form ([Kind.FORM]) beats its flavour.
  * - "Hafermilch" and "oat drink" are milk; "Erdnussbutter" and "peanut butter" a spread; "Milchreis" is rice, not ice
  *   cream; "Wassermelone" a fruit, not water; "Eistee" a soda: compounds that would read wrong are [Kind.EXCEPTION]s.
  * Only the head of a name is read first: what comes before a comma, a "mit", "im", "nach", "with", ... ("Thunfisch im
@@ -37,11 +38,17 @@ private enum class Kind {
     /** A product on a shelf: milk, bread, chocolate, sauce. */
     PRODUCT,
 
-    /** A dish that holds products: pizza, soup, salad, a burger, a protein bar or shake. */
+    /** A dish that holds products: pizza, soup, salad, a burger. */
     DISH,
 
     /** A compound or phrase whose parts would say something else. */
     EXCEPTION,
+
+    /**
+     * The form a food is sold in, whatever it tastes of: a bar or a shake. Its flavour is often itself an exception
+     * and often comes last ("Protein Bar Peanut Butter", "Erdnussbutter Riegel"), so the form beats every other word.
+     */
+    FORM,
 }
 
 private class Word(val parts: List<String>, val icon: FoodIcon, val kind: Kind, val start: Boolean, val tail: Boolean)
@@ -66,8 +73,9 @@ private val NAME_WORDS: List<Word> = listOf(
     words(FoodIcon.EGG, Kind.EXCEPTION, "-huhnerei", "egg white", "-eiklar", "-ruhrei", "-spiegelei", "scrambled egg", "omelett"),
     words(FoodIcon.PIZZA, Kind.EXCEPTION, "-flammkuchen"),
     words(FoodIcon.ICE_CREAM, Kind.EXCEPTION, "ice cream", "-wassereis", "frozen yogurt"),
-    words(FoodIcon.SHAKE, Kind.EXCEPTION, "-eiweisspulver", "-proteinpulver", "protein powder", "protein shake", "-proteinshake"),
-    words(FoodIcon.BAR, Kind.EXCEPTION, "protein bar", "-proteinbar"),
+    // Forms: a bar or a shake beats its flavour.
+    words(FoodIcon.SHAKE, Kind.FORM, "-eiweisspulver", "-proteinpulver", "protein powder", "protein shake", "-proteinshake", "whey", "shake", "casein"),
+    words(FoodIcon.BAR, Kind.FORM, "protein bar", "-proteinbar", "-riegel", "=bar", "=bars"),
     words(FoodIcon.COOKIE, Kind.EXCEPTION, "-lebkuchen"),
     words(FoodIcon.MEAL, Kind.EXCEPTION, "chili con carne", "lunch box"),
     // Dishes.
@@ -76,8 +84,6 @@ private val NAME_WORDS: List<Word> = listOf(
     words(FoodIcon.MEAL, Kind.DISH, "fertiggericht", "-gericht", "=bowl", "lunchbox", "=meal", "=menu", "-auflauf", "burrito", "sushi", "bento", "gyoza", "dumpling", "-fruhlingsrolle", "spring roll"),
     words(FoodIcon.SOUP, Kind.DISH, "-suppe", "-suppen", "soup", "-eintopf", "-bruhe", "broth", "stew"),
     words(FoodIcon.SALAD, Kind.DISH, "-salat", "salad", "coleslaw"),
-    words(FoodIcon.SHAKE, Kind.DISH, "whey", "shake", "casein"),
-    words(FoodIcon.BAR, Kind.DISH, "-riegel", "=bar", "=bars"),
     // Products.
     words(FoodIcon.MILK, Kind.PRODUCT, "-milch", "-milk"),
     words(FoodIcon.YOGURT, Kind.PRODUCT, "-joghurt", "-jogurt", "-yogurt", "-yoghurt", "-skyr", "-quark", "-pudding", "kefir", "ayran"),
