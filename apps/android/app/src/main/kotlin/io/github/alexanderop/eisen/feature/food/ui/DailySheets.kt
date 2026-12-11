@@ -1,17 +1,32 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,7 +69,6 @@ import io.github.alexanderop.eisen.feature.food.daysText
 import io.github.alexanderop.eisen.feature.food.gramsText
 import io.github.alexanderop.eisen.feature.food.itemWithAmount
 import io.github.alexanderop.eisen.feature.food.kcalText
-import io.github.alexanderop.eisen.feature.food.minuteOfDay
 
 /** "07:30 · Every day · logs itself". */
 internal fun dailyLine(daily: Daily): String = "${clockText(daily.minute)} · ${daysText(daily.days)} · ${if (daily.auto) "logs itself" else "asks first"}"
@@ -64,7 +78,7 @@ internal fun dailyLine(daily: Daily): String = "${clockText(daily.minute)} · ${
 internal fun DailySheets(model: Model, sheet: DailySheet, dispatch: (Msg) -> Unit, close: () -> Unit) {
     when (sheet) {
         DailySheet.All -> AllDailiesSheet(model.state.dailies, dispatch, close)
-        is DailySheet.Edit -> EditDailySheet(model, sheet, dispatch, close)
+        is DailySheet.Edit -> EditDailySheet(sheet, dispatch, close)
     }
 }
 
@@ -103,7 +117,7 @@ private fun AllDailiesSheet(dailies: List<Daily>, dispatch: (Msg) -> Unit, close
 
 /** A daily made or changed: its name, its foods and their amounts, its time, its days, and whether it logs itself. */
 @Composable
-private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg) -> Unit, close: () -> Unit) {
+private fun EditDailySheet(sheet: DailySheet.Edit, dispatch: (Msg) -> Unit, close: () -> Unit) {
     var name by rememberSaveable(sheet.id) { mutableStateOf(sheet.name) }
     val items = sheet.rows.map { row -> row.amount?.let { itemWithAmount(row.saved, it) } ?: row.saved }
     FoodSheet(if (sheet.id == null) "Log every day" else "Change daily", close) {
@@ -112,72 +126,157 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
             onValueChange = { name = it.take(MAX_MEAL_NAME) },
             label = { Text("Name") },
             singleLine = true,
+            shape = SectionShape,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
-        sheet.rows.forEachIndexed { index, row ->
-            val item = items[index]
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.name, fontWeight = FontWeight.SemiBold)
-                        Text("${kcalText(item.kcal)} kcal · ${gramsText(item.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)
+        Section(if (sheet.rows.size > 1) "Foods" else "Food") {
+            sheet.rows.forEachIndexed { index, row ->
+                val item = items[index]
+                if (index > 0) HorizontalDivider(color = EisenColors.Border)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(item.name, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                            Text("${kcalText(item.kcal)} kcal · ${gramsText(item.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                        }
+                        if (sheet.rows.size > 1) {
+                            IconButton(onClick = { dispatch(Msg.Food.RemoveDailyItem(index)) }) { Icon(Icons.Trash, contentDescription = "Remove ${item.name}") }
+                        }
                     }
-                    if (sheet.rows.size > 1) {
-                        IconButton(onClick = { dispatch(Msg.Food.RemoveDailyItem(index)) }) { Icon(Icons.Trash, contentDescription = "Remove ${item.name}") }
+                    val amount = row.amount
+                    if (amount != null) {
+                        Stepper(
+                            value = amount,
+                            onValueChange = { dispatch(Msg.Food.SetDailyAmount(index, it)) },
+                            step = 5.0,
+                            snap = 1.0,
+                            min = MIN_AMOUNT,
+                            max = MAX_AMOUNT,
+                            label = "amount of ${item.name}",
+                            format = { amountText(it, item.unit) },
+                        )
                     }
-                }
-                val amount = row.amount
-                if (amount != null) {
-                    Stepper(
-                        value = amount,
-                        onValueChange = { dispatch(Msg.Food.SetDailyAmount(index, it)) },
-                        step = 5.0,
-                        snap = 1.0,
-                        min = MIN_AMOUNT,
-                        max = MAX_AMOUNT,
-                        label = "amount of ${item.name}",
-                        format = { amountText(it, item.unit) },
-                    )
                 }
             }
         }
-        TimeField(sheet.minute, minuteOfDay(model.now, model.zone)) { dispatch(Msg.Food.SetDailyTime(it)) }
-        Field("Days") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                DAY_NAMES.forEachIndexed { index, day ->
-                    val on = index + 1 in sheet.days
-                    FilterChip(
-                        selected = on,
-                        onClick = { dispatch(Msg.Food.ToggleDailyDay(index + 1)) },
-                        label = { Text(day, fontWeight = FontWeight.SemiBold) },
-                        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = EisenColors.Muted,
-                            labelColor = EisenColors.Foreground,
-                            selectedContainerColor = EisenColors.Primary,
-                            selectedLabelColor = EisenColors.OnPrimary,
-                        ),
-                        border = null,
-                    )
-                }
+        Section("When") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    if (sheet.days.isEmpty()) "Pick a day" else daysText(sheet.days),
+                    Modifier.weight(1f),
+                    color = if (sheet.days.isEmpty()) EisenColors.Warn else EisenColors.Foreground,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                )
+                TimeButton(sheet.minute) { dispatch(Msg.Food.SetDailyTime(it)) }
             }
+            DayPicker(sheet.days) { dispatch(Msg.Food.ToggleDailyDay(it)) }
         }
-        Field("Logging") {
+        Section("Logging") {
             ChoiceGroup(listOf(true, false), sheet.auto, label = { if (it) "Automatically" else "Ask me" }, onSelect = { dispatch(Msg.Food.SetDailyAuto(it)) })
+            Text(
+                if (sheet.auto) "Logs itself at ${clockText(sheet.minute)}. Until then it shows as planned on the day, to log early or skip."
+                else "Shows as planned from the morning. It only counts once you tick it.",
+                color = EisenColors.MutedForeground,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
         }
-        Text(
-            if (sheet.auto) "Logs itself at ${clockText(sheet.minute)}. Until then it shows as planned on the day, to log early or skip."
-            else "Shows as planned from the morning. It only counts once you tick it.",
-            color = EisenColors.MutedForeground,
-            fontSize = 13.sp,
-        )
         val total = io.github.alexanderop.eisen.feature.food.totalsOf(items.map { io.github.alexanderop.eisen.feature.food.entryOfItem(it, "", 0, "") })
-        Text("${counted(items.size, "food")} · ${kcalText(total.kcal)} kcal · ${gramsText(total.protein)} protein each day", color = EisenColors.MutedForeground)
+        Text(
+            "${counted(items.size, "food")} · ${kcalText(total.kcal)} kcal · ${gramsText(total.protein)} protein each day",
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            color = EisenColors.MutedForeground,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+        )
         PrimaryButton("Save daily", enabled = name.isNotBlank() && sheet.rows.isNotEmpty() && sheet.days.isNotEmpty()) { dispatch(Msg.Food.SaveDaily(name)) }
         if (sheet.id != null) {
             ConfirmButton("Delete daily", "Tap again to delete", onConfirm = { dispatch(Msg.Food.DeleteDaily(sheet.id)) }, modifier = Modifier.fillMaxWidth())
             Text("What it logged keeps its numbers.", color = EisenColors.MutedForeground, fontSize = 13.sp)
+        }
+    }
+}
+
+private val SectionShape = RoundedCornerShape(20.dp)
+
+/** A group of the sheet: a small heading, and its controls on a raised card. */
+@Composable
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, Modifier.padding(start = 4.dp).semantics { heading() }, color = EisenColors.MutedForeground, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Surface(shape = SectionShape, color = EisenColors.Background, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+        }
+    }
+}
+
+/** The time as a big tonal button, like an alarm's; a tap opens the clock to change it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeButton(minute: Int, onChange: (Int) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val shown = clockText(minute)
+    Surface(
+        onClick = { picking = true },
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.heightIn(min = 56.dp).semantics { contentDescription = "Time $shown" },
+    ) {
+        Box(Modifier.padding(horizontal = 18.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Text(shown, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+    if (picking) {
+        val state = rememberTimePickerState(initialHour = minute / 60, initialMinute = minute % 60, is24Hour = true)
+        BasicAlertDialog(onDismissRequest = { picking = false }) {
+            Surface(shape = RoundedCornerShape(28.dp), color = EisenColors.Card) {
+                Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("Time", Modifier.fillMaxWidth(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    TimePicker(
+                        state = state,
+                        colors = TimePickerDefaults.colors(
+                            clockDialColor = EisenColors.Muted,
+                            timeSelectorContainerColor = EisenColors.Muted,
+                            periodSelectorContainerColor = EisenColors.Muted,
+                        ),
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { picking = false }) { Text("Cancel") }
+                        TextButton(onClick = {
+                            onChange(state.hour * 60 + state.minute)
+                            picking = false
+                        }) { Text("Set time") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The seven days as round toggles in one row, Monday first, like an alarm's. */
+@Composable
+private fun DayPicker(days: List<Int>, onToggle: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        DAY_NAMES.forEachIndexed { index, day ->
+            val on = index + 1 in days
+            val container by animateColorAsState(if (on) EisenColors.Primary else EisenColors.Muted, label = "day")
+            val content by animateColorAsState(if (on) EisenColors.OnPrimary else EisenColors.MutedForeground, label = "day text")
+            Box(
+                Modifier
+                    .weight(1f)
+                    .aspectRatio(1f)
+                    .heightIn(min = 40.dp)
+                    .clip(CircleShape)
+                    .background(container)
+                    .toggleable(value = on, role = Role.Checkbox, onValueChange = { onToggle(index + 1) })
+                    .semantics { contentDescription = day },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(day.take(1), color = content, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+            }
         }
     }
 }

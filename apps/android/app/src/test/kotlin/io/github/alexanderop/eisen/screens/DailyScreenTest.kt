@@ -95,4 +95,27 @@ class DailyScreenTest {
         screen.has("Daily foods · 0 on")
         assertEquals(json("""[["Banana", "2026-11-25"]]"""), bananas())
     }
+
+    @Test fun `the days are round toggles in one row, and the time opens a clock`() {
+        screen.tab("Food")
+        screen.tap("+ Add")
+        screen.tap("Put Banana on the plate")
+        screen.tap("Log 105 kcal")
+        screen.tap("Banana, 118 g, 105 kcal")
+        screen.tap("Log every day")
+        screen.has("Every day", "Time 10:00")
+        // The weekend off: the line above the days says what is left.
+        screen.tap("Sat")
+        screen.tap("Sun")
+        screen.has("Weekdays")
+        screen.gone("Every day")
+        // The clock opens over the sheet; set without a change, the time stays.
+        screen.tap("Time 10:00")
+        screen.has("Set time", "Cancel")
+        screen.tap("Set time")
+        screen.gone("Set time")
+        screen.tap("Save daily")
+        screen.has("10:00 · Weekdays · logs itself")
+        assertEquals(json("""[[[1, 2, 3, 4, 5], 600]]"""), savedRows("dailies", "days", "minute"))
+    }
 }
