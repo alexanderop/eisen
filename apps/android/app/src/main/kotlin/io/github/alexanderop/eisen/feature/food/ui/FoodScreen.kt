@@ -1,5 +1,12 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import io.github.alexanderop.eisen.core.ui.rememberHaptics
+import io.github.alexanderop.eisen.feature.food.totalsOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -143,6 +150,17 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     val covered = model.food.sheet != null
     // Which groups of the timeline are open: presentation only, by the id of their first entry.
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // The entries picked for a meal: a long press starts it, a tap adds or takes one out, Back or the cross ends it.
+    // Presentation only, like [open]; another day starts with none, and a deleted entry drops out.
+    var picked by rememberSaveable(day.day) { mutableStateOf(emptyList<String>()) }
+    val chosen = day.entries.filter { it.id in picked }
+    val picking = chosen.isNotEmpty()
+    val haptics = rememberHaptics()
+    fun pick(ids: List<String>, on: Boolean) {
+        picked = if (on) (picked + ids).distinct() else picked - ids.toSet()
+        haptics.toggle(on)
+    }
+    BackHandler(enabled = picking && !covered) { picked = emptyList() }
     Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
         CenterAlignedTopAppBar(
             // A large font makes the day smaller instead of cutting it ("Yesterday", "Tue, Nov 24").
@@ -203,28 +221,34 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                 if (single != null && group.minute != null) {
                     item(key = "one-${single.id}") {
                         SwipeToDelete(single.name, onDelete = { dispatch(Msg.Food.DeleteEntry(single.id)) }, modifier = Modifier.animateItem()) {
-                            EntryRow(single, entryIcon(model, single), time = clockText(group.minute), onOpen = { dispatch(Msg.Food.OpenEntry(single.id)) })
+                            EntryRow(single, entryIcon(model, single), time = clockText(group.minute), picking, single.id in picked, onPick = { pick(listOf(single.id), it) }, onOpen = { dispatch(Msg.Food.OpenEntry(single.id)) })
                         }
                     }
                 } else {
                     val shown = key in open
                     item(key = "group-$key") {
-                        GroupRow(group, shown, Modifier.animateItem()) { open = if (shown) open - key else open + key }
+                        GroupRow(
+                            group,
+                            shown,
+                            Modifier.animateItem(),
+                            // A long press picks the whole group and opens it, so single foods can be taken out again.
+                            onPickAll = { pick(group.entries.map { it.id }, true); if (!shown) open = open + key },
+                        ) { open = if (shown) open - key else open + key }
                     }
                     if (shown) {
                         items(group.entries, key = { it.id }) { entry ->
                             SwipeToDelete(entry.name, onDelete = { dispatch(Msg.Food.DeleteEntry(entry.id)) }, modifier = Modifier.animateItem().padding(start = 16.dp)) {
-                                EntryRow(entry, entryIcon(model, entry), time = null, onOpen = { dispatch(Msg.Food.OpenEntry(entry.id)) })
+                                EntryRow(entry, entryIcon(model, entry), time = null, picking, entry.id in picked, onPick = { pick(listOf(entry.id), it) }, onOpen = { dispatch(Msg.Food.OpenEntry(entry.id)) })
                             }
                         }
-                        if (model.state.meals.size < MAX_MEALS) {
+                        if (model.state.meals.size < MAX_MEALS && !picking) {
                             item(key = "group-meal-$key") {
                                 TextButton(onClick = { dispatch(Msg.Food.NewMealOf(group.entries.map { it.id })) }, modifier = Modifier.padding(start = 16.dp).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
                                     Text("Save these as a meal", fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
-                        if (model.state.dailies.size < MAX_DAILIES) {
+                        if (model.state.dailies.size < MAX_DAILIES && !picking) {
                             item(key = "group-daily-$key") {
                                 TextButton(onClick = { dispatch(Msg.Food.NewDaily(group.entries.map { it.id })) }, modifier = Modifier.padding(start = 16.dp).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
                                     Text("Log these every day", fontWeight = FontWeight.SemiBold)
@@ -237,7 +261,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             plannedUntil(null)
             // Under the day's timeline, which keeps the first screen: the weight is one tap a morning, food many.
             item(key = "weight") { WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) } }
-            if (canSaveMeal(model)) {
+            if (canSaveMeal(model) && !picking) {
                 item(key = "save-meal") {
                     TextButton(onClick = { dispatch(Msg.Food.NewMeal) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
                         Text("Save as meal", fontWeight = FontWeight.SemiBold)
@@ -259,7 +283,14 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             }
         }
         if (model.food.plate.isNotEmpty()) PlateWaiting(plateTotals(model.food.plate), model.food.plate.size) { dispatch(Msg.Food.OpenAdd) }
-        BottomActions(dispatch)
+        if (picking) {
+            PickBar(chosen, canSave = model.state.meals.size < MAX_MEALS, onClear = { picked = emptyList() }) {
+                dispatch(Msg.Food.NewMealOf(chosen.map { it.id }))
+                picked = emptyList()
+            }
+        } else {
+            BottomActions(dispatch)
+        }
     }
     FoodSheets(model, dispatch)
 }
@@ -423,7 +454,7 @@ private fun MacroCell(label: String, eaten: Double, goal: Int?, modifier: Modifi
  * The group without a time holds what was filled in later for this day.
  */
 @Composable
-private fun GroupRow(group: TimeGroup, open: Boolean, modifier: Modifier, onToggle: () -> Unit) {
+private fun GroupRow(group: TimeGroup, open: Boolean, modifier: Modifier, onPickAll: () -> Unit, onToggle: () -> Unit) {
     val time = group.minute?.let(::clockText) ?: "No time"
     val names = group.entries.joinToString(", ") { it.name }
     Row(
@@ -432,7 +463,7 @@ private fun GroupRow(group: TimeGroup, open: Boolean, modifier: Modifier, onTogg
             .heightIn(min = 56.dp)
             .clip(RowShape)
             .background(EisenColors.Card)
-            .clickable(role = Role.Button, onClickLabel = if (open) "Hide its foods" else "Show its foods") { onToggle() }
+            .combinedClickable(role = Role.Button, onClickLabel = if (open) "Hide its foods" else "Show its foods", onLongClickLabel = "Pick its foods for a meal", onLongClick = onPickAll) { onToggle() }
             .semantics(mergeDescendants = true) {
                 contentDescription = "$time, ${counted(group.entries.size, "food")}, ${kcalText(group.totals.kcal)} kcal"
                 stateDescription = if (open) "Open" else "Closed"
@@ -453,20 +484,31 @@ private fun GroupRow(group: TimeGroup, open: Boolean, modifier: Modifier, onTogg
  * changes it. The picture is decoration: the row reads the name.
  */
 @Composable
-private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, onOpen: () -> Unit) {
+private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: Boolean, picked: Boolean, onPick: (Boolean) -> Unit, onOpen: () -> Unit) {
     val amount = entry.amount?.let { amountText(it, entry.unit) }
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(RowShape)
-            .background(EisenColors.Card)
-            .clickable(role = Role.Button, onClickLabel = "Change") { onOpen() }
-            .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(entry.name, amount, "${kcalText(entry.kcal)} kcal").joinToString(", ") }
+            .background(if (picked) EisenColors.Primary.copy(alpha = 0.14f) else EisenColors.Card)
+            .then(if (picked) Modifier.border(1.5.dp, EisenColors.Primary, RowShape) else Modifier)
+            // While foods are picked for a meal a tap picks; else it changes the entry, and a long press starts picking.
+            .combinedClickable(
+                role = if (picking) Role.Checkbox else Role.Button,
+                onClickLabel = if (picking) null else "Change",
+                onLongClickLabel = if (picking) null else "Pick for a meal",
+                onLongClick = if (picking) null else ({ onPick(true) }),
+            ) { if (picking) onPick(!picked) else onOpen() }
+            .semantics(mergeDescendants = true) {
+                contentDescription = listOfNotNull(entry.name, amount, "${kcalText(entry.kcal)} kcal").joinToString(", ")
+                if (picking) selected = picked
+            }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (picking) PickMark(picked)
         if (time != null) Text(time, fontWeight = FontWeight.Bold, color = EisenColors.MutedForeground)
         RowIcon(icon)
         Column(Modifier.weight(1f)) {
@@ -475,6 +517,41 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, onOpen: ()
             if (line.isNotEmpty()) Text(line, color = EisenColors.MutedForeground, fontSize = 14.sp)
         }
         Text(kcalText(entry.kcal), fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+    }
+}
+
+/** The round mark of a row while foods are picked: filled with a tick when it is picked, an empty ring when not. */
+@Composable
+private fun PickMark(picked: Boolean) {
+    Box(
+        Modifier.size(24.dp).clip(CircleShape)
+            .then(if (picked) Modifier.background(EisenColors.Primary) else Modifier.border(2.dp, EisenColors.MutedForeground, CircleShape)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (picked) Icon(Icons.Check, contentDescription = null, tint = EisenColors.OnPrimary, modifier = Modifier.size(16.dp))
+    }
+}
+
+/**
+ * The bar at the bottom while foods are picked, in place of Scan, Add and kcal: how many, what they add up to, the cross
+ * that ends picking and "Save as meal", which opens the new meal with them.
+ */
+@Composable
+private fun PickBar(chosen: List<FoodEntry>, canSave: Boolean, onClear: () -> Unit, onSave: () -> Unit) {
+    val totals = totalsOf(chosen)
+    Row(
+        Modifier.fillMaxWidth().background(EisenColors.Card).padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconButton(onClick = onClear, modifier = Modifier.size(48.dp)) { Icon(Icons.Close, contentDescription = "Stop picking") }
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+            Text("${chosen.size} picked", fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+            Text("${kcalText(totals.kcal)} kcal · ${gramsText(totals.protein)} protein", color = EisenColors.MutedForeground, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Button(onClick = onSave, enabled = canSave, modifier = Modifier.height(52.dp), shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+            ButtonLabel("Save as meal")
+        }
     }
 }
 

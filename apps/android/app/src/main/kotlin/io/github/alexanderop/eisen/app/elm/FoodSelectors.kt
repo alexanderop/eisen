@@ -24,6 +24,7 @@ import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.localDay
 import io.github.alexanderop.eisen.feature.food.MAX_MEALS
 import io.github.alexanderop.eisen.feature.food.dayBefore
+import io.github.alexanderop.eisen.feature.food.entryMinute
 import io.github.alexanderop.eisen.feature.food.mealName
 import io.github.alexanderop.eisen.feature.food.roundKcal
 import io.github.alexanderop.eisen.feature.food.searchFoods
@@ -129,9 +130,15 @@ fun copyOffer(model: Model): CopyOffer? {
 /** Whether the entries of the day shown can become a meal: there are some, and room for one more meal. */
 fun canSaveMeal(model: Model): Boolean = openFoodDay(model)?.entries?.isNotEmpty() == true && model.state.meals.size < MAX_MEALS
 
-/** The name a new meal starts with, by the hour it is made at, see [mealName]. */
-fun suggestedMealName(model: Model): String =
-    mealName(java.time.Instant.ofEpochMilli(model.now).atZone(model.zone).hour, model.state.meals.map { it.name })
+/**
+ * The name a new meal of [entries] starts with, see [mealName]: by the hour the first of them was eaten, so the breakfast
+ * saved in the evening is still a Breakfast. Without one that has a time of its own, by the hour it is made at.
+ */
+fun suggestedMealName(model: Model, entries: List<FoodEntry> = emptyList()): String {
+    val minute = entries.mapNotNull { entryMinute(it, model.zone) }.minOrNull()
+    val hour = minute?.let { it / 60 } ?: java.time.Instant.ofEpochMilli(model.now).atZone(model.zone).hour
+    return mealName(hour, model.state.meals.map { it.name })
+}
 
 /**
  * A day of the week strip over the Food tab: its calories, whether anything was logged, whether it is today, still to

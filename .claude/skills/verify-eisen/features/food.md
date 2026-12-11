@@ -47,6 +47,12 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
 - `food-search` what the phone knows filters as it is typed; "Search Open Food Facts" asks Search-a-licious once; a hit
   without its calories is looked up by its barcode.
 - `food-meals` "Save as meal" makes a meal; its chip logs every food of it with Undo; "Edit meals" changes and deletes.
+- `food-pick` a long press on an entry picks it for a meal (a long press on a group picks all of it); then a tap picks or
+  drops an entry, across the groups; the bar `N picked` with `Stop picking` and `Save as meal` takes the place of Scan and
+  Add; Back stops picking. The sheet `New meal` shows the pictures, the name by when the first food was eaten, the
+  calories with a bar of protein, carbs and fat (described `2 foods · 375 kcal · 51 g protein, 45 g carbs, 1 g fat`),
+  `IN THIS MEAL` with `Take <name> out` and `MORE FROM THIS DAY` with `Add <name>`. Saved: `Saved <name>. One tap under
+  Meals adds it.` On the JVM: `FoodScreenTest` "two foods eaten apart become a meal".
 - `food-copy` "Copy yesterday" on an empty day logs what the day before holds, with Undo.
 - `food-week` History › Progress › Food: the last seven days; a bar opens its day on the Food tab.
 - `food-credit` where the data comes from, and what leaves the phone.
@@ -264,7 +270,7 @@ y="$(date -v-1d '+%a %-d')" && eisenctl tab Food && eisenctl wait "2,400 kcal le
 eisenctl tap "$y" && eisenctl wait "Yesterday" && eisenctl tap "\+ Add" && eisenctl wait "Search foods" && eisenctl tap "Type a barcode" && eisenctl wait "Look up" && eisenctl type 4056489000006 && eisenctl tap "Look up" && eisenctl wait "Skyr Natur is on the plate.*" && eisenctl tap "Close"
 eisenctl tap "Search foods" && eisenctl type oats && eisenctl wait "Oats, rolled" && eisenctl back && eisenctl tap "Put Oats, rolled on the plate" && eisenctl wait "Log 573 kcal" && eisenctl tap "Log 573 kcal" && eisenctl wait "1,827 kcal left"
 for i in 1 2 3; do eisenctl visible "Save as meal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Save as meal" && eisenctl wait "Save meal" && eisenctl visible "New meal" "Name of the meal" "Breakfast|Lunch|Snack|Dinner" "2 foods · 573 kcal · 60 g protein" "Save meal" && eisenctl shot 32-new-meal
+eisenctl tap "Save as meal" && eisenctl wait "Save meal" && eisenctl visible "New meal" "Name of the meal" "Breakfast|Lunch|Snack|Dinner" "2 foods · 573 kcal · 60 g protein, .* carbs, .* fat" "Save meal" && eisenctl shot 32-new-meal
 eisenctl tap "Save meal" && eisenctl wait "MEALS · ONE TAP ADDS" && eisenctl has "Add meal (Breakfast|Lunch|Snack|Dinner), 573 kcal" "Edit meals"
 eisenctl tab Food && eisenctl wait "Today" && eisenctl visible "Nothing logged on this day yet." "Copy yesterday" "2 foods · 573 kcal" && eisenctl shot 33-copy-offer
 eisenctl tap "Copy yesterday" && eisenctl wait "Copied 2 foods" && grep -q "^text=1,827 kcal left" "$(eisenctl shot 34-copied | sed 's/png$/txt/')" && eisenctl tap "Undo" && eisenctl wait "2,400 kcal left"

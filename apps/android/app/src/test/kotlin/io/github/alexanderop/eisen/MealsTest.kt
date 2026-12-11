@@ -7,6 +7,7 @@ import io.github.alexanderop.eisen.app.elm.MealSheet
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Tab
+import io.github.alexanderop.eisen.app.elm.Cmd
 import io.github.alexanderop.eisen.app.elm.UiEvent
 import io.github.alexanderop.eisen.app.elm.canSaveMeal
 import io.github.alexanderop.eisen.app.elm.copyOffer
@@ -261,5 +262,18 @@ class MealsTest {
         assertEquals("Dinner", mealName(2, emptyList()))
         assertEquals("Breakfast 3", mealName(8, listOf("breakfast", "Breakfast 2")))
         assertEquals("Breakfast", suggestedMealName(opened().model))
+    }
+
+    @Test fun `a new meal of foods is named by when they were eaten, not when it is made`() {
+        val evening = breakfast().model.let { it.copy(now = morning + 12 * 3_600_000L) }
+        // Saved at 20:00, the foods of 08:00 are still a Breakfast; with none of them it is the hour it is made at.
+        assertEquals("Breakfast", suggestedMealName(evening, evening.state.foodLog))
+        assertEquals("Dinner", suggestedMealName(evening))
+    }
+
+    @Test fun `a new meal saved says where it went`() {
+        val saved = saved()
+        val text = saved.cmds.filterIsInstance<Cmd.Ui>().map { it.event }.filterIsInstance<UiEvent.Snackbar>().single().text
+        assertEquals("Saved Breakfast. One tap under Meals adds it.", text)
     }
 }

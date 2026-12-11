@@ -219,7 +219,8 @@ class FoodScreenTest {
         // The snackbar of the log sits over the end of the list until it times out.
         screen.later(10)
         screen.tap("Save as meal")
-        screen.has("New meal", "Name of the meal", "Breakfast", "2 foods · 573 kcal · 60 g protein", "Save meal")
+        screen.has("New meal", "Name of the meal", "Breakfast", "Save meal")
+        screen.has(Regex("2 foods · 573 kcal · 60 g protein, .* carbs, .* fat"))
         screen.tap("Save meal")
         screen.has("MEALS · ONE TAP ADDS", "Add meal Breakfast, 573 kcal", "Edit meals")
 
@@ -263,6 +264,60 @@ class FoodScreenTest {
         screen.has("Last 7 days", "Food", "Goal 2,400 kcal", "Tue, 573 kcal, 60 g protein", "Avg kcal", "573", "60 g", "0 of 7")
         screen.tap("Tue, 573 kcal, 60 g protein")
         screen.has("Yesterday", "1,827 kcal left")
+    }
+
+    @Test fun `two foods eaten apart become a meal - a long press, a tap, Save as meal`() {
+        screen.tab("Food")
+        screen.tap("+ Add")
+        screen.tap("Put Banana on the plate")
+        screen.tap("Log 105 kcal")
+        // The banana was eaten at 7, on its own: a group of the timeline of one.
+        screen.tap("Banana, 118 g, 105 kcal")
+        screen.tap("hour 10")
+        screen.type("7")
+        screen.done()
+        screen.tap("Save 105 kcal")
+        screen.tap("+ Add")
+        screen.tap("Type a barcode")
+        barcode("4056489000006")
+        screen.tap("Close")
+        screen.tap("Search foods")
+        screen.type("oats")
+        screen.tap("Put Oats, rolled on the plate")
+        screen.tap("Log 573 kcal")
+        screen.has("07:00", "10:00, 2 foods, 573 kcal")
+        screen.later(10)
+
+        // A long press starts picking: the bar at the bottom takes the place of Scan and Add.
+        screen.hold("Banana, 118 g, 105 kcal")
+        screen.has("1 picked", "Save as meal", "Stop picking")
+        screen.gone("Scan", "Save these as a meal")
+        // Back ends picking, and stays on the day.
+        screen.back()
+        screen.has("Scan", "+ Add")
+        screen.gone("1 picked")
+
+        // A tap picks across the groups of the timeline: the banana of 7 and the skyr of 10.
+        screen.hold("Banana, 118 g, 105 kcal")
+        screen.tap("10:00, 2 foods, 573 kcal")
+        screen.tap("Skyr Natur, 450 g, 270 kcal")
+        screen.has("2 picked")
+        screen.has(Regex("375 kcal · .* protein"))
+        screen.tap("Save as meal")
+        screen.has("New meal", "Breakfast", "IN THIS MEAL", "Take Banana out", "Take Skyr Natur out", "MORE FROM THIS DAY", "Add Oats, rolled")
+        screen.has(Regex("2 foods · 375 kcal · 51 g protein, 45 g carbs, 1 g fat"))
+        // The other food of the day goes in with one tap, and out again.
+        screen.tap("Add Oats, rolled")
+        screen.has(Regex("3 foods · 678 kcal · .* protein, .* carbs, .* fat"))
+        screen.has("Take Oats, rolled out")
+        screen.tap("Take Oats, rolled out")
+        screen.has(Regex("2 foods · 375 kcal · 51 g protein, 45 g carbs, 1 g fat"))
+        screen.tap("Save meal")
+        screen.has("Saved Breakfast. One tap under Meals adds it.", "Add meal Breakfast, 375 kcal", "Scan")
+        screen.gone("2 picked")
+        assertEquals(json("""[["Banana", 118, 105], ["Skyr Natur", 450, 270]]"""), savedRows("meals.0.items", "name", "amount", "kcal"))
+        // Nothing of the log changed.
+        assertEquals(json("""[["Banana", 105], ["Skyr Natur", 270], ["Oats, rolled", 303]]"""), savedRows("foodLog", "name", "kcal"))
     }
 
     @Test fun `a weight logged, corrected, an earlier day, deleted with Undo, and what the lifter burns still learning`() {
