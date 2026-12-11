@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eisen · Food overview: design ideas</title>
+<style>
+  :root{
+    --bg:#0B0C0E; --fg:#F4F5F7; --card:#15171B; --muted:#1F2228; --mfg:#8D939F; --border:#2B2F37;
+    --lime:#C8F031; --onlime:#1A2200; --rest:#5BC8FF; --red:#FF6464; --tile:#ECEEF1; --soft:#AEB4BF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--background,var(--bg));color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1120px;margin:0 auto;padding:48px 24px 96px}
+  h1{font-size:38px;line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
+  h2{font-size:25px;margin:60px 0 14px;letter-spacing:-.01em}
+  h3{font-size:17px;margin:0 0 8px}
+  p{margin:0 0 12px;color:#D5D8DE}
+  .lead{font-size:18px;color:#C9CDD4;max-width:760px}
+  .eyebrow{color:var(--lime);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+  .muted{color:var(--mfg)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--muted);padding:1px 6px;border-radius:6px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g5{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px}
+  .card.pick{border-color:var(--lime)}
+  .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--muted);color:var(--fg);font-size:13px;font-weight:800;margin-right:8px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--muted);color:var(--soft);margin:0 6px 6px 0}
+  .tag.lime{background:var(--lime);color:var(--onlime)}
+  ul{margin:0 0 12px;padding-left:20px} li{margin:4px 0;color:#D5D8DE}
+  .pro li::marker{content:"+  ";color:var(--lime)} .con li::marker{content:"–  ";color:var(--red)}
+  .callout{border-left:3px solid var(--lime);background:#12150c;padding:16px 20px;border-radius:0 14px 14px 0;margin:16px 0}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--mfg);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .tablewrap{overflow-x:auto}
+
+  /* ---------- Stage ---------- */
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .tabs button{background:var(--card);border:1px solid var(--border);color:var(--fg);padding:10px 14px;border-radius:12px;font-weight:600;cursor:pointer;font-size:14px}
+  .tabs button.on{background:var(--lime);color:var(--onlime);border-color:var(--lime)}
+  .stage{display:grid;grid-template-columns:auto auto 1fr;gap:28px;align-items:start}
+  @media (max-width:1060px){.stage{grid-template-columns:auto auto}.stage .notes{grid-column:1/-1}}
+  @media (max-width:760px){main{padding:24px 2px 64px}.stage{gap:20px}}
+  @media (max-width:700px){main{padding:24px 12px 64px}.stage{grid-template-columns:1fr}}
+  .col h3{text-align:center;color:var(--mfg);font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+  .col.new h3{color:var(--lime)}
+
+  /* ---------- Phone ---------- */
+  .phone{width:332px;height:700px;border-radius:40px;background:#000;border:9px solid #1b1d22;position:relative;overflow:hidden;margin:0 auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .screen{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;font-size:14px;line-height:1.35}
+  .status{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-size:12px;font-weight:600;flex:none}
+  .scroll{flex:1;overflow:auto;padding:0 14px 14px;display:flex;flex-direction:column;gap:9px}
+  .scroll::-webkit-scrollbar{display:none}
+  .appbar{display:flex;align-items:center;justify-content:space-between;height:46px;flex:none;padding:0 6px}
+  .appbar b{font-size:16px}
+  .ib{width:40px;height:40px;display:grid;place-items:center;color:var(--fg);font-size:16px}
+  .ib.m{color:var(--mfg)}
+  .wkhead{display:flex;align-items:center;justify-content:space-between;color:var(--mfg);font-weight:600;font-size:13px}
+  .wk{display:grid;grid-template-columns:repeat(7,1fr)}
+  .wk div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-radius:12px;font-size:12px}
+  .wk .on{background:var(--muted)}
+  .wk .d{font-size:11px;font-weight:700;color:var(--mfg)}
+  .wk .today .d{color:var(--lime)}
+  .wk .v{width:9px;height:26px;border-radius:5px;background:var(--muted);display:flex;align-items:flex-end;overflow:hidden}
+  .wk .on .v{background:#2c3038}
+  .wk .v i{display:block;width:100%;background:var(--lime);border-radius:5px}
+  .wk .fut{color:var(--mfg)}
+  .pc{background:var(--card);border-radius:16px;padding:14px}
+  .big{font-size:25px;font-weight:800;letter-spacing:-.01em}
+  .lbl{display:flex;justify-content:space-between;color:var(--mfg);font-size:13px;margin-top:8px}
+  .lbl b{color:var(--fg)}
+  .bar{height:7px;border-radius:4px;background:var(--muted);overflow:hidden;margin-top:4px;display:flex}
+  .bar i{display:block;background:var(--lime);border-radius:4px}
+  .bar.s{height:5px}
+  .mac{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .mac span{color:var(--mfg);font-size:12px;display:block}
+  .mac b{font-size:13px}
+  .link{color:var(--lime);font-weight:600;font-size:14px;padding:10px 2px}
+  .row{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:9px 14px;min-height:54px}
+  .row .t{color:var(--mfg);font-weight:700;font-size:13px;flex:none}
+  .row .nm{flex:1;min-width:0;font-weight:600}
+  .row .nm small{display:block;color:var(--mfg);font-weight:400;font-size:12.5px}
+  .row .k{font-weight:700;font-variant-numeric:tabular-nums}
+  .row .ch{color:var(--mfg);font-size:12px}
+  .row.ghost{background:transparent;border:1px solid var(--border)}
+  .row.ghost .nm{color:var(--mfg)}
+  .row.dash{background:transparent;border:1.5px dashed #3a3f48}
+  .ico{width:34px;height:34px;border-radius:10px;background:var(--tile);display:grid;place-items:center;font-size:17px;flex:none}
+  .stack{display:flex;flex:none}
+  .stack .ico{width:30px;height:30px;font-size:15px;border:2px solid var(--card);margin-left:-10px}
+  .stack .ico:first-child{margin-left:0}
+  .eb{color:var(--mfg);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+  .chips.x{flex-wrap:nowrap;overflow:auto;margin:6px -14px 0;padding:0 14px}
+  .chips.x::-webkit-scrollbar{display:none}
+  .chip{border:1px solid var(--border);background:var(--muted);border-radius:10px;padding:9px 11px;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+  .chip.meal{border-color:rgba(200,240,49,.45);background:rgba(200,240,49,.08)}
+  .chip small{color:var(--mfg);font-weight:500}
+  .bb{display:flex;gap:8px;background:var(--card);padding:9px 12px;flex:none}
+  .bb div{flex:1;height:48px;border-radius:14px;background:var(--muted);display:grid;place-items:center;font-weight:700;font-size:14px}
+  .bb .p{background:var(--lime);color:var(--onlime)}
+  .bb .sq{flex:0 0 52px}
+  .bb .w{flex:2.4}
+  .nav{height:58px;background:#101114;border-top:1px solid #1c1f24;display:flex;justify-content:space-around;align-items:center;color:var(--mfg);font-size:10.5px;flex:none}
+  .nav span{display:flex;flex-direction:column;align-items:center;gap:1px}
+  .nav i{font-style:normal;padding:2px 14px;border-radius:999px;font-size:14px}
+  .nav .on{color:var(--fg)} .nav .on i{background:rgba(200,240,49,.18);color:var(--lime)}
+  /* ring */
+  .hero{display:flex;gap:14px;align-items:center}
+  .ring{position:relative;width:118px;height:118px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring b{font-size:22px;font-weight:800;line-height:1}
+  .ring small{color:var(--mfg);font-size:11.5px}
+  .mrow{font-size:12.5px;color:var(--mfg);display:flex;justify-content:space-between}
+  .mrow b{color:var(--fg)}
+  .dots{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;color:var(--mfg);font-weight:700}
+  .dots div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;border-radius:12px}
+  .dots .on{background:var(--muted);color:var(--fg)}
+  .dots .today{color:var(--lime)}
+  /* segmented budget */
+  .seg{display:flex;height:16px;border-radius:8px;background:var(--muted);overflow:hidden;gap:2px;margin-top:10px}
+  .seg i{display:block;height:100%}
+  .seg .a{background:#C8F031}.seg .b{background:#9DBD26}.seg .c{background:#DDF77A}
+  .seg .pl{background:repeating-linear-gradient(45deg,rgba(200,240,49,.4) 0 4px,transparent 4px 8px)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--mfg);font-size:11.5px;margin-top:7px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+  /* rail */
+  .rail{position:relative;display:flex;flex-direction:column;gap:9px;padding-left:52px}
+  .rail:before{content:"";position:absolute;left:40px;top:8px;bottom:8px;width:2px;background:var(--muted)}
+  .node{position:relative}
+  .node:before{content:"";position:absolute;left:-17px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px var(--bg)}
+  .node.pl:before{background:var(--bg);border:2px dashed var(--mfg);width:10px;height:10px}
+  .node .tm{position:absolute;left:-52px;top:50%;transform:translateY(-50%);width:30px;text-align:right;color:var(--mfg);font-size:11.5px;font-weight:700}
+  .now{position:relative;height:14px}
+  .now:before{content:"";position:absolute;left:-17px;right:0;top:6px;height:2px;background:var(--rest);opacity:.7}
+  .now span{position:absolute;left:-52px;top:-2px;width:30px;text-align:right;color:var(--rest);font-size:11px;font-weight:800}
+  /* dayparts */
+  .sec{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+  .sec b{font-size:15px}
+  .sec span{color:var(--mfg);font-size:13px;font-weight:600}
+  .list{background:var(--card);border-radius:14px;padding:2px 14px}
+  .list .row{background:none;padding:8px 0;border-radius:0;min-height:50px}
+  .list .row+.row{border-top:1px solid #1c1f24}
+  .plus{width:30px;height:30px;border-radius:10px;background:var(--muted);display:grid;place-items:center;font-weight:800;color:var(--lime);flex:none}
+  .sticky{position:sticky;top:0;background:var(--bg);padding:2px 0 8px;z-index:2}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<main>
+
+<div class="eyebrow">Eisen · Food · Brainstorm</div>
+<h1>Food overview: four ways it could look better</h1>
+<p class="lead">The Food tab does a lot: a week, a goal, a timeline, planned dailies, weight, meals, "Again". Everything works, but it all has the same weight on screen. Below: the screen as it is now, next to four directions. Click a tab to compare.</p>
+
+<div class="callout">
+  <b>Recommendation:</b> build <b>1 · Tidy</b> first. It keeps every feature and every message, only rearranges <code>FoodScreen.kt</code>. Then add the <b>budget bar from 3</b> on top: it is the one new idea that shows something the screen cannot show today (where the calories went, and what is still planned).
+</div>
+
+<h2>What is off today</h2>
+<div class="grid g5">
+  <div class="card"><h3><span class="num">1</span>Two headers</h3><p class="muted">The app bar says "Today", the week strip adds its own row with a date range and arrows. About 170 dp pass before the first number.</p></div>
+  <div class="card"><h3><span class="num">2</span>One colour for all</h3><p class="muted">Calories, protein, carbs and fat are four lime bars. Nothing says which one matters. For a lifter it is protein.</p></div>
+  <div class="card"><h3><span class="num">3</span>Rows that differ</h3><p class="muted">A single food has a picture. A group of three is a line of comma text with no picture. The timeline reads as two kinds of thing.</p></div>
+  <div class="card"><h3><span class="num">4</span>A pile at the bottom</h3><p class="muted">Weight, "Save as meal", "Daily foods · 2 on", meals and "Again" stack up under the timeline. The one-tap chips, the fastest way to log, are the last thing on the page.</p></div>
+  <div class="card"><h3><span class="num">5</span>Three equal buttons</h3><p class="muted">Scan, + Add and kcal share the bar in thirds. The eye gets no main action.</p></div>
+</div>
+
+<h2>Compare</h2>
+<div class="tabs" id="tabs">
+  <button data-v="tidy" class="on">1 · Tidy</button>
+  <button data-v="ring">2 · Ring hero</button>
+  <button data-v="rail">3 · Budget bar + rail</button>
+  <button data-v="parts">4 · Dayparts</button>
+</div>
+
+<div class="stage">
+  <div class="col"><h3>Now</h3><div class="phone"><div class="screen" id="now"></div></div></div>
+  <div class="col new"><h3 id="newtitle">1 · Tidy</h3><div class="phone"><div class="screen" id="new"></div></div></div>
+  <div class="notes card" id="notes"></div>
+</div>
+
+<h2>Side by side</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>Direction</th><th>Fixes</th><th>New code</th><th>Size</th><th>Risk</th></tr>
+  <tr><td><b>1 · Tidy</b></td><td>1, 2, 3, 4, 5</td><td>None in the pure packages. Composables in <code>FoodScreen.kt</code> only.</td><td>Small</td><td>Low. Screen tests need new texts.</td></tr>
+  <tr><td><b>2 · Ring hero</b></td><td>1, 2</td><td>A ring drawn on a Canvas, a ring per day in the strip.</td><td>Medium</td><td>The ring needs a second layout at font scale 1.3 and up.</td></tr>
+  <tr><td><b>3 · Budget bar + rail</b></td><td>2, 3</td><td>Segments from <code>TimeGroup.totals</code>, planned kcal from <code>plannedToday</code>. A rail and a "now" line.</td><td>Medium</td><td>Many small groups make thin segments: cap at 6, merge the rest.</td></tr>
+  <tr><td><b>4 · Dayparts</b></td><td>3, 4</td><td>A pure function that sorts groups into four parts of the day, and "usual" per part from <code>Usual.kt</code>.</td><td>Large</td><td>Changes how the day is grouped. Picking for a meal and "Log these every day" need a new home.</td></tr>
+</table>
+</div>
+
+<h2>Small things that fit any direction</h2>
+<div class="grid g2">
+  <div class="card"><h3>Protein gets the accent</h3><p class="muted">Lime for calories and protein, a quiet grey-white for carbs and fat. Still no red and no warning: over a goal stays "10 over" in the same colours.</p></div>
+  <div class="card"><h3>Icon stacks for groups</h3><p class="muted">Up to three overlapping food pictures in front of a group, "+2" after the third. <code>entryIcon</code> already gives the picture of each entry.</p></div>
+  <div class="card"><h3>The goal is the card</h3><p class="muted">Tap the summary to change the goal. The "Change goal" text button and its 48 dp row go. With no goal yet the card says "Set a goal" where the bar would be.</p></div>
+  <div class="card"><h3>An empty day that helps</h3><p class="muted">Instead of one grey line: the copy offer as the main button, then the usual foods for this time as chips. The first log of the day is one tap.</p></div>
+</div>
+
+<h2>Pick</h2>
+<p>Reply with numbers, for example "1 and 3":</p>
+<div class="grid g2">
+  <div class="card pick"><h3><span class="num">1</span>Tidy</h3><p class="muted">Same features, calmer page. Start here.</p></div>
+  <div class="card"><h3><span class="num">2</span>Ring hero</h3><p class="muted">The most "fitness app" look. Mostly a new summary card.</p></div>
+  <div class="card"><h3><span class="num">3</span>Budget bar + rail</h3><p class="muted">Shows where the day's calories went and what is planned.</p></div>
+  <div class="card"><h3><span class="num">4</span>Dayparts</h3><p class="muted">The biggest change: the day in four sections with a + each.</p></div>
+</div>
+
+</main>
+
+<script>
+const ico = e => `<div class="ico">${e}</div>`;
+const stack = (...es) => `<div class="stack">${es.map(ico).join('')}</div>`;
+const status = `<div class="status"><span>14:20</span><span>▾ ▮</span></div>`;
+const nav = `<div class="nav"><span><i>⌂</i>Today</span><span><i>≡</i>Workouts</span><span class="on"><i>◔</i>Food</span><span><i>↗</i>History</span><span><i>⚙</i>Settings</span></div>`;
+const days = [['M',7,82],['T',8,100],['W',9,64],['T',10,91],['F',11,50],['S',12,0],['S',13,0]];
+const strip = `<div class="wk">${days.map(([d,n,p])=>`<div class="${n===11?'on today':''} ${n>11?'fut':''}"><span class="d">${d}</span><span class="v"><i style="height:${p}%"></i></span><span>${n}</span></div>`).join('')}</div>`;
+const barOld = `<div class="bb"><div class="p" style="display:flex;gap:6px;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M14 8v8M17 8v8"/></svg>Scan</div><div>+ Add</div><div>kcal</div></div>`;
+const barNew = `<div class="bb"><div class="sq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M14 8v8M17 8v8"/></svg></div><div class="p w">+ Add food</div><div class="sq">kcal</div></div>`;
+const head = `<div class="appbar"><span class="ib m">‹</span><b>Today · Fri, Dec 11</b><span class="ib m">⋯</span></div>`;
+const shelf = `<div><div class="eb">Log again · one tap</div><div class="chips x">
+  <div class="chip meal">🥣 Breakfast bowl <small>540</small></div><div class="chip meal">🥤 Post-workout <small>310</small></div>
+  <div class="chip">🥛 Skyr 250 g</div><div class="chip">🍌 Banana 1</div><div class="chip">🥚 Eggs 3</div></div></div>`;
+const weightLine = `<div class="row"><div class="nm">Weight <small>Trend 82.4 kg · ↓ 0.3 kg / week</small></div><span class="link" style="padding:0">Log</span></div>`;
+const rowsNew = `
+  <div class="row">${stack('🥣','🥛','🍌')}<div class="nm">Oats, Whey, Banana<small>07:30 · 3 foods</small></div><span class="k">540</span><span class="ch">▾</span></div>
+  <div class="row">${ico('☕')}<div class="nm">Coffee with milk<small>10:15 · Daily · 200 ml</small></div><span class="k">45</span></div>
+  <div class="row">${stack('🍗','🍚','🥦')}<div class="nm">Chicken, Rice, Broccoli<small>13:05 · 3 foods</small></div><span class="k">720</span><span class="ch">▾</span></div>
+  <div class="row dash"><div class="ico" style="opacity:.5">🥤</div><div class="nm">Protein shake<small>Planned 16:00 · 190 kcal</small></div><span class="muted" style="font-weight:600;font-size:13px">Skip</span><span class="ib" style="color:var(--lime);width:30px">✓</span></div>`;
+
+const screens = {
+now: `${status}
+  <div class="appbar"><span class="ib"></span><b>Today</b><span><span class="ib" style="display:inline-grid">⧉</span><span class="ib" style="display:inline-grid">ⓘ</span></span></div>
+  <div class="scroll">
+    <div><div class="wkhead"><span class="ib">‹</span>Dec 7 – 13<span class="ib m">›</span></div>${strip}</div>
+    <div class="pc"><div class="big">1,295 kcal left</div>
+      <div class="lbl"><span>Calories</span><b>1,305 / 2,600</b></div><div class="bar"><i style="width:50%"></i></div>
+      <div class="mac">
+        <div><span>Protein</span><b>96 / 180 g</b><div class="bar s"><i style="width:53%"></i></div></div>
+        <div><span>Carbs</span><b>142 / 300 g</b><div class="bar s"><i style="width:47%"></i></div></div>
+        <div><span>Fat</span><b>38 / 80 g</b><div class="bar s"><i style="width:48%"></i></div></div>
+      </div><div class="link">Change goal</div></div>
+    <div class="row"><span class="t">07:30</span><div class="nm">Oats, Whey, Banana</div><span class="k">540</span><span class="ch">▾</span></div>
+    <div class="row"><span class="t">10:15</span>${ico('☕')}<div class="nm">Coffee with milk<small>Daily · 200 ml</small></div><span class="k">45</span></div>
+    <div class="row"><span class="t">13:05</span><div class="nm">Chicken, Rice, Broccoli</div><span class="k">720</span><span class="ch">▾</span></div>
+    <div class="row ghost"><div class="ico" style="opacity:.5">🥤</div><div class="nm">Protein shake<small>Planned 16:00 · 190 kcal</small></div><span class="muted" style="font-weight:600;font-size:13px">Skip</span><span class="ib" style="color:var(--lime);width:30px">✓</span></div>
+    <div class="pc"><div class="eb">Weight</div><div style="margin:6px 0"><b style="font-size:18px">Trend 82.4 kg</b> <span class="muted" style="font-weight:600">↓ 0.3 kg / week</span></div><div class="bb" style="padding:0;background:none"><div>Log weight</div></div></div>
+    <div class="link">Save as meal</div>
+    <div class="link">Daily foods · 2 on</div>
+    <div><div class="eb">Meals · one tap adds</div><div class="chips"><div class="chip">Breakfast bowl</div><div class="chip">Post-workout</div><div class="chip">Edit</div></div></div>
+    <div><div class="eb">Again · one tap adds</div><div class="chips"><div class="chip">🥛 Skyr 250 g</div><div class="chip">🍌 Banana 1</div><div class="chip">🥚 Eggs 3</div></div></div>
+  </div>${barOld}${nav}`,
+
+tidy: `${status}${head}
+  <div class="scroll">
+    ${strip}
+    <div class="pc">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div><span class="big">1,295</span> <span class="muted">kcal left</span></div><span class="muted" style="font-size:12.5px">1,305 of 2,600 ✎</span></div>
+      <div class="bar"><i style="width:50%"></i></div>
+      <div class="mac">
+        <div><span style="color:var(--lime)">Protein</span><b>96 / 180 g</b><div class="bar s"><i style="width:53%"></i></div></div>
+        <div><span>Carbs</span><b>142 / 300 g</b><div class="bar s"><i style="width:47%;background:var(--soft)"></i></div></div>
+        <div><span>Fat</span><b>38 / 80 g</b><div class="bar s"><i style="width:48%;background:var(--soft)"></i></div></div>
+      </div></div>
+    ${shelf}
+    ${rowsNew}
+    ${weightLine}
+  </div>${barNew}${nav}`,
+
+ring: `${status}${head}
+  <div class="scroll">
+    <div class="dots">${days.map(([d,n,p])=>`<div class="${n===11?'on today':''}"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#2c3038" stroke-width="3.5"/>${p?`<circle cx="12" cy="12" r="9" fill="none" stroke="#C8F031" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${p*.565} 100" transform="rotate(-90 12 12)"/>`:''}</svg>${d} ${n}</div>`).join('')}</div>
+    <div class="pc"><div class="hero">
+      <div class="ring"><svg width="118" height="118" viewBox="0 0 118 118"><circle cx="59" cy="59" r="50" fill="none" stroke="#1F2228" stroke-width="11"/><circle cx="59" cy="59" r="50" fill="none" stroke="#C8F031" stroke-width="11" stroke-linecap="round" stroke-dasharray="157 314"/><circle cx="59" cy="59" r="50" fill="none" stroke="rgba(200,240,49,.3)" stroke-width="11" stroke-dasharray="23 314" stroke-dashoffset="-160"/></svg>
+        <div><b>1,295</b><small>kcal left</small></div></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:9px">
+        <div><div class="mrow"><span style="color:var(--lime)">Protein</span><b>84 g left</b></div><div class="bar s"><i style="width:53%"></i></div></div>
+        <div><div class="mrow"><span>Carbs</span><b>158 g left</b></div><div class="bar s"><i style="width:47%;background:var(--soft)"></i></div></div>
+        <div><div class="mrow"><span>Fat</span><b>42 g left</b></div><div class="bar s"><i style="width:48%;background:var(--soft)"></i></div></div>
+      </div></div>
+      <div class="legend"><span><i style="background:var(--lime)"></i>Eaten 1,305</span><span><i style="background:rgba(200,240,49,.3)"></i>Planned 190</span><span>Goal 2,600 ✎</span></div></div>
+    ${rowsNew}
+    ${shelf}
+    ${weightLine}
+  </div>${barNew}${nav}`,
+
+rail: `${status}${head}
+  <div class="scroll">
+    ${strip}
+    <div class="pc">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div><span class="big">1,295</span> <span class="muted">kcal left</span></div><span class="muted" style="font-size:12.5px">190 planned</span></div>
+      <div class="seg"><i class="a" style="width:20.8%"></i><i class="b" style="width:1.7%"></i><i class="c" style="width:27.7%"></i><i class="pl" style="width:7.3%"></i></div>
+      <div class="legend"><span><i style="background:#C8F031"></i>07:30 · 540</span><span><i style="background:#9DBD26"></i>10:15 · 45</span><span><i style="background:#DDF77A"></i>13:05 · 720</span><span><i style="background:rgba(200,240,49,.4)"></i>16:00 planned</span></div>
+      <div class="mac">
+        <div><span style="color:var(--lime)">Protein</span><b>96 / 180 g</b><div class="bar s"><i style="width:53%"></i></div></div>
+        <div><span>Carbs</span><b>142 / 300 g</b><div class="bar s"><i style="width:47%;background:var(--soft)"></i></div></div>
+        <div><span>Fat</span><b>38 / 80 g</b><div class="bar s"><i style="width:48%;background:var(--soft)"></i></div></div>
+      </div></div>
+    <div class="rail">
+      <div class="node"><span class="tm">07:30</span><div class="row">${stack('🥣','🥛','🍌')}<div class="nm">Oats, Whey, Banana<small>3 foods · 38 g protein</small></div><span class="k">540</span></div></div>
+      <div class="node"><span class="tm">10:15</span><div class="row">${ico('☕')}<div class="nm">Coffee with milk<small>Daily · 200 ml</small></div><span class="k">45</span></div></div>
+      <div class="node"><span class="tm">13:05</span><div class="row">${stack('🍗','🍚','🥦')}<div class="nm">Chicken, Rice, Broccoli<small>3 foods · 52 g protein</small></div><span class="k">720</span></div></div>
+      <div class="now"><span>now</span></div>
+      <div class="node pl"><span class="tm">16:00</span><div class="row dash"><div class="ico" style="opacity:.5">🥤</div><div class="nm">Protein shake<small>Planned · 190 kcal</small></div><span class="muted" style="font-weight:600;font-size:13px">Skip</span><span class="ib" style="color:var(--lime);width:30px">✓</span></div></div>
+    </div>
+    ${shelf}
+    ${weightLine}
+  </div>${barNew}${nav}`,
+
+parts: `${status}${head}
+  <div class="scroll">
+    <div class="sticky">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div><span class="big" style="font-size:21px">1,295</span> <span class="muted">kcal left</span></div><span style="font-size:12.5px"><b style="color:var(--lime)">P 96</b><span class="muted"> / 180 · C 142 · F 38</span></span></div>
+      <div class="bar"><i style="width:50%"></i></div>
+    </div>
+    <div class="sec"><b>Morning</b><span>585 kcal · 41 g protein</span></div>
+    <div class="list">
+      <div class="row">${ico('🥣')}<div class="nm">Oats<small>07:30 · 80 g</small></div><span class="k">300</span></div>
+      <div class="row">${ico('🥛')}<div class="nm">Whey<small>30 g</small></div><span class="k">120</span></div>
+      <div class="row">${ico('🍌')}<div class="nm">Banana<small>1</small></div><span class="k">120</span></div>
+      <div class="row">${ico('☕')}<div class="nm">Coffee with milk<small>10:15 · Daily</small></div><span class="k">45</span></div>
+    </div>
+    <div class="sec"><b>Midday</b><span>720 kcal · 52 g protein</span></div>
+    <div class="list">
+      <div class="row">${ico('🍗')}<div class="nm">Chicken breast<small>13:05 · 200 g</small></div><span class="k">330</span></div>
+      <div class="row">${ico('🍚')}<div class="nm">Rice<small>250 g</small></div><span class="k">325</span></div>
+      <div class="row">${ico('🥦')}<div class="nm">Broccoli<small>200 g</small></div><span class="k">65</span></div>
+    </div>
+    <div class="sec"><b>Afternoon</b><span>190 planned</span></div>
+    <div class="row dash"><div class="ico" style="opacity:.5">🥤</div><div class="nm">Protein shake<small>Planned 16:00 · 190 kcal</small></div><span class="muted" style="font-weight:600;font-size:13px">Skip</span><span class="ib" style="color:var(--lime);width:30px">✓</span></div>
+    <div class="sec"><b>Evening</b><span>nothing yet</span></div>
+    <div class="row dash"><div class="nm" style="font-weight:500"><small style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700">Usual in the evening</small>
+      <div class="chips" style="margin-top:5px"><div class="chip">🥛 Skyr 250 g</div><div class="chip">🐟 Salmon bowl</div></div></div><div class="plus">+</div></div>
+    ${weightLine}
+  </div>${barNew}${nav}`
+};
+
+const notes = {
+tidy: {t:'1 · Tidy', tags:['Small','Recommended'], what:'The same page, put in order. Nothing new to learn.',
+  ch:['One header: the day, with ‹ for the week before. Copy and Food data move behind ⋯, with "Daily foods" and "Save as meal".',
+      'The summary loses a row: "1,295 kcal left" and the bar are one block, the goal opens by a tap on the card.',
+      'Protein keeps the lime. Carbs and fat turn quiet.',
+      '"Log again" sits right under the summary: meals and foods in one row that scrolls sideways.',
+      'Every row of the timeline has pictures; the time moves under the name.',
+      'Weight becomes one line. "+ Add food" is the main button, Scan and kcal sit beside it.'],
+  pro:['The timeline starts about 110 dp higher','One-tap logging is on the first screen','No change to the model or the messages'],
+  con:['Scan is no longer the lime button. If you scan more than you search, swap them','Four items behind ⋯ are one tap further away']},
+ring: {t:'2 · Ring hero', tags:['Medium'], what:'A ring for the calories, with the planned dailies as a paler arc. The week strip becomes seven small rings.',
+  ch:['The ring holds the number that matters: what is left.','Macros beside it count down too: "84 g left" instead of "96 / 180".','The pale arc is what the dailies still add today, so "left" is honest at 14:00.','Each day of the week is a small ring: a full one is a day at the goal.'],
+  pro:['Reads in one glance from arm\'s length, between sets','The week shows "goal reached" better than bars of different height'],
+  con:['The ring is 118 dp tall whatever is in it: the timeline starts lower than in 1','At a large font the ring and the macros no longer fit side by side: a second layout is needed','A ring past 100 % has no natural shape. "120 over" needs its own state']},
+rail: {t:'3 · Budget bar + rail', tags:['Medium','Best new idea'], what:'The calorie bar is cut into the meals of the day. Below, the timeline hangs on a rail with a line for "now".',
+  ch:['Each segment of the bar is one group of the timeline. The hatched one is planned.','A legend under the bar gives the time and kcal of each segment.','The times stand on a rail at the left, so the rows are all the same width and shape.','A blue "now" line parts what was eaten from what is planned.'],
+  pro:['Answers a new question: where did the calories go, and how much room is left for dinner','Planned dailies finally show in the number: "190 planned"','The bar alone can ship with 1, without the rail'],
+  con:['A day with eight small snacks gives thin segments: merge after six','The rail takes 52 dp from every row: long food names wrap sooner','The three shades of lime must stay apart on a dim phone: check contrast']},
+parts: {t:'4 · Dayparts', tags:['Large'], what:'The day in four sections: Morning, Midday, Afternoon, Evening. Each has its sum, and an empty one offers what you usually eat then.',
+  ch:['The summary shrinks to one sticky line that stays while the day scrolls.','Groups open by default: every food is a row with its picture.','Each section has its kcal and protein.','An empty section shows the usual foods of that time as chips, and a + that opens Add with that time set.'],
+  pro:['Closest to how people think about a day of food','The empty evening is a prompt, not a blank','Protein per meal is visible: useful for lifters'],
+  con:['A long page: eight foods are eight rows','The week strip has no place above a sticky line: it would move into the header as a sheet','"Morning" for someone on night shift is wrong: the cut-offs need a rule','Touches the grouping in Timeline.kt and its tests']}
+};
+
+document.getElementById('now').innerHTML = screens.now;
+function show(v){
+  const n = notes[v];
+  document.getElementById('new').innerHTML = screens[v];
+  document.getElementById('newtitle').textContent = n.t;
+  document.getElementById('notes').innerHTML =
+    `<div>${n.tags.map((t,i)=>`<span class="tag ${t==='Recommended'||t==='Best new idea'?'lime':''}">${t}</span>`).join('')}</div>
+     <h3 style="font-size:20px;margin-top:6px">${n.t}</h3><p>${n.what}</p>
+     <h3 style="margin-top:16px">What changes</h3><ul>${n.ch.map(x=>`<li>${x}</li>`).join('')}</ul>
+     <h3 style="margin-top:16px">Wins</h3><ul class="pro">${n.pro.map(x=>`<li>${x}</li>`).join('')}</ul>
+     <h3 style="margin-top:16px">Costs</h3><ul class="con">${n.con.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+}
+document.getElementById('tabs').addEventListener('click', e => { if (e.target.dataset.v) show(e.target.dataset.v); });
+show('tidy');
+</script>
+</body>
+</html>
