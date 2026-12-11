@@ -29,6 +29,9 @@ import io.github.alexanderop.eisen.feature.food.mealName
 import io.github.alexanderop.eisen.feature.food.roundKcal
 import io.github.alexanderop.eisen.feature.food.searchFoods
 import io.github.alexanderop.eisen.feature.food.totalsOf
+import io.github.alexanderop.eisen.feature.food.Streak
+import io.github.alexanderop.eisen.feature.food.kcalStreak
+import io.github.alexanderop.eisen.feature.food.streakText
 
 /*
  * What the Food screen and the Home card read from the model besides its fields. Pure, so a screen and a test see the same.
@@ -113,6 +116,13 @@ fun kcalLine(kcal: Int, goal: Int?): String = when {
     kcal > goal -> "${kcalText(kcal)} / ${kcalText(goal)} kcal · ${kcalText(kcal - goal)} over"
     else -> "${kcalText(kcal)} / ${kcalText(goal)} kcal"
 }
+
+/** Days in a row on the calorie goal as of today, held in the direction of the weight goal. */
+fun foodStreak(model: Model): Streak =
+    kcalStreak(model.state.foodLog, model.state.foodGoal.kcal, model.state.weightGoal.direction, today(model))
+
+/** The streak line under the calories, or null without a calorie goal. */
+fun foodStreakText(model: Model): String? = streakText(foodStreak(model), model.state.foodGoal.kcal)
 
 /** "Copy yesterday" on an empty day: what the day before holds. [label] is the button's text. */
 data class CopyOffer(val label: String, val foods: Int, val kcal: Int)

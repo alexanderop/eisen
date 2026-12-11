@@ -166,6 +166,32 @@ class FoodScreenTest {
         screen.tap("Close")
     }
 
+    @Test fun `the calorie streak counts the days in a row on goal, today only once it lands`() {
+        screen.has("Land on your goal today to start a streak")
+        screen.tab("Food")
+        screen.has("Land on your goal today to start a streak")
+        screen.tap("Tue 24")
+        screen.tap("Quick kcal")
+        screen.type("2300")
+        screen.tap("Add 2,300 kcal")
+        // Yesterday is not the day of the streak line: only today shows it.
+        screen.gone("1 day on goal · today keeps it going")
+        screen.tab("Food")
+        screen.has("1 day on goal · today keeps it going")
+        screen.tap("Quick kcal")
+        screen.type("2450")
+        screen.tap("Add 2,450 kcal")
+        screen.has("2 days in a row on goal")
+        // The entry of today reads "Quick kcal" as well: the button is the second.
+        screen.tap("Quick kcal", 1)
+        screen.type("500")
+        screen.tap("Add 500 kcal")
+        // Past the goal by more than a tenth: today is off it, yesterday's run still stands.
+        screen.has("550 kcal over", "1 day on goal · today keeps it going")
+        screen.tab("Today")
+        screen.has("1 day on goal · today keeps it going")
+    }
+
     @Test fun `search, a hit looked up by its barcode, Again with Undo, an entry changed and deleted with Undo`() {
         app.answers("search/skyr", "product/4337185761638")
         screen.tab("Food")

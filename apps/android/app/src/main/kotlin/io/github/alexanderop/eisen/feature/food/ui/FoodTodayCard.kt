@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.foodToday
+import io.github.alexanderop.eisen.app.elm.foodStreakText
 import io.github.alexanderop.eisen.app.elm.kcalHeadline
 import io.github.alexanderop.eisen.app.elm.kcalLine
 import io.github.alexanderop.eisen.feature.food.macroText
@@ -76,6 +77,7 @@ fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Mo
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(kcalHeadline(day), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground, modifier = Modifier.semantics { heading() })
                     Text(kcalLine(totals.kcal, goal.kcal), color = EisenColors.MutedForeground)
+                    foodStreakText(model)?.let { StreakLine(it) }
                 }
             }
             Column(
@@ -118,4 +120,13 @@ private fun MacroRow(label: String, eaten: Double, goal: Int?) {
         }
         if (goal != null && goal > 0) ProgressTrack((eaten / goal).toFloat(), EisenColors.Primary)
     }
+}
+
+/**
+ * The calorie streak in one line, in the colour of the app: the days in a row on goal, or the nudge to start one. Shown
+ * under today's calories on Home and on the Food tab.
+ */
+@Composable
+internal fun StreakLine(text: String) {
+    Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = EisenColors.Primary)
 }

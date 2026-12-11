@@ -19,6 +19,11 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
 - `food-strip` the week strip: the seven days of the week of the day shown as bars against the goal, today marked, a tap
   opens a day, a day to come is not tappable, the arrows (or a swipe) move a week, never into the future.
 - `food-macros` calories, protein, carbs and fat against their goals; past a goal "N over" in the same colours.
+- `food-streak` the calorie streak, under today's calories on the Home card and the Food tab (today only): "N days in a
+  row on goal", "· today keeps it going" while today is not on goal yet, "· best N" when an earlier run was longer, and
+  "Land on your goal today to start a streak" with none. A day is on goal within a tenth of the calorie goal, in the
+  direction of the weight goal: losing up to the goal, gaining at least the goal, maintaining either side. Every day is
+  held against today's goal. Nothing without a calorie goal.
 - `food-goal` the goal sheet: calories, protein, carbs and fat (the last two optional), "Fill carbs and fat from the rest".
 - `food-dish` "Dish" beside `Scan` and `Label` under the add screen's search, only on a phone that has Gemini Nano
   (Android's AICore, asked through ML Kit's Prompt API each time the add screen opens): the camera app or the photo

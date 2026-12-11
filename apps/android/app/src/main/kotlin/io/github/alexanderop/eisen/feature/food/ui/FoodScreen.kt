@@ -111,6 +111,7 @@ import io.github.alexanderop.eisen.app.elm.canSaveMeal
 import io.github.alexanderop.eisen.app.elm.copyOffer
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.app.elm.kcalHeadline
+import io.github.alexanderop.eisen.app.elm.foodStreakText
 import io.github.alexanderop.eisen.app.elm.openFoodDay
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.EisenColors
@@ -210,7 +211,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         ) {
             strip?.let { item(key = "week") { WeekStripRow(it, dispatch) } }
             (checkIn(model) as? CheckIn.Shown)?.let { shown -> item(key = "check-in") { CheckInCard(shown, model.state.settings.unit, dispatch) } }
-            item(key = "summary") { DaySummary(day, onGoal = { dispatch(Msg.Food.OpenGoal) }) }
+            item(key = "summary") { DaySummary(day, streak = if (day.day == today(model)) foodStreakText(model) else null, onGoal = { dispatch(Msg.Food.OpenGoal) }) }
             // Right under the numbers, on the first screen: the fastest way to log.
             if (meals.isNotEmpty() || again.isNotEmpty()) {
                 item(key = "again") {
@@ -378,7 +379,7 @@ private val StripCellWidth = 48.dp
  * same colours: nothing here warns. Without a goal the card offers to set one.
  */
 @Composable
-private fun DaySummary(day: FoodDay, onGoal: () -> Unit) {
+private fun DaySummary(day: FoodDay, streak: String?, onGoal: () -> Unit) {
     EisenCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val goal = day.goal
@@ -390,6 +391,7 @@ private fun DaySummary(day: FoodDay, onGoal: () -> Unit) {
             }
             val kcal = day.totals.kcal
             Bar("Calories", kcal.toDouble(), goal.kcal?.toDouble(), kcalLine(kcal, goal.kcal))
+            streak?.let { StreakLine(it) }
             // The three macros side by side, so the timeline starts on the first screen.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MacroCell("Protein", day.totals.protein, goal.protein, Modifier.weight(1f), accent = true)
