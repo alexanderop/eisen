@@ -715,6 +715,53 @@ sealed interface Msg {
         /** Undo of [AddMeal] and [CopyDayBefore]: the entries they logged go again. */
         data object UndoAdded : Food
 
+        // Dailies, see [DailySheet] and [io.github.alexanderop.eisen.feature.food.Daily]
+
+        /** "Daily foods": every daily, each to switch on or off, change or delete. */
+        data object OpenDailies : Food
+
+        /** "Log every day" on an entry or under a group of the timeline: a new daily of entries [ids] of the day shown. */
+        data class NewDaily(val ids: List<String>) : Food
+
+        /** A daily in the list: its sheet to change it opens. */
+        data class EditDaily(val id: String) : Food
+
+        /** The time of day of the daily being made or changed, in minutes (450 is 07:30). */
+        data class SetDailyTime(val minute: Int) : Food
+
+        /** A day of the week (1 Monday to 7 Sunday) ticked or unticked for the daily being made or changed. */
+        data class ToggleDailyDay(val day: Int) : Food
+
+        /** Whether the daily being made or changed logs itself ([auto]) or waits to be ticked. */
+        data class SetDailyAuto(val auto: Boolean) : Food
+
+        /** The amount of item [index] of the daily being made or changed. A quick item has none: nothing. */
+        data class SetDailyAmount(val index: Int, val amount: Double) : Food
+
+        /** Item [index] taken out of the daily being made or changed. */
+        data class RemoveDailyItem(val index: Int) : Food
+
+        /** Saves the daily being made or changed as [name]. A blank name, no item or no day of the week: nothing. */
+        data class SaveDaily(val name: String) : Food
+
+        /** Deletes a daily. What it logged stays. */
+        data class DeleteDaily(val id: String) : Food
+
+        /** A daily's switch: off, it logs nothing and is not planned; on again, it starts with its next time to come. */
+        data class SwitchDaily(val id: String, val on: Boolean) : Food
+
+        /** The tick on a planned daily of today: its foods logged now. */
+        data class LogDaily(val id: String) : Food
+
+        /** "Skip" on a planned daily of today: it logs nothing today, with Undo. */
+        data class SkipDaily(val id: String) : Food
+
+        /** Undo of [SkipDaily]: the daily is planned again. */
+        data object UndoSkipDaily : Food
+
+        /** The time of a daily that logs itself has come while the app shows, see [Sub.DailyClock]. */
+        data object DailyTime : Food
+
         /** A bar of the week in Progress: the Food tab opens on that day. */
         data class OpenDay(val day: String) : Food
 

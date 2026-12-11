@@ -1006,6 +1006,8 @@ class UpdateTest {
         var lookups = 0
         var searches = 0
         var mealsSaved = 0
+        var dailiesSaved = 0
+        var dailiesLogged = 0
         var mealsChanged = 0
         var mealsAdded = 0
         var daysCopied = 0
@@ -1402,6 +1404,13 @@ class UpdateTest {
             }
             // Ids stay unique, whatever logged them.
             assertEquals(where, log.size, log.map { it.id }.toSet().size)
+            // A daily logs at most once a day, whatever logged it: by itself, ticked, or a copied day that brought it along.
+            val batches = log.filter { it.daily != null }.groupBy { it.daily to it.day }.mapValues { (_, entries) -> entries.map { it.id.substringBefore('.') }.toSet() }
+            assertTrue("$where logged a daily twice on a day: ${batches.filterValues { it.size > 1 }}", batches.values.all { it.size <= 1 })
+            if (log.count { it.daily != null } > step.state.foodLog.count { it.daily != null }) dailiesLogged++
+            // Only the food Msgs change the dailies; a backup or a Reset brings or clears them. None of them changes an entry.
+            if (msg !is Msg.Food && msg !is Msg.Data) assertEquals(where, step.state.dailies, after.state.dailies)
+            if (after.state.dailies.size > step.state.dailies.size) dailiesSaved++
             // No number of the food log beyond its limit.
             val broken = foodOutOfLimits(after.state)
             assertTrue("$where: $broken", broken.isEmpty())
@@ -1546,6 +1555,8 @@ class UpdateTest {
             val photos = java.util.Random(seed * 32_452_843)
             // A new accent now and then, mid-workout or not, from a dice of its own too.
             val looks = java.util.Random(seed * 49_979_687)
+            // The dailies' Msgs, from a dice of their own.
+            val dailies = java.util.Random(seed * 67_867_967)
             val start = if (seed % 4 == 0L) withHolds.copy(weights = threeWeeks.weights, foodLog = threeWeeks.foodLog, weightGoal = threeWeeks.weightGoal, foodGoal = threeWeeks.foodGoal) else withHolds
             var walk = Walk(stepOf(start))
             var now = STARTED_AT
@@ -1570,6 +1581,7 @@ class UpdateTest {
                 foodMsg(walk.step.model, food)?.let { go(Sent(it, now + 1 + food.nextInt(20), "f$seed-$turn")) }
                 weightMsg(walk.step.model, weighing)?.let { go(Sent(it, now + 21 + weighing.nextInt(20), "g$seed-$turn")) }
                 photoMsg(walk.step.model, photos)?.let { go(Sent(it, now + 41 + photos.nextInt(20), "p$seed-$turn")) }
+                dailyMsg(walk.step.model, dailies)?.let { go(Sent(it, now + 81 + dailies.nextInt(20), "d$seed-$turn")) }
                 if (looks.nextInt(25) == 0) go(Sent(Msg.Settings.SetAccent(Accent.entries[looks.nextInt(Accent.entries.size)]), now + 61, "a$seed-$turn"))
             }
         }
@@ -1607,6 +1619,8 @@ class UpdateTest {
         assertTrue("only $lookups barcodes were looked up", lookups >= 30)
         assertTrue("only $searches searches were sent", searches >= 20)
         assertTrue("only $mealsSaved meals were saved", mealsSaved >= 20)
+        assertTrue("only $dailiesSaved dailies were saved", dailiesSaved >= 20)
+        assertTrue("only $dailiesLogged times a daily was logged", dailiesLogged >= 5)
         assertTrue("only $mealsChanged meals were changed or deleted", mealsChanged >= 20)
         assertTrue("only $mealsAdded meals were added", mealsAdded >= 20)
         assertTrue("only $daysCopied days were copied", daysCopied >= 5)
@@ -1813,6 +1827,46 @@ class UpdateTest {
             dice.nextInt(40) == 0 -> stale()
             else -> null
         }
+    }
+
+    /**
+     * Now and then a Msg of the dailies: made of the day's entries (and of none), its sheet's time, days, mode and
+     * amounts (also beyond every limit), saved, switched, deleted, ticked and skipped (also ones that are gone), its clock.
+     * Null most of the time.
+     */
+    private fun dailyMsg(model: Model, dice: java.util.Random): Msg? {
+        val sheet = (model.food.sheet as? FoodSheet.Daily)?.sheet
+        // Not over the add screen, where none of them belongs: the walk's searches and plates stay the ones they were.
+        if (model.food.add != null || dice.nextInt(if (sheet != null) 2 else 8) != 0) return null
+        fun <T> pick(items: List<T>): T = items[dice.nextInt(items.size)]
+        val dailyId = pick(model.state.dailies.map { it.id } + "gone")
+        val planned = io.github.alexanderop.eisen.app.elm.plannedToday(model).map { it.id }
+        when (sheet) {
+            is io.github.alexanderop.eisen.app.elm.DailySheet.Edit -> {
+                // A new one of another day mostly gets a time still to come today, so it is planned, ticked and logged by itself.
+                if (sheet.id == null && !sheet.doneToday && sheet.minute != 1439 && dice.nextInt(3) > 0) return Msg.Food.SetDailyTime(1439)
+                val index = dice.nextInt(sheet.rows.size + 2) - 1
+                return pick(
+                    listOf(
+                        Msg.Food.SetDailyTime(pick(listOf(-5, 0, 450, 1439, Int.MAX_VALUE))), Msg.Food.ToggleDailyDay(pick(listOf(0, 1, 4, 7, 9))),
+                        Msg.Food.SetDailyAuto(dice.nextBoolean()), Msg.Food.SetDailyAmount(index, pick(listOf(1.0, 30.0, 1e9, Double.NaN))),
+                        Msg.Food.RemoveDailyItem(index), Msg.Food.SaveDaily(pick(listOf("", "Shake", "s".repeat(90)))), Msg.Food.SaveDaily("Shake"),
+                        Msg.Food.DeleteDaily(sheet.id ?: dailyId), Msg.Food.CloseSheet,
+                    ),
+                )
+            }
+            io.github.alexanderop.eisen.app.elm.DailySheet.All ->
+                return pick(listOf(Msg.Food.EditDaily(dailyId), Msg.Food.SwitchDaily(dailyId, dice.nextBoolean()), Msg.Food.DeleteDaily(dailyId), Msg.Food.CloseSheet))
+            null -> Unit
+        }
+        val entries = model.state.foodLog.filter { it.day == model.food.day }.map { it.id }
+        return pick(
+            listOf(
+                Msg.Food.NewDaily(listOf(pick(entries + "gone"))), Msg.Food.NewDaily(entries), Msg.Food.OpenDailies,
+                Msg.Food.LogDaily(pick(planned + dailyId)), Msg.Food.SkipDaily(pick(planned + dailyId)), Msg.Food.UndoSkipDaily,
+                Msg.Food.DailyTime, Msg.Food.LogDaily(pick(planned + dailyId)), Msg.Food.OpenDay(dayBefore(io.github.alexanderop.eisen.app.elm.today(model))),
+            ),
+        )
     }
 
     private fun weightMsg(model: Model, dice: java.util.Random): Msg? {

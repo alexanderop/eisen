@@ -136,6 +136,43 @@ sealed interface FoodSheet {
 
     /** The photo of a dish being taken and read by the phone's model, see [DishStep]. */
     data class Dish(val step: DishStep) : FoodSheet
+
+    /** Making, changing, switching and deleting dailies, see [DailySheet]. */
+    data class Daily(val sheet: DailySheet) : FoodSheet
+}
+
+/**
+ * The sheet of the dailies. [dailyAfter] (UpdateDailies.kt) is the one place it changes. Ticking or skipping a planned
+ * daily needs no sheet: its row on the day does it.
+ *
+ *            NewDaily(ids of the day shown)
+ *   ┌──────┐ ─────────────────────────────▶ ┌────────────────────┐  SetDailyTime, ToggleDailyDay, SetDailyAuto,
+ *   │      │ ◀── SaveDaily(name): made ──── │ Edit(id null, ...) │  SetDailyAmount, RemoveDailyItem
+ *   │ none │                                └────────────────────┘
+ *   │      │ ── OpenDailies ──▶ ┌─────┐ ── EditDaily(id) ──▶ ┌─────────────────┐  the same
+ *   │      │                    │ All │ ◀── SaveDaily(name), │ Edit(id, ...)   │
+ *   │      │                    └─────┘     DeleteDaily(id)  └─────────────────┘
+ *   └──────┘ ◀── CloseSheet: from each of them. SwitchDaily(id, on) in All.
+ *
+ *   A save that would break a limit (no name, no item, no day of the week, more than MAX_DAILIES) does nothing. A daily
+ *   that is gone (a Reset, a backup) closes the sheet that edits it. Nothing of this sheet changes an entry.
+ */
+sealed interface DailySheet {
+    data object All : DailySheet
+
+    /**
+     * A daily being made ([id] null) or changed: its [name] as it opened, its items as [rows], its time, days of the week
+     * and whether it logs itself. [doneToday]: it is made of entries of today, so today counts as done.
+     */
+    data class Edit(
+        val id: String?,
+        val name: String,
+        val rows: List<MealRow>,
+        val minute: Int,
+        val days: List<Int>,
+        val auto: Boolean = true,
+        val doneToday: Boolean = false,
+    ) : DailySheet
 }
 
 /** What a photo is taken for: the nutrition table of a label, or the foods of a dish. */

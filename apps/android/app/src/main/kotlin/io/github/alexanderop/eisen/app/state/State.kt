@@ -39,6 +39,10 @@ import io.github.alexanderop.eisen.feature.timer.timerConfig
 import io.github.alexanderop.eisen.feature.timer.wod.Wod
 import io.github.alexanderop.eisen.feature.timer.wod.isLibraryWod
 import io.github.alexanderop.eisen.feature.timer.wod.wod
+import io.github.alexanderop.eisen.feature.food.Daily
+import io.github.alexanderop.eisen.feature.food.MAX_DAILIES
+import io.github.alexanderop.eisen.feature.food.dailyWithin
+import io.github.alexanderop.eisen.feature.food.weekdayOf
 import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.food.FoodGoal
@@ -119,6 +123,16 @@ data class AppState(
      * field and older builds ignore it: no migration.
      */
     val meals: List<Meal> = emptyList(),
+    /**
+     * What the lifter eats every day, logged by itself or ticked, see [Daily]. Older files have no such field and older
+     * builds ignore it: no migration. Left out of the file while empty, so a file without dailies saves as it was.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val dailies: List<Daily> = emptyList(),
+    /**
+     * The last day each daily is done on, by its id: logged, ticked, skipped or passed by. It is never logged again on that
+     * day or before it, not even after its entry was deleted. Left out of the file while empty.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val dailyDone: Map<String, String> = emptyMap(),
     /**
      * The lifter's weights in kilograms, one per day, in the order of the days. Older files have no such field and
      * older builds ignore it: no migration.
@@ -235,6 +249,8 @@ private fun inLimits(state: AppState): AppState {
         foodLog = state.foodLog.map(::entryWithin).distinctBy { it.id },
         foodGoal = goalWithin(state.foodGoal),
         meals = state.meals.mapNotNull(::mealWithin).distinctBy { it.id }.take(MAX_MEALS),
+        dailies = state.dailies.mapNotNull(::dailyWithin).distinctBy { it.id }.take(MAX_DAILIES),
+        dailyDone = state.dailyDone.filter { (id, day) -> state.dailies.any { it.id == id } && weekdayOf(day) != null },
         weights = weightsWithin(state.weights),
         weightGoal = weightGoalWithin(state.weightGoal),
         seenMedals = state.seenMedals.filter { it.isNotBlank() && it.length <= MEDAL_ID_LENGTH }.distinct().take(MAX_SEEN_MEDALS),

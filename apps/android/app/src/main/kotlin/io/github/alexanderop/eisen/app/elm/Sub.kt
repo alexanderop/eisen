@@ -29,6 +29,9 @@ sealed interface Sub {
      * which can fall between the half seconds, so the screen counts the go as it is said.
      */
     data class TimerCue(val at: Long) : Sub
+
+    /** Sends [Msg.Food.DailyTime] once at [at] on the wall clock: the time of the next daily that logs itself today. */
+    data class DailyClock(val at: Long) : Sub
 }
 
 /**
@@ -46,6 +49,8 @@ fun subscriptions(model: Model): Set<Sub> = buildSet {
         add(Sub.TimerClock(run.startedAt + run.paused, if (run.config.mode == TimerMode.BOXING) 500 else 1000))
         nextAgain(run, model.now)?.let { add(Sub.TimerCue(it)) }
     }
+    // A daily that logs itself does so at its time while the app shows, so the day is right without a tap.
+    if (model.visible) nextDailyAt(model)?.let { add(Sub.DailyClock(it)) }
 }
 
 /**

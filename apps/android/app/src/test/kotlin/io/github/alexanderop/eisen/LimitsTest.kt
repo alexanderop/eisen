@@ -211,6 +211,13 @@ class LimitsTest {
         val full = (1..io.github.alexanderop.eisen.feature.food.MAX_MEALS + 3).fold(logged) { at, i -> at.send(Msg.Food.NewMeal).send(Msg.Food.SaveNewMeal("Meal $i"), id = "m$i") }
         assertEquals(io.github.alexanderop.eisen.feature.food.MAX_MEALS, full.state.meals.size)
         assertWithin(full, "every meal")
+        // A daily of the largest entries, its amount at the largest number, its time beyond the day; logged the next day.
+        val daily = logged.send(Msg.Food.NewDaily(logged.state.foodLog.map { it.id })).send(Msg.Food.SetDailyAmount(0, heavy)).send(Msg.Food.SetDailyTime(Int.MAX_VALUE)).send(Msg.Food.SaveDaily("d".repeat(500)), id = "d1")
+        assertWithin(daily, "SaveDaily")
+        assertWithin(daily.send(Msg.Food.Open, now = daily.model.now + 2 * 24 * 60 * 60 * 1000L), "a daily logged")
+        val dailies = (1..io.github.alexanderop.eisen.feature.food.MAX_DAILIES + 3).fold(logged) { at, i -> at.send(Msg.Food.NewDaily(logged.state.foodLog.map { it.id })).send(Msg.Food.SaveDaily("Daily $i"), id = "d$i") }
+        assertEquals(io.github.alexanderop.eisen.feature.food.MAX_DAILIES, dailies.state.dailies.size)
+        assertWithin(dailies, "every daily")
     }
 
     @Test fun `the largest number a Msg carries is saved within its field's limit`() {
@@ -349,6 +356,17 @@ internal fun foodOutOfLimits(state: AppState): List<String> = buildList {
             for (grams in listOfNotNull(item.protein, item.carbs, item.fat)) if (grams !in 0.0..MAX_ENTRY_GRAMS) add("${meal.id} ${item.name} grams $grams")
             item.amount?.let { if (it !in MIN_AMOUNT..MAX_AMOUNT) add("${meal.id} ${item.name} amount $it") }
             if (item.name.length > MAX_FOOD_NAME) add("${meal.id} item name ${item.name.length}")
+        }
+    }
+    if (state.dailies.size > io.github.alexanderop.eisen.feature.food.MAX_DAILIES) add("${state.dailies.size} dailies")
+    for (daily in state.dailies) {
+        if (daily.items.size !in 1..io.github.alexanderop.eisen.feature.food.MAX_MEAL_ITEMS) add("${daily.id} ${daily.items.size} items")
+        if (daily.name.isBlank() || daily.name.length > io.github.alexanderop.eisen.feature.food.MAX_MEAL_NAME) add("${daily.id} name ${daily.name.length}")
+        if (daily.minute !in 0 until 24 * 60) add("${daily.id} minute ${daily.minute}")
+        if (daily.days.isEmpty() || daily.days.any { it !in 1..7 }) add("${daily.id} days ${daily.days}")
+        for (item in daily.items) {
+            if (item.kcal !in 0..MAX_ENTRY_KCAL) add("${daily.id} ${item.name} kcal ${item.kcal}")
+            item.amount?.let { if (it !in MIN_AMOUNT..MAX_AMOUNT) add("${daily.id} ${item.name} amount $it") }
         }
     }
     state.foodGoal.kcal?.let { if (it !in 1..MAX_GOAL_KCAL) add("goal kcal $it") }

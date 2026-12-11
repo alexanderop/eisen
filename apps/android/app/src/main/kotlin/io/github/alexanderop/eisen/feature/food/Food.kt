@@ -60,8 +60,10 @@ data class Food(
  * Something eaten. Its numbers are its own, worked out when it was logged: editing or deleting its food
  * later changes none of them. [foodId] is null for a quick entry of calories, which has no [amount].
  * [day] is the local calendar day it counts for (`2026-11-26`), fixed when it is logged: a flight to
- * another time zone does not move what was eaten to another day. [at] orders the entries of a day.
+ * another time zone does not move what was eaten to another day. [at] orders the entries of a day. [daily]: the id of the
+ * [Daily] that logged it, null for one logged by hand; left out of the file when null.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class FoodEntry(
     val id: String,
@@ -75,6 +77,7 @@ data class FoodEntry(
     val fat: Double? = null,
     val at: Long,
     val day: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val daily: String? = null,
 )
 
 /**

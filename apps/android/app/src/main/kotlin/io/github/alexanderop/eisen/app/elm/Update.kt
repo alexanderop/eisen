@@ -55,7 +55,9 @@ fun update(msg: Msg, model: Model, env: Env): Next {
         is Msg.Health -> health(msg, model)
         is Msg.App -> app(msg, model, env)
     }
-    return follow(model, next, cmds)
+    // Where the clock is read anew, what the dailies log by themselves is logged: the app back in front, another tab, the Food tab.
+    val dated = if (msg is Msg.App.Foreground || msg is Msg.Nav.SelectTab || msg == Msg.Food.Open) withDailies(next) else next
+    return follow(model, dated, cmds)
 }
 
 /** The tag of the "Workout discarded" snackbar, so it goes away when the discard can no longer be undone. */

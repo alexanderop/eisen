@@ -106,6 +106,7 @@ import io.github.alexanderop.eisen.feature.food.MAX_MACRO_PER_100
 import io.github.alexanderop.eisen.feature.food.MAX_QUICK_KCAL
 import io.github.alexanderop.eisen.feature.food.MAX_QUICK_PROTEIN
 import io.github.alexanderop.eisen.feature.food.MIN_AMOUNT
+import io.github.alexanderop.eisen.feature.food.MAX_DAILIES
 import io.github.alexanderop.eisen.feature.food.SearchHit
 import io.github.alexanderop.eisen.feature.food.amountChips
 import io.github.alexanderop.eisen.feature.food.amountText
@@ -144,7 +145,7 @@ internal fun FoodSheets(model: Model, dispatch: (Msg) -> Unit) {
     val close = { dispatch(Msg.Food.CloseSheet) }
     when (val sheet = model.food.sheet) {
         null -> Unit
-        is FoodSheet.Amount -> AmountSheet(sheet, canPickIcon(model, sheet), minuteOfDay(model.now, model.zone), dispatch, close)
+        is FoodSheet.Amount -> AmountSheet(sheet, canPickIcon(model, sheet), minuteOfDay(model.now, model.zone), model.state.dailies.size < MAX_DAILIES, dispatch, close)
         is FoodSheet.Quick -> QuickSheet(sheet.target, changing(model, sheet.target), minuteOfDay(model.now, model.zone), model.zone, dispatch, close)
         is FoodSheet.Own -> OwnSheet(sheet, sheet.id?.let { id -> model.state.foods.firstOrNull { it.id == id } }, dispatch, close)
         FoodSheet.Goal -> GoalSheet(model, dispatch, close)
@@ -154,6 +155,7 @@ internal fun FoodSheets(model: Model, dispatch: (Msg) -> Unit) {
         is FoodSheet.Meal -> MealSheets(model, sheet.sheet, dispatch, close)
         is FoodSheet.Photo -> PhotoSheet(sheet.step, dispatch, close)
         is FoodSheet.Dish -> DishSheet(model, sheet.step, dispatch, close)
+        is FoodSheet.Daily -> DailySheets(model, sheet.sheet, dispatch, close)
     }
 }
 
@@ -236,7 +238,7 @@ internal fun per100Text(food: Food): String = "${numberText(food.kcal)} kcal · 
  * (½, 1, 2 of the serving or the pack) or typed, and a button that says what it adds.
  */
 @Composable
-private fun AmountSheet(sheet: FoodSheet.Amount, canPick: Boolean, now: Int, dispatch: (Msg) -> Unit, close: () -> Unit) {
+private fun AmountSheet(sheet: FoodSheet.Amount, canPick: Boolean, now: Int, canDaily: Boolean, dispatch: (Msg) -> Unit, close: () -> Unit) {
     val food = sheet.food
     val adds = entryOf(food, sheet.amount, "", 0, "")
     val icon = iconOf(food)
@@ -285,6 +287,8 @@ private fun AmountSheet(sheet: FoodSheet.Amount, canPick: Boolean, now: Int, dis
         val target = sheet.target
         if (target is AmountFor.Entry) TimeField(sheet.minute, now) { dispatch(Msg.Food.SetTime(it)) }
         PrimaryButton(confirmText(target, adds.kcal)) { dispatch(Msg.Food.ConfirmAmount) }
+        // Something eaten every day: logged by itself from now on, at this amount and time.
+        if (target is AmountFor.Entry && canDaily) SecondaryButton("Log every day") { dispatch(Msg.Food.NewDaily(listOf(target.id))) }
         if (target is AmountFor.OnPlate) SecondaryButton("Take off the plate") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
         if (food.source == FoodSource.OWN && (target == AmountFor.Log || target == AmountFor.Plate)) {
             TextButton(onClick = { dispatch(Msg.Food.EditOwn(food.id)) }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -353,7 +357,7 @@ private fun QuickSheet(target: AmountFor, entry: io.github.alexanderop.eisen.fea
  * for an earlier day) offers "Set a time", which starts at the time it is now.
  */
 @Composable
-private fun TimeField(minute: Int?, now: Int, onChange: (Int) -> Unit) {
+internal fun TimeField(minute: Int?, now: Int, onChange: (Int) -> Unit) {
     Field("Time") {
         if (minute == null) {
             SecondaryButton("Set a time") { onChange(now - now % 5) }

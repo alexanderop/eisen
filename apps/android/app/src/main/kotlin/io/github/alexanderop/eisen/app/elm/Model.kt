@@ -420,7 +420,12 @@ data class Undo(
     val addedEntries: AddedEntries = emptyList(),
     /** The weight deleted last. */
     val deletedWeight: DeletedWeight? = null,
+    /** The daily skipped last, and the day it was done on before. */
+    val skippedDaily: SkippedDaily? = null,
 )
+
+/** Daily [id] skipped for today; [done] is the day it was done on before, which its Undo puts back. */
+data class SkippedDaily(val id: String, val done: String?)
 
 /**
  * Health Connect sync. [enabled] is the lifter's switch, kept in an Android-only preference.
@@ -528,8 +533,11 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
     if (flags.healthEnabled) cmds += Cmd.Health(HealthJob.CheckPermission(PermissionCheck.STARTUP))
     // After an install the shortcuts are published, after an update the widgets redrawn.
     cmds += refreshHomeSurfaces(state)
+    // What the dailies logged by themselves while the app was closed, dated at their times.
+    val dated = withDailies(restored)
+    if (dated.state != restored.state) cmds += Cmd.Save(dated.state)
     // The screen of a running rest comes back put away to the rest bar, so a tap on the bar opens it.
-    return restored.copy(overlay = fitting(restored, restored.overlay)) to cmds + more
+    return dated.copy(overlay = fitting(dated, dated.overlay)) to cmds + more
 }
 
 /**

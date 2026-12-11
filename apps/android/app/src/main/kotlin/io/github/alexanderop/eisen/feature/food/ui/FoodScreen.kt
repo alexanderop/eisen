@@ -70,6 +70,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -90,6 +92,12 @@ import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.CopyOffer
 import io.github.alexanderop.eisen.app.elm.againItems
 import io.github.alexanderop.eisen.app.elm.entryIcon
+import io.github.alexanderop.eisen.app.elm.plannedToday
+import io.github.alexanderop.eisen.app.elm.today
+import io.github.alexanderop.eisen.feature.food.Daily
+import io.github.alexanderop.eisen.feature.food.MAX_DAILIES
+import io.github.alexanderop.eisen.feature.food.dailyTotals
+import io.github.alexanderop.eisen.feature.food.entryOfItem
 import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.iconOf
 import io.github.alexanderop.eisen.app.elm.canSaveMeal
@@ -171,7 +179,25 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                 }
                 copy?.let { offer -> item(key = "copy") { CopyButton(offer) { dispatch(Msg.Food.CopyDayBefore) } } }
             }
+            // The dailies still to come today, each at its time between the groups, before what has no time.
+            val planned = if (day.day == today(model)) plannedToday(model) else emptyList()
+            var shownPlanned = 0
+            fun plannedUntil(minute: Int?) {
+                while (shownPlanned < planned.size && (minute == null || planned[shownPlanned].minute < minute)) {
+                    val daily = planned[shownPlanned++]
+                    item(key = "planned-${daily.id}") {
+                        PlannedRow(
+                            daily,
+                            entryIcon(model, entryOfItem(daily.items.first(), "", 0, "")),
+                            Modifier.animateItem(),
+                            onLog = { dispatch(Msg.Food.LogDaily(daily.id)) },
+                            onSkip = { dispatch(Msg.Food.SkipDaily(daily.id)) },
+                        )
+                    }
+                }
+            }
             for (group in day.groups) {
+                plannedUntil(group.minute)
                 val key = group.entries.first().id
                 val single = group.entries.singleOrNull()
                 if (single != null && group.minute != null) {
@@ -198,15 +224,30 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                                 }
                             }
                         }
+                        if (model.state.dailies.size < MAX_DAILIES) {
+                            item(key = "group-daily-$key") {
+                                TextButton(onClick = { dispatch(Msg.Food.NewDaily(group.entries.map { it.id })) }, modifier = Modifier.padding(start = 16.dp).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                                    Text("Log these every day", fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
                     }
                 }
             }
+            plannedUntil(null)
             // Under the day's timeline, which keeps the first screen: the weight is one tap a morning, food many.
             item(key = "weight") { WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) } }
             if (canSaveMeal(model)) {
                 item(key = "save-meal") {
                     TextButton(onClick = { dispatch(Msg.Food.NewMeal) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
                         Text("Save as meal", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            if (model.state.dailies.isNotEmpty()) {
+                item(key = "dailies") {
+                    TextButton(onClick = { dispatch(Msg.Food.OpenDailies) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Text("Daily foods · ${model.state.dailies.count { it.on }} on", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -430,9 +471,42 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, onOpen: ()
         RowIcon(icon)
         Column(Modifier.weight(1f)) {
             Text(entry.name, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
-            if (amount != null) Text(amount, color = EisenColors.MutedForeground, fontSize = 14.sp)
+            val line = listOfNotNull("Daily".takeIf { entry.daily != null }, amount).joinToString(" · ")
+            if (line.isNotEmpty()) Text(line, color = EisenColors.MutedForeground, fontSize = 14.sp)
         }
         Text(kcalText(entry.kcal), fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+    }
+}
+
+/**
+ * A daily still to come today: its time, its picture, its name and what it adds, dimmed, since it does not count yet.
+ * The tick logs it now; "Skip" leaves it out today, with Undo. One that logs itself does so at its time.
+ */
+@Composable
+private fun PlannedRow(daily: Daily, icon: FoodIcon, modifier: Modifier, onLog: () -> Unit, onSkip: () -> Unit) {
+    val totals = dailyTotals(daily)
+    val when_ = if (daily.auto) "Planned ${clockText(daily.minute)}" else "To tick · ${clockText(daily.minute)}"
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RowShape)
+            .border(1.dp, EisenColors.Border, RowShape)
+            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.alpha(0.5f)) { RowIcon(icon) }
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${daily.name}, $when_, ${kcalText(totals.kcal)} kcal, not counted yet" }) {
+            Text(daily.name, fontWeight = FontWeight.SemiBold, color = EisenColors.MutedForeground)
+            Text("$when_ · ${kcalText(totals.kcal)} kcal", color = EisenColors.MutedForeground, fontSize = 14.sp)
+        }
+        TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Skip ${daily.name} today" }) {
+            Text("Skip", fontWeight = FontWeight.SemiBold, color = EisenColors.MutedForeground)
+        }
+        IconButton(onClick = onLog, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Check, contentDescription = "Log ${daily.name} now", tint = EisenColors.Primary)
+        }
     }
 }
 

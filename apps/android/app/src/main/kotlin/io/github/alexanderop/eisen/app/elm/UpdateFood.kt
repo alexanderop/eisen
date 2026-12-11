@@ -203,6 +203,10 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         is Msg.Food.SetMealAmount, is Msg.Food.RemoveMealItem, is Msg.Food.SaveMeal, is Msg.Food.DeleteMeal,
         is Msg.Food.AddMeal, Msg.Food.CopyDayBefore, Msg.Food.UndoAdded,
         -> mealAfter(msg, timed, env)
+        Msg.Food.OpenDailies, is Msg.Food.NewDaily, is Msg.Food.EditDaily, is Msg.Food.SetDailyTime, is Msg.Food.ToggleDailyDay,
+        is Msg.Food.SetDailyAuto, is Msg.Food.SetDailyAmount, is Msg.Food.RemoveDailyItem, is Msg.Food.SaveDaily, is Msg.Food.DeleteDaily,
+        is Msg.Food.SwitchDaily, is Msg.Food.LogDaily, is Msg.Food.SkipDaily, Msg.Food.UndoSkipDaily, Msg.Food.DailyTime,
+        -> dailyAfter(msg, timed, env)
     }
 }
 
