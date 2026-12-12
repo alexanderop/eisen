@@ -28,7 +28,9 @@ class HealthActivitiesScreenTest {
         val run = ActivityBlock("Running", 25, metrics = SportMetrics(heartRate = 143))
         val workout = ActivitySession("hc:watch:run", NOW - 1_500_000, ActivityRoutine("Park run", listOf(run)), origin = "watch", startedAt = NOW - 1_500_000, finishedAt = NOW)
         val backup = encodeState(freshState().copy(activitySessions = listOf(workout)))
-        runOnUiThread { Eisen.dispatch(Msg.Data.BackupRead(backup)) }
+        val file = app.files.resolve("workouts.json").apply { writeText(backup) }
+        runOnUiThread { Eisen.dispatch(Msg.Data.Restore(file.toURI().toString())) }
+        await("Backup restored.")
         app.restart()
         tab("Progress")
         has("Park run", "Health Connect · watch", "Running · 25 min", "143 bpm")

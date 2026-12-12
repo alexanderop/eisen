@@ -159,7 +159,14 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
             else run(live.copy(pausedAt = maxOf(now, live.anchor)))
         Msg.Live.Resume -> {
             val pause = live.pausedAt ?: return model.only()
-            run(live.copy(anchor = live.anchor + (now - pause).coerceAtLeast(0), pausedAt = null))
+            // Shift both timestamps on a backward correction so the clock resumes
+            // immediately with the time already trained, even after a restart.
+            val shift = now - pause
+            run(live.copy(
+                startedAt = (live.startedAt + minOf(0L, shift)).coerceAtLeast(0),
+                anchor = (live.anchor + shift).coerceAtLeast(0),
+                pausedAt = null,
+            ))
         }
         is Msg.Live.Sets -> {
             if (live.mode != TrainingMode.STRENGTH || !SportMetrics(sets = msg.sets).valid()) return model.only()
@@ -178,7 +185,11 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
                 val finished = live.copy(done = done, sets = emptyList(), finishedAt = end)
                 change(finished).copy(activityDraft = finished.review()) and Cmd.HideTimer
             } else {
-                run(live.copy(index = live.index + 1, done = done, sets = emptyList(), anchor = now, pausedAt = null, seed = env.newSeed()))
+                val latestStart = (now - done.sumOf { it.durationSeconds } * 1000L).coerceAtLeast(0)
+                run(live.copy(
+                    index = live.index + 1, done = done, sets = emptyList(),
+                    startedAt = minOf(live.startedAt, latestStart), anchor = now, pausedAt = null, seed = env.newSeed(),
+                ))
             }
         }
     }

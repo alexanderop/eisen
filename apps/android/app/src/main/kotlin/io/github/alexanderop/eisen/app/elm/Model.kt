@@ -79,6 +79,8 @@ data class Model(
     val notifications: Notifications = Notifications(granted = true, asked = false),
     /** The status line under "Your data" in Settings. */
     val dataNotice: String? = null,
+    /** Only this file read may still replace the saved data. */
+    val restoreId: String? = null,
     /** True while the activity is on screen. Decides which [subscriptions] run. */
     val visible: Boolean = false,
     /**

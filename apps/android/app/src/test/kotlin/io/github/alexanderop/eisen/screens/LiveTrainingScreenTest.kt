@@ -70,4 +70,23 @@ class LiveTrainingScreenTest {
         tab("Progress")
         has("Squat · 8 × bodyweight")
     }
+
+    @Test fun `a set logged before the first tick can be reviewed without resuming`() = with(app.screen) {
+        tap("Quick actions")
+        tap("Log activity")
+        tap("Strength")
+        tap("Start training")
+        tap("Pause")
+        tap("Exercise")
+        type("Squat")
+        tap("Reps")
+        type("8")
+        tap("Log set")
+        tap("Review session")
+        has("Review training")
+        tap("Save session")
+        app.restart()
+        tab("Progress")
+        has("Squat · 8 × bodyweight")
+    }
 }

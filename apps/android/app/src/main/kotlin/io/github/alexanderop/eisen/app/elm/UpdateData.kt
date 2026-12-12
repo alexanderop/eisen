@@ -274,9 +274,16 @@ fun refusal(loaded: Loaded): String? = when (loaded) {
 const val BACKUP_RESTORED = "Backup restored."
 
 internal fun data(msg: Msg.Data, model: Model, env: Env): Next = when (msg) {
-    is Msg.Data.Import -> import(model, msg.json)
-    is Msg.Data.Restore -> model and Cmd.ReadBackup(msg.uri)
-    is Msg.Data.BackupRead -> msg.text?.let { import(model, it) } ?: model.copy(dataNotice = NOT_A_BACKUP).only()
+    is Msg.Data.Import -> import(model.copy(restoreId = null), msg.json)
+    is Msg.Data.Restore -> {
+        val id = env.newId()
+        model.copy(restoreId = id, dataNotice = null) and Cmd.ReadBackup(msg.uri, id)
+    }
+    is Msg.Data.BackupRead -> when {
+        msg.id != model.restoreId -> model.only()
+        msg.text == null -> model.copy(restoreId = null, dataNotice = NOT_A_BACKUP).only()
+        else -> import(model.copy(restoreId = null), msg.text)
+    }
     is Msg.Data.WriteBackup -> model and Cmd.WriteBackup(msg.uri, exportJson(model))
     is Msg.Data.BackupWritten -> model.copy(dataNotice = if (msg.ok) "Backup saved." else "Could not save the backup.").only()
     Msg.Data.SendBackup -> model and Cmd.Ui(UiEvent.ShareBackup(backupFileName(env.now), exportJson(model)))
@@ -299,16 +306,30 @@ internal fun data(msg: Msg.Data, model: Model, env: Env): Next = when (msg) {
             activityDraft = null,
             weight = WeightModel(),
             health = model.health.copy(importId = null, notice = null),
+            restoreId = null,
             dataNotice = "All data erased.",
         ) and cmds
     }
 }
+
+// Duplicate keys break Compose lists and make edits by id ambiguous. Refuse the
+// entire import before replacing any local data, including an active workout.
+private fun AppState.hasDuplicateKeys(): Boolean =
+    routines.distinctBy { it.id }.size != routines.size ||
+        routines.any { routine -> routine.slots.distinctBy { it.exerciseId }.size != routine.slots.size } ||
+        history.distinctBy { it.id }.size != history.size ||
+        timerSessions.distinctBy { it.id }.size != timerSessions.size ||
+        timerPresets.distinctBy { it.id }.size != timerPresets.size ||
+        active?.exercises?.let { logs -> logs.distinctBy { it.id }.size != logs.size } == true
 
 /** A backup's workout replaces the running one, its rest goes, and a discarded one can no longer come back. */
 private fun import(model: Model, json: String): Next {
     val parsed = when (val loaded = loadState(json)) {
         is Loaded.Ok -> loaded.state
         else -> return model.copy(dataNotice = refusal(loaded)).only()
+    }
+    if (parsed.hasDuplicateKeys()) {
+        return model.copy(dataNotice = refusal(Loaded.Broken("duplicate workout or timer IDs"))).only()
     }
     val (stopped, cmds) = stopRest(model)
     val routine = stopped.nav.routine?.takeIf { id -> parsed.routines.any { it.id == id } }

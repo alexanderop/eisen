@@ -47,7 +47,7 @@ class HealthActivitiesTest {
         val step = Step(Model(state, health = HealthModel(enabled = true)))
         assertEquals(listOf(Cmd.Health(HealthJob.SyncPast(emptyList(), activities = listOf(manual)))), step.send(Msg.Health.SyncPast).cmds)
         assertFalse(step.send(Msg.Activities.Delete(external.id)).cmds.any { it is Cmd.Health })
-        val restored = available(true).send(Msg.Data.BackupRead(encodeState(state)))
+        val restored = available(true).send(Msg.Data.Import(encodeState(state)))
         assertEquals(expected, restored.cmds.filterIsInstance<Cmd.Health>())
     }
 
@@ -84,7 +84,7 @@ class HealthActivitiesTest {
         val answer = Msg.Health.Imported("read", listOf(external))
         assertIgnored(denied, answer)
         assertIgnored(request.send(Msg.Data.Reset), answer)
-        assertIgnored(request.send(Msg.Data.BackupRead(encodeState(freshState()))), answer)
+        assertIgnored(request.send(Msg.Data.Import(encodeState(freshState()))), answer)
     }
 
     @Test fun `multiple sources, repeated imports and partial watch recordings do not inflate totals`() {

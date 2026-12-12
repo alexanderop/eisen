@@ -417,7 +417,7 @@ class UpdateTest {
         assertSame(before.state, refused.state)
         assertEquals(NOT_A_BACKUP, refused.model.dataNotice)
         assertTrue(refused.cmds.isEmpty())
-        assertEquals(NOT_A_BACKUP, before.send(Msg.Data.BackupRead(null)).model.dataNotice)
+        assertEquals(NOT_A_BACKUP, before.send(Msg.Data.Restore("content://bad")).send(Msg.Data.BackupRead(null, "w2")).model.dataNotice)
     }
 
     @Test fun `a backup that is too new or damaged changes no data and says which`() {
@@ -433,8 +433,8 @@ class UpdateTest {
 
     @Test fun `backup files are read, written and shared through Cmds`() {
         val step = stepOf()
-        assertEquals(listOf(Cmd.ReadBackup("content://a")), step.send(Msg.Data.Restore("content://a")).cmds)
-        assertEquals(BACKUP_RESTORED, step.send(Msg.Data.BackupRead(encodeState(freshState()))).model.dataNotice)
+        assertEquals(listOf(Cmd.ReadBackup("content://a", "w2")), step.send(Msg.Data.Restore("content://a")).cmds)
+        assertEquals(BACKUP_RESTORED, step.send(Msg.Data.Restore("content://a")).send(Msg.Data.BackupRead(encodeState(freshState()), "w2")).model.dataNotice)
         assertEquals(listOf(Cmd.WriteBackup("content://b", exportJson(step.model))), step.send(Msg.Data.WriteBackup("content://b")).cmds)
         assertEquals("Backup saved.", step.send(Msg.Data.BackupWritten(true)).model.dataNotice)
         assertEquals("Could not save the backup.", step.send(Msg.Data.BackupWritten(false)).model.dataNotice)
@@ -2097,7 +2097,7 @@ class UpdateTest {
             { Msg.Data.Import(exportJson(model)) },
             { Msg.Data.Import("not a backup") },
             { Msg.Data.Restore("content://backup") },
-            { Msg.Data.BackupRead(if (random.nextBoolean()) null else "{}") },
+            { Msg.Data.BackupRead(if (random.nextBoolean()) null else "{}", model.restoreId ?: "stale") },
             { Msg.Data.WriteBackup("content://backup") },
             { Msg.Data.BackupWritten(random.nextBoolean()) },
             { Msg.Data.SendBackup },

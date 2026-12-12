@@ -115,6 +115,10 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
         extra += Cmd.Ui(UiEvent.DismissSnackbar(DISCARD_SNACKBAR))
     }
     if (model.state !== before.state && model.state != before.state) {
+        // A slow file picker provider must never overwrite edits made after Restore.
+        if (model.restoreId != null) {
+            model = model.copy(restoreId = null, dataNotice = "Restore cancelled because your data changed. Choose the backup again to restore it.")
+        }
         extra += Cmd.Save(model.state)
         val followed = model.state.activitySessions !== before.state.activitySessions ||
             model.state.history !== before.state.history || model.state.timerSessions !== before.state.timerSessions ||

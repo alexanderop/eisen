@@ -120,4 +120,18 @@ class LiveTrainingTest {
         val saved = paused.send(Live.Finish, LATER - 1000).send(Msg.Activities.Save(), LATER)
         assertEquals(10, reload(saved, LATER).state.activitySessions.single().routine.blocks.single().seconds)
     }
+
+    @Test fun `skipping after the clock moves backwards keeps the visit recoverable`() {
+        val next = start("Running", "Strength").send(Live.Skip, LATER - 5000)
+        val restored = reload(next, LATER)
+        assertEquals("Strength", restored.state.liveTraining?.current?.sport)
+        assertEquals(5000L, restored.state.liveTraining?.elapsed(LATER))
+    }
+
+    @Test fun `resuming after a backward clock change keeps the seconds before the pause`() {
+        val paused = start("Running").send(Live.Pause, LATER + 10_000)
+        val resumed = paused.send(Live.Resume, LATER - 5000)
+        val restored = reload(resumed, LATER)
+        assertEquals(15_000L, restored.state.liveTraining?.elapsed(LATER))
+    }
 }

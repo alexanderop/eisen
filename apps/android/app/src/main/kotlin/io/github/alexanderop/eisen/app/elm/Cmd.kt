@@ -58,7 +58,7 @@ sealed interface Cmd {
     data class RefreshHomeSurfaces(val widget: WidgetContent, val shortcuts: List<ShortcutSpec>) : Cmd
 
     /** Reads a picked file and answers with [Msg.Data.BackupRead]. */
-    data class ReadBackup(val uri: String) : Cmd
+    data class ReadBackup(val uri: String, val id: String) : Cmd
 
     /** Writes [json] into a picked file and answers with [Msg.Data.BackupWritten]. */
     data class WriteBackup(val uri: String, val json: String) : Cmd

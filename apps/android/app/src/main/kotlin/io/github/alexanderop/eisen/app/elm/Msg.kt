@@ -223,7 +223,7 @@ sealed interface Msg {
         data class Restore(val uri: String) : Data
 
         /** Null when the file could not be read. */
-        data class BackupRead(val text: String?) : Data
+        data class BackupRead(val text: String?, val id: String) : Data
 
         /** A file the lifter created with the "Save backup" picker, named [backupFileName]. */
         data class WriteBackup(val uri: String) : Data

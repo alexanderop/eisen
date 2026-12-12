@@ -3,7 +3,9 @@
 The Progress tab lists finished workouts and timer sessions, newest first, and shows progress as a
 training calendar and charts. Settings can save all data to a file, send it, and restore it; a file
 that is not a backup, is from a newer version, or is damaged is refused with the reason and changes
-nothing.
+nothing. Duplicate workout or timer IDs count as damage. If saved data changes while the file
+is loading, Settings shows “Restore cancelled because your data changed. Choose the backup again
+to restore it.” A second restore or an erase also cancels the earlier read.
 
 ## Sub-features
 

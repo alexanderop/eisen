@@ -176,7 +176,7 @@ object Eisen {
                 is Cmd.SaveHealthEnabled -> Prefs.saveHealthEnabled(app, cmd.enabled)
                 is Cmd.Health -> HealthSync.run(cmd.job)
                 is Cmd.RefreshHomeSurfaces -> HomeSurfaces.refresh(app, cmd)
-                is Cmd.ReadBackup -> Backups.read(app, cmd.uri) { dispatch(Msg.Data.BackupRead(it)) }
+                is Cmd.ReadBackup -> Backups.read(app, cmd.uri) { dispatch(Msg.Data.BackupRead(it, cmd.id)) }
                 is Cmd.WriteBackup -> Backups.write(app, cmd.uri, cmd.json) { dispatch(Msg.Data.BackupWritten(it)) }
                 is Cmd.SaveTimer -> TimerFile.write(app, cmd.run)
                 is Cmd.ScheduleTimer -> TimerSystem.schedule(cmd)

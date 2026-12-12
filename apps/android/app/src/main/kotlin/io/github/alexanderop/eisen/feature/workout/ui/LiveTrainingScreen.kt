@@ -45,6 +45,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
     var discard by rememberSaveable { mutableStateOf(false) }
     BackHandler { discard = true }
     val elapsed = live.elapsed(model.now)
+    val recorded = elapsed >= 1000 || live.sets.isNotEmpty()
     val over = live.over(model.now)
     val paused = live.pausedAt != null
     val last = live.last(model.now)
@@ -103,7 +104,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
         }
         Button(
             onClick = { dispatch(Msg.Live.Next) },
-            enabled = elapsed >= 1000,
+            enabled = recorded,
             modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
         ) { Text(if (last) "Review session" else "Next activity", style = MaterialTheme.typography.titleLarge) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -125,7 +126,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
             title = { Text("End training?") },
             text = { Text("Review the time you trained, or discard the entire session.") },
             confirmButton = {
-                TextButton(onClick = { dispatch(Msg.Live.Finish) }, enabled = elapsed >= 1000 || live.done.isNotEmpty()) { Text("Review now") }
+                TextButton(onClick = { dispatch(Msg.Live.Finish) }, enabled = recorded || live.done.isNotEmpty()) { Text("Review now") }
             },
             dismissButton = {
                 TextButton(onClick = { dispatch(Msg.Live.Discard) }) { Text("Discard session", color = EisenColors.Destructive) }
