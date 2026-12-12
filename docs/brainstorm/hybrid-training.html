@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eisen · Mixed training</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.42 system-ui,sans-serif;color:var(--foreground,#202329)}
+main{display:grid;grid-template-columns:minmax(0,390px) 1fr;gap:clamp(16px,4vw,36px);max-width:780px;margin:auto;align-items:center}
+#phone{--lime:#c8f031;--dim:#a4abb7;--line:#2b2f37;color:#f4f5f7;background:#0b0c0e;padding:20px 16px 16px;border-radius:26px;min-height:624px;display:flex;flex-direction:column;gap:14px;font-variant-numeric:tabular-nums}
+header,.row,.days,.pair,button,.bar{display:flex;align-items:center;gap:10px}header,.days,.pair{justify-content:space-between}
+button,input{font:inherit;color:inherit;border:0;border-radius:14px;background:#202329;padding:10px 12px;min-height:44px;font-weight:650;min-width:0}button{cursor:pointer;justify-content:center}button:hover{filter:brightness(1.18)}button:active{transform:scale(.97)}button:focus-visible,input:focus-visible{outline:2px solid #609eea}
+h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-1px}h2{font-size:19px;letter-spacing:-.4px}small,.hint{display:block;color:var(--dim);font-size:13px;font-weight:450}b{font-weight:730}.tag{font-weight:750;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim)}.lime,#phone .text{color:var(--lime)}.card{padding:16px;border-radius:20px;background:#15171b;border:1px solid #23262c}.stack{display:grid;gap:12px}.big{font-size:46px;font-weight:790;letter-spacing:-2px;line-height:1.1}.big span{font-size:19px;letter-spacing:0;color:var(--dim)}
+.bar{gap:4px;height:12px;margin:12px 0 0}.bar i{height:12px;border-radius:4px}.activity{padding:13px 0;border-bottom:1px solid var(--line)}.activity:last-child{border:0;padding-bottom:0}.grow{flex:1;min-width:0;overflow-wrap:anywhere}.icon{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,currentColor 12%,transparent)}svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.primary{background:var(--lime);color:#11140a;width:100%;font-size:16px;min-height:52px;border-radius:28px}.plain,.text{background:transparent;padding:6px}.dash{background:transparent;border:1px dashed #464b55;width:100%;margin-top:14px}.foot{margin-top:auto;display:grid;gap:6px;text-align:center}.minute{min-width:78px;font-size:14px}.days{text-align:center}.days b{display:grid;place-items:center;border-radius:50%;width:30px;height:30px;background:#24272d;margin-top:5px}.days .done{background:var(--lime);color:#11140a}.days div:last-child b{outline:1px solid #c8f031;outline-offset:2px}
+aside{display:grid;gap:12px}aside h1{font-size:clamp(25px,4.4vw,36px);line-height:1.1;letter-spacing:-1.3px}aside p{font-size:15px;line-height:1.55}aside button{background:transparent;text-align:left;justify-content:flex-start;padding:10px;gap:12px;font-size:14px}aside button span{font:600 12px monospace;opacity:.65}aside button.active{background:var(--secondary,#e9ebee);box-shadow:inset 3px 0 #91b300;border-radius:4px 12px 12px 4px}aside .tag{color:inherit;opacity:.7}.choices{display:flex;flex-wrap:wrap;gap:8px}.clock{padding:34px 0;text-align:center}.clock .big{font-size:70px}.center{text-align:center}.ring{width:64px;height:64px;border-radius:50%;margin:12px auto;display:grid;place-items:center;background:var(--lime);color:black;font-size:34px}.compact{font-size:14px}.line{height:1px;background:var(--line)}input{width:100%}button:disabled{opacity:.45;cursor:default}
+@media(max-width:620px){main{grid-template-columns:1fr;max-width:390px;gap:18px}aside{gap:8px}nav{display:grid;grid-template-columns:1fr 1fr}#phone{padding:16px 12px}.card{padding:14px}.row{gap:8px}}
+</style>
+<main><section id="phone" aria-label="Eisen training prototype"></section>
+<aside><div class="tag">Eisen &nbsp; / &nbsp; Android concept</div><h1>One visit.<br>Three activities.</h1>
+<p id="guide"></p><nav aria-label="Reset and try a scenario"></nav>
+<div class="tag">Pick a scenario to reset the demo</div></aside></main>
+<script>
+const phone=document.querySelector('#phone')
+const base=[['Cross trainer',30],['Boxing',30],['Jump rope',15]]
+const names=[...base.map(a=>a[0]),'Running','Bike','Rowing','Battle rope','Swimming','Strength']
+const paths=[
+'M4 21h16M6 17l5-8 5 4 3-9M4 16h6l6 3h4M7 4h3l3 5M6 17l-2 4M18 19l2 2',
+'M7 17c-2-2-4-5-4-8 0-2 2-3 4-1l1 2V5c0-4 12-4 12 1v5l-3 6M7 17h10v5H7zM8 10l3 2',
+'M5 12V6c0-5 7-5 7 0v12c0 5 7 5 7 0v-6M3 12h4v8H3zM17 4h4v8h-4z',
+'M2 12h5l3-8 4 16 3-8h5']
+const color=n=>['#c8f031','#69cafa','#ffaf62','#c2a6ff'][Math.min(3,names.indexOf(n)<0?3:names.indexOf(n))]
+const icon=n=>'<div class="icon" style="color:'+color(n)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(paths[names.indexOf(n)]||paths[3])+'"/></svg></div>'
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const btn=(label,action,style='')=>'<button class="'+style+'" onclick="'+action+'">'+label+'</button>'
+const sum=a=>a.reduce((s,x)=>s+x[1],0)
+const bar=a=>'<div class="bar">'+a.map(([n,m])=>'<i style="flex:'+m+';background:'+color(n)+'"></i>').join('')+'</div>'
+let blocks,saved,template,historyRows,screen,selected,activity,amount,position,paused,seconds,live,previous
+function scenario(i){
+ template=structuredClone(base);blocks=structuredClone(base);historyRows=[];live=false;position=0
+ if(i===2)return start()
+ if(i===3)historyRows.push(structuredClone(base))
+ show(['today','edit','run','progress'][i])
+}
+function show(s){
+ screen=s
+ const i=['today','edit','run','progress'].indexOf(s)
+ const current=i<0?(s==='saved'?3:1):i
+ document.querySelector('nav').innerHTML=['Today','Quick log','Train live','Progress'].map((n,j)=>btn('<span>0'+(j+1)+'</span>'+n,'scenario('+j+')',j===current?'active':'')).join('')
+ document.querySelector('#guide').textContent=({
+ today:'After training, tap Repeat. For a different sport, start an empty log. Your next strength workout stays in place.',
+ edit:'Tap a duration to change just this visit. Save once for the whole session, or start a guided timer before training.',
+ pick:'Choose a recent sport or type your own. A name and minutes are enough to get started.',
+ minutes:'Short on time? Change the duration or remove this activity. Your usual routine stays intact.',
+ run:'Imagine the phone on the gym floor. A single large button moves to the next activity. The demo clock runs at 60×.',
+ saved:'This visit adds one workout. Keep the usual routine or save the new combination for next time.',
+ progress:'Each visit counts once. The breakdown keeps every minute visible, including time spent lifting.'
+ })[s]
+ const top=(title,back)=>'<header><div class="row">'+(back?btn('←',back,'plain'):'')+'<h1>'+title+'</h1></div><span class="tag">Sat · 12 Dec</span></header>'
+ const foot=(label,action,extra='')=>'<div class="foot">'+btn(label,action,'primary')+extra+'</div>'
+ const rows=(a,edit=false)=>a.map(([n,m],j)=>'<div class="row activity">'+icon(n)+'<b class="grow">'+esc(n)+'</b>'+(edit?btn(m+' min','change('+j+')','minute'):'<b>'+m+' min</b>')+'</div>').join('')
+ const count=2+historyRows.length
+ const week='<div class="card stack"><div class="pair"><span class="tag">Last 7 days</span><b class="lime">'+count+' / 3 workouts</b></div><div class="days">'+[...'SMTWTFS'].map((d,j)=>'<div><small>'+d+'</small><b class="'+([2,4].includes(j)||j===6&&count>2?'done':'')+'">'+(6+j)+'</b></div>').join('')+'</div></div>'
+ const title=a=>JSON.stringify(a)===JSON.stringify(base)?'Boxing mix':JSON.stringify(a)===JSON.stringify(template)?'My routine':a.length===1?esc(a[0][0]):'Mixed session'
+ let html=''
+ if(s==='today')html=top('Today')+week+'<div class="pair card"><b>Protein</b><span>112 / 160 g</span></div><div class="card stack"><span class="tag">Next up · Strength</span><h2>Workout B</h2><small>3 exercises · 11 sets</small></div><div class="card stack"><span class="tag lime">Repeat routine</span><h2>'+(JSON.stringify(template)===JSON.stringify(base)?'Boxing mix':'My routine')+'</h2><small>'+template.map(a=>esc(a[0])).join(' · ')+'</small>'+btn('↻ &nbsp; Repeat · '+sum(template)+' min','repeatLog()','primary')+'</div>'+btn('＋ &nbsp; Log activity','blocks=[];live=false;show(\'pick\')','text')
+ if(s==='edit')html=top(live?'Review session':'Log training',"show('today')")+'<div class="card"><div class="pair"><div class="big">'+sum(blocks)+' <span>min</span></div><div class="tag">'+blocks.length+' activit'+(blocks.length===1?'y':'ies')+'</div></div>'+bar(blocks)+'<div style="margin-top:10px">'+rows(blocks,true)+'</div>'+btn('＋ &nbsp; Add activity',"show('pick')",'dash')+'</div><small class="center">Today · Counts as one workout</small>'+(blocks.length?foot('Save session','save()',live?'':btn('▷ &nbsp; Start timer instead','start()','text')):'')
+ if(s==='pick')html=top('Add activity',blocks.length?"show('edit')":"show('today')")+'<div class="tag">Recent</div>'+names.slice(0,3).map((n,j)=>btn(icon(n)+'<span class="grow">'+n+'</span>＋','change(-1,'+j+')')).join('')+'<div class="tag">More sports</div><div class="choices">'+names.slice(3).map((n,j)=>btn(esc(n),'change(-1,'+(j+3)+')')).join('')+'</div><div class="tag">Custom activity</div><div class="row"><input id="custom" maxlength="32" aria-label="Sport name" placeholder="e.g. Bouldering">'+btn('Add','customSport()')+'</div>'
+ if(s==='minutes')html=top('Duration',"show('"+previous+"')")+'<div class="card stack"><div class="row">'+icon(activity)+'<h2 class="grow">'+esc(activity)+'</h2></div><div class="pair">'+btn('−5','adjust(-5)')+'<input type="number" aria-label="Minutes" class="big center" min="1" max="1440" id="amount" value="'+amount+'">'+btn('+5','adjust(5)')+'</div><small class="center">minutes</small><div class="choices">'+[10,15,20,30,45,60].map(m=>btn(m+'','setMinutes('+m+')')).join('')+'</div></div>'+foot(selected<0?'Add activity':'Done','applyMinutes()',selected<0?'':btn('Remove activity',"blocks.splice(selected,1);show('edit')",'plain'))
+ if(s==='run'){
+ const [n,m]=blocks[position],next=blocks[position+1]
+ html=top('Training','review()')+bar(blocks)+'<div class="clock stack"><div class="tag lime">'+(paused?'Paused':'Activity '+(position+1)+' of '+blocks.length)+'</div><h1 class="grow">'+esc(n)+'</h1><div class="big" id="clock">'+time()+'</div><small>remaining · '+m+' min planned</small></div><div class="card row">'+(next?icon(next[0])+'<div class="grow"><small>Up next</small><b>'+esc(next[0])+' · '+next[1]+' min</b></div>':'Last activity · Review minutes before saving')+'</div>'+foot(next?'Next activity →':'Review session','advance()',btn(paused?'Resume':'Pause',"paused=!paused;show('run')",'text'))}
+ if(s==='saved')html='<div class="center"><div class="ring">✓</div><h1>Session saved</h1><small>Today · '+sum(saved)+' min · 1 workout</small></div>'+week+'<div class="card"><h2>'+title(saved)+'</h2>'+rows(saved)+'</div>'+foot('See progress',"show('progress')",JSON.stringify(saved)===JSON.stringify(template)?btn('Undo save',"historyRows.shift();show('edit')",'plain'):btn('Use as my repeat routine',"template=structuredClone(saved);show('saved')",'text'))
+ if(s==='progress'){
+ const all=[...base,['Strength',45],...historyRows.flat()]
+ const totals=[...new Set(all.map(a=>a[0]))].map(n=>[n,sum(all.filter(a=>a[0]===n))])
+ html=top('Progress',"show('today')")+week+'<div class="card"><div class="tag">Training time · Last 7 days</div><div class="big">'+sum(all)+' <span>min</span></div>'+bar(totals)+rows(totals)+'</div><div class="card stack"><div class="tag">Training log</div>'+historyRows.map(a=>'<div class="pair"><b class="grow">Sat · '+title(a)+'</b>'+sum(a)+' min</div>').join('')+'<div class="pair">Thu · Workout A <b>45 min</b></div><div class="pair">Tue · Boxing mix <b>75 min</b></div></div>'+btn('Back to Today',"show('today')",'text')}
+ phone.innerHTML=html
+}
+function repeatLog(){blocks=structuredClone(template);live=false;show('edit')}
+function change(i,j){previous=screen;selected=i;[activity,amount]=i<0?[names[j],30]:blocks[i];show('minutes')}
+function customSport(){let n=document.querySelector('#custom').value.trim();if(n){if(!names.includes(n))names.push(n);change(-1,names.indexOf(n))}}
+function setMinutes(m){document.querySelector('#amount').value=m}
+function adjust(d){setMinutes(Math.min(1440,Math.max(1,+document.querySelector('#amount').value+d)))}
+function applyMinutes(){let el=document.querySelector('#amount');el.required=true;if(!el.reportValidity())return;blocks[selected<0?blocks.length:selected]=[activity,+el.value];show('edit')}
+function save(){saved=structuredClone(blocks);historyRows.unshift(saved);show('saved')}
+function start(){position=0;live=true;begin()}
+function begin(){seconds=blocks[position][1]*60;paused=false;show('run')}
+function time(){return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}
+function record(){blocks[position][1]=Math.max(1,Math.round(blocks[position][1]-seconds/60))}
+function review(){record();blocks=blocks.slice(0,position+1);show('edit')}
+function advance(){if(position===blocks.length-1)return review();record();position++;begin()}
+setInterval(()=>{if(screen==='run'&&!paused){seconds=Math.max(0,seconds-60);document.querySelector('#clock').textContent=time()}},1000)
+scenario(1)
+</script></html>
