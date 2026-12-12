@@ -101,4 +101,23 @@ class LiveTrainingTest {
         assertTrue(Cmd.HideTimer in discarded.cmds)
         assertTrue(discarded.state.activitySessions.isEmpty())
     }
+
+    @Test fun `a previous timer releasing its service cannot silence live training`() {
+        assertIgnored(start("Boxing"), Msg.Timer.Release("previous"))
+    }
+
+    @Test fun `returning after the deadline updates the notification even before the next tick`() {
+        val away = start("Cross trainer", "Running").send(Msg.App.Background)
+        val back = away.send(Msg.App.Foreground(true), LATER + 1_801_000)
+        val notice = back.cmds.filterIsInstance<Cmd.ShowTimer>().single().notice
+        assertEquals("Up next · Running", notice.text)
+        assertNull(notice.base)
+        assertFalse(subscriptions(back.model).any { it is Sub.LiveClock })
+    }
+
+    @Test fun `a clock correction during a pause cannot make a saved visit disappear on restart`() {
+        val paused = start("Running").send(Live.Pause, LATER + 10_000)
+        val saved = paused.send(Live.Finish, LATER - 1000).send(Msg.Activities.Save(), LATER)
+        assertEquals(10, reload(saved, LATER).state.activitySessions.single().routine.blocks.single().seconds)
+    }
 }

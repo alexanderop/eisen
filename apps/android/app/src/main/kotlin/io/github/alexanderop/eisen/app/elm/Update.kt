@@ -82,6 +82,12 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
     // The workout belongs to the session. Nothing else may put a different one on disk.
     var model = if (after.state.active == after.session.active) after else after.withState { it.copy(active = after.session.active) }
     val extra = mutableListOf<Cmd>()
+    // Foreground or a set edit can cross the deadline and unsubscribe the clock before its final tick.
+    val live = model.state.liveTraining
+    if (live != null && !live.reviewing && live.over(model.now) && !live.over(before.now) &&
+        cmds.none { it is Cmd.ShowTimer }) {
+        extra += liveNotice(live, model.now)
+    }
     // Saving or dismissing the review ends the persisted session in the very same write.
     if (model.state.liveTraining?.reviewing == true && model.activityDraft == null) {
         model = model.withState { it.copy(liveTraining = null) }

@@ -46,4 +46,28 @@ class LiveTrainingScreenTest {
         assertEquals(json("\"Running\""), saved("activitySessions.0.routine.blocks.1.sport"))
         assertEquals(json("[]"), saved("timerSessions"))
     }
+
+    @Test fun `ending a paused activity keeps sets logged before its first second`() = with(app.screen) {
+        tap("Quick actions")
+        tap("Log activity")
+        tap("Running")
+        tap("Add activity")
+        tap("Strength")
+        tap("Start training")
+        later(5)
+        tap("Next activity")
+        tap("Pause")
+        tap("Exercise")
+        type("Squat")
+        tap("Reps")
+        type("8")
+        tap("Log set")
+        has("Squat · 8 × bodyweight")
+        tap("End training")
+        tap("Review now")
+        tap("Save session")
+        app.restart()
+        tab("Progress")
+        has("Squat · 8 × bodyweight")
+    }
 }

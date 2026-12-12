@@ -618,6 +618,7 @@ $(echo "$ignored" | cut -c1-160)"
     # A typed barcode looked up without a network: the request, its failure and the sheet, with no answer needed. A
     # release build reads no local answers (only debug builds do), so this is the lookup that needs no network.
     "$ADB" shell cmd connectivity airplane-mode enable > /dev/null 2>&1
+    for _ in 1 2 3 4; do "$self" visible "Type a barcode" 2> /dev/null && break; "$self" scroll down; done
     go tap "Type a barcode" && go wait "Look up" && go type 4006381333931 && go tap "Look up"
     go wait "No network. Check the connection and try again." 30 && go shot 07-no-network
     "$ADB" shell cmd connectivity airplane-mode disable > /dev/null 2>&1
@@ -636,13 +637,12 @@ $(echo "$ignored" | cut -c1-160)"
     "$ADB" shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && "$ADB" push "$label" /sdcard/Pictures/eisen-label-vanille-eis.jpg > /dev/null \
       && "$ADB" shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null || fail "the label photo did not reach the pictures"
     go tap "\\+ Add" && go wait "Search foods"
-    for _ in 1 2 3 4 5 6; do "$self" visible "Photo of the label" 2> /dev/null && break; "$self" scroll down; done
-    go tap "Photo of the label" && go wait "Choose a photo" && go tap "Choose a photo" && go wait "Photo taken on .*" 20 && go tap "Photo taken on .*" 1
+    go tap "Label" && go wait "Photo of the label" && go wait "Choose a photo" && go tap "Choose a photo" && go wait "Photo taken on .*" 20 && go tap "Photo taken on .*" 1
     go wait "Calories read from the photo" 30 && go back
     go has "Calories read from the photo" "Protein read from the photo" "calories per 100 g 200 kcal" "protein per 100 g 1.6 g" && go shot 08b-label-read && seen
     for _ in 1 2 3; do "$self" visible "Save food" 2> /dev/null && break; "$self" scroll down; done
     go has "Carbs read from the photo" "Fat read from the photo" "carbs per 100 g 25.5 g" "fat per 100 g 10.1 g" "serving 50 g" && go shot 08c-label-read-below
-    go tap "Close" && go wait "Search foods" && go tap "Back" && go wait "Food data"
+    go tap "Close" && go wait "Search foods" && go tap "Back" && go wait "More" && go tap "More" && go wait "Food data" && go back
     # Settings behind the gear on Home, History and its Progress.
     go tab Today && go wait "Start workout" && go tap "Settings" && go wait "Weights" && go shot 09-settings && go back && go wait "Start workout"
     go tab Progress && go tap "Charts" && go wait "Finish your first workout and your progress shows up here." && go shot 10-progress && seen

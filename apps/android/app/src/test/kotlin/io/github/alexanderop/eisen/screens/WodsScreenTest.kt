@@ -89,4 +89,27 @@ class WodsScreenTest {
         screen.has("Benchmarks")
         assertEquals(1, sessions("wod-grace"))
     }
+
+    @Test fun `erase everything also removes a draft recovered after restart`() = with(screen) {
+        tab("Train")
+        tap("Timer")
+        tap("New WOD")
+        val draft = app.files.resolve("wod-draft.json")
+        waitUntil(5_000) { draft.isFile }
+        app.restart()
+        tab("Train")
+        tap("Timer")
+        has("Continue")
+        tab("Today")
+        tap("Settings")
+        tap("Erase all data")
+        tap("Erase everything")
+        has("All data erased.")
+        waitUntil(5_000) { !draft.exists() }
+        app.restart()
+        tab("Train")
+        tap("Timer")
+        has("New WOD")
+        gone("Continue")
+    }
 }

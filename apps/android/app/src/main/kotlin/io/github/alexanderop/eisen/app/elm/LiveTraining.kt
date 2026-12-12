@@ -63,7 +63,7 @@ class LiveGuide(model: Model, live: LiveTraining) {
     }
 }
 
-private fun notice(live: LiveTraining, now: Long): Cmd.ShowTimer {
+internal fun liveNotice(live: LiveTraining, now: Long): Cmd.ShowTimer {
     val paused = live.pausedAt != null
     val over = live.over(now)
     val next = live.plan.getOrNull(live.index + 1)
@@ -96,7 +96,7 @@ private fun liveCommands(model: Model, live: LiveTraining): List<Cmd> {
         }
         else -> schedule(model, liveTimer(model, live), model.now)
     }
-    return listOf(schedule, notice(live, model.now))
+    return listOf(schedule, liveNotice(live, model.now))
 }
 
 private fun LiveTraining.review() = ActivityDraft(done, title, startedAt = startedAt, finishedAt = finishedAt, routineSource = routineSource)
@@ -109,7 +109,8 @@ internal fun restoreLive(model: Model): Next {
 }
 
 private fun completedBlock(model: Model, live: LiveTraining, now: Long): ActivityBlock? {
-    val seconds = (live.elapsed(now) / 1000).toInt()
+    // Sets can be logged while paused before the first tick. One second is the smallest saved block.
+    val seconds = (live.elapsed(now) / 1000).toInt().coerceAtLeast(if (live.sets.isEmpty()) 0 else 1)
     if (seconds == 0) return null
     val timer = liveTimer(model, live)
     val rounds = timerView(timer.config, live.elapsed(now) + LEAD).roundsDone.takeIf { it > 0 }
@@ -152,8 +153,7 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
         Msg.Live.Start -> model.only()
         Msg.Live.Tick -> {
             if (live.pausedAt != null) return model.only()
-            val next = model.copy(now = now)
-            if (live.over(now) && !live.over(model.now)) next and notice(live, now) else next.only()
+            model.copy(now = now).only()
         }
         Msg.Live.Pause -> if (live.pausedAt != null || live.over(now)) model.only()
             else run(live.copy(pausedAt = maxOf(now, live.anchor)))
@@ -173,7 +173,9 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
             val done = live.done + listOfNotNull(block)
             if (msg == Msg.Live.Finish || live.index == live.plan.lastIndex || done.sumOf { it.durationSeconds } >= MAX_ACTIVITY_MINUTES * 60) {
                 if (done.isEmpty()) return model.only()
-                val finished = live.copy(done = done, sets = emptyList(), finishedAt = maxOf(live.startedAt, now))
+                // A backwards clock adjustment must not produce an invalid visit that reload drops.
+                val end = maxOf(now, live.pausedAt ?: live.anchor, live.startedAt + 1)
+                val finished = live.copy(done = done, sets = emptyList(), finishedAt = end)
                 change(finished).copy(activityDraft = finished.review()) and Cmd.HideTimer
             } else {
                 run(live.copy(index = live.index + 1, done = done, sets = emptyList(), anchor = now, pausedAt = null, seed = env.newSeed()))

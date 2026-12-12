@@ -500,7 +500,11 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
                 Cmd.Ui(UiEvent.Snackbar("Run not counted", actionLabel = "Undo", onAction = Msg.Timer.UndoDeleteSession, tag = TIMER_SNACKBAR))
         }
         // Another run started meanwhile and owns the service now.
-        is Msg.Timer.Release -> if (model.timerRun != null) model.only() else model and Cmd.HideTimer
+        is Msg.Timer.Release -> {
+            // Live training uses the same service and may have started during the final call.
+            if (model.timerRun != null || model.state.liveTraining?.reviewing == false) model.only()
+            else model and Cmd.HideTimer
+        }
         is Msg.Timer.DeleteSession -> {
             val index = model.state.timerSessions.indexOfFirst { it.id == msg.id }
             if (index == -1) return model.only()
