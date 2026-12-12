@@ -153,7 +153,10 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
         Msg.Live.Start -> model.only()
         Msg.Live.Tick -> {
             if (live.pausedAt != null) return model.only()
-            model.copy(now = now).only()
+            // The clock was set back between two ticks: the time already trained stays, as on Resume.
+            val back = now - model.now
+            if (back < 0) run(live.copy(startedAt = (live.startedAt + back).coerceAtLeast(0), anchor = (live.anchor + back).coerceAtLeast(0)))
+            else model.copy(now = now).only()
         }
         Msg.Live.Pause -> if (live.pausedAt != null || live.over(now)) model.only()
             else run(live.copy(pausedAt = maxOf(now, live.anchor)))

@@ -25,7 +25,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.Executors
+
+/**
+ * Replaces this file with [text]: written next to it, flushed to the disk and renamed, so neither a crash
+ * mid-write nor a power cut right after the rename can leave half a file or an empty one.
+ */
+private fun File.replaceWith(text: String) {
+    val draft = File(parentFile, "$name.tmp")
+    FileOutputStream(draft).use { out ->
+        out.write(text.toByteArray())
+        out.fd.sync()
+    }
+    if (!draft.renameTo(this)) writeText(text)
+}
 
 /** The state file in the app's private storage. The same JSON the PWA exports. */
 internal object StateFile {
@@ -43,7 +57,12 @@ internal object StateFile {
         return when (val loaded = loadState(text)) {
             is Loaded.Ok -> loaded.state
             else -> {
-                runCatching { File(context.filesDir, UNREADABLE).writeText(text) }
+                runCatching {
+                    val copy = File(context.filesDir, UNREADABLE)
+                    // An earlier unreadable file is kept under its date, never written over.
+                    if (copy.exists() && copy.readText() != text) copy.renameTo(File(context.filesDir, "eisen.unreadable.${copy.lastModified()}.json"))
+                    copy.writeText(text)
+                }
                 null
             }
         }
@@ -53,12 +72,7 @@ internal object StateFile {
     fun write(context: Context, state: AppState) {
         val target = File(context.filesDir, NAME)
         writer.execute {
-            // Written next to the file and renamed, so a crash mid-write cannot leave half a file.
-            runCatching {
-                val draft = File(target.parentFile, target.name + ".tmp")
-                draft.writeText(encodeState(state))
-                if (!draft.renameTo(target)) target.writeText(encodeState(state))
-            }
+            runCatching { target.replaceWith(encodeState(state)) }
         }
     }
 }
@@ -82,9 +96,7 @@ internal object TimerFile {
                 if (run == null) {
                     target.delete()
                 } else {
-                    val draft = File(target.parentFile, target.name + ".tmp")
-                    draft.writeText(StateJson.encodeToString(TimerRun.serializer(), run))
-                    if (!draft.renameTo(target)) target.writeText(StateJson.encodeToString(TimerRun.serializer(), run))
+                    target.replaceWith(StateJson.encodeToString(TimerRun.serializer(), run))
                 }
             }
         }
@@ -111,9 +123,7 @@ internal object DraftFile {
                 if (text == null) {
                     target.delete()
                 } else {
-                    val temp = File(target.parentFile, target.name + ".tmp")
-                    temp.writeText(text)
-                    if (!temp.renameTo(target)) target.writeText(text)
+                    target.replaceWith(text)
                 }
             }
         }
@@ -140,9 +150,7 @@ internal object PlateFile {
                 if (text == null) {
                     target.delete()
                 } else {
-                    val temp = File(target.parentFile, target.name + ".tmp")
-                    temp.writeText(text)
-                    if (!temp.renameTo(target)) target.writeText(text)
+                    target.replaceWith(text)
                 }
             }
         }

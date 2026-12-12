@@ -598,7 +598,11 @@ private fun app(msg: Msg.App, model: Model, env: Env): Next = when (msg) {
     // A hold that ended while the app was away is logged now.
     is Msg.App.Foreground -> {
         // The phone may be in another time zone now: "today" of the food log follows it.
+        val was = localDay(model.now, model.zone)
+        val today = localDay(env.now, env.zone)
         val shown = model.notifications { it.copy(granted = msg.notificationsGranted) }.copy(visible = true, now = env.now, zone = env.zone)
+            // A Food tab left open on today shows the new today, or breakfast is logged on yesterday. A day picked on purpose stays.
+            .food { if (it.day == was && today != was) it.copy(day = today) else it }
         val (checked, cmds) = holdClock(shown, env)
         checked and listOf<Cmd>(Cmd.Health(HealthJob.CheckAvailability)) + cmds
     }

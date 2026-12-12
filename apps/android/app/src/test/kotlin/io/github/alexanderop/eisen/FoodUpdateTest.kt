@@ -277,6 +277,22 @@ class FoodUpdateTest {
         logged.ignores(Msg.Food.OpenEntry("gone"))
     }
 
+    @Test fun `changing only the time of an entry keeps the numbers it was logged with and its daily`() {
+        val saved = opened().food(Msg.Food.NewOwn("Bread")).food(Msg.Food.SaveOwn("Bread", 250.0, 9.0, null, null, null), id = "b1")
+        val logged = saved.food(Msg.Food.ConfirmAmount, id = "e1")
+        val before = logged.state.foodLog.single()
+        val cheaper = logged.food(Msg.Food.EditOwn("own:b1")).food(Msg.Food.SaveOwn("Rye bread", 220.0, 7.0, null, null, null))
+        val moved = cheaper.food(Msg.Food.OpenEntry("e1")).food(Msg.Food.SetTime(8 * 60)).food(Msg.Food.ConfirmAmount).state.foodLog.single()
+        assertEquals(before.copy(at = noon - 4 * 3_600_000L), moved)
+
+        val shake = entryOf(skyr, 450.0, "s1", noon, today).copy(daily = "d1")
+        val daily = opened(freshState(WeightUnit.KG).copy(foods = listOf(skyr), foodLog = listOf(shake)))
+        val later = daily.food(Msg.Food.OpenEntry("s1")).food(Msg.Food.SetTime(8 * 60)).food(Msg.Food.ConfirmAmount).state.foodLog.single()
+        assertEquals(shake.copy(at = noon - 4 * 3_600_000L), later)
+        val less = daily.food(Msg.Food.OpenEntry("s1")).food(Msg.Food.SetAmount(225.0)).food(Msg.Food.ConfirmAmount).state.foodLog.single()
+        assertEquals("d1", less.daily)
+    }
+
     @Test fun `a swipe deletes an entry with Undo, which puts it back where it was`() {
         val two = opened().food(Msg.Food.Scanned("4056489000006")).food(Msg.Food.ConfirmAmount, id = "e1")
             .food(Msg.Food.Scanned("4056489000006")).food(Msg.Food.ConfirmAmount, id = "e2")
@@ -498,6 +514,21 @@ class FoodUpdateTest {
         assertEquals(newYork, landed.model.zone)
         assertEquals(0, foodToday(landed.model).totals.kcal)
         assertEquals("2026-11-27", landed.state.foodLog.single().day)
+    }
+
+    @Test fun `the Food tab left on today shows the new today the next morning, a day picked on purpose stays`() {
+        val evening = ZonedDateTime.parse("2026-11-26T22:00:00Z").toInstant().toEpochMilli()
+        val morning = evening + 10 * 3_600_000L
+        val open = step().food(Msg.Food.Open, now = evening)
+        assertEquals("2026-11-26", open.model.food.day)
+        // The app stayed open on the Food tab overnight: breakfast belongs to the new day.
+        val back = open.food(Msg.App.Foreground(true), now = morning)
+        assertEquals("2026-11-27", back.model.food.day)
+        val breakfast = back.food(Msg.Food.OpenQuick, now = morning).food(Msg.Food.SaveQuick(300, null, ""), now = morning, id = "b")
+        assertEquals("2026-11-27", breakfast.state.foodLog.single().day)
+        val picked = open.food(Msg.Food.OpenDay("2026-11-25"), now = evening)
+        assertEquals("2026-11-25", picked.model.food.day)
+        assertEquals("2026-11-25", picked.food(Msg.App.Foreground(true), now = morning).model.food.day)
     }
 
     // The data

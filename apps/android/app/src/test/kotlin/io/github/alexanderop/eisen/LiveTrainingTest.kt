@@ -134,4 +134,14 @@ class LiveTrainingTest {
         val restored = reload(resumed, LATER)
         assertEquals(15_000L, restored.state.liveTraining?.elapsed(LATER))
     }
+
+    @Test fun `a clock set back while an activity runs keeps the time already trained`() {
+        val running = start("Running").send(Live.Tick, LATER + 20_000)
+        // The phone corrects its clock by half a minute between two ticks.
+        val now = LATER + 21_000 - 30_000
+        val back = running.send(Live.Tick, now)
+        assertEquals(20_000L, back.state.liveTraining?.elapsed(now))
+        assertTrue(back.cmds.any { it is Cmd.Save })
+        assertEquals(20_000L, reload(back, now).state.liveTraining?.elapsed(now))
+    }
 }

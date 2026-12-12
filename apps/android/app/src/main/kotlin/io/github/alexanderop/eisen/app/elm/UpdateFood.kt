@@ -291,7 +291,10 @@ private fun confirmAmount(model: Model, env: Env, today: String): Next {
         AmountFor.Plate -> plateAfter(PlateEvent.Put(listOf(plateItemOf(sheet.food, sheet.amount, env.newId()))), closed, env)
         is AmountFor.Entry -> {
             val old = log.firstOrNull { it.id == target.id } ?: return closed.only()
-            val changed = entryOf(sheet.food, sheet.amount, old.id, timeOf(old, sheet.minute, env), old.day).copy(name = old.name, foodId = old.foodId, unit = old.unit)
+            val at = timeOf(old, sheet.minute, env)
+            // Only its time changed: it keeps the numbers it was logged with, also when its food was edited since.
+            val changed = if (sheet.amount == old.amount) old.copy(at = at)
+                else entryOf(sheet.food, sheet.amount, old.id, at, old.day).copy(name = old.name, foodId = old.foodId, unit = old.unit, daily = old.daily)
             closed.withState { state -> state.copy(foodLog = state.foodLog.map { if (it.id == target.id) changed else it }) }.only()
         }
         is AmountFor.OnPlate -> {
@@ -340,7 +343,7 @@ private fun saveQuick(model: Model, msg: Msg.Food.SaveQuick, env: Env, today: St
         AmountFor.Plate -> plateAfter(PlateEvent.Put(listOf(quickPlateItem(msg.kcal, msg.protein, msg.name, env.newId()))), closed, env)
         is AmountFor.Entry -> {
             val old = model.state.foodLog.firstOrNull { it.id == target.id } ?: return closed.only()
-            val changed = quickEntry(msg.kcal, msg.protein, msg.name, old.id, timeOf(old, msg.minute, env), old.day)
+            val changed = quickEntry(msg.kcal, msg.protein, msg.name, old.id, timeOf(old, msg.minute, env), old.day).copy(daily = old.daily)
             closed.withState { state -> state.copy(foodLog = state.foodLog.map { if (it.id == target.id) changed else it }) }.only()
         }
         is AmountFor.OnPlate -> {

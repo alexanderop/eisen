@@ -541,10 +541,11 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
     cmds += refreshHomeSurfaces(state)
     // What the dailies logged by themselves while the app was closed, dated at their times.
     val dated = withDailies(restored)
-    if (dated.state != restored.state) cmds += Cmd.Save(dated.state)
+    // After `more`, which may save the filed timer run without them: the last save is the one that stays.
+    val dailies = if (dated.state != restored.state) listOf(Cmd.Save(dated.state)) else emptyList()
     // The screen of a running rest comes back put away to the rest bar, so a tap on the bar opens it.
     val (ready, live) = restoreLive(dated.copy(overlay = fitting(dated, dated.overlay)))
-    return ready to cmds + more + live
+    return ready to cmds + more + dailies + live
 }
 
 /**

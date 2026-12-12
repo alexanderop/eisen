@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.app.elm.Cmd
 import io.github.alexanderop.eisen.app.elm.DailySheet
 import io.github.alexanderop.eisen.app.elm.Env
 import io.github.alexanderop.eisen.app.elm.Flags
@@ -30,6 +31,10 @@ import io.github.alexanderop.eisen.feature.food.daysText
 import io.github.alexanderop.eisen.feature.food.dueDailies
 import io.github.alexanderop.eisen.feature.food.firstDay
 import io.github.alexanderop.eisen.feature.food.plannedDailies
+import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMER_CALLS
+import io.github.alexanderop.eisen.feature.timer.TimerConfig
+import io.github.alexanderop.eisen.feature.timer.TimerMode
+import io.github.alexanderop.eisen.feature.timer.TimerRun
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -248,5 +253,14 @@ class DailyTest {
         assertEquals(model.state.foodLog, again.state.foodLog)
         // A file without dailies reads as none, and an entry written without a daily has none.
         assertTrue(!encodeState(logged().state).contains("\"daily\""))
+    }
+
+    @Test fun `a timer that ran out and a daily that logged itself while the app was closed are both in the last save`() {
+        val run = TimerRun("t1", "Tabata", TimerConfig(TimerMode.TABATA, work = 20, rest = 10, rounds = 3), DEFAULT_TIMER_CALLS, startedAt = at(26, 6))
+        val flags = Flags(made().state, savedRest = null, healthEnabled = false, notifications = Notifications(true, true), now = at(26, 9), savedTimer = run, zone = berlin)
+        val (model, cmds) = init(flags)
+        assertEquals(1, model.state.timerSessions.size)
+        assertTrue(model.state.foodLog.any { it.id == "daily:d1:2026-11-26" })
+        assertEquals(model.state, cmds.filterIsInstance<Cmd.Save>().last().state)
     }
 }

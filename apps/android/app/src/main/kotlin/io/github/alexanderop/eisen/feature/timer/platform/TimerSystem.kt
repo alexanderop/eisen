@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -83,12 +84,16 @@ internal object TimerSystem {
     fun schedule(cmd: Cmd.ScheduleTimer) {
         clear()
         val now = System.currentTimeMillis()
+        // Lateness is measured on the clock the Handler waits on. Against the wall clock, a phone that
+        // corrects its time mid-run would call every cue after it late and the run would go silent.
+        val base = SystemClock.elapsedRealtime()
+        fun late(at: Long): Long = SystemClock.elapsedRealtime() - (base + (at - now))
         for (cue in cmd.sounds) later(cue.at - now) {
-            val late = System.currentTimeMillis() - cue.at
+            val late = late(cue.at)
             if (late > TIMER_CUE_LATE_MILLIS) Log.d(TAG, "skipped ${cue.sound}: ${late}ms late") else TimerSounds.play(app, cue.sound)
         }
         for (buzz in cmd.vibrations) later(buzz.at - now) {
-            if (System.currentTimeMillis() - buzz.at <= TIMER_CUE_LATE_MILLIS) Cues.vibrate(app, buzz.pattern)
+            if (late(buzz.at) <= TIMER_CUE_LATE_MILLIS) Cues.vibrate(app, buzz.pattern)
         }
         val until = cmd.awakeUntil
         if (until != null && until > now) {
@@ -231,8 +236,11 @@ class TimerService : Service() {
         }
         TimerSystem.started()
         // Always, also when the run ended meanwhile: a service asked for as foreground has to become one.
-        ServiceCompat.startForeground(this, TimerSystem.ID, TimerSystem.notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-        if (TimerSystem.notice == null) stopSelfResult(startId)
+        // Android may refuse it when it restarts the service by itself: the service goes, the app does not crash.
+        val shown = runCatching {
+            ServiceCompat.startForeground(this, TimerSystem.ID, TimerSystem.notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        }.isSuccess
+        if (!shown || TimerSystem.notice == null) stopSelfResult(startId)
         // Sticky, like `RestService`: a run the process died in comes back with its sounds (`Eisen.init`).
         return START_STICKY
     }
