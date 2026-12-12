@@ -27,7 +27,7 @@ import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.EisenTheme
 
 private val PARAGRAPHS = listOf(
-    "Eisen writes each finished workout to Health Connect as a strength training session, each food you log as " +
+    "When sync is on, Eisen writes finished workouts, timers and activity sessions to Health Connect, each food you log as " +
         "nutrition and each weight you log as your weight, so they show up in apps like Google Fit, Samsung Health or Garmin Connect.",
     "What is written: when the workout started and ended, its name, and the exercises with their weight, " +
         "sets and reps. Editing or deleting a workout in History changes or removes it in Health Connect too.",
@@ -35,7 +35,12 @@ private val PARAGRAPHS = listOf(
         "entry changes or removes it in Health Connect too.",
     "For weight: the weight in kilograms, on the day you logged it for. Changing or deleting it changes or removes it " +
         "in Health Connect too.",
-    "What is read: nothing. Eisen only asks to write exercise sessions, nutrition and weight.",
+    "For an activity session, Eisen writes one record with the sports and their durations. For a manual entry, " +
+        "the time you log it is used as the end time.",
+    "Only when you tap Import workouts, Eisen reads exercise sessions from the last seven days. " +
+        "If you allow it, Eisen also reads distance and average heart rate for each session from the recording app.",
+    "Imports stay in local history and backups, including the source app. Deleting an import in Eisen leaves the original alone. " +
+        "Eisen never sends imported sessions back to Health Connect. Revoke access at any time in Health Connect.",
     "Nothing leaves your phone except through Health Connect. Eisen has no account and no server. " +
         "Which apps can read your workouts is up to you, in the Health Connect settings.",
     "Turn sync off any time in Eisen's settings.",

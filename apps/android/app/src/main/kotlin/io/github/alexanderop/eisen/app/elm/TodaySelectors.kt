@@ -1,11 +1,9 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.feature.food.kcalText
 import java.time.Instant
 import java.time.LocalDate
-
-/** The workouts a week of 5×5 asks for: the week of Today is full at three. */
-const val WEEK_GOAL = 3
 
 /** A count of Today against its goal: how full it is (0 to 1, more is over), its number, the words that go with it, and what TalkBack says. */
 data class TodayRing(val fraction: Float, val value: String, val label: String, val over: Boolean, val description: String)
@@ -14,13 +12,14 @@ data class TodayRing(val fraction: Float, val value: String, val label: String, 
 data class TodayRings(val week: TodayRing, val kcal: TodayRing)
 
 fun todayRings(model: Model): TodayRings {
+    val target = model.state.weeklyGoals.workouts
     val done = trainingStats(model.state, model.now)?.lastWeek ?: 0
     val week = TodayRing(
-        fraction = done / WEEK_GOAL.toFloat(),
-        value = "$done / $WEEK_GOAL",
+        fraction = done / target.toFloat(),
+        value = "$done / $target",
         label = "workouts, 7 days",
         over = false,
-        description = "$done of $WEEK_GOAL workouts in the last 7 days. Opens Progress.",
+        description = "$done of ${counted(target, "workout")} in the last 7 days. Opens Progress.",
     )
     val day = foodToday(model)
     val eaten = day.totals.kcal

@@ -1,5 +1,9 @@
 package io.github.alexanderop.eisen.app.state
 
+import io.github.alexanderop.eisen.feature.workout.TrainingPlan
+import io.github.alexanderop.eisen.feature.workout.WeeklyGoals
+import io.github.alexanderop.eisen.feature.workout.withinLimits
+import io.github.alexanderop.eisen.feature.workout.LiveTraining
 import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
 import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.feature.workout.valid
@@ -145,6 +149,9 @@ data class AppState(
     val weightGoal: WeightGoal = WeightGoal(),
     /** Saved interval timers, in the order the Timer tab shows them. */
     val timerPresets: List<TimerPreset> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: List<TrainingPlan> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val weeklyGoals: WeeklyGoals = WeeklyGoals(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val liveTraining: LiveTraining? = null,
     /** Manual sessions snapshot their blocks so forgetting a routine leaves history intact. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val activitySessions: List<ActivitySession> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val activityRoutines: List<ActivityRoutine> = emptyList(),
@@ -246,8 +253,11 @@ fun decodeState(json: String): AppState? = (loadState(json) as? Loaded.Ok)?.stat
 private fun inLimits(state: AppState): AppState {
     fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING) timerConfig(config) else config
     return state.copy(
-        activitySessions = state.activitySessions.filter { it.id.isNotBlank() && it.routine.valid() }.distinctBy { it.id },
+        liveTraining = state.liveTraining?.takeIf { it.valid() },
+        activitySessions = state.activitySessions.filter { it.valid() }.distinctBy { it.id },
         activityRoutines = state.activityRoutines.filter { it.valid() }.distinctBy { it.name.lowercase() },
+        plan = state.plan.mapNotNull { it.withinLimits() }.distinctBy { it.id },
+        weeklyGoals = state.weeklyGoals.withinLimits(),
         wods = ownWods(state.wods),
         timerConfigs = state.timerConfigs.mapValues { (_, config) -> boxing(config) },
         timerPresets = state.timerPresets.map { it.copy(config = boxing(it.config)) },

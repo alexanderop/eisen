@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.feature.workout.ui.LiveTrainingScreen
 import io.github.alexanderop.eisen.feature.workout.ui.ActivitySheet
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
@@ -198,6 +199,13 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
         return
     }
 
+    val live = model.state.liveTraining
+    if (live != null && !live.reviewing) {
+        ShowOverLockScreen()
+        LiveTrainingScreen(model, live, dispatch)
+        return
+    }
+
     if (showsWorkout(model)) {
         ShowOverLockScreen()
         WorkoutScreen(model, dispatch)
@@ -284,6 +292,11 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
     val health = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         dispatch(Msg.Health.PermissionResult(HealthSync.WRITE_PERMISSION in granted, HealthSync.FOOD_PERMISSION in granted, HealthSync.WEIGHT_PERMISSION in granted))
     }
+    var importId by rememberSaveable { mutableStateOf<String?>(null) }
+    val importWorkouts = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        importId?.let { dispatch(Msg.Health.ImportPermission(it, HealthSync.READ_EXERCISE in granted)) }
+        importId = null
+    }
     // A photo of a label: read on the phone, the text goes to the program, the photo is thrown away.
     // What the photo being taken is for. Kept across a recreated activity: the camera app may push this one out of memory.
     var photoFor by rememberSaveable { mutableStateOf(PhotoFor.LABEL) }
@@ -316,6 +329,13 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
             when (event) {
                 is UiEvent.Haptic -> haptics.perform(event.feel.haptic())
                 UiEvent.RequestNotificationPermission -> notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                is UiEvent.RequestImportPermission -> {
+                    importId = event.id
+                    runCatching { importWorkouts.launch(HealthSync.IMPORT_PERMISSIONS) }.onFailure {
+                        importId = null
+                        dispatch(Msg.Health.ImportPermission(event.id, false))
+                    }
+                }
                 UiEvent.RequestHealthPermission ->
                     runCatching { health.launch(HealthSync.PERMISSIONS) }.onFailure { dispatch(Msg.Health.PermissionRequestFailed) }
                 is UiEvent.ShareBackup -> scope.launch {

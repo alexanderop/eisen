@@ -1,28 +1,64 @@
 package io.github.alexanderop.eisen.feature.workout
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 const val MAX_ACTIVITY_NAME = 48
 const val MAX_ACTIVITY_MINUTES = 1440
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class ActivityBlock(val sport: String, val minutes: Int)
+data class ActivityBlock(
+    val sport: String,
+    val minutes: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val metrics: SportMetrics = SportMetrics(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val mode: TrainingMode = TrainingMode.AUTO,
+    /** Live and imported sessions can be more precise than the minute picker. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val seconds: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val fields: Set<SportField>? = null,
+)
 
 @Serializable
 data class ActivityRoutine(val name: String, val blocks: List<ActivityBlock>)
 
 /** A manual entry belongs to the day it was logged, even after a late night session. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class ActivitySession(val id: String, val loggedAt: Long, val routine: ActivityRoutine)
+data class ActivitySession(
+    val id: String,
+    val loggedAt: Long,
+    val routine: ActivityRoutine,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val origin: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val startedAt: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val finishedAt: Long? = null,
+    /** Explicit provenance. A matching display name by itself does not complete a planned routine. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val routineSource: String? = null,
+)
 
 fun validActivityName(name: String): Boolean =
     name.isNotBlank() && name.length <= MAX_ACTIVITY_NAME && name == name.trim() && name.none { it.isISOControl() }
 
 fun validBlocks(blocks: List<ActivityBlock>): Boolean =
     blocks.size in 1..MAX_ACTIVITY_MINUTES &&
-        blocks.all { validActivityName(it.sport) && it.minutes in 1..MAX_ACTIVITY_MINUTES } &&
-        blocks.sumOf { it.minutes } <= MAX_ACTIVITY_MINUTES
+        blocks.all {
+            validActivityName(it.sport) && it.minutes in 1..MAX_ACTIVITY_MINUTES &&
+                (it.seconds == null || it.seconds in 1..86400 && (it.seconds + 59) / 60 == it.minutes) &&
+                it.metrics.valid()
+        } && blocks.sumOf { it.durationSeconds } <= MAX_ACTIVITY_MINUTES * 60
 
 fun ActivityRoutine.valid(): Boolean = validActivityName(name) && validBlocks(blocks)
 
-val ActivityRoutine.minutes: Int get() = blocks.sumOf { it.minutes }
+val ActivityBlock.durationSeconds: Int get() = seconds ?: minutes * 60
+val ActivityRoutine.minutes: Int get() = (blocks.sumOf { it.durationSeconds } + 59) / 60
+
+/** A new visit inherits the tracking setup, never observations from the previous visit. */
+fun ActivityBlock.forRepeat(): ActivityBlock = copy(metrics = SportMetrics(), seconds = null)
+
+fun ActivityRoutine.forRepeat(): ActivityRoutine = copy(blocks = blocks.map { it.forRepeat() })
+
+fun activityDuration(seconds: Int): String = when {
+    seconds < 60 -> "$seconds s"
+    seconds % 60 == 0 -> "${seconds / 60} min"
+    else -> "${seconds / 60} min ${seconds % 60} s"
+}

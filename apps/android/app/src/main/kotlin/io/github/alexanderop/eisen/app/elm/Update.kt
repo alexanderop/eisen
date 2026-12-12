@@ -26,7 +26,9 @@ internal infix fun Model.and(cmd: Cmd): Next = this to listOf(cmd)
 
 fun update(msg: Msg, model: Model, env: Env): Next {
     val (next, cmds) = when (msg) {
+        is Msg.Live -> liveUpdate(msg, model, env)
         is Msg.Activities -> activities(msg, model, env)
+        is Msg.Planning -> planning(msg, model, env)
         is Msg.Workout -> touch(msg.event, model, env)
         is Msg.WorkoutScreen -> workoutScreen(msg, model, env)
         is Msg.Nav -> nav(msg, model, env)
@@ -53,7 +55,7 @@ fun update(msg: Msg, model: Model, env: Env): Next {
                 answered to cmds
             }
         }
-        is Msg.Health -> health(msg, model)
+        is Msg.Health -> health(msg, model, env)
         is Msg.App -> app(msg, model, env)
     }
     // Where the clock is read anew, what the dailies log by themselves is logged: the app back in front, another tab, the Food tab.
@@ -80,6 +82,10 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
     // The workout belongs to the session. Nothing else may put a different one on disk.
     var model = if (after.state.active == after.session.active) after else after.withState { it.copy(active = after.session.active) }
     val extra = mutableListOf<Cmd>()
+    // Saving or dismissing the review ends the persisted session in the very same write.
+    if (model.state.liveTraining?.reviewing == true && model.activityDraft == null) {
+        model = model.withState { it.copy(liveTraining = null) }
+    }
     // A backup, an erase, a finished or discarded workout, a closed workout screen, a removed or moved
     // exercise, an ended rest: what lay over the workout goes (a hold timer without logging).
     val fits = fitting(model, model.overlay)
@@ -104,7 +110,8 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
     }
     if (model.state !== before.state && model.state != before.state) {
         extra += Cmd.Save(model.state)
-        val followed = model.state.history !== before.state.history || model.state.timerSessions !== before.state.timerSessions ||
+        val followed = model.state.activitySessions !== before.state.activitySessions ||
+            model.state.history !== before.state.history || model.state.timerSessions !== before.state.timerSessions ||
             (model.health.food && model.state.foodLog !== before.state.foodLog) || (model.health.weight && model.state.weights !== before.state.weights)
         if (model.health.enabled && followed) extra += healthFollows(before.state, model.state, food = model.health.food, weight = model.health.weight)
         val surfaces = refreshHomeSurfaces(model.state)
@@ -125,7 +132,12 @@ internal fun healthFollows(before: AppState, after: AppState, food: Boolean = fa
     val now = after.history.map { it.id }.toSet()
     val oldTimers = before.timerSessions.associateBy { it.id }
     val nowTimers = after.timerSessions.map { it.id }.toSet()
-    val removed = before.history.map { it.id }.filter { it !in now } + before.timerSessions.map { it.id }.filter { it !in nowTimers }
+    // External records belong to the app that measured them. Never echo or delete them.
+    val oldActivities = before.localActivities().associateBy { it.id }
+    val activities = after.localActivities().associateBy { it.id }
+    val removed = before.history.map { it.id }.filter { it !in now } + before.timerSessions.map { it.id }.filter { it !in nowTimers } +
+        (oldActivities.keys - activities.keys).map(::activityRecordId)
+    val changedActivities = activities.values.filter { oldActivities[it.id] != it }
     val changed = after.history.filter { old[it.id] != it }
     val changedTimers = after.timerSessions.filter { oldTimers[it.id] != it }
     val oldEntries = if (food) before.foodLog.associateBy { it.id } else emptyMap()
@@ -137,7 +149,9 @@ internal fun healthFollows(before: AppState, after: AppState, food: Boolean = fa
     val changedWeights = if (weight) after.weights.filter { oldWeights[it.day] != it } else emptyList()
     return buildList {
         if (removed.isNotEmpty() || removedEntries.isNotEmpty() || removedWeights.isNotEmpty()) add(Cmd.Health(HealthJob.Delete(removed, removedEntries, removedWeights)))
-        if (changed.isNotEmpty() || changedTimers.isNotEmpty() || changedEntries.isNotEmpty() || changedWeights.isNotEmpty()) add(Cmd.Health(HealthJob.Upsert(changed, changedTimers, changedEntries, changedWeights)))
+        if (changed.isNotEmpty() || changedTimers.isNotEmpty() || changedEntries.isNotEmpty() || changedWeights.isNotEmpty() || changedActivities.isNotEmpty()) {
+            add(Cmd.Health(HealthJob.Upsert(changed, changedTimers, changedEntries, changedWeights, changedActivities)))
+        }
     }
 }
 
@@ -583,7 +597,7 @@ private fun app(msg: Msg.App, model: Model, env: Env): Next = when (msg) {
 }
 
 private fun launch(msg: Msg.App.LaunchWorkout, model: Model, env: Env): Next {
-    if (msg.restored || msg.fromHistory) return model.only()
+    if (model.state.liveTraining != null || msg.restored || msg.fromHistory) return model.only()
     // Resume: the running workout just shows.
     if (model.session.active != null) return model.nav { it.copy(workoutOpen = true) }.only()
     val routines = model.state.routines

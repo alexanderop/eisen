@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
-import io.github.alexanderop.eisen.app.elm.WEEK_GOAL
+import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.app.elm.TrainingDay
 import io.github.alexanderop.eisen.app.elm.todayRings
 import io.github.alexanderop.eisen.app.elm.trainingStats
@@ -35,7 +35,7 @@ import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.TabularNumbers
 
 /**
- * Today: the last seven days as dots, filled where something was trained, and how many of the week's three
+ * Today: the last seven days as dots, filled where something was trained, and how many of the targeted
  * workouts are done. A tap opens training history.
  */
 @Composable
@@ -59,10 +59,10 @@ fun WeekStrip(model: Model, dispatch: (Msg) -> Unit) {
                             fontWeight = FontWeight.ExtraBold,
                             style = LocalTextStyle.current.merge(TabularNumbers),
                         )
-                        Text("workouts", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                        Text(if (model.state.weeklyGoals.workouts == 1) "workout" else "workouts", color = EisenColors.MutedForeground, fontSize = 13.sp)
                     }
                 } else {
-                    Text("Goal · $WEEK_GOAL workouts", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                    Text("Goal · ${counted(model.state.weeklyGoals.workouts, "workout")}", color = EisenColors.MutedForeground, fontSize = 13.sp)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

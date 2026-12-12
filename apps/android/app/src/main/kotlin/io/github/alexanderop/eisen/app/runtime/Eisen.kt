@@ -198,6 +198,7 @@ object Eisen {
                     is UiEvent.Haptic,
                     UiEvent.RequestNotificationPermission,
                     UiEvent.RequestHealthPermission,
+                    is UiEvent.RequestImportPermission,
                     is UiEvent.ShareBackup,
                     is UiEvent.CopyText,
                     is UiEvent.ShareText,
@@ -219,6 +220,7 @@ object Eisen {
 
     /** Starts [sub] and returns what stops it. */
     private fun start(sub: Sub): () -> Unit = when (sub) {
+        is Sub.LiveClock -> everySecond(sub.anchor, Msg.Live.Tick)
         is Sub.RestClock -> everySecond(sub.endsAt, Msg.Rest.Tick)
         is Sub.HoldClock -> everySecond(sub.startsAt, Msg.Hold.Tick)
         is Sub.TimerClock -> everySecond(sub.anchor, Msg.Timer.Tick, sub.every)

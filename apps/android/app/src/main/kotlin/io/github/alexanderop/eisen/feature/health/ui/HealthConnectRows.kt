@@ -85,6 +85,17 @@ fun HealthConnectRows(health: HealthModel, dispatch: (Msg) -> Unit) {
                 trailingContent = { Switch(checked = health.enabled, onCheckedChange = null) },
                 colors = rowColors(),
             )
+            ListItem(
+                headlineContent = { Text("Import workouts", fontSize = 16.sp) },
+                supportingContent = {
+                    Text("Read the last 7 days once, including distance and average heart rate if allowed. " +
+                        "Overlapping visits are skipped. Imports stay in Eisen and its backups.", fontSize = 13.sp)
+                },
+                modifier = Modifier.clickable(enabled = health.importId == null, role = Role.Button, onClick = { dispatch(Msg.Health.ImportWorkouts) })
+                    .heightIn(min = 56.dp),
+                leadingContent = { Icon(SyncIcon, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                colors = rowColors(),
+            )
             // Sync was turned on before food came: food needs one more permission, asked here and never at the start.
             if (health.enabled && !health.food) {
                 ListItem(
@@ -106,7 +117,7 @@ fun HealthConnectRows(health: HealthModel, dispatch: (Msg) -> Unit) {
                 )
             }
             if (health.enabled) {
-                val what = listOfNotNull("every workout", "every food".takeIf { health.food }, "every weight".takeIf { health.weight })
+                val what = listOfNotNull("every Eisen workout", "every food".takeIf { health.food }, "every weight".takeIf { health.weight })
                 ListItem(
                     headlineContent = { Text("Sync past workouts", fontSize = 16.sp) },
                     supportingContent = { Text("Writes ${if (what.size == 1) what[0] else what.dropLast(1).joinToString(", ") + " and " + what.last()} in your history once.", fontSize = 13.sp) },

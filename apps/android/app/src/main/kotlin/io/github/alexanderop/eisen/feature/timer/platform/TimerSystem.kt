@@ -30,6 +30,9 @@ import io.github.alexanderop.eisen.feature.workout.platform.Cues
 import io.github.alexanderop.eisen.feature.workout.platform.ForegroundService
 import io.github.alexanderop.eisen.app.runtime.Eisen
 
+private const val ACTION_LIVE_PAUSE = "io.github.alexanderop.eisen.training.PAUSE"
+private const val ACTION_LIVE_RESUME = "io.github.alexanderop.eisen.training.RESUME"
+private const val ACTION_LIVE_NEXT = "io.github.alexanderop.eisen.training.NEXT"
 private const val ACTION_PAUSE = "io.github.alexanderop.eisen.timer.PAUSE"
 private const val ACTION_RESUME = "io.github.alexanderop.eisen.timer.RESUME"
 private const val ACTION_END = "io.github.alexanderop.eisen.timer.END"
@@ -146,8 +149,15 @@ internal object TimerSystem {
             .setColorized(false)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp())
-            .addAction(0, current.toggleLabel, broadcast(if (current.paused) ACTION_RESUME else ACTION_PAUSE))
-            .addAction(0, current.endLabel, broadcast(ACTION_END))
+        if (current.live) {
+            if (current.toggleLabel.isNotEmpty()) {
+                builder.addAction(0, current.toggleLabel, broadcast(if (current.paused) ACTION_LIVE_RESUME else ACTION_LIVE_PAUSE))
+            }
+            builder.addAction(0, current.endLabel, broadcast(ACTION_LIVE_NEXT))
+        } else {
+            builder.addAction(0, current.toggleLabel, broadcast(if (current.paused) ACTION_RESUME else ACTION_PAUSE))
+                .addAction(0, current.endLabel, broadcast(ACTION_END))
+        }
         val progress = current.progress
         if (current.lines.isNotEmpty()) {
             // A WOD says what to do in this round: in one line, and a line each when the notification is open.
@@ -189,6 +199,9 @@ internal object TimerSystem {
     internal fun isStop(intent: Intent?): Boolean = intent?.action == ACTION_STOP
 
     internal fun message(action: String?): Msg? = when (action) {
+        ACTION_LIVE_PAUSE -> Msg.Live.Pause
+        ACTION_LIVE_RESUME -> Msg.Live.Resume
+        ACTION_LIVE_NEXT -> Msg.Live.Next
         ACTION_PAUSE -> Msg.Timer.Pause
         ACTION_RESUME -> Msg.Timer.Resume
         // The notification cannot ask "End timer?": it saves what was done, like "Save and end".

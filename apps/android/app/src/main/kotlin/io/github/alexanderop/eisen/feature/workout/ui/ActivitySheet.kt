@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -10,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.ActivityChoices
 import io.github.alexanderop.eisen.app.elm.Model
@@ -26,7 +28,11 @@ import io.github.alexanderop.eisen.feature.workout.*
 fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
     val draft = model.activityDraft ?: return
     val blocks = draft.blocks
-    val total = blocks.sumOf { it.minutes }
+    val total = blocks.sumOf { it.durationSeconds }
+    val remaining = (MAX_ACTIVITY_MINUTES * 60 - total) / 60
+    val reviewing = model.state.liveTraining?.reviewing == true
+    var discard by rememberSaveable { mutableStateOf(false) }
+    var details by rememberSaveable { mutableStateOf<Int?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     var naming by rememberSaveable { mutableStateOf(false) }
@@ -34,26 +40,51 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
     val picking = choosing || blocks.isEmpty()
     fun back() {
         when {
+            details != null -> details = null
             editing != null -> editing = null
             choosing -> choosing = false
+            reviewing -> discard = true
             else -> dispatch(Msg.Activities.Close)
         }
     }
 
-    ModalBottomSheet(onDismissRequest = { dispatch(Msg.Activities.Close) }, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
+    if (discard) {
+        AlertDialog(
+            onDismissRequest = { discard = false },
+            title = { Text("Discard training?") },
+            text = { Text("This session has not been saved to history.") },
+            confirmButton = { TextButton(onClick = { dispatch(Msg.Activities.Close) }) { Text("Discard session") } },
+            dismissButton = { TextButton(onClick = { discard = false }) { Text("Keep reviewing") } },
+        )
+        return
+    }
+    // A dismissed child sheet returns to review, including when Android Back hides it.
+    val sheet = key(editing, choosing, details) { rememberFullSheetState() }
+    ModalBottomSheet(onDismissRequest = ::back, sheetState = sheet, containerColor = EisenColors.Card) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            Modifier.fillMaxWidth().verticalScroll(key(editing, choosing, details) { rememberScrollState() }).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val index = editing
             val block = index?.let { blocks.getOrNull(it) }
-            if (index != null && block != null) {
+            val detail = details
+            val selected = detail?.let { blocks.getOrNull(it) }
+            if (detail != null && selected != null) {
+                SportDetails(
+                    selected, model.state.settings.unit, reviewing,
+                    onSets = { dispatch(Msg.Activities.Put(detail, selected.copy(metrics = selected.metrics.copy(sets = it)))) },
+                    done = {
+                        dispatch(Msg.Activities.Put(detail, it))
+                        details = null
+                    },
+                )
+            } else if (index != null && block != null) {
                 Text(block.sport, style = MaterialTheme.typography.headlineSmall)
-                DurationPicker(block.minutes, MAX_ACTIVITY_MINUTES - total + block.minutes) {
-                    dispatch(Msg.Activities.Put(index, block.copy(minutes = it)))
+                DurationPicker(block.minutes, remaining + block.minutes) {
+                    dispatch(Msg.Activities.Put(index, block.copy(minutes = it, seconds = if (it == block.minutes) block.seconds else null)))
                     editing = null
                 }
-                TextButton(onClick = {
+                if (!reviewing || blocks.size > 1) TextButton(onClick = {
                     dispatch(Msg.Activities.Remove(index))
                     editing = null
                 }) { Text("Remove activity", color = EisenColors.Destructive) }
@@ -71,28 +102,39 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                     }
                 }
                 val choices = remember(model.state.activitySessions) { activityChoices(model.state) }
-                ActivityPicker(choices, MAX_ACTIVITY_MINUTES - total) {
+                ActivityPicker(choices, remaining) {
                     dispatch(Msg.Activities.Put(blocks.size, it))
                     choosing = false
                 }
             } else {
-                Text(draft.title ?: "Log training", style = MaterialTheme.typography.headlineSmall)
-                Text("$total min", style = MaterialTheme.typography.displaySmall)
-                Text("Today · Counts as one workout", color = EisenColors.MutedForeground)
+                Text(draft.title ?: if (reviewing) "Review training" else "Log training", style = MaterialTheme.typography.headlineSmall)
+                Text(activityDuration(total), style = MaterialTheme.typography.displaySmall)
+                Text(if (reviewing) "Recorded time · One workout" else "Today · Counts as one workout", color = EisenColors.MutedForeground)
                 val colors = listOf(EisenColors.Primary, EisenColors.Rest, EisenColors.Warn)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     blocks.forEachIndexed { i, part ->
-                        Box(Modifier.weight(part.minutes.toFloat()).height(10.dp).background(colors[i % colors.size], CircleShape))
+                        Box(Modifier.weight(part.durationSeconds.toFloat()).height(10.dp).background(colors[i % colors.size], CircleShape))
                     }
                 }
                 blocks.forEachIndexed { i, part ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(Modifier.size(10.dp).background(colors[i % colors.size], CircleShape))
-                        Text(part.sport, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        FilledTonalButton(onClick = { editing = i }) { Text("${part.minutes} min") }
+                        // A pill clips the leading letters when the two lines wrap at larger font scales.
+                        Column(
+                            Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { details = i },
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(part.sport, style = MaterialTheme.typography.titleMedium, color = EisenColors.Foreground)
+                            val summary = part.metricSummary()
+                            Text(
+                                summary.ifEmpty { "Details · ${resolvedMode(part).label}" },
+                                style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground,
+                            )
+                        }
+                        FilledTonalButton(onClick = { editing = i }) { Text(activityDuration(part.durationSeconds)) }
                     }
                 }
-                if (total < MAX_ACTIVITY_MINUTES) {
+                if (remaining > 0 && !reviewing) {
                     OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) { Text("Add activity") }
                 }
                 TextButton(onClick = { naming = !naming }) {
@@ -106,13 +148,30 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                     )
                     if (duplicate) Text("This name is taken. Choose a new name.", color = EisenColors.Warn)
                 }
+                if (naming && !reviewing && blocks.all { it.metrics == SportMetrics() }) {
+                    OutlinedButton(
+                        onClick = { dispatch(Msg.Activities.Save(name, routineOnly = true)) },
+                        enabled = validActivityName(name.trim()) && !duplicate, modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Save routine only") }
+                }
                 Button(
                     onClick = { dispatch(Msg.Activities.Save(if (naming) name else null)) },
                     enabled = !naming || (validActivityName(name.trim()) && !duplicate),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { Text(if (naming) "Save session and routine" else "Save session") }
+                if (!naming && !reviewing && blocks.all { it.metrics == SportMetrics() }) {
+                    if (model.state.active == null) {
+                        FilledTonalButton(onClick = { dispatch(Msg.Live.Start) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Start training")
+                        }
+                    } else {
+                        Text("Finish your active workout to start live training.", color = EisenColors.MutedForeground)
+                    }
+                }
             }
-            TextButton(onClick = ::back) { Text(if (editing != null || choosing) "Back" else "Cancel") }
+            TextButton(onClick = ::back) {
+                Text(if (editing != null || choosing || details != null) "Back" else if (reviewing) "Discard" else "Cancel")
+            }
         }
     }
 }

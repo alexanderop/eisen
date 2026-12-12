@@ -9,6 +9,8 @@ import io.github.alexanderop.eisen.feature.timer.boxing.isCoachCue
  * set after every update and starts the new ones and stops the old ones.
  */
 sealed interface Sub {
+    data class LiveClock(val anchor: Long) : Sub
+
     /**
      * Sends [Msg.Rest.Tick] each time a whole second of the rest at [endsAt] passes, also counting
      * up after it ended. One tick per second is enough for a display in whole seconds.
@@ -41,6 +43,9 @@ sealed interface Sub {
  * clock while a run goes (not while it is paused): its service keeps the process and the phone awake.
  */
 fun subscriptions(model: Model): Set<Sub> = buildSet {
+    model.state.liveTraining?.let { live ->
+        if (!live.reviewing && live.pausedAt == null && !live.over(model.now)) add(Sub.LiveClock(live.anchor))
+    }
     val rest = model.rest
     if (rest != null && model.visible) add(Sub.RestClock(rest.endsAt))
     model.hold?.let { add(Sub.HoldClock(it.startsAt)) }

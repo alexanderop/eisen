@@ -1,7 +1,9 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
 import io.github.alexanderop.eisen.feature.workout.ActivitySession
-import io.github.alexanderop.eisen.feature.workout.minutes
+import io.github.alexanderop.eisen.feature.workout.activityDuration
+import io.github.alexanderop.eisen.feature.workout.durationSeconds
+import io.github.alexanderop.eisen.feature.workout.metricSummary
 import io.github.alexanderop.eisen.core.ui.ConfirmButton
 import io.github.alexanderop.eisen.core.ui.EmptyPanel
 import io.github.alexanderop.eisen.core.ui.ScreenInset
@@ -240,8 +242,15 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit) {
                     val session = item.session
                     HistoryCard {
                         Text(session.routine.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("${formatDate(session.loggedAt)} · ${session.routine.minutes} min", color = EisenColors.MutedForeground)
-                        session.routine.blocks.forEach { Text("${it.sport} · ${it.minutes} min") }
+                        Text("${formatDate(session.loggedAt)} · ${activityDuration(session.routine.blocks.sumOf { it.durationSeconds })}", color = EisenColors.MutedForeground)
+                        session.origin?.let { Text("Health Connect · $it", color = EisenColors.MutedForeground) }
+                        session.routine.blocks.forEach { block ->
+                            Text("${block.sport} · ${activityDuration(block.durationSeconds)}", modifier = Modifier.padding(top = 6.dp))
+                            val summary = block.metricSummary()
+                            if (summary.isNotEmpty()) Text(summary, color = EisenColors.Primary)
+                            block.metrics.sets.forEach { Text(it.summary(model.state.settings.unit), color = EisenColors.MutedForeground) }
+                            if (block.metrics.notes.isNotBlank()) Text(block.metrics.notes, color = EisenColors.MutedForeground)
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { dispatch(Msg.Activities.Repeat(session.id)) }) { Text("Repeat") }
                             ConfirmButton("Delete", "Confirm delete", { dispatch(Msg.Activities.Delete(session.id)) }, ghost = true)

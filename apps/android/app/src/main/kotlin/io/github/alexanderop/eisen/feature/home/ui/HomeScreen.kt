@@ -151,6 +151,7 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit) {
         if (changes != null) {
             SavedCard(changes, lastWorkout, history, model.settings.unit, onDismiss = { dispatch(Msg.Home.DismissSummary) }) { SavedAwardsReveal(model) }
         }
+        DueToday(model, dispatch)
         NextCard(model, dispatch)
         model.state.activitySessions.firstOrNull()?.let { last ->
             EisenCard(Modifier.fillMaxWidth()) {
@@ -167,6 +168,7 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit) {
             }
         }
         WeekStrip(model, dispatch)
+        PlannerCard(model, dispatch)
         FoodTodayCard(model, dispatch)
         WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }
     }

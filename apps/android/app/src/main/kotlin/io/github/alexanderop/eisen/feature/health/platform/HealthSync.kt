@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.MealType
@@ -18,6 +20,8 @@ import io.github.alexanderop.eisen.BuildConfig
 import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.food.WeightEntry
 import io.github.alexanderop.eisen.feature.timer.TimerSession
+import io.github.alexanderop.eisen.feature.workout.ActivitySession
+import io.github.alexanderop.eisen.app.elm.activityRecordId
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.app.elm.HealthAvailability
 import io.github.alexanderop.eisen.app.elm.HealthJob
@@ -46,6 +50,12 @@ object HealthSync {
     /** `android.permission.health.WRITE_WEIGHT`: the weights of the log, asked for together with the rest. */
     val WEIGHT_PERMISSION: String = HealthPermission.getWritePermission(WeightRecord::class)
     val PERMISSIONS: Set<String> = setOf(WRITE_PERMISSION, FOOD_PERMISSION, WEIGHT_PERMISSION)
+
+    // Import is opt-in. The normal sync switch never asks to read from other apps.
+    val READ_EXERCISE = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+    val READ_HEART = HealthPermission.getReadPermission(HeartRateRecord::class)
+    val READ_DISTANCE = HealthPermission.getReadPermission(DistanceRecord::class)
+    val IMPORT_PERMISSIONS = setOf(READ_EXERCISE, READ_HEART, READ_DISTANCE)
 
     private lateinit var app: Context
     private lateinit var dispatch: (Msg) -> Unit
@@ -85,15 +95,35 @@ object HealthSync {
                 val granted = granted()
                 dispatch(Msg.Health.PermissionChecked(job.purpose, WRITE_PERMISSION in granted, FOOD_PERMISSION in granted, WEIGHT_PERMISSION in granted))
             }
-            is HealthJob.Upsert -> enqueue { guarded { upsert(job.workouts, job.timers, job.food, job.weights) } }
+            is HealthJob.ReadWorkouts -> enqueue { importWorkouts(job) }
+            is HealthJob.Upsert -> enqueue { guarded { upsert(job.workouts, job.timers, job.food, job.weights, job.activities) } }
             is HealthJob.Delete -> enqueue { guarded { delete(job.ids, job.food, job.weights) } }
             is HealthJob.SyncPast -> enqueue {
-                val written = guarded { upsert(job.workouts, job.timers, job.food, job.weights) }
+                val written = guarded { upsert(job.workouts, job.timers, job.food, job.weights, job.activities) }
                 dispatch(Msg.Health.SyncedPast(written?.workouts, written?.foods ?: 0, written?.weights ?: 0))
             }
             // Answered at once: the activity asks before its first frame, so Settings never shows a stale row.
             HealthJob.CheckAvailability -> dispatch(Msg.Health.Availability(availability()))
         }
+    }
+
+    /** Missing read access must never turn off write sync, even when revoked mid-import. */
+    private suspend fun importWorkouts(job: HealthJob.ReadWorkouts) {
+        val result = try {
+            val client = client()
+            val grants = client?.permissionController?.getGrantedPermissions().orEmpty()
+            when {
+                client == null -> Msg.Health.Imported(job.id, null)
+                READ_EXERCISE in grants -> Msg.Health.Imported(job.id, client.readWorkouts(app.packageName, job.until, grants))
+                job.mayAsk -> Msg.Health.AskToImport(job.id)
+                else -> Msg.Health.ImportPermission(job.id, false)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            Msg.Health.Imported(job.id, null)
+        }
+        dispatch(result)
     }
 
     private fun availability(): HealthAvailability = when (status(app)) {
@@ -135,7 +165,10 @@ object HealthSync {
     private data class Written(val workouts: Int, val foods: Int, val weights: Int)
 
     /** What was written, or null when Health Connect is not there. */
-    private suspend fun upsert(workouts: List<Workout>, timers: List<TimerSession>, food: List<FoodEntry>, weights: List<WeightEntry>): Written? {
+    private suspend fun upsert(
+        workouts: List<Workout>, timers: List<TimerSession>, food: List<FoodEntry>,
+        weights: List<WeightEntry>, activities: List<ActivitySession>,
+    ): Written? {
         val client = client() ?: return null
         val granted = client.permissionController.getGrantedPermissions()
         if (WRITE_PERMISSION !in granted) {
@@ -152,6 +185,8 @@ object HealthSync {
             runCatching { sessionFields(workout, zone)?.let { record(workout.id, version, it) } }.getOrNull()
         } + timers.mapNotNull { timer ->
             runCatching { timerSessionFields(timer, zone)?.let { record(timer.id, version, it) } }.getOrNull()
+        } + activities.mapNotNull { activity ->
+            runCatching { activityFields(activity, zone)?.let { record(activityRecordId(activity.id), version, it) } }.getOrNull()
         }
         for (batch in records.chunked(BATCH)) client.insertRecords(batch)
         return Written(records.size, foods, weighed)

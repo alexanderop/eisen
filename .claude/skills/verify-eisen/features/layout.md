@@ -280,7 +280,9 @@ eisenctl doctor && eisenctl cleanup
 ```
 
 **Mixed activity logging** at font scales 1.0, 1.3 and 2.0. The minute controls and save button stay
-reachable together for a three-sport session. Returning to Today offers a repeat next to the lifting plan.
+reachable together for a three-sport session. Inspect the left edge of each sport and tracking mode
+in the screenshots at 1.3 and 2.0. Rounded buttons can clip the first letters even when the bounds fit.
+Returning to Today offers a repeat next to the lifting plan.
 
 ```sh
 eisenctl launch --state food

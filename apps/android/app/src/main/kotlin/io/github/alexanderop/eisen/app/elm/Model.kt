@@ -446,6 +446,8 @@ data class HealthModel(
     val syncing: Boolean = false,
     val notice: String? = null,
     val availability: HealthAvailability = HealthAvailability.UNAVAILABLE,
+    /** Cleared by an erase or restore. A late answer must never repopulate the log. */
+    val importId: String? = null,
 )
 
 /** Whether Health Connect can be used on this phone. It changes outside the app (the Play Store). */
@@ -539,7 +541,8 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
     val dated = withDailies(restored)
     if (dated.state != restored.state) cmds += Cmd.Save(dated.state)
     // The screen of a running rest comes back put away to the rest bar, so a tap on the bar opens it.
-    return dated.copy(overlay = fitting(dated, dated.overlay)) to cmds + more
+    val (ready, live) = restoreLive(dated.copy(overlay = fitting(dated, dated.overlay)))
+    return ready to cmds + more + live
 }
 
 /**

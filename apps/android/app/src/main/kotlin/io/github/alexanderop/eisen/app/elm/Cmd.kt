@@ -6,6 +6,7 @@ import io.github.alexanderop.eisen.feature.food.WeightEntry
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.feature.timer.TimerRun
 import io.github.alexanderop.eisen.feature.timer.TimerSession
+import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.feature.workout.Workout
 
 /**
@@ -135,6 +136,7 @@ data class TimerNotice(
     val lines: List<String> = emptyList(),
     val chip: String? = null,
     val progress: NoticeProgress? = null,
+    val live: Boolean = false,
 )
 
 /** The colour of a part of a notification's progress bar, as the screens colour their phases. */
@@ -183,6 +185,7 @@ sealed interface UiEvent {
 
     /** Health Connect's permission screen. Answers with [Msg.Health.PermissionResult]. */
     data object RequestHealthPermission : UiEvent
+    data class RequestImportPermission(val id: String) : UiEvent
 
     /** Writes [json] to a file named [fileName] and opens the share sheet with it. Fails with [Msg.Data.SendFailed]. */
     data class ShareBackup(val fileName: String, val json: String) : UiEvent
@@ -202,6 +205,9 @@ sealed interface UiEvent {
 
 /** What the Health Connect adapter does, one job after the other in the order they come. */
 sealed interface HealthJob {
+    /** One explicit request from Settings, independent of automatic writes. */
+    data class ReadWorkouts(val id: String, val until: Long, val mayAsk: Boolean) : HealthJob
+
     /** Answers with [Msg.Health.PermissionChecked]. */
     data class CheckPermission(val purpose: PermissionCheck) : HealthJob
 
@@ -210,13 +216,13 @@ sealed interface HealthJob {
      * records. A missing permission answers with [Msg.Health.Revoked] (workouts), [Msg.Health.FoodRevoked] (food) or
      * [Msg.Health.WeightRevoked] (weights).
      */
-    data class Upsert(val workouts: List<Workout>, val timers: List<TimerSession> = emptyList(), val food: List<FoodEntry> = emptyList(), val weights: List<WeightEntry> = emptyList()) : HealthJob
+    data class Upsert(val workouts: List<Workout>, val timers: List<TimerSession> = emptyList(), val food: List<FoodEntry> = emptyList(), val weights: List<WeightEntry> = emptyList(), val activities: List<ActivitySession> = emptyList()) : HealthJob
 
     /** Workouts and timers alike, by id; food entries by theirs; weights by their day. */
     data class Delete(val ids: List<String>, val food: List<String> = emptyList(), val weights: List<String> = emptyList()) : HealthJob
 
     /** [Upsert] that answers with [Msg.Health.SyncedPast]. */
-    data class SyncPast(val workouts: List<Workout>, val timers: List<TimerSession> = emptyList(), val food: List<FoodEntry> = emptyList(), val weights: List<WeightEntry> = emptyList()) : HealthJob
+    data class SyncPast(val workouts: List<Workout>, val timers: List<TimerSession> = emptyList(), val food: List<FoodEntry> = emptyList(), val weights: List<WeightEntry> = emptyList(), val activities: List<ActivitySession> = emptyList()) : HealthJob
 
     /** Asks Android whether Health Connect is installed and usable. Answers with [Msg.Health.Availability]. */
     data object CheckAvailability : HealthJob

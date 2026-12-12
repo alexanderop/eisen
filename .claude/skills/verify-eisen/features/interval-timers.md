@@ -171,6 +171,32 @@ eisenctl back && eisenctl wait "History" && eisenctl has "[A-Z][a-z]{2}, .* · 2
 eisenctl doctor && eisenctl cleanup
 ```
 
+**Mixed training recovery** (`timer-background`). A cross trainer countdown and a running stopwatch
+share one notification. Pause survives a process death. Review records the two activities only once.
+
+```sh
+eisenctl launch --state food
+eisenctl font 1.0 && eisenctl tap "Quick actions" && eisenctl tap "Log activity" && eisenctl tap "Cross trainer"
+eisenctl tap "Add activity" && eisenctl tap Running && eisenctl wait "Start training" && eisenctl shot 01-mixed-plan
+eisenctl tap "Start training" && eisenctl wait "Activity 1 of 2" && eisenctl shot 02-mixed-live
+eisenctl adb shell dumpsys activity services io.github.alexanderop.eisen | grep -q "TimerService"
+eisenctl adb shell dumpsys notification --noredact | grep -q "channel=timer_running"
+eisenctl said go
+eisenctl tap Pause && eisenctl wait Paused && eisenctl shot 03-mixed-paused
+jq -e '.liveTraining | .index == 0 and .pausedAt != null' "$(eisenctl state 04-mixed-state)"
+before="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')"
+eisenctl adb shell "run-as io.github.alexanderop.eisen kill -9 $before"
+eisenctl adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n io.github.alexanderop.eisen/.MainActivity > /dev/null
+eisenctl wait Paused && eisenctl has "Activity 1 of 2" Resume && eisenctl shot 05-mixed-restored
+after="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')"; [ "$after" != "$before" ]
+eisenctl tap Resume && eisenctl wait Pause && eisenctl tap "Next activity" && eisenctl wait "Activity 2 of 2"
+eisenctl wait "[1-9][0-9]?s" && eisenctl has Running Stopwatch && eisenctl shot 06-mixed-stopwatch
+eisenctl tap "Review session" && eisenctl wait "Review training" && eisenctl shot 07-mixed-review
+eisenctl tap "Save session" && eisenctl wait "Repeat · .*"
+jq -e '.liveTraining == null and (.timerSessions | length) == 0 and (.activitySessions | length) == 1 and (.activitySessions[0].routine.blocks | map(.sport)) == ["Cross trainer","Running"]' "$(eisenctl state 08-mixed-saved)"
+eisenctl doctor && eisenctl cleanup
+```
+
 ## Gotchas
 
 - Starting a timer makes its numbers the ones its mode card opens with: after `Quick Tabata` the

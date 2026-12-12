@@ -1,6 +1,11 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.workout.Occurrence
+import io.github.alexanderop.eisen.feature.workout.PlanChange
+import io.github.alexanderop.eisen.feature.workout.PlanTarget
+import io.github.alexanderop.eisen.feature.workout.WeeklyGoals
 import io.github.alexanderop.eisen.feature.workout.ActivityBlock
+import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.feature.timer.boxing.BOXING_TEMPLATES
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingRoom
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingRound
@@ -25,6 +30,26 @@ import io.github.alexanderop.eisen.feature.workout.Workout as FinishedWorkout
  * A Msg that makes no sense in the current model (an index that is gone, a second Undo) changes nothing.
  */
 sealed interface Msg {
+    sealed interface Live : Msg {
+        data object Start : Live
+        data object Tick : Live
+        data object Pause : Live
+        data object Resume : Live
+        data object Next : Live
+        data object Skip : Live
+        data object Finish : Live
+        data object Discard : Live
+        data class Sets(val sets: List<io.github.alexanderop.eisen.feature.workout.StrengthSet>) : Live
+    }
+
+    sealed interface Planning : Msg {
+        data class Schedule(val day: Long, val target: PlanTarget, val everyWeeks: Int) : Planning
+        data class Change(val occurrence: Occurrence, val entry: PlanChange) : Planning
+        data class Remove(val planId: String) : Planning
+        data class Start(val occurrence: Occurrence) : Planning
+        data class Goals(val value: WeeklyGoals) : Planning
+    }
+
     sealed interface Activities : Msg {
         data object Open : Activities
         data object Close : Activities
@@ -32,7 +57,7 @@ sealed interface Msg {
         data class Use(val name: String) : Activities
         data class Put(val index: Int, val block: ActivityBlock) : Activities
         data class Remove(val index: Int) : Activities
-        data class Save(val routineName: String? = null) : Activities
+        data class Save(val routineName: String? = null, val routineOnly: Boolean = false) : Activities
         data class Delete(val id: String) : Activities
         data class Forget(val name: String) : Activities
     }
@@ -885,6 +910,11 @@ sealed interface Msg {
     }
 
     sealed interface Health : Msg {
+        data object ImportWorkouts : Health
+        data class AskToImport(val id: String) : Health
+        data class ImportPermission(val id: String, val granted: Boolean) : Health
+        data class Imported(val id: String, val sessions: List<ActivitySession>?) : Health
+
         /** The switch: off at once, on only with Health Connect's permission. */
         data object Toggle : Health
         /**

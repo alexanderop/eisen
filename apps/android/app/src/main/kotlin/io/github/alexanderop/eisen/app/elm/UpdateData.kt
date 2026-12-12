@@ -294,6 +294,7 @@ internal fun data(msg: Msg.Data, model: Model, env: Env): Next = when (msg) {
             food = model.food.copy(plate = emptyList(), add = null, sheet = null),
             activityDraft = null,
             weight = WeightModel(),
+            health = model.health.copy(importId = null, notice = null),
             dataNotice = "All data erased.",
         ) and cmds
     }
@@ -308,7 +309,8 @@ private fun import(model: Model, json: String): Next {
     val (stopped, cmds) = stopRest(model)
     val routine = stopped.nav.routine?.takeIf { id -> parsed.routines.any { it.id == id } }
     return stopped.nav { it.copy(routine = routine) }.copy(
-        state = parsed,
+        // Importing an old backup must never start live cues or a foreground service.
+        state = parsed.copy(liveTraining = null),
         session = Session.restore(parsed),
         lastChanges = null,
         lastAwards = null,
@@ -317,6 +319,7 @@ private fun import(model: Model, json: String): Next {
         undo = Undo(),
         activityDraft = null,
         weight = WeightModel(),
+        health = model.health.copy(importId = null, notice = null),
         dataNotice = BACKUP_RESTORED,
     ) and cmds
 }
@@ -334,7 +337,7 @@ private fun partRefused(food: Boolean, weight: Boolean): String? {
     return "Health Connect did not allow Eisen to write ${missing.joinToString(" and ")}. $synced still synced."
 }
 
-internal fun health(msg: Msg.Health, model: Model): Next {
+internal fun health(msg: Msg.Health, model: Model, env: Env): Next {
     val health = model.health
     fun switched(on: Boolean, notice: String? = health.notice): Next {
         val next = model.health { it.copy(enabled = on, notice = notice) }
@@ -343,6 +346,18 @@ internal fun health(msg: Msg.Health, model: Model): Next {
     fun allowed(food: Boolean, weight: Boolean, next: Next): Next =
         if (next.first.health.food == food && next.first.health.weight == weight) next else next.first.health { it.copy(food = food, weight = weight) } to next.second
     return when (msg) {
+        Msg.Health.ImportWorkouts -> {
+            if (health.importId != null || health.availability != HealthAvailability.AVAILABLE) return model.only()
+            val id = env.newId()
+            model.health { it.copy(importId = id, notice = "Reading workouts…") } and Cmd.Health(HealthJob.ReadWorkouts(id, env.now, mayAsk = true))
+        }
+        is Msg.Health.AskToImport -> if (msg.id != health.importId) model.only() else model and Cmd.Ui(UiEvent.RequestImportPermission(msg.id))
+        is Msg.Health.ImportPermission -> when {
+            msg.id != health.importId -> model.only()
+            !msg.granted -> model.health { it.copy(importId = null, notice = "Allow exercise access in Health Connect to import workouts.") }.only()
+            else -> model and Cmd.Health(HealthJob.ReadWorkouts(msg.id, env.now, mayAsk = false))
+        }
+        is Msg.Health.Imported -> finishImport(msg, model, env.now)
         Msg.Health.Toggle ->
             if (health.enabled) switched(false, notice = null)
             // Already allowed, for example after turning sync off and on again: no need to ask.
@@ -372,6 +387,7 @@ internal fun health(msg: Msg.Health, model: Model): Next {
                         model.state.timerSessions,
                         if (health.food) model.state.foodLog else emptyList(),
                         if (health.weight) model.state.weights else emptyList(),
+                        model.state.localActivities(),
                     ),
                 )
         is Msg.Health.SyncedPast -> {
