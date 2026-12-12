@@ -138,7 +138,7 @@ jq -e '.timerSessions | length == 6 and (.[0] | .name == "Tabata" and (.complete
 sleep 1 && eisenctl tap "Again" && eisenctl wait "WORK" 15
 eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisenctl wait "Back to the timers" && eisenctl shot 23-discarded
 jq -e '.timerSessions | length == 6' "$(eisenctl state 24-after-discard)"
-eisenctl tab Progress && eisenctl wait "Log" && eisenctl has "Stopped early" && eisenctl shot 25-history
+eisenctl tab Progress && eisenctl wait "History" && eisenctl has "Stopped early" && eisenctl shot 25-history
 eisenctl doctor && eisenctl cleanup
 ```
 
@@ -159,14 +159,14 @@ jq -e '.timerSessions[0] | .name == "Quick Tabata" and (has("activity") | not)' 
 sleep 1 && eisenctl tap "Jump rope" && eisenctl shot 33-jump-rope
 jq -e '.timerSessions[0] | .name == "Quick Tabata" and .activity == "jumpRope"' "$(eisenctl state 34-jump-rope)"
 eisenctl tap "Done" && eisenctl wait "Saved timers"
-eisenctl tab Progress && eisenctl wait "Log" && eisenctl has "Jump rope · .* · 2 rounds · 25s" && eisenctl shot 35-history-row
+eisenctl tab Progress && eisenctl wait "History" && eisenctl has "Jump rope · .* · 2 rounds · 25s" && eisenctl shot 35-history-row
 eisenctl tap "Charts" && eisenctl wait "Consistency" && eisenctl tap ".*: Quick Tabata \(Jump rope\), 25s" && eisenctl wait "Quick Tabata \(Jump rope\), 25s" && eisenctl shot 36-calendar-day
-eisenctl tap "Log" && eisenctl wait "Jump rope · .*" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl has "Done" "Running" && eisenctl shot 37-sheet
+eisenctl tap "History" && eisenctl wait "Jump rope · .*" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl has "Done" "Running" && eisenctl shot 37-sheet
 eisenctl tap "Battle rope" && eisenctl shot 38-battle-rope
 jq -e '.timerSessions[0].activity == "battleRope"' "$(eisenctl state 39-battle-rope)"
 eisenctl tap "Battle rope" && eisenctl shot 40-cleared
 jq -e '.timerSessions[0] | has("activity") | not' "$(eisenctl state 41-cleared)"
-eisenctl back && eisenctl wait "Log" && eisenctl has "[A-Z][a-z]{2}, .* · 2 rounds · 25s" && eisenctl shot 42-log-after
+eisenctl back && eisenctl wait "History" && eisenctl has "[A-Z][a-z]{2}, .* · 2 rounds · 25s" && eisenctl shot 42-log-after
 ! eisenctl texts | grep -q "What was it?"
 eisenctl doctor && eisenctl cleanup
 ```

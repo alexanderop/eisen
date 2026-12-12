@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.core.ui.largeText
+import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.CircleShape
@@ -139,7 +141,7 @@ private val OnDestructive = Color(0xFF2B0A0A)
 
 /**
  * The Food tab: a day of food. The day in the bar, between the arrows that move a week, with "More" for what is rare
- * (copy the day, the food data, the meals). The week strip (a tap opens a day, a swipe moves a week), what is left of the
+ * (copy the day, save a meal, food data). The week strip (a tap opens a day, a swipe moves a week), what is left of the
  * goal with the calories and the three macros, the meals and the foods to log again with one tap, the day as a timeline
  * of what was eaten together (a group opens to its entries: a tap changes one, a swipe deletes it with Undo), the weight
  * in a line, and Scan, Add and quick kcal at the bottom, in reach of the thumb.
@@ -195,7 +197,6 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = EisenColors.Muted) {
                         MenuItem("Copy day as Markdown", Copy) { menu = false; dispatch(Msg.Food.CopyDay) }
                         if (canSaveMeal(model) && !picking) MenuItem("Save as meal", Icons.Plus) { menu = false; dispatch(Msg.Food.NewMeal) }
-                        if (meals.isNotEmpty()) MenuItem("Edit meals", Icons.Pencil) { menu = false; dispatch(Msg.Food.OpenMeals) }
                         MenuItem("Food data", Info) { menu = false; dispatch(Msg.Food.OpenCredit) }
                     }
                 }
@@ -212,6 +213,15 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             strip?.let { item(key = "week") { WeekStripRow(it, dispatch) } }
             (checkIn(model) as? CheckIn.Shown)?.let { shown -> item(key = "check-in") { CheckInCard(shown, model.state.settings.unit, dispatch) } }
             item(key = "summary") { DaySummary(day, streak = if (day.day == today(model)) foodStreakText(model) else null, onGoal = { dispatch(Msg.Food.OpenGoal) }) }
+            item(key = "diary-tools") {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    TextButton(onClick = { dispatch(Msg.Food.OpenMeals) }) { Text("Meals") }
+                    TextButton(onClick = { dispatch(Msg.Food.OpenDailies) }) {
+                        Text(if (model.state.dailies.isEmpty()) "Daily foods" else "Daily foods · ${model.state.dailies.count { it.on }} on")
+                    }
+                    TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text("Goals") }
+                }
+            }
             // Right under the numbers, on the first screen: the fastest way to log.
             if (meals.isNotEmpty() || again.isNotEmpty()) {
                 item(key = "again") {
@@ -289,13 +299,6 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             plannedUntil(null)
             // Under the day's timeline, which keeps the first screen: the weight is one tap a morning, food many.
             item(key = "weight") { WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) } }
-            if (model.state.dailies.isNotEmpty()) {
-                item(key = "dailies") {
-                    TextButton(onClick = { dispatch(Msg.Food.OpenDailies) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                        Text("Daily foods · ${model.state.dailies.count { it.on }} on", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
         }
         if (model.food.plate.isNotEmpty()) PlateWaiting(plateTotals(model.food.plate), model.food.plate.size) { dispatch(Msg.Food.OpenAdd) }
         if (picking) {
@@ -392,8 +395,11 @@ private fun DaySummary(day: FoodDay, streak: String?, onGoal: () -> Unit) {
             val kcal = day.totals.kcal
             Bar("Calories", kcal.toDouble(), goal.kcal?.toDouble(), kcalLine(kcal, goal.kcal))
             streak?.let { StreakLine(it) }
-            // The three macros side by side, so the timeline starts on the first screen.
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (largeText()) {
+                Bar("Protein", day.totals.protein, goal.protein?.toDouble(), macroText(day.totals.protein, goal.protein))
+                Bar("Carbs", day.totals.carbs, goal.carbs?.toDouble(), macroText(day.totals.carbs, goal.carbs))
+                Bar("Fat", day.totals.fat, goal.fat?.toDouble(), macroText(day.totals.fat, goal.fat))
+            } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MacroCell("Protein", day.totals.protein, goal.protein, Modifier.weight(1f), accent = true)
                 MacroCell("Carbs", day.totals.carbs, goal.carbs, Modifier.weight(1f))
                 MacroCell("Fat", day.totals.fat, goal.fat, Modifier.weight(1f))
@@ -450,7 +456,7 @@ private fun MacroCell(label: String, eaten: Double, goal: Int?, modifier: Modifi
                 if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(if (accent) EisenColors.Primary else EisenColors.MutedForeground))
             }
         }
-        if (over != null) Text(over, color = EisenColors.MutedForeground, fontSize = 13.sp)
+        if (over != null) Text(over, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -622,7 +628,7 @@ private fun CopyButton(offer: CopyOffer, onCopy: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(offer.label, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text("${counted(offer.foods, "food")} · ${kcalText(offer.kcal)} kcal", color = EisenColors.MutedForeground, fontSize = 13.sp)
+            Text("${counted(offer.foods, "food")} · ${kcalText(offer.kcal)} kcal", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

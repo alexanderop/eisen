@@ -372,7 +372,7 @@ sealed interface SchemeChoice {
  */
 enum class Tab { HOME, WORKOUTS, TIMER, FOOD, HISTORY, SETTINGS }
 
-/** The tabs of the bar at the bottom, in its order. The round `+` floats above it, see `showsPlus`. */
+/** The tabs of the bar at the bottom, in its order. */
 val BAR_TABS: List<Tab> = listOf(Tab.HOME, Tab.WORKOUTS, Tab.TIMER, Tab.FOOD, Tab.HISTORY)
 
 /** The switch at the top of the History tab: the list of what was done, the charts, or the medal case. */
@@ -383,12 +383,13 @@ data class Navigation(
     val history: HistoryView = HistoryView.LOG,
     /** The lifter wants to see the workout. It only shows while there is one, see [showsWorkout]. */
     val workoutOpen: Boolean = false,
-    /** The routine open in the editor of the Workouts tab. */
+    /** The routine open in the editor of the Train tab. */
     val routine: String? = null,
     /** The page of the Timer tab. Kept in an Android-only preference, as the PWA keeps it in its storage. */
     val timerPage: TimerPage = TimerPage.WODS,
     /** Counts taps on the Timer tab while it shows, so its page scrolls back to the top. */
     val timerTop: Int = 0,
+    val exerciseLibrary: Boolean = false,
 )
 
 data class DeletedWorkout(val workout: Workout, val index: Int)

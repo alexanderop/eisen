@@ -6,7 +6,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The bar's five tabs, the round `+` above it and the gear for Settings. */
+/** The bar's five tabs, contextual actions and the gear for Settings. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class NavigationScreenTest {
@@ -14,7 +14,7 @@ class NavigationScreenTest {
     private val screen get() = app.screen
 
     @Test fun `Today shows the week, the next workout and the food card`() {
-        screen.has("Settings", "New", "Today", "Workouts", "Timer", "Food", "Progress", "0 of 3 workouts in the last 7 days. Opens Progress.")
+        screen.has("Settings", "Today", "Train", "Timer", "Food", "Progress", "0 of 3 workouts in the last 7 days. Opens Progress.")
         // The workout leads the page: what it is and how much of it, above its button.
         screen.has("NEXT UP", "Workout A", "4 exercises · 18 sets", "Start workout")
         screen.find("FOOD TODAY")
@@ -29,31 +29,54 @@ class NavigationScreenTest {
         screen.has("Change goal", "2,400 kcal left")
         screen.tab("Timer")
         screen.has("WODs", "Timers")
-        screen.tab("Workouts")
+        screen.tab("Train")
         screen.has("Workout A")
         screen.tab("Progress")
-        screen.has("Log", "Charts")
+        screen.has("History", "Charts")
         screen.tab("Today")
         screen.has("Settings")
     }
 
-    @Test fun `the plus holds the daily things`() {
-        screen.tap("New")
-        screen.has("Start workout", "Add food", "Log weight")
-        screen.tap("Add food")
-        screen.has("Search foods")
+    @Test fun `Today previews the routine without starting it`() {
+        screen.tap("View exercises")
+        screen.has("Hack Squat", "Hide exercises")
+        screen.tap("Hide exercises")
+        screen.gone("Hack Squat")
     }
 
-    @Test fun `the plus stays away from screens with their own buttons at the bottom`() {
-        for (tab in listOf("Workouts", "Timer", "Progress")) {
-            screen.tab(tab)
-            screen.has("New")
-        }
+    @Test fun `Train owns routine creation and the exercise library`() {
+        screen.tab("Train")
+        screen.has("Routines", "Exercises", "New routine")
+        screen.tap("New routine")
+        screen.has("Edit routine", "Add exercise")
+        screen.gone("Progress")
+        screen.tap("Back")
+        screen.tap("Exercises")
+        screen.has("Search exercises", "Create your own exercise")
+        screen.tap("Hack Squat")
+        screen.has("Close")
+        screen.tap("Close")
+        screen.tap("Routines")
+        screen.has("New routine")
+    }
+
+    @Test fun `start the second routine directly from Train and resume it`() {
+        screen.tab("Train")
+        screen.tap("Start workout", 1)
+        screen.has("Workout B", "Finish")
+        screen.back()
+        screen.tap("Resume workout")
+        screen.has("Workout B", "Finish")
+    }
+
+    @Test fun `diary management is discoverable before saving a meal`() {
         screen.tab("Food")
-        screen.gone("New")
-        screen.tab("Today")
-        screen.tap("Settings")
-        screen.gone("New")
+        screen.has("Meals", "Daily foods", "Goals")
+        screen.tap("Meals")
+        screen.has(Regex("No meals yet.*"))
+        screen.tap("Close")
+        screen.tap("Daily foods")
+        screen.has(Regex("No daily foods yet.*"))
     }
 
     @Test fun `the food card and the week strip open what they count`() {
@@ -61,15 +84,43 @@ class NavigationScreenTest {
         screen.has("Change goal")
         screen.tab("Today")
         screen.tap("0 of 3 workouts in the last 7 days. Opens Progress.")
-        screen.has("Log", "Charts")
+        screen.has("History", "Charts")
         screen.tap("Charts")
         // The food fixture has no workout yet.
         screen.has("Finish your first workout and your progress shows up here.", "Weight")
     }
 
-    @Test fun `log weight from the plus opens the weight sheet over Today`() {
-        screen.tap("New")
+    @Test fun `log weight from Today opens the weight sheet over Today`() {
         screen.tap("Log weight")
         screen.has("Weight", "Previous day")
+    }
+
+    @Test fun `weekly shortcut opens training history even after visiting medals`() {
+        screen.tab("Progress")
+        screen.tap("Medals")
+        screen.tab("Today")
+        screen.tap("0 of 3 workouts in the last 7 days. Opens Progress.")
+        screen.has("Nothing logged yet")
+    }
+
+    @Test fun `library creates a custom exercise without changing the routine`() {
+        screen.tab("Train")
+        screen.tap("Exercises")
+        screen.tap("Create your own exercise")
+        screen.tap("Name")
+        screen.type("Test lift")
+        screen.tap("Create exercise")
+        screen.has("Test lift")
+        screen.tab("Today")
+        screen.has("4 exercises · 18 sets")
+    }
+
+    @Test fun `view routines bypasses the last exercise search`() {
+        screen.tab("Train")
+        screen.tap("Exercises")
+        screen.tab("Progress")
+        screen.tap("View routines")
+        screen.has("New routine")
+        screen.gone("Search exercises")
     }
 }

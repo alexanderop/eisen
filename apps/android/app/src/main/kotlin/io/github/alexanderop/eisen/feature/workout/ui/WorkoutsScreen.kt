@@ -1,6 +1,11 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
-import io.github.alexanderop.eisen.core.ui.PlusClearance
+import io.github.alexanderop.eisen.core.ui.EmptyPanel
+import io.github.alexanderop.eisen.core.ui.SectionTabs
+import io.github.alexanderop.eisen.core.ui.ScreenInset
+import io.github.alexanderop.eisen.core.ui.ScreenTitle
+import io.github.alexanderop.eisen.core.ui.DetailHeader
+import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -128,6 +133,7 @@ private val OnDestructive = Color(0xFF2B0A0A)
  */
 @Composable
 fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit) {
+    val library = model.nav.exerciseLibrary
     val editing = openRoutine(model)
     Box(Modifier.fillMaxSize()) {
         if (editing != null) {
@@ -136,7 +142,17 @@ fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit) {
                 RoutineEditor(model, editing, dispatch)
             }
         } else {
-            RoutineList(model, dispatch)
+            Column(Modifier.fillMaxSize()) {
+                ScreenTitle("Train", Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
+                SectionTabs(listOf(false to "Routines", true to "Exercises"), library) { dispatch(Msg.Nav.ShowTrain(exerciseLibrary = it)) }
+                if (library) {
+                    ExerciseLibrary(
+                        exercises = exercises(model),
+                        onCreate = { name, equipment, timed -> dispatch(Msg.Exercises.AddCustom(name, equipment, timed = timed)) },
+                        onDelete = { dispatch(Msg.Exercises.DeleteCustom(it)) },
+                    )
+                } else RoutineList(model, dispatch)
+            }
         }
     }
 }
@@ -164,23 +180,21 @@ private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
         scrollState = scroll,
     )
     Column(
-        Modifier.fillMaxSize().reorderContainer(reorder).verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = PlusClearance),
+        Modifier.fillMaxSize().reorderContainer(reorder).verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(
-                "Workouts",
-                modifier = Modifier.semantics { heading() },
-                fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.6).sp,
-            )
-            Text(
-                if (routines.size > 1) "Workouts rotate in this order. Tap one to change it, hold one to move it."
-                else "Workouts rotate in this order. Tap one to change it.",
-                color = EisenColors.MutedForeground,
-                fontSize = 13.sp,
-            )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Rotation", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            FilledTonalButton(
+                onClick = { dispatch(Msg.Routines.Add()) },
+                modifier = Modifier.heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Icon(Icons.Plus, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("New routine")
+            }
         }
         routines.forEachIndexed { index, routine ->
             key(routine.id) {
@@ -195,24 +209,27 @@ private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(routine.name, modifier = Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                if (routines.size > 1) Icon(Grip, null, Modifier.size(20.dp), tint = EisenColors.MutedForeground)
+                                Text(routine.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                                 if (routine.id == nextId) PillBadge("Next")
-                                Icon(Icons.ChevronRight, contentDescription = null, tint = EisenColors.Primary)
+                                Icon(Icons.Pencil, contentDescription = "Edit ${routine.name}", tint = EisenColors.MutedForeground, modifier = Modifier.size(20.dp))
                             }
-                            Text(summary(model, routine), color = EisenColors.MutedForeground, fontSize = 13.sp)
+                            Text(summary(model, routine), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                            val active = model.state.active
+                            if (active?.routineId == routine.id || (active == null && routine.slots.isNotEmpty())) {
+                                TextButton(
+                                    onClick = {
+                                        if (active != null) dispatch(Msg.Nav.OpenWorkout)
+                                        else dispatch(Msg.App.LaunchWorkout(routine.id, restored = false, fromHistory = false))
+                                    },
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    contentPadding = PaddingValues(0.dp),
+                                ) { Text(if (active != null) "Resume workout" else "Start workout") }
+                            }
                         }
                     }
                 }
             }
-        }
-        FilledTonalButton(
-            // Opens the new workout in the editor.
-            onClick = { dispatch(Msg.Routines.Add()) },
-            modifier = Modifier.fillMaxWidth().height(ButtonHeight),
-            shape = MaterialTheme.shapes.medium,
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-        ) {
-            Text("New workout", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }
@@ -278,15 +295,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TextButton(
-            onClick = { dispatch(Msg.Nav.CloseRoutine) },
-            modifier = Modifier.heightIn(min = 48.dp),
-            contentPadding = PaddingValues(start = 4.dp, end = 12.dp),
-        ) {
-            Icon(Icons.Back, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Workouts", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        }
+        DetailHeader("Edit routine") { dispatch(Msg.Nav.CloseRoutine) }
 
         OutlinedTextField(
             value = routine.name,
@@ -300,9 +309,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
         )
 
         if (routine.slots.isEmpty()) {
-            EisenCard(Modifier.fillMaxWidth()) {
-                Text("No exercises yet. Add the first one below.", modifier = Modifier.padding(16.dp), color = EisenColors.MutedForeground)
-            }
+            EmptyPanel("No exercises yet", "Add your first exercise to set up this routine.")
         }
 
         routine.slots.forEachIndexed { index, slot ->
@@ -349,7 +356,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             // The list's hold-and-drag without a gesture.
             val position = routines.indexOfFirst { it.id == routine.id }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Place in the rotation", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                Text("Place in the rotation", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MoveButton("Move up", ArrowUp, enabled = position > 0, modifier = Modifier.weight(1f)) {
                         dispatch(Msg.Routines.Move(position, position - 1))
@@ -360,7 +367,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
                 }
             }
             ConfirmButton(
-                label = "Delete workout",
+                label = "Delete routine",
                 confirmLabel = "Tap again to delete",
                 // Closes the editor too.
                 onConfirm = { dispatch(Msg.Routines.Remove(routine.id)) },
@@ -471,7 +478,7 @@ private fun SlotCard(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(exercise?.name ?: "Deleted exercise", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(detail(slot, exercise, weight, unit), color = EisenColors.MutedForeground, fontSize = 13.sp)
+                Text(detail(slot, exercise, weight, unit), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.width(12.dp))
             Icon(if (open) Icons.ChevronUp else Icons.ChevronDown, contentDescription = null, tint = EisenColors.Primary)

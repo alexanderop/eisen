@@ -99,7 +99,7 @@ private fun build(context: Context, content: WidgetContent, heightDp: Float): Re
     views.setViewVisibility(R.id.widget_more, View.GONE)
     views.setViewVisibility(R.id.widget_empty, View.GONE)
     if (content.rows.isEmpty() && !content.running) {
-        views.setTextViewText(R.id.widget_empty, "This workout has no exercises yet. Add some in the Workouts tab.")
+        views.setTextViewText(R.id.widget_empty, "This workout has no exercises yet. Add some in the Train tab.")
         views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
         return views
     }

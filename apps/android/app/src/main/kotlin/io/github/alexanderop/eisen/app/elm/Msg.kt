@@ -58,11 +58,13 @@ sealed interface Msg {
     sealed interface Nav : Msg {
         data class SelectTab(val tab: Tab) : Nav
 
-        /** The "Log", "Charts" and "Medals" switch at the top of the History tab. */
+        /** The "History", "Charts" and "Medals" switch at the top of the History tab. */
         data class ShowHistory(val view: HistoryView) : Nav
 
         /** The level chip on Today: Progress opens on its medal case. */
         data object OpenMedals : Nav
+        data object OpenTrainingLog : Nav
+        data class ShowTrain(val exerciseLibrary: Boolean) : Nav
 
         /** The "WODs" and "Timers" switch at the top of the Timer tab. */
         data class ShowTimerPage(val page: TimerPage) : Nav
@@ -78,7 +80,7 @@ sealed interface Msg {
          * What the activity saved before Android ended the process. [food]: the Food screen showed, as build 24 saved
          * it when food was a screen over Home; it comes back as the Food tab.
          */
-        data class Restore(val tab: Tab, val workoutOpen: Boolean, val routine: String?, val history: HistoryView = HistoryView.LOG, val food: Boolean = false) : Nav
+        data class Restore(val tab: Tab, val workoutOpen: Boolean, val routine: String?, val history: HistoryView = HistoryView.LOG, val food: Boolean = false, val exerciseLibrary: Boolean = false) : Nav
     }
 
     sealed interface Home : Msg {
@@ -90,7 +92,7 @@ sealed interface Msg {
         /** Chooses the workout the home screen offers next. Ignored while one runs. */
         data class Select(val id: String) : Routines
 
-        /** Adds "Workout N" at the end. [openEditor] opens it in the Workouts tab. */
+        /** Adds "Workout N" at the end. [openEditor] opens it in the Train tab. */
         data class Add(val openEditor: Boolean = true) : Routines
 
         /** Cut to [ROUTINE_NAME_LENGTH]. May be blank while typing, see [CommitName]. */

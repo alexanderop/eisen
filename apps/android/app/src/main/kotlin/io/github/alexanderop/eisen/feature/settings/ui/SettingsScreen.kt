@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.settings.ui
 
+import io.github.alexanderop.eisen.core.ui.DetailHeader
 import io.github.alexanderop.eisen.feature.workout.MAX_REST_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_BAR
 import io.github.alexanderop.eisen.feature.workout.MAX_INCREMENT
@@ -279,18 +280,7 @@ fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        // No tab of the bar is Settings: Back is here too, as on the system's gesture, and goes home.
-        TextButton(onClick = { dispatch(Msg.Nav.Back) }, modifier = Modifier.padding(start = 4.dp, top = 4.dp).heightIn(min = 48.dp)) {
-            Icon(Icons.Back, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text("Back", modifier = Modifier.padding(start = 6.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Text(
-            "Settings",
-            fontSize = 30.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.6).sp,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).semantics { heading() },
-        )
+        DetailHeader("Settings") { dispatch(Msg.Nav.Back) }
 
         Section("Weights", first = true) {
             SettingRow(

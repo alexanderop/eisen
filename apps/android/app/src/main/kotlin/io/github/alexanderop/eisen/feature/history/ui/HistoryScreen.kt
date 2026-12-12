@@ -1,6 +1,10 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
-import io.github.alexanderop.eisen.core.ui.PlusClearance
+import io.github.alexanderop.eisen.core.ui.EmptyPanel
+import io.github.alexanderop.eisen.core.ui.ScreenInset
+import io.github.alexanderop.eisen.core.ui.SectionTabs
+import io.github.alexanderop.eisen.core.ui.ScreenTitle
+import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.feature.workout.MAX_LOGGED_REPS
 import io.github.alexanderop.eisen.core.MAX_WEIGHT
 import androidx.compose.foundation.BorderStroke
@@ -20,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -71,7 +74,6 @@ import io.github.alexanderop.eisen.app.state.StateJson
 import io.github.alexanderop.eisen.feature.timer.TimerSession
 import io.github.alexanderop.eisen.app.elm.wasWodRecord
 import io.github.alexanderop.eisen.feature.workout.Workout
-import io.github.alexanderop.eisen.feature.timer.sessionSummary
 import io.github.alexanderop.eisen.feature.timer.sessionLine
 import io.github.alexanderop.eisen.feature.timer.activityNote
 import io.github.alexanderop.eisen.feature.timer.ACTIVITIES
@@ -81,6 +83,7 @@ import io.github.alexanderop.eisen.feature.timer.OUTCOME_LABELS
 import io.github.alexanderop.eisen.feature.timer.TimerOutcome
 import io.github.alexanderop.eisen.feature.timer.timerOutcome
 import io.github.alexanderop.eisen.app.elm.HistoryView
+import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.feature.progress.ui.ProgressScreen
 import io.github.alexanderop.eisen.feature.awards.ui.MedalsView
 import androidx.compose.foundation.layout.size
@@ -102,7 +105,6 @@ import io.github.alexanderop.eisen.feature.workout.recordIds
 import io.github.alexanderop.eisen.core.stepFor
 import io.github.alexanderop.eisen.core.typedWeightSnap
 import io.github.alexanderop.eisen.core.ui.AddedWeightStepper
-import io.github.alexanderop.eisen.core.ui.ChoiceGroup
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.SwipeHaptics
 import io.github.alexanderop.eisen.core.ui.Haptic
@@ -150,17 +152,11 @@ private fun duration(workout: Workout): String = durationMinutes(workout)?.let {
 @Composable
 fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Text(
-            "Progress",
-            fontSize = 30.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.6).sp,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { heading() },
-        )
+        ScreenTitle("Progress", Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
         ViewSwitch(model.nav.history) { dispatch(Msg.Nav.ShowHistory(it)) }
         when (model.nav.history) {
             HistoryView.LOG -> HistoryLog(model, dispatch)
-            HistoryView.PROGRESS -> ProgressScreen(model, dispatch, title = false)
+            HistoryView.PROGRESS -> ProgressScreen(model, dispatch)
             HistoryView.MEDALS -> MedalsView(model)
         }
     }
@@ -168,8 +164,8 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
 
 @Composable
 private fun ViewSwitch(view: HistoryView, onChange: (HistoryView) -> Unit) {
-    val views = listOf(HistoryView.LOG to "Log", HistoryView.PROGRESS to "Charts", HistoryView.MEDALS to "Medals")
-    ChoiceGroup(views.map { it.first }, view, { option -> views.first { it.first == option }.second }, onChange, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+    val views = listOf(HistoryView.LOG to "History", HistoryView.PROGRESS to "Charts", HistoryView.MEDALS to "Medals")
+    SectionTabs(views, view, onChange)
 }
 
 /** A line of the log: a finished workout or a finished interval timer, ordered by when they started. */
@@ -217,17 +213,14 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = PlusClearance, top = 4.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = ScreenBottom, top = 4.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (items.isEmpty()) {
             item(key = "empty") {
-                EisenCard {
-                    Text(
-                        "Nothing logged yet",
-                        color = EisenColors.MutedForeground,
-                        fontSize = 16.sp,
-                    )
+                EmptyPanel("Nothing logged yet", "Finished workouts and timer sessions will appear here.") {
+                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(exerciseLibrary = false)) }) { Text("View routines") }
+                    TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text("Open timer") }
                 }
             }
         }
@@ -343,14 +336,9 @@ private fun SwipeToDelete(name: String, onDelete: () -> Unit, modifier: Modifier
 }
 
 @Composable
-private fun EisenCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = EisenColors.Card, contentColor = EisenColors.Foreground),
-        border = BorderStroke(1.dp, EisenColors.Border),
-    ) {
-        Column(Modifier.padding(16.dp), content = content)
+private fun HistoryCard(content: @Composable ColumnScope.() -> Unit) {
+    io.github.alexanderop.eisen.core.ui.EisenCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(ScreenInset), content = content)
     }
 }
 
@@ -443,7 +431,7 @@ private fun WorkoutCard(
     onDelete: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    EisenCard {
+    HistoryCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(workout.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })

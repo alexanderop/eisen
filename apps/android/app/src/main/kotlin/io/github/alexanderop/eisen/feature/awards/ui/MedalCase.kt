@@ -1,6 +1,6 @@
 package io.github.alexanderop.eisen.feature.awards.ui
 
-import io.github.alexanderop.eisen.core.ui.PlusClearance
+import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -74,7 +74,7 @@ fun MedalsView(model: Model) {
     val awards = remember(model.state, model.zone) { awards(model) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = PlusClearance),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LevelCard(awards)

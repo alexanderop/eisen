@@ -19,7 +19,7 @@ class HistoryScreenTest {
 
     @Test fun `the log lists the sessions and workouts, newest first`() {
         screen.tab("Progress")
-        screen.has("Log", "Cindy", "AMRAP", "Stopped early", "Workout B", "Sets: 5, 5, 5, 5, 5")
+        screen.has("History", "Cindy", "AMRAP", "Stopped early", "Workout B", "Sets: 5, 5, 5, 5, 5")
         screen.has(Regex(".* · 14 rounds · 20:00"))
         assertEquals(json("""["Cindy", 14, 1200]"""), json(listOf("name", "rounds", "seconds").map { saved("timerSessions.0.$it") }.toString()))
         assertEquals(json("""["AMRAP", false]"""), json(listOf("name", "completed").map { saved("timerSessions.1.$it") }.toString()))

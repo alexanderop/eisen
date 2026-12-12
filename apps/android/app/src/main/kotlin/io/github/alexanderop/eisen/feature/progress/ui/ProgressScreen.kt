@@ -1,7 +1,8 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
-import io.github.alexanderop.eisen.core.ui.PlusClearance
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.MaterialTheme
+import io.github.alexanderop.eisen.core.ui.EisenCard
+import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,8 +25,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -106,7 +105,7 @@ private val Gutter = Modifier.padding(horizontal = 16.dp)
  * It sends one Msg: a bar of the week of food opens that day's Food screen.
  */
 @Composable
-fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, title: Boolean = true) {
+fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit) {
     val state = model.state
     val unit = state.settings.unit
     // Fixed while the screen is open, like the web view, so the calendar does not shift under a finger.
@@ -117,19 +116,9 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, title: Boolean = true)
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(top = if (title) 20.dp else 4.dp, bottom = PlusClearance),
+            .padding(top = 4.dp, bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        if (title) {
-            Text(
-                "Progress",
-                modifier = Gutter.semantics { heading() },
-                fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.02).em,
-            )
-        }
-
         val week = foodWeek(model.copy(now = now))
         if (state.history.isEmpty() && state.timerSessions.isEmpty()) {
             Section(Gutter) {
@@ -231,7 +220,7 @@ private fun WeightSection(model: Model, dispatch: (Msg) -> Unit) {
                 chart.weights.firstOrNull { it.first == active }?.let { "weight ${formatNumber(it.second)} ${unit.label}" },
                 chart.trend.firstOrNull { it.first == active }?.let { "trend ${String.format(Locale.ROOT, "%.1f", it.second)} ${unit.label}" },
             ).joinToString(" · ")
-            Text(readout ?: "Dots: your weights. Line: the trend.", Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground, fontSize = 13.sp)
+            Text(readout ?: "Dots: your weights. Line: the trend.", Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             TimeChart(
                 series = series,
                 active = at,
@@ -248,8 +237,8 @@ private fun WeightSection(model: Model, dispatch: (Msg) -> Unit) {
                 ),
             )
             Stats(listOf(Stat("You burn", chart.burnValue, chart.burnUnit)))
-            chart.burnNote?.let { Text(it, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, fontSize = 13.sp) }
-            Text(LOGGED_DAY_NOTE, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, fontSize = 13.sp)
+            chart.burnNote?.let { Text(it, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium) }
+            Text(LOGGED_DAY_NOTE, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             WeekByWeek(chart.weeks, chart.averageText)
         }
         FilledTonalButton(
@@ -269,7 +258,7 @@ private fun WeekByWeek(weeks: List<WeekRow>, average: String?) {
     Column(Modifier.padding(top = 16.dp)) {
         HorizontalDivider(color = EisenColors.Border)
         Text("Week by week", Modifier.padding(top = 12.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        average?.let { Text("On average $it since your first weight.", Modifier.padding(top = 2.dp), color = EisenColors.MutedForeground, fontSize = 13.sp) }
+        average?.let { Text("On average $it since your first weight.", Modifier.padding(top = 2.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium) }
         for (week in weeks) {
             Row(
                 Modifier.fillMaxWidth().padding(top = 10.dp).clearAndSetSemantics { contentDescription = week.label },
@@ -279,7 +268,7 @@ private fun WeekByWeek(weeks: List<WeekRow>, average: String?) {
                     Text(week.title, fontWeight = FontWeight.SemiBold)
                     Text(week.note, color = EisenColors.MutedForeground, fontSize = 12.sp)
                 }
-                Text(week.change, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(week.change, style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -506,7 +495,7 @@ private fun Readout(value: String, sets: String, date: String) {
                 textAlign = TextAlign.End,
             )
         }
-        Text(date, color = EisenColors.MutedForeground, fontSize = 13.sp)
+        Text(date, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -559,12 +548,7 @@ private fun Mark(text: String, mark: MarkKind) {
 
 @Composable
 private fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = EisenColors.Card, contentColor = EisenColors.Foreground),
-        border = BorderStroke(1.dp, EisenColors.Border),
-    ) {
+    EisenCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), content = content)
     }
 }
@@ -596,7 +580,7 @@ private fun Stats(stats: List<Stat>) {
             for (stat in stats) {
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                     Text(stat.label, color = EisenColors.MutedForeground, fontSize = 12.sp)
-                    Text(stat.value, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(stat.value, style = MaterialTheme.typography.titleMedium)
                     stat.note?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 12.sp) }
                 }
             }

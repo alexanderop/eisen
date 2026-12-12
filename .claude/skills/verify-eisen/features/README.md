@@ -6,6 +6,7 @@ lists others.
 
 | File | Starts on | Takes (measured) | Feature |
 |---|---|---|---|
+| `navigation.md` | `--state food` | — | Today, Train, exercise library, diary actions, Progress and large type |
 | `workout.md` | `--fresh` (three times, the last with `--animations`) | 4:40 | Start a workout, log sets, pick the reps by holding a set, the rest timer, rating a set, finishing; a double tap, the rest after a kill and a force-stop |
 | `interval-timers.md` | `--state short-timers` | 7:19 | Tabata, EMOM, AMRAP, For Time: setup, saved timers, runs to `Completed`, screen off, a killed app, ending early, "What was it?" on the result and in History |
 | `boxing.md` | `--state short-timers` | 5:25 | The boxing timer with the coach: setup, run, result with punches, time left in the round |
@@ -15,7 +16,7 @@ lists others.
 | `awards.md` | `--state lifter` (the second with `--animations`) | about 2:00 | The level chip on Today, the medal case under Progress (earned, locked, the sheet), a record during the workout (confetti, TalkBack), the medals and XP on the saved workout's card |
 | `layout.md` | `--state short-timers` (three times), `--state food-weight`, `--state food` | 29:04 | Eleven main screens (a timer's result with its chips and the history's sheet among them), Home with its gear, the Food today card, the Food tab, its add screen with a plate, an item's add sheet with its picture, the new meal sheet, the week of food in Progress, the weight card, the weekly check-in, the weight sheet and the Weight section of Progress, the photo of a label and the form it fills, at font scale 1.0, 1.3 and 2.0: what must show, and nothing tapped on under 48 dp |
 
-Not mapped yet: the Workouts tab (editing routines, the exercise picker), sharing a workout, the
+Not mapped yet: editing individual exercise slots, sharing a workout, the
 home-screen widget and shortcuts, Health Connect, the hold timer for timed exercises, the WOD
 builder's every field, own boxing combinations, saving a preset, the backup file pickers. The six files in
 a row take about 35 minutes (measured with `journey`: 29:20, plus 1:59 and 3:39 for "What was it?").
@@ -45,8 +46,8 @@ time. Only a journey whose every recipe passed on an APK built from the current 
   `SKILL.md`) and ends with `eisenctl doctor && eisenctl cleanup`.
 - Fresh data means: workouts "Workout A" and "Workout B", kilograms, Hack Squat 80kg, Bench Press
   80kg, Barbell Row 60kg, Dips at bodyweight, an empty history, no saved timers, no own WODs.
-- The app opens on the Home tab. The five tabs are the texts `Home`, `Workouts`, `Timer`, `Food`,
-  `History` at the bottom, on every top-level screen. Settings is no tab: the gear at the top right of Home
+- The app opens on Today. The five tabs are the texts `Today`, `Train`, `Timer`, `Food`,
+  `Progress` at the bottom, on every top-level screen. Settings is no tab: the gear at the top right of Today
   (described `Settings`) opens it, and Back goes home from it.
 
 ## Driving conventions

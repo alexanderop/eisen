@@ -22,7 +22,7 @@ workout are saved to `eisen.json` as they happen.
 ## How to get to it (user POV)
 
 - Home tab: the button `Start workout` under the next workout. With one running: `Resume`.
-- Workouts tab: a workout's own start button (not mapped yet).
+- Train tab under Routines. See `navigation.md` for direct starts.
 - The home-screen widget and the launcher shortcut "Resume workout" (not mapped yet).
 
 ## Driving it with eisenctl

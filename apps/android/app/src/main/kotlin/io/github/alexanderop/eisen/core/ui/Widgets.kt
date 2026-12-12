@@ -51,7 +51,7 @@ import io.github.alexanderop.eisen.core.ui.EisenColors
 import kotlinx.coroutines.delay
 
 /*
- * Small pieces the Home tab, the Workouts tab and the picker share. They live here because
+ * Small pieces the Home tab, the Train tab and the picker share. They live here because
  * these three screens are one part of the port. They could move to ui/Components.kt later.
  */
 
@@ -155,7 +155,7 @@ internal fun PillBadge(text: String, modifier: Modifier = Modifier) {
 
 private val CardBorder = BorderStroke(1.dp, EisenColors.Border)
 
-/** A raised surface that groups one topic, with the PWA's border and corners. */
+/** A raised surface that groups one topic, with shared borders and corners. */
 @Composable
 internal fun EisenCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val colors = CardDefaults.outlinedCardColors(containerColor = EisenColors.Card, contentColor = EisenColors.Foreground)
@@ -166,7 +166,7 @@ internal fun EisenCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = n
     }
 }
 
-/** The PWA's main buttons are 52px high, sized for a thumb in a gym. */
+/** Primary action height for a thumb in the gym. */
 internal val ButtonHeight = 52.dp
 
 /**

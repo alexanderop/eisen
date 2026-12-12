@@ -1,6 +1,11 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
-import io.github.alexanderop.eisen.core.ui.PlusClearance
+import io.github.alexanderop.eisen.core.ui.largeText
+import androidx.compose.material3.MaterialTheme
+import io.github.alexanderop.eisen.core.ui.ScreenInset
+import io.github.alexanderop.eisen.core.ui.SectionTabs
+import io.github.alexanderop.eisen.core.ui.ScreenTitle
+import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -92,14 +97,12 @@ import androidx.compose.material3.IconButtonDefaults
 import io.github.alexanderop.eisen.app.elm.lastTimerConfig
 import io.github.alexanderop.eisen.app.elm.timerCapSeconds
 import io.github.alexanderop.eisen.app.elm.timerWheelSeconds
-import io.github.alexanderop.eisen.core.ui.ChoiceGroup
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.pressShapes
 import io.github.alexanderop.eisen.core.ui.SwipeHaptics
 import io.github.alexanderop.eisen.core.ui.Haptic
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.Wheel
-import io.github.alexanderop.eisen.core.ui.formatClock
 import io.github.alexanderop.eisen.core.ui.pathIcon
 import io.github.alexanderop.eisen.core.ui.rememberHaptics
 import io.github.alexanderop.eisen.feature.timer.boxing.ui.BoxingModeCard
@@ -160,26 +163,21 @@ fun TimerScreen(model: Model, dispatch: (Msg) -> Unit) {
 @Composable
 private fun TimerHeading(model: Model, dispatch: (Msg) -> Unit) {
     Column {
-        Text(
-            "Timer",
-            fontSize = 30.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.6).sp,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { heading() },
-        )
+        ScreenTitle("Timer", Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
         PageSwitch(model.nav.timerPage) { dispatch(Msg.Nav.ShowTimerPage(it)) }
     }
 }
 
-/** "WODs" or "Timers", like the Log and Progress switch of the History tab. */
+/** "WODs" or "Timers", using the same section navigation as Progress. */
 @Composable
 private fun PageSwitch(page: TimerPage, onChange: (TimerPage) -> Unit) {
     val pages = listOf(TimerPage.WODS to "WODs", TimerPage.TIMERS to "Timers")
-    ChoiceGroup(pages.map { it.first }, page, { option -> pages.first { it.first == option }.second }, onChange, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+    SectionTabs(pages, page, onChange)
 }
 
 @Composable
 private fun TimerHome(model: Model, dispatch: (Msg) -> Unit) {
+    val columns = if (largeText()) 1 else 2
     val presets = model.state.timerPresets
     val haptics = rememberHaptics()
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -194,12 +192,12 @@ private fun TimerHome(model: Model, dispatch: (Msg) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
         state = list,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = PlusClearance, top = 4.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = ScreenBottom, top = 4.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "modes") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (row in TIMER_MODES.filter { it != TimerMode.BOXING }.chunked(2)) {
+                for (row in TIMER_MODES.filter { it != TimerMode.BOXING }.chunked(columns)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         for (mode in row) {
                             ModeCard(mode, timerSummary(lastTimerConfig(model, mode)), Modifier.weight(1f)) { dispatch(Msg.Timer.Open(mode)) }
@@ -248,9 +246,9 @@ private fun ModeCard(mode: TimerMode, summary: String, modifier: Modifier, onCli
             Spacer(Modifier.height(12.dp))
             Text(mode.title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text(modeLine(mode), fontSize = 14.sp, lineHeight = 18.sp, color = EisenColors.MutedForeground, minLines = 2, maxLines = 2)
+            Text(modeLine(mode), style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground, minLines = 2)
             Spacer(Modifier.height(14.dp))
-            Text(summary, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = EisenColors.Primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(summary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = EisenColors.Primary)
         }
     }
 }
@@ -268,7 +266,7 @@ private fun PresetRow(preset: TimerPreset, onOpen: () -> Unit, onStart: () -> Un
             Box(Modifier.size(width = 4.dp, height = 32.dp).clip(RoundedCornerShape(2.dp)).background(EisenColors.Primary))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(preset.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(preset.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     "${preset.config.mode.title} · ${timerSummary(preset.config)}",
                     fontSize = 14.sp,

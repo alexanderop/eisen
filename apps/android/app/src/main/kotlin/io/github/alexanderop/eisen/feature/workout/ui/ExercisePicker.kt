@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.ExerciseBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -226,6 +227,52 @@ fun ExercisePickerSheet(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ColumnScope.ExerciseLibrary(
+    exercises: List<Exercise>,
+    onCreate: (String, Equipment, Boolean) -> Unit,
+    onDelete: (String) -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(ALL) }
+    var detail by rememberSaveable { mutableStateOf<String?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    PickList(
+        exercises = exercises, exclude = emptySet(), query = query, onQuery = { query = it },
+        filter = filter, onFilter = { filter = it }, wodIds = null, picked = null,
+        onPick = { detail = it }, onDelete = onDelete, onCreate = { creating = true }, browse = true,
+    )
+    val exercise = exercises.firstOrNull { it.id == detail }
+    if (exercise != null) {
+        ModalBottomSheet(onDismissRequest = { detail = null }, containerColor = EisenColors.Card) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(exercise.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                Text(listOf(groupTitle(exercise.group), kindLabel(exercise.id, exercise.equipment), if (exercise.timed) "Timed" else "Reps").joinToString(" · "), color = EisenColors.MutedForeground)
+                exercise.image?.let { ExerciseBanner(it, Modifier.fillMaxWidth().height(180.dp)) }
+                FilledTonalButton(onClick = { detail = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Close") }
+            }
+        }
+    }
+    if (creating) {
+        var name by rememberSaveable { mutableStateOf(query.trim().take(NAME_LENGTH)) }
+        var equipment by rememberSaveable { mutableStateOf(Equipment.BARBELL) }
+        var timed by rememberSaveable { mutableStateOf(false) }
+        ModalBottomSheet(onDismissRequest = { creating = false }, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
+            CreateForm(name, { name = it.take(NAME_LENGTH) }, equipment, { equipment = it }, timed, { timed = it },
+                onCreate = {
+                    onCreate(name.trim(), equipment, timed)
+                    query = name.trim()
+                    filter = ALL
+                    creating = false
+                },
+                onBack = { creating = false },
+                createLabel = "Create exercise",
+            )
+        }
+    }
+}
+
 @Composable
 private fun ColumnScope.PickList(
     exercises: List<Exercise>,
@@ -239,6 +286,7 @@ private fun ColumnScope.PickList(
     onPick: (String) -> Unit,
     onDelete: (String) -> Unit,
     onCreate: () -> Unit,
+    browse: Boolean = false,
 ) {
     val hasCustom = exercises.any { it.group == CUSTOM_GROUP }
     val filters = listOfNotNull(WOD_FILTER.takeIf { wodIds != null }) + (listOf(ALL) + ORDER).filter { it != CUSTOM_GROUP || hasCustom }
@@ -293,7 +341,7 @@ private fun ColumnScope.PickList(
                 selected = active == group,
                 onClick = { onFilter(group) },
                 label = { Text(filterLabel(group), fontWeight = FontWeight.SemiBold) },
-                modifier = Modifier.height(40.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
                 shape = CircleShape,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = EisenColors.Muted,
@@ -334,6 +382,7 @@ private fun ColumnScope.PickList(
             items(section.items, key = { it.id }) { exercise ->
                 PickRow(
                     exercise,
+                    browse = browse,
                     added = exercise.id in exclude,
                     ticked = picked?.let { exercise.id in it },
                     onPick = {
@@ -359,7 +408,7 @@ private fun ColumnScope.PickList(
 }
 
 @Composable
-private fun PickRow(exercise: Exercise, added: Boolean, ticked: Boolean?, onPick: () -> Unit, onDelete: () -> Unit) {
+private fun PickRow(exercise: Exercise, browse: Boolean, added: Boolean, ticked: Boolean?, onPick: () -> Unit, onDelete: () -> Unit) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
@@ -368,7 +417,7 @@ private fun PickRow(exercise: Exercise, added: Boolean, ticked: Boolean?, onPick
                     .heightIn(min = 60.dp)
                     .then(
                         if (ticked != null) Modifier.toggleable(value = ticked, role = Role.Checkbox, onValueChange = { onPick() })
-                        else Modifier.clickable(enabled = !added, role = Role.Button, onClickLabel = "Add ${exercise.name}", onClick = onPick),
+                        else Modifier.clickable(enabled = !added, role = Role.Button, onClickLabel = if (browse) "View ${exercise.name}" else "Add ${exercise.name}", onClick = onPick),
                     )
                     .alpha(if (added) 0.5f else 1f),
                 verticalAlignment = Alignment.CenterVertically,
@@ -423,6 +472,7 @@ private fun CreateForm(
     onTimed: (Boolean) -> Unit,
     onCreate: () -> Unit,
     onBack: () -> Unit,
+    createLabel: String = "Create and add",
 ) {
     val canCreate = name.trim().isNotEmpty()
     val focus = LocalFocusManager.current
@@ -489,7 +539,7 @@ private fun CreateForm(
         ) {
             Column(Modifier.weight(1f)) {
                 Text("Timed", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text("Held for time, like a plank", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                Text("Held for time, like a plank", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             }
             // The row is the toggle, so the switch itself takes no clicks of its own.
             Switch(checked = timed, onCheckedChange = null)
@@ -504,7 +554,7 @@ private fun CreateForm(
             modifier = Modifier.fillMaxWidth().height(ButtonHeight),
             shape = MaterialTheme.shapes.medium,
         ) {
-            Text("Create and add", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(createLabel, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         FilledTonalButton(
             onClick = onBack,

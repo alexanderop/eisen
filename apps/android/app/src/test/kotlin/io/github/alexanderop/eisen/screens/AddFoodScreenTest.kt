@@ -14,8 +14,7 @@ class AddFoodScreenTest {
     private val screen get() = app.screen
 
     @Test fun `Scan and Label sit under the search, Dish only on a phone with Gemini Nano`() {
-        screen.tap("New")
-        screen.tap("Add food")
+        screen.tap("+ Add")
         screen.has("Add food", "Search foods", "Scan", "Label", "COMMON FOODS")
         // Robolectric has no AICore: the model is missing, as on a phone without it.
         screen.gone("Dish")

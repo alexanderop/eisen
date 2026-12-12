@@ -331,6 +331,8 @@ private fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
         is Msg.Nav.ShowTimerPage -> nav
         is Msg.Nav.SelectTab -> nav.copy(tab = msg.tab)
         is Msg.Nav.ShowHistory -> nav.copy(history = msg.view)
+        is Msg.Nav.ShowTrain -> nav.copy(tab = Tab.WORKOUTS, exerciseLibrary = msg.exerciseLibrary, routine = null)
+        Msg.Nav.OpenTrainingLog -> nav.copy(tab = Tab.HISTORY, history = HistoryView.LOG)
         Msg.Nav.OpenMedals -> nav.copy(tab = Tab.HISTORY, history = HistoryView.MEDALS)
         Msg.Nav.OpenWorkout -> nav.copy(workoutOpen = true)
         Msg.Nav.CloseWorkout -> nav.copy(workoutOpen = false)
@@ -364,6 +366,7 @@ private fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
         is Msg.Nav.Restore -> Navigation(
             tab = msg.tab,
             history = msg.history,
+            exerciseLibrary = msg.exerciseLibrary,
             workoutOpen = msg.workoutOpen,
             routine = msg.routine?.takeIf { id -> model.state.routines.any { it.id == id } },
             timerPage = nav.timerPage,

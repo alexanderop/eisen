@@ -1,6 +1,8 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
-import io.github.alexanderop.eisen.core.ui.PlusClearance
+import io.github.alexanderop.eisen.core.ui.largeText
+import io.github.alexanderop.eisen.core.ui.ScreenTitle
+import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,8 +71,6 @@ import io.github.alexanderop.eisen.core.ui.ExerciseTile
 import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.ui.fmtLoad
 import io.github.alexanderop.eisen.core.ui.formatDate
-import io.github.alexanderop.eisen.core.ui.formatShortDate
-import io.github.alexanderop.eisen.app.elm.trainingStats
 import io.github.alexanderop.eisen.core.ui.ButtonHeight
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.HeroCard
@@ -81,6 +81,8 @@ import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.PillBadge
 import io.github.alexanderop.eisen.feature.share.ui.ShareWorkoutSheet
 import io.github.alexanderop.eisen.feature.food.ui.FoodTodayCard
+import io.github.alexanderop.eisen.feature.food.ui.WeightCardRow
+import io.github.alexanderop.eisen.app.elm.weightCard
 import io.github.alexanderop.eisen.feature.awards.ui.LevelChip
 import io.github.alexanderop.eisen.feature.awards.ui.SavedAwardsReveal
 import io.github.alexanderop.eisen.app.elm.Tab
@@ -130,19 +132,13 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit) {
     val changes = model.lastChanges
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = PlusClearance),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Eyebrow(formatDate(model.now))
-                Text(
-                    "Today",
-                    modifier = Modifier.semantics { heading() },
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.6).sp,
-                )
+                ScreenTitle("Today")
             }
             // The level, small: a tap opens the medal case.
             LevelChip(model, dispatch)
@@ -154,11 +150,10 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit) {
         if (changes != null) {
             SavedCard(changes, lastWorkout, history, model.settings.unit, onDismiss = { dispatch(Msg.Home.DismissSummary) }) { SavedAwardsReveal(model) }
         }
-        // The week at a glance, slim, so the workout below it is the first thing on the page.
-        WeekStrip(model, dispatch)
         NextCard(model, dispatch)
-        // Below the workout, so "Start workout" stays near the top at any font size.
+        WeekStrip(model, dispatch)
         FoodTodayCard(model, dispatch)
+        WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }
     }
 }
 
@@ -187,16 +182,16 @@ private fun SavedCard(changes: List<Change>, workout: Workout?, history: List<Wo
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Workout saved", modifier = Modifier.weight(1f).semantics { heading() }, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                 TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                    Text("Dismiss", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text("Dismiss", style = MaterialTheme.typography.labelLarge)
                 }
             }
             if (workout != null) {
                 val sets = workout.exercises.flatMap { it.sets }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // A saved workout always has an end time. The minimum of one minute matches the PWA.
-                    Text("${durationMinutes(workout) ?: 1} min", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("${durationMinutes(workout) ?: 1} min", style = MaterialTheme.typography.titleLarge)
                     Text("·", fontSize = 20.sp, color = EisenColors.MutedForeground)
-                    Text("${sets.count { it != null }} of ${counted(sets.size, "set")}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("${sets.count { it != null }} of ${counted(sets.size, "set")}", style = MaterialTheme.typography.titleLarge)
                 }
                 val records = records(workout, history)
                 if (records.isNotEmpty()) {
@@ -224,7 +219,7 @@ private fun SavedCard(changes: List<Change>, workout: Workout?, history: List<Wo
             if (workout != null) {
                 val skipped = workout.exercises.filter { outcome(it) == Outcome.SKIPPED }.map { it.name }
                 if (skipped.isNotEmpty()) {
-                    Text("Skipped: ${skipped.joinToString(", ")}", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                    Text("Skipped: ${skipped.joinToString(", ")}", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                 }
                 ShareButton(workout, history)
             }
@@ -243,7 +238,7 @@ private fun ChangeRow(change: Change, unit: WeightUnit) {
         Column(Modifier.weight(1f)) {
             Text(change.name)
             if (change.boosted) {
-                Text("double jump · $RIR_BOOST_FROM+ in reserve", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                Text("double jump · $RIR_BOOST_FROM+ in reserve", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             }
         }
         Text(changeText(change.kind), color = EisenColors.MutedForeground)
@@ -291,7 +286,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
                             selected = routine.id == next.id,
                             onClick = { dispatch(Msg.Routines.Select(routine.id)) },
                             label = { Text(routine.name, fontWeight = FontWeight.SemiBold) },
-                            modifier = Modifier.height(40.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
                             shape = CircleShape,
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = EisenColors.Muted,
@@ -304,7 +299,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
                     }
                 }
             }
-            Text(
+            if (active != null || routines.size == 1) Text(
                 active?.name ?: next.name,
                 modifier = inset.semantics { heading() },
                 fontSize = 28.sp,
@@ -321,13 +316,25 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
             }
             if (rows.isEmpty()) {
                 Text(
-                    "This workout has no exercises yet. Add some in the Workouts tab.",
+                    "Add exercises to this routine in Train.",
                     modifier = inset.padding(vertical = 12.dp),
                     color = EisenColors.MutedForeground,
                 )
             } else {
-                // No lines between the rows: the pictures carry the rhythm.
-                Column(inset.padding(top = 4.dp)) {
+                var expanded by rememberSaveable(active?.name, next.id) { mutableStateOf(false) }
+                Row(inset.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!expanded && !largeText()) {
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            rows.take(3).forEach { row -> ExerciseTile(row.image, row.name, size = 32.dp) }
+                        }
+                    }
+                    TextButton(
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(0.dp),
+                    ) { Text(if (expanded) "Hide exercises" else "View exercises") }
+                }
+                if (expanded) Column(inset.padding(top = 4.dp)) {
                     rows.forEach { row ->
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -335,6 +342,13 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             ExerciseTile(row.image, row.name, size = 40.dp)
+                            if (largeText()) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(row.name)
+                                    Text("${row.sets}×${targetText(row.reps, row.timed)} · ${row.load}", color = EisenColors.MutedForeground)
+                                }
+                                return@Row
+                            }
                             Text(row.name, modifier = Modifier.weight(1f))
                             Text("${row.sets}×${targetText(row.reps, row.timed)}", color = EisenColors.MutedForeground, style = LocalTextStyle.current.merge(TabularNumbers))
                             Text(
@@ -361,7 +375,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
                     colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Destructive),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
-                    Text("Discard workout", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text("Discard workout", style = MaterialTheme.typography.labelLarge)
                 }
             } else {
                 // A workout whose exercises were all deleted cannot start. The button stays put, like the PWA.

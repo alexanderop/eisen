@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 /** The accent the lifter picked in Settings. [EisenTheme] provides it; everything that is the loud colour reads it. */
 val LocalAccent = staticCompositionLocalOf { Accent.LIME }
 
-/** The palette of the PWA (`apps/web/src/style.css`). The app is dark only. */
+/** Dark surfaces shared by the app and its workout controls. */
 object EisenColors {
     val Background = Color(0xFF0B0C0E)
     val Foreground = Color(0xFFF4F5F7)
@@ -39,7 +39,7 @@ object EisenColors {
     val OnPrimary: Color
         @Composable @ReadOnlyComposable get() = Color(LocalAccent.current.onColor)
     val Muted = Color(0xFF1F2228)
-    val MutedForeground = Color(0xFF8D939F)
+    val MutedForeground = Color(0xFFA4ABB7)
     val Border = Color(0xFF2B2F37)
     val Destructive = Color(0xFFFF6464)
     /** Missed reps and deloads, and the "Get ready" of the interval timers. */
@@ -106,7 +106,7 @@ private val EisenShapes = Shapes(
 fun EisenTheme(accent: Accent = Accent.LIME, content: @Composable () -> Unit) {
     val motion = if (rememberReducedMotion()) InstantMotion else MotionScheme.expressive()
     CompositionLocalProvider(LocalAccent provides accent) {
-        MaterialTheme(colorScheme = Schemes.getValue(accent), motionScheme = motion, shapes = EisenShapes, content = content)
+        MaterialTheme(typography = EisenType, colorScheme = Schemes.getValue(accent), motionScheme = motion, shapes = EisenShapes, content = content)
     }
 }
 

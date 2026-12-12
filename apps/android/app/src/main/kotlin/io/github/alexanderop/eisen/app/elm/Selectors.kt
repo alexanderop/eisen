@@ -76,7 +76,7 @@ fun nextRoutine(model: Model): Routine =
 /** The workout screen shows instead of the tabs. A hold timer is drawn on it, so it only exists while this is true. */
 fun showsWorkout(model: Model): Boolean = model.nav.workoutOpen && model.state.active != null
 
-/** The routine open in the Workouts tab's editor, if it still exists. */
+/** The routine open in the Train tab's editor, if it still exists. */
 fun openRoutine(model: Model): Routine? = model.nav.routine?.let { id -> model.state.routines.firstOrNull { it.id == id } }
 
 /** The rest screen covers the workout screen. A minimised one leaves the rest bar showing. */
@@ -91,17 +91,6 @@ fun ratesSet(settings: Settings, log: ExerciseLog, set: Int): Boolean = settings
  */
 fun handlesBack(model: Model): Boolean =
     model.timer != null || showsWorkout(model) || showsFood(model) || (model.nav.tab == Tab.WORKOUTS && openRoutine(model) != null) || model.nav.tab != Tab.HOME
-
-/**
- * The round `+` (start a workout, add food, log the weight) floats over the first page of a tab. Not over a screen that
- * has its own buttons at the bottom: the Food diary (Scan, Add), an open routine, a timer being set up, a WOD.
- */
-fun showsPlus(model: Model): Boolean = when (model.nav.tab) {
-    Tab.HOME, Tab.HISTORY -> true
-    Tab.WORKOUTS -> openRoutine(model) == null
-    Tab.TIMER -> model.timerSetup == null && model.wods.draft == null && model.wods.detail == null
-    Tab.FOOD, Tab.SETTINGS -> false
-}
 
 /** The Food tab shows, unless the workout covers it. */
 fun showsFood(model: Model): Boolean = model.nav.tab == Tab.FOOD && model.food.day != null && !showsWorkout(model)

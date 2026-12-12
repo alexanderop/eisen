@@ -1,6 +1,6 @@
 # History and data
 
-The History tab lists finished workouts and timer sessions, newest first, and shows progress as a
+The Progress tab lists finished workouts and timer sessions, newest first, and shows progress as a
 training calendar and charts. Settings can save all data to a file, send it, and restore it; a file
 that is not a backup, is from a newer version, or is damaged is refused with the reason and changes
 nothing.
@@ -16,7 +16,7 @@ nothing.
 
 ## How to get to it (user POV)
 
-- History tab: `Log` and `Progress` at the top.
+- Progress tab with `History`, `Charts` and `Medals` at the top.
 - Settings (the gear `Settings` at the top right of Home), scrolled to `Your data`: `Save backup`, `Send backup`,
   `Restore backup`.
 - Installing a new build over the old app.
@@ -37,7 +37,7 @@ eisenctl launch --state lifter
 sessions and workouts.
 
 ```sh
-eisenctl tab Progress && eisenctl wait "Log"
+eisenctl tab Progress && eisenctl wait "History"
 eisenctl has "Cindy" ".* · 14 rounds · 20:00" "AMRAP" "Stopped early" "Workout B" "Sets: 5, 5, 5, 5, 5" && eisenctl shot 01-history
 jq -e '(.timerSessions[0] | .name == "Cindy" and .rounds == 14 and .seconds == 1200) and (.timerSessions[1] | .name == "AMRAP" and (.completed | not)) and (.history | length == 12) and .history[0].name == "Workout B"' "$(eisenctl state 02-state)"
 ```

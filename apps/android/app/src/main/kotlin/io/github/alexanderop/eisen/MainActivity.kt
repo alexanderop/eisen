@@ -1,26 +1,5 @@
 package io.github.alexanderop.eisen
 
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.background
-import io.github.alexanderop.eisen.app.elm.showsPlus
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.runtime.remember
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.text.TextAutoSize
@@ -41,7 +20,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -70,6 +48,7 @@ import io.github.alexanderop.eisen.app.elm.HistoryView
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Tab
+import io.github.alexanderop.eisen.app.elm.openRoutine
 import io.github.alexanderop.eisen.app.elm.BAR_TABS
 import io.github.alexanderop.eisen.app.elm.UiEvent
 import io.github.alexanderop.eisen.app.elm.handlesBack
@@ -88,8 +67,6 @@ import io.github.alexanderop.eisen.app.elm.PhotoSource
 import androidx.activity.result.PickVisualMediaRequest
 import android.net.Uri
 import io.github.alexanderop.eisen.app.elm.ScanFailure
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.feature.health.platform.HealthSync
 import io.github.alexanderop.eisen.app.runtime.Eisen
@@ -100,7 +77,6 @@ import io.github.alexanderop.eisen.core.ui.Haptic
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.feature.history.ui.HistoryScreen
 import io.github.alexanderop.eisen.feature.home.ui.HomeScreen
-import io.github.alexanderop.eisen.feature.home.ui.PlusSheet
 import io.github.alexanderop.eisen.feature.timer.ui.TimerOverlay
 import io.github.alexanderop.eisen.feature.timer.ui.TimerScreen
 import io.github.alexanderop.eisen.core.ui.rememberHaptics
@@ -117,6 +93,7 @@ import java.io.File
 private const val SAVED_TAB = "tab"
 private const val SAVED_WORKOUT_OPEN = "workoutOpen"
 private const val SAVED_ROUTINE = "routine"
+private const val SAVED_EXERCISES = "exerciseLibrary"
 private const val SAVED_HISTORY = "history"
 /** Build 24 kept the Food screen over Home under this key; read so such a saved state comes back on the Food tab. */
 private const val SAVED_FOOD = "food"
@@ -136,7 +113,13 @@ class MainActivity : ComponentActivity() {
         savedInstanceState?.let { saved ->
             val tab = saved.getString(SAVED_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: Tab.HOME
             val history = saved.getString(SAVED_HISTORY)?.let { name -> HistoryView.entries.firstOrNull { it.name == name } } ?: HistoryView.LOG
-            Eisen.dispatch(Msg.Nav.Restore(tab, saved.getBoolean(SAVED_WORKOUT_OPEN), saved.getString(SAVED_ROUTINE), history, food = saved.getBoolean(SAVED_FOOD)))
+            Eisen.dispatch(
+                Msg.Nav.Restore(
+                    tab, saved.getBoolean(SAVED_WORKOUT_OPEN), saved.getString(SAVED_ROUTINE), history,
+                    food = saved.getBoolean(SAVED_FOOD),
+                    exerciseLibrary = saved.getBoolean(SAVED_EXERCISES),
+                ),
+            )
         }
         // The widget or a launcher shortcut may have opened the app to start a workout.
         WorkoutLaunch.message(intent, restored = savedInstanceState != null)?.let(Eisen.dispatch)
@@ -173,13 +156,14 @@ class MainActivity : ComponentActivity() {
         outState.putBoolean(SAVED_WORKOUT_OPEN, nav.workoutOpen)
         outState.putString(SAVED_ROUTINE, nav.routine)
         outState.putString(SAVED_HISTORY, nav.history.name)
+        outState.putBoolean(SAVED_EXERCISES, nav.exerciseLibrary)
     }
 }
 
 private val Tab.label: String
     get() = when (this) {
         Tab.HOME -> "Today"
-        Tab.WORKOUTS -> "Workouts"
+        Tab.WORKOUTS -> "Train"
         Tab.TIMER -> "Timer"
         Tab.FOOD -> "Food"
         Tab.HISTORY -> "Progress"
@@ -227,85 +211,42 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
 
     val tab = model.nav.tab
     val screens = rememberSaveableStateHolder()
-    // The round `+`. Only a menu: what it opens is in the model.
-    var plus by rememberSaveable { mutableStateOf(false) }
-    // The bar slides away while the page scrolls down and comes back on the way up; the `+` stays. Every tab starts with it.
-    var bar by remember { mutableStateOf(true) }
-    LaunchedEffect(tab) { bar = true }
-    val turn = with(LocalDensity.current) { 24.dp.toPx() }
-    // Only a finger moves the bar (a drag, and the fling after it): a scroll TalkBack or a keyboard asks for leaves it.
-    var touching by remember { mutableStateOf(false) }
-    val barOnScroll = remember(tab, turn) {
-        object : NestedScrollConnection {
-            var moved = 0f
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && !touching) return Offset.Zero
-                // A pull at the top of a page shows it too: a page that got short enough not to scroll must not lose the bar.
-                if (available.y > 0f) bar = true
-                if (consumed.y == 0f) return Offset.Zero
-                if ((consumed.y < 0f) != (moved < 0f)) moved = 0f
-                moved += consumed.y
-                if (moved < -turn) bar = false else if (moved > turn) bar = true
-                return Offset.Zero
-            }
-        }
-    }
     Scaffold(
         containerColor = EisenColors.Background,
         // On the Food tab above its Scan and Add, which a snackbar with Undo must not cover.
         snackbarHost = { SnackbarHost(Eisen.snackbars.host, Modifier.padding(bottom = if (showsFood(model)) 72.dp else 0.dp)) },
-        floatingActionButton = {
-            if (showsPlus(model)) {
-                FloatingActionButton(onClick = { plus = true }, shape = CircleShape, containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary) {
-                    Icon(Icons.Plus, contentDescription = "New", modifier = Modifier.size(28.dp))
-                }
-            }
-        },
         bottomBar = {
-            // The strip under the bar (the system's gesture line or buttons) stays, so the `+` never sinks into it.
-            Column(Modifier.background(EisenColors.Card)) {
-            AnimatedVisibility(bar, enter = expandVertically(expandFrom = Alignment.Top), exit = shrinkVertically(shrinkTowards = Alignment.Top)) {
-            NavigationBar(containerColor = EisenColors.Card, windowInsets = WindowInsets(0, 0, 0, 0)) {
-                // Settings opens from Today, so Today stays lit under it.
-                val lit = if (tab in BAR_TABS) tab else Tab.HOME
-                for (item in BAR_TABS) {
-                    NavigationBarItem(
-                        selected = lit == item,
-                        onClick = { dispatch(Msg.Nav.SelectTab(item)) },
-                        icon = { Icon(item.icon, contentDescription = null) },
-                        // A large font shrinks the label instead of breaking it mid-word ("Worko / uts").
-                        label = {
-                            Text(
-                                item.label,
-                                maxLines = 1,
-                                softWrap = false,
-                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
-                            )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = EisenColors.OnPrimary,
-                            selectedTextColor = EisenColors.Primary,
-                            indicatorColor = EisenColors.Primary,
-                            unselectedIconColor = EisenColors.MutedForeground,
-                            unselectedTextColor = EisenColors.MutedForeground,
-                        ),
-                    )
+            if (tab in BAR_TABS && (tab != Tab.WORKOUTS || openRoutine(model) == null)) {
+                NavigationBar(containerColor = EisenColors.Card) {
+                    for (item in BAR_TABS) {
+                        NavigationBarItem(
+                            selected = tab == item,
+                            onClick = { dispatch(Msg.Nav.SelectTab(item)) },
+                            icon = { Icon(item.icon, contentDescription = null) },
+                            // A large font shrinks the label instead of breaking it mid-word ("Pro / gress").
+                            label = {
+                                Text(
+                                    item.label,
+                                    modifier = Modifier.padding(horizontal = 2.dp),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = EisenColors.OnPrimary,
+                                selectedTextColor = EisenColors.Primary,
+                                indicatorColor = EisenColors.Primary,
+                                unselectedIconColor = EisenColors.MutedForeground,
+                                unselectedTextColor = EisenColors.MutedForeground,
+                            ),
+                        )
+                    }
                 }
-            }
-            }
-            Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         },
     ) { padding ->
-        if (plus) PlusSheet(model, dispatch) { plus = false }
-        Box(
-            Modifier.fillMaxSize().padding(padding).nestedScroll(barOnScroll).pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) touching = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
-                }
-            },
-        ) {
+        Box(Modifier.fillMaxSize().padding(padding)) {
             // Each tab keeps its scroll position and open sections while another one shows.
             screens.SaveableStateProvider(tab) {
                 when (tab) {
@@ -317,7 +258,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
                     Tab.SETTINGS -> SettingsScreen(model, dispatch)
                 }
             }
-            // The weight is logged from the Food diary, from Progress and from the round `+`, over any screen.
+            // The weight is logged from the Food diary, from Progress and from Today.
             WeightSheet(model, dispatch)
         }
     }

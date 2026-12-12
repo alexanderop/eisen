@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalTextStyle
@@ -92,17 +91,16 @@ fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Mo
                 MacroRow("Fat", totals.fat, goal.fat)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                FilledTonalButton(
                     onClick = { dispatch(Msg.Food.OpenScan) },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shapes = pressShapes(14.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                 ) { ButtonLabel("Scan") }
-                FilledTonalButton(
+                Button(
                     onClick = { dispatch(Msg.Food.OpenAdd) },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shapes = pressShapes(14.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                 ) { ButtonLabel("+ Add") }
             }

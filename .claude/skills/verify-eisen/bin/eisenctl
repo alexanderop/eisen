@@ -223,15 +223,14 @@ case "${1:-}" in
     die "'$2' did not appear within ${3:-15}s"
     ;;
   tab)
-    # A tab of the bar: the lowest match of its name (Food's day is called "Today" too). The bar slides away while a
-    # page scrolls down: scroll up a little first if it is gone.
+    # A tab of the bar: the lowest match of its name (Food's day is called "Today" too).
     self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
     case "${2:-}" in
-      Today|Progress|Workouts|Timer|Food)
+      Today|Progress|Train|Timer|Food)
         n="$(nodes | grep -E "^(text|content-desc)=$2$TAB" | awk -F'\t' '{ split($2, a, /[^0-9]+/); if (a[3] + 0 >= best) { best = a[3] + 0; n = NR } } END { print n }')"
         [ -n "$n" ] || die "'$2' is not on screen"
         exec "$self" tap "$2" "$n" ;;
-      *) die "tab Today|Progress|Workouts|Timer|Food" ;;
+      *) die "tab Today|Progress|Train|Timer|Food" ;;
     esac
     ;;
   tap|hold)
@@ -608,7 +607,7 @@ $(echo "$ignored" | cut -c1-160)"
     go tap "Start workout" && go wait "Finish" && go tap "More options" && go tap "Discard workout"
     "$self" has "Discard this workout\\?" 2> /dev/null && go tap "Discard workout"
     go wait "Start workout" && seen
-    go tab Workouts && go wait "Workout A" && go shot 02-workouts
+    go tab Train && go wait "Workout A" && go shot 02-workouts
     # A timer's setup, then back to the list.
     go tab Timer && go tap "Timers" && go tap "Tabata" && go wait "Start" && go shot 03-timer-setup && go back
     # The Food tab, its add screen, the scanner (its own screen or the typed barcode, either way put away).

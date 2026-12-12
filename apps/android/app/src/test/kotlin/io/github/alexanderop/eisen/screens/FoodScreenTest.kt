@@ -265,8 +265,7 @@ class FoodScreenTest {
         assertEquals(json("""[["Skyr Natur", 450, 270], ["Oats, rolled", 80, 303], ["Skyr Natur", 450, 270], ["Oats, rolled", 80, 303]]"""), savedRows("foodLog", "name", "amount", "kcal"))
 
         screen.later(10)
-        screen.tap("More")
-        screen.tap("Edit meals")
+        screen.tap("Meals")
         screen.has("Meals")
         screen.tap("Breakfast")
         screen.has("Change meal")

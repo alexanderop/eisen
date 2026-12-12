@@ -46,10 +46,10 @@ screens and checks each with `visible` (the handles on screen, not cut off, tapp
 ```sh
 eisenctl launch --state short-timers
 eisenctl font 1.0
-eisenctl visible "Settings" "Today" "New" "Progress" ".* workouts in the last 7 days\. Opens Progress\." && eisenctl small && eisenctl shot 11-home
+eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 11-home
 for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add" && eisenctl small && eisenctl shot 11b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl visible "Today" "Previous week" ".*, today" "Food data" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 11c-food
+eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl visible "Today" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 11c-food
 for i in 1 2 3; do eisenctl visible "Set a goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Set a goal" "Carbs 0 g" "Fat 0 g" && eisenctl small
 eisenctl tap "\+ Add" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 11d-add
@@ -78,14 +78,14 @@ for i in 1 2 3 4; do eisenctl has "Start Quick boxing" 2> /dev/null && break; ei
 eisenctl tap "Start Quick boxing" && eisenctl wait "ROUND 1/1.*" 15 && eisenctl visible "End" "ROUND 1/1.*" && eisenctl small && eisenctl shot 16-boxing-run
 eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisenctl wait "Back to the timers" && eisenctl tap "Back to the timers"
 eisenctl tap "WODs" && eisenctl tap "New WOD" && eisenctl wait "Name your WOD" && eisenctl visible "Name your WOD" "For Time" "AMRAP" "EMOM" "Tabata" && eisenctl small && eisenctl shot 17-wod-builder
-eisenctl back && eisenctl tab Progress && eisenctl wait "Log" && eisenctl visible "Log" "Charts" "Progress" && eisenctl small && eisenctl shot 18-history
+eisenctl back && eisenctl tab Progress && eisenctl wait "History" && eisenctl visible "History" "Charts" "Progress" && eisenctl small && eisenctl shot 18-history
 eisenctl tap "Charts" && eisenctl wait "Last 7 days" && for i in 1 2 3; do eisenctl has "Avg kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Food" "Last 7 days" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 18b-progress-food && eisenctl scroll up && eisenctl tap "Log"
+eisenctl visible "Food" "Last 7 days" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 18b-progress-food && eisenctl scroll up && eisenctl tap "History"
 eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Weights" && eisenctl visible "Back" "Unit" "Bar weight" "Settings" && eisenctl small && eisenctl shot 19-settings && eisenctl back && eisenctl wait "Settings"
 eisenctl tab Timer && eisenctl tap "Timers" && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start Quick Tabata" && eisenctl wait "Completed" 45 && eisenctl visible "Quick Tabata" "Completed" "What was it\?" "Boxing" "Running" "Again" "Done" "Don't count this run" && eisenctl small && eisenctl shot 20-timer-result
-sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl wait "Log" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl visible "What was it\?" "Boxing" "Running" "Done" "Close" && eisenctl small && eisenctl shot 20b-history-sheet
-eisenctl back && eisenctl wait "Log"
+sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl wait "History" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl visible "What was it\?" "Boxing" "Running" "Done" "Close" && eisenctl small && eisenctl shot 20b-history-sheet
+eisenctl back && eisenctl wait "History"
 eisenctl doctor && eisenctl cleanup
 ```
 
@@ -94,10 +94,10 @@ eisenctl doctor && eisenctl cleanup
 ```sh
 eisenctl launch --state short-timers
 eisenctl font 1.3
-eisenctl visible "Settings" "Today" "New" "Progress" ".* workouts in the last 7 days\. Opens Progress\." && eisenctl small && eisenctl shot 21-home
+eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 21-home
 for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add" && eisenctl small && eisenctl shot 21b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl visible "Today" "Previous week" ".*, today" "Food data" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 21c-food
+eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl visible "Today" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 21c-food
 for i in 1 2 3; do eisenctl visible "Set a goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Set a goal" "Carbs 0 g" "Fat 0 g" && eisenctl small
 eisenctl tap "\+ Add" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 21d-add
@@ -126,14 +126,14 @@ for i in 1 2 3 4; do eisenctl has "Start Quick boxing" 2> /dev/null && break; ei
 eisenctl tap "Start Quick boxing" && eisenctl wait "ROUND 1/1.*" 15 && eisenctl visible "End" "ROUND 1/1.*" && eisenctl small && eisenctl shot 26-boxing-run
 eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisenctl wait "Back to the timers" && eisenctl tap "Back to the timers"
 eisenctl tap "WODs" && eisenctl tap "New WOD" && eisenctl wait "Name your WOD" && eisenctl visible "Name your WOD" "For Time" "AMRAP" "EMOM" "Tabata" && eisenctl small && eisenctl shot 27-wod-builder
-eisenctl back && eisenctl tab Progress && eisenctl wait "Log" && eisenctl visible "Log" "Charts" "Progress" && eisenctl small && eisenctl shot 28-history
+eisenctl back && eisenctl tab Progress && eisenctl wait "History" && eisenctl visible "History" "Charts" "Progress" && eisenctl small && eisenctl shot 28-history
 eisenctl tap "Charts" && eisenctl wait "Last 7 days" && for i in 1 2 3; do eisenctl has "Avg kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Food" "Last 7 days" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 28b-progress-food && eisenctl scroll up && eisenctl tap "Log"
+eisenctl visible "Food" "Last 7 days" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 28b-progress-food && eisenctl scroll up && eisenctl tap "History"
 eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Weights" && eisenctl visible "Back" "Unit" "Bar weight" "Settings" && eisenctl small && eisenctl shot 29-settings && eisenctl back && eisenctl wait "Settings"
 eisenctl tab Timer && eisenctl tap "Timers" && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start Quick Tabata" && eisenctl wait "Completed" 45 && eisenctl visible "Quick Tabata" "Completed" "What was it\?" "Boxing" "Running" "Again" "Done" "Don't count this run" && eisenctl small && eisenctl shot 30-timer-result
-sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl wait "Log" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl visible "What was it\?" "Boxing" "Running" "Done" "Close" && eisenctl small && eisenctl shot 30b-history-sheet
-eisenctl back && eisenctl wait "Log"
+sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl wait "History" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl visible "What was it\?" "Boxing" "Running" "Done" "Close" && eisenctl small && eisenctl shot 30b-history-sheet
+eisenctl back && eisenctl wait "History"
 eisenctl doctor && eisenctl cleanup
 ```
 
@@ -142,10 +142,10 @@ eisenctl doctor && eisenctl cleanup
 ```sh
 eisenctl launch --state short-timers
 eisenctl font 2.0
-eisenctl visible "Settings" "Today" "New" "Progress" ".* workouts in the last 7 days\. Opens Progress\." && eisenctl small && eisenctl shot 31-home
+eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 31-home
 for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add" && eisenctl small && eisenctl shot 31b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl visible "Today" "Previous week" ".*, today" "Food data" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 31c-food
+eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl visible "Today" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 31c-food
 for i in 1 2 3; do eisenctl visible "Set a goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Set a goal" "Carbs 0 g" "Fat 0 g" && eisenctl small
 eisenctl tap "\+ Add" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 31d-add
@@ -174,14 +174,14 @@ for i in 1 2 3 4; do eisenctl has "Start Quick boxing" 2> /dev/null && break; ei
 eisenctl tap "Start Quick boxing" && eisenctl wait "ROUND 1/1.*" 15 && eisenctl visible "End" "ROUND 1/1.*" && eisenctl small && eisenctl shot 36-boxing-run
 eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisenctl wait "Back to the timers" && eisenctl tap "Back to the timers"
 eisenctl tap "WODs" && eisenctl tap "New WOD" && eisenctl wait "Name your WOD" && eisenctl visible "Name your WOD" "For Time" "AMRAP" "EMOM" "Tabata" && eisenctl small && eisenctl shot 37-wod-builder
-eisenctl back && eisenctl tab Progress && eisenctl wait "Log" && eisenctl visible "Log" "Charts" "Progress" && eisenctl small && eisenctl shot 38-history
+eisenctl back && eisenctl tab Progress && eisenctl wait "History" && eisenctl visible "History" "Charts" "Progress" && eisenctl small && eisenctl shot 38-history
 eisenctl tap "Charts" && eisenctl wait "Last 7 days" && for i in 1 2 3; do eisenctl has "Avg kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Food" "Last 7 days" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 38b-progress-food && eisenctl scroll up && eisenctl tap "Log"
+eisenctl visible "Food" "Last 7 days" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 38b-progress-food && eisenctl scroll up && eisenctl tap "History"
 eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Weights" && eisenctl visible "Back" "Unit" "Bar weight" "Settings" && eisenctl small && eisenctl shot 39-settings && eisenctl back && eisenctl wait "Settings"
 eisenctl tab Timer && eisenctl tap "Timers" && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start Quick Tabata" && eisenctl wait "Completed" 45 && eisenctl visible "Quick Tabata" "Completed" "What was it\?" "Boxing" "Running" "Again" "Done" "Don't count this run" && eisenctl small && eisenctl shot 40-timer-result
-sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl wait "Log" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl visible "What was it\?" "Boxing" "Running" "Done" "Close" && eisenctl small && eisenctl shot 40b-history-sheet
-eisenctl back && eisenctl wait "Log"
+sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl wait "History" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl visible "What was it\?" "Boxing" "Running" "Done" "Close" && eisenctl small && eisenctl shot 40b-history-sheet
+eisenctl back && eisenctl wait "History"
 eisenctl doctor && eisenctl cleanup
 ```
 
@@ -192,7 +192,7 @@ is shown once and stays unanswered, so it shows at every scale; at 2.0 the scree
 eisenctl launch --state food-weight
 # At 1.0
 eisenctl font 1.0
-eisenctl tab Food && eisenctl wait "Food data" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 61a-check-in-1.0
+eisenctl tab Food && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 61a-check-in-1.0
 for i in 1 2 3; do eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 61b-check-in-buttons-1.0
 for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
@@ -206,7 +206,7 @@ eisenctl visible "3 months" "1 year" "All" && eisenctl has "Weight over time, 22
 eisenctl tab Today && eisenctl wait "Settings"
 # At 1.3
 eisenctl font 1.3
-eisenctl tab Food && eisenctl wait "Food data" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 62a-check-in-1.3
+eisenctl tab Food && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 62a-check-in-1.3
 for i in 1 2 3; do eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 62b-check-in-buttons-1.3
 for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
@@ -220,7 +220,7 @@ eisenctl visible "3 months" "1 year" "All" && eisenctl has "Weight over time, 22
 eisenctl tab Today && eisenctl wait "Settings"
 # At 2.0
 eisenctl font 2.0
-eisenctl tab Food && eisenctl wait "Food data" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 63a-check-in-2.0
+eisenctl tab Food && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 63a-check-in-2.0
 for i in 1 2 3; do eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 63b-check-in-buttons-2.0
 for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done

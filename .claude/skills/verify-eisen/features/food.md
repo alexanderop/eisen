@@ -51,7 +51,7 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
 - `food-days` earlier days: logged there, not today.
 - `food-search` what the phone knows filters as it is typed; "Search Open Food Facts" asks Search-a-licious once; a hit
   without its calories is looked up by its barcode.
-- `food-meals` "Save as meal" makes a meal; its chip logs every food of it with Undo; "Edit meals" changes and deletes.
+- `food-meals` "Save as meal" makes a meal; its chip logs every food of it with Undo; "Meals" changes and deletes.
 - `food-pick` a long press on an entry picks it for a meal (a long press on a group picks all of it); then a tap picks or
   drops an entry, across the groups; the bar `N picked` with `Stop picking` and `Save as meal` takes the place of Scan and
   Add; Back stops picking. The sheet `New meal` shows the pictures, the name by when the first food was eaten, the
@@ -85,7 +85,7 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
 ## How to get to it (user POV)
 
 The `Food` tab, or Home › the "Food today" card (`FOOD TODAY`, `Scan`, `+ Add`). On the Food tab: the day at the top
-between `Previous week` and `Next week`, with `More` (`Copy day as Markdown`, `Save as meal`, `Edit meals`, `Food data`);
+between `Previous week` and `Next week`, with `More` (`Copy day as Markdown`, `Save as meal`, `Food data`);
 the days of the week (described `Wed 25, 1,366 kcal`, today `..., today`); the summary with the pencil `Change goal` (or
 `Set a goal`); `LOG AGAIN · ONE TAP` with the meals and the foods; the timeline (a group described `07:30, 3 foods, 546
 kcal`, an entry `Skyr Natur, 450 g, 270 kcal`); the weight in a line; at the bottom `Scan`, `+ Add`, `kcal` (described `Quick kcal`) and, with something on the plate, `On the plate: N foods · X
@@ -281,7 +281,7 @@ eisenctl tap "Copy yesterday" && eisenctl wait "Copied 2 foods" && grep -q "^tex
 for i in 1 2 3; do eisenctl visible "Add meal .*, 573 kcal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Add meal .*, 573 kcal" && eisenctl wait "Added .*, 2 foods" && grep -q "^text=1,827 kcal left" "$(eisenctl shot 35-meal-added | sed 's/png$/txt/')"
 jq -e '(.meals | length == 1 and (.[0].items | map([.name, .amount, .kcal]) == [["Skyr Natur", 450, 270], ["Oats, rolled", 80, 303]])) and (.foodLog | length == 4) and ([.foodLog[2:][] | [.name, .amount, .kcal]] == [["Skyr Natur", 450, 270], ["Oats, rolled", 80, 303]])' "$(eisenctl state 36-state)"
-eisenctl tap "More" && eisenctl tap "Edit meals" && eisenctl wait "Meals" && eisenctl tap "Breakfast|Lunch|Snack|Dinner" && eisenctl wait "Change meal"
+eisenctl tap "Meals" && eisenctl wait "Meals" && eisenctl tap "Breakfast|Lunch|Snack|Dinner" && eisenctl wait "Change meal"
 eisenctl tap "amount of Oats, rolled 80 g" && eisenctl type 40 && eisenctl back && eisenctl wait "152 kcal · 5 g protein" && eisenctl tap "Remove Skyr Natur" && eisenctl wait "1 food · 152 kcal · 5 g protein" && eisenctl shot 37-meal-changed
 eisenctl tap "Save meal" && eisenctl wait "1 food · 152 kcal"
 jq -e '(.meals[0].items | map([.name, .amount, .kcal]) == [["Oats, rolled", 40, 152]]) and (.foodLog | map(.kcal) == [270, 303, 270, 303])' "$(eisenctl state 38-state)"

@@ -125,7 +125,7 @@ class TimerScreenTest {
         screen.has("Back to the timers")
         assertEquals(2, sessionCount())
         screen.tab("Progress")
-        screen.has("Log", "Stopped early")
+        screen.has("History", "Stopped early")
     }
 
     @Test fun `What was it - on the result, in the log, on the calendar, and changed in its sheet`() {
@@ -142,13 +142,13 @@ class TimerScreenTest {
         screen.has("Saved timers")
 
         screen.tab("Progress")
-        screen.has("Log")
+        screen.has("History")
         screen.has(Regex("Jump rope · .* · 2 rounds · 25s"))
         screen.tap("Charts")
         screen.has("Consistency")
         screen.tap(Regex(".*: Quick Tabata \\(Jump rope\\), 25s"))
         screen.has("Quick Tabata (Jump rope), 25s")
-        screen.tap("Log")
+        screen.tap("History")
         screen.tap("Quick Tabata")
         screen.has("What was it?", "Done", "Running")
         screen.tap("Battle rope")
@@ -156,7 +156,7 @@ class TimerScreenTest {
         screen.tap("Battle rope")
         assertTrue(saved("timerSessions.0").toString(), "activity" !in saved("timerSessions.0").toString())
         screen.back()
-        screen.has("Log")
+        screen.has("History")
         screen.has(Regex("[A-Z][a-z]{2}, .* · 2 rounds · 25s"))
         screen.gone("What was it?")
     }

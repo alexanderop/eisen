@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
-import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.app.elm.WEEK_GOAL
 import io.github.alexanderop.eisen.app.elm.TrainingDay
 import io.github.alexanderop.eisen.app.elm.todayRings
@@ -36,8 +35,8 @@ import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.TabularNumbers
 
 /**
- * The top of Today: the last seven days as dots, filled where something was trained, and how many of the week's three
- * workouts are done. Slim, so the workout below it leads the page. A tap opens Progress.
+ * Today: the last seven days as dots, filled where something was trained, and how many of the week's three
+ * workouts are done. A tap opens training history.
  */
 @Composable
 fun WeekStrip(model: Model, dispatch: (Msg) -> Unit) {
@@ -45,7 +44,7 @@ fun WeekStrip(model: Model, dispatch: (Msg) -> Unit) {
     val days = trainingDays(model)
     // Before the first training there is no count to show, only where it will go.
     val started = trainingStats(model.state, model.now) != null
-    EisenCard(Modifier.fillMaxWidth(), onClick = { dispatch(Msg.Nav.SelectTab(Tab.HISTORY)) }) {
+    EisenCard(Modifier.fillMaxWidth(), onClick = { dispatch(Msg.Nav.OpenTrainingLog) }) {
         Column(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp).clearAndSetSemantics { contentDescription = week.description },
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -63,7 +62,7 @@ fun WeekStrip(model: Model, dispatch: (Msg) -> Unit) {
                         Text("workouts", color = EisenColors.MutedForeground, fontSize = 13.sp)
                     }
                 } else {
-                    Text("$WEEK_GOAL a week fills it", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                    Text("Goal · $WEEK_GOAL workouts", color = EisenColors.MutedForeground, fontSize = 13.sp)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
