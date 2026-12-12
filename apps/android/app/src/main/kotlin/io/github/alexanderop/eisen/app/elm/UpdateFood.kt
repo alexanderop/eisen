@@ -44,6 +44,7 @@ import io.github.alexanderop.eisen.feature.food.plateItemOf
 import io.github.alexanderop.eisen.feature.food.plateItemOfMeal
 import io.github.alexanderop.eisen.feature.food.plateItemWithAmount
 import io.github.alexanderop.eisen.feature.food.quickPlateItem
+import io.github.alexanderop.eisen.feature.food.overGoalNote
 
 /*
  * The food log: the Food screen, its sheets, the scanner's answer and Open Food Facts. The one place the Food
@@ -323,9 +324,10 @@ private fun addAgain(model: Model, msg: Msg.Food.AddAgain, env: Env, today: Stri
     val entry = entryOf(food, msg.amount, env.newId(), env.now, logDay(model, today))
     val felt = if (model.state.settings.haptics) listOf(Cmd.Ui(UiEvent.Haptic(Feel.TAP))) else emptyList()
     val text = "Added ${entry.name}, ${amountText(entry.amount ?: 0.0, entry.unit)}"
-    // One tap is easy to make by mistake: it can be taken back.
-    return model.withState { it.copy(foodLog = it.foodLog + entry) }.undo { it.copy(againEntry = entry.id) }.food { it.copy(sheet = null) } and
-        felt + Cmd.Ui(UiEvent.Snackbar(text, actionLabel = "Undo", onAction = Msg.Food.UndoAgain, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
+    // One tap is easy to make by mistake: it can be taken back, and the snackbar says when it went past the calorie goal.
+    val next = model.withState { it.copy(foodLog = it.foodLog + entry) }.undo { it.copy(againEntry = entry.id) }.food { it.copy(sheet = null) }
+    return next and
+        felt + Cmd.Ui(UiEvent.Snackbar(text + overGoalNote(overGoalAfter(model, next, entry.day)), actionLabel = "Undo", onAction = Msg.Food.UndoAgain, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
 }
 
 private fun saveQuick(model: Model, msg: Msg.Food.SaveQuick, env: Env, today: String): Next {

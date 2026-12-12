@@ -28,4 +28,19 @@ class AddFoodScreenTest {
         screen.tap("Log 105 kcal")
         screen.has("2,295 kcal left", "Banana, 118 g, 105 kcal")
     }
+
+    @Test fun `a plate that takes the day past the goal warns, and logs only on a second tap`() {
+        screen.tab("Food")
+        screen.tap("Quick kcal")
+        screen.type("2350")
+        screen.tap("Add 2,350 kcal")
+        screen.has("50 kcal left")
+        screen.tap("+ Add")
+        screen.tap("Put Banana on the plate")
+        screen.has("You've had 2,350 of 2,400 kcal today. With this you'd be 55 kcal over.")
+        screen.tap("Log 105 kcal")
+        screen.has("Tap again to go 55 kcal over")
+        screen.tap("Tap again to go 55 kcal over")
+        screen.has("55 kcal over")
+    }
 }

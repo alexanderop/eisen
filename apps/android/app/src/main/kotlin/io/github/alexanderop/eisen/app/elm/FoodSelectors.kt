@@ -32,6 +32,8 @@ import io.github.alexanderop.eisen.feature.food.totalsOf
 import io.github.alexanderop.eisen.feature.food.Streak
 import io.github.alexanderop.eisen.feature.food.kcalStreak
 import io.github.alexanderop.eisen.feature.food.streakText
+import io.github.alexanderop.eisen.feature.food.OverGoal
+import io.github.alexanderop.eisen.feature.food.overGoal
 
 /*
  * What the Food screen and the Home card read from the model besides its fields. Pure, so a screen and a test see the same.
@@ -229,3 +231,32 @@ fun entryIcon(model: Model, entry: FoodEntry): FoodIcon = iconOfEntry(entry, ent
 
 /** The picture of an item of the plate: as an entry's, or the food it was put on the plate with (a hit of the search). */
 fun plateIcon(model: Model, item: PlateItem): FoodIcon = iconOfEntry(item.entry, item.entry.foodId?.let { knownFood(model, it) } ?: item.food)
+
+/**
+ * Whether [kcal] going in through a sheet for [target] takes its day over the calorie goal, see [overGoal]. The day is the
+ * entry's own for a change of the log, else the day shown. What goes onto the plate counts with the plate, since it is
+ * logged with it; a change counts without what it replaces. For the plate's own Log button: [AmountFor.Log] with the plate's kcal.
+ */
+fun overGoalOf(model: Model, target: AmountFor, kcal: Int): OverGoal? {
+    val log = model.state.foodLog
+    val plate = model.food.plate
+    val day = (target as? AmountFor.Entry)?.let { entry -> log.firstOrNull { it.id == entry.id }?.day } ?: model.food.day ?: today(model)
+    val eaten = entriesOf(log, day).sumOf { it.kcal }
+    val before = when (target) {
+        AmountFor.Log, is AmountFor.Entry -> eaten
+        AmountFor.Plate, is AmountFor.OnPlate -> eaten + plate.sumOf { it.entry.kcal }
+    }
+    val replaced = when (target) {
+        AmountFor.Log, AmountFor.Plate -> 0
+        is AmountFor.Entry -> log.firstOrNull { it.id == target.id }?.kcal ?: 0
+        is AmountFor.OnPlate -> plate.firstOrNull { it.entry.id == target.id }?.entry?.kcal ?: 0
+    }
+    return overGoal(eaten, before, before - replaced + kcal, model.state.foodGoal.kcal, model.state.weightGoal.direction, day == today(model))
+}
+
+/** Whether the log, changed from [before] to [after] by a one-tap add on [day], went over the calorie goal. */
+internal fun overGoalAfter(before: Model, after: Model, day: String): OverGoal? {
+    val was = entriesOf(before.state.foodLog, day).sumOf { it.kcal }
+    val now = entriesOf(after.state.foodLog, day).sumOf { it.kcal }
+    return overGoal(was, was, now, after.state.foodGoal.kcal, after.state.weightGoal.direction, day == today(after))
+}

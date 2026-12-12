@@ -64,6 +64,8 @@ import io.github.alexanderop.eisen.app.elm.foodResults
 import io.github.alexanderop.eisen.app.elm.onlineResults
 import io.github.alexanderop.eisen.app.elm.plateIcon
 import io.github.alexanderop.eisen.app.elm.plateItemOfFood
+import io.github.alexanderop.eisen.app.elm.overGoalOf
+import io.github.alexanderop.eisen.app.elm.AmountFor
 import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.MEAL_ICON
 import io.github.alexanderop.eisen.feature.food.iconOfHit
@@ -366,6 +368,6 @@ private fun PlateBar(model: Model, plate: List<PlateItem>, room: androidx.compos
                 }
             }
         }
-        PrimaryButton("Log ${kcalText(totals.kcal)} kcal") { dispatch(Msg.Food.LogPlate) }
+        LogButton("Log ${kcalText(totals.kcal)} kcal", overGoalOf(model, AmountFor.Log, totals.kcal)) { dispatch(Msg.Food.LogPlate) }
     }
 }

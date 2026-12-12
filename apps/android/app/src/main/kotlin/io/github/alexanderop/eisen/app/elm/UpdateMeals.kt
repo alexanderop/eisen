@@ -15,6 +15,7 @@ import io.github.alexanderop.eisen.feature.food.itemWithAmount
 import io.github.alexanderop.eisen.feature.food.mealItemOf
 import io.github.alexanderop.eisen.feature.food.mealWithin
 import io.github.alexanderop.eisen.feature.food.round1
+import io.github.alexanderop.eisen.feature.food.overGoalNote
 
 /*
  * Meals and "Copy yesterday": a few entries logged in one tap, with Undo. The sheet of the meals changes only in
@@ -87,14 +88,14 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
         is Msg.Food.AddMeal -> {
             val meal = meals.firstOrNull { it.id == msg.id } ?: return model.only()
             val entries = entriesOfMeal(meal, env.newId(), env.now, day)
-            added(model.food { it.copy(sheet = null) }, entries.map { it.id }, "Added ${meal.name}, ${counted(entries.size, "food")}") { log -> log + entries }
+            added(model.food { it.copy(sheet = null) }, day, entries.map { it.id }, "Added ${meal.name}, ${counted(entries.size, "food")}") { log -> log + entries }
         }
         Msg.Food.CopyDayBefore -> {
             if (entriesOf(model.state.foodLog, day).isNotEmpty()) return model.only()
             val before = entriesOf(model.state.foodLog, dayBefore(day))
             if (before.isEmpty()) return model.only()
             val entries = copiedEntries(before, env.newId(), env.now, day)
-            added(model, entries.map { it.id }, "Copied ${counted(entries.size, "food")}") { log -> log + entries }
+            added(model, day, entries.map { it.id }, "Copied ${counted(entries.size, "food")}") { log -> log + entries }
         }
         Msg.Food.UndoAdded -> {
             val ids = model.undo.addedEntries.toSet()
@@ -105,9 +106,13 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
     }
 }
 
-/** Entries [ids] logged by one tap: the log [change]d, Undo offered in a snackbar that says [text]. */
-private fun added(model: Model, ids: List<String>, text: String, change: (List<FoodEntry>) -> List<FoodEntry>): Next {
+/**
+ * Entries [ids] logged on [day] by one tap: the log [change]d, Undo offered in a snackbar that says [text], and by how much
+ * the day is over its calorie goal when the tap took it there (one tap has no second one to ask for: Undo is the brake).
+ */
+private fun added(model: Model, day: String, ids: List<String>, text: String, change: (List<FoodEntry>) -> List<FoodEntry>): Next {
     val felt = if (model.state.settings.haptics) listOf(Cmd.Ui(UiEvent.Haptic(Feel.TAP))) else emptyList()
-    return model.withState { it.copy(foodLog = change(it.foodLog)) }.undo { it.copy(addedEntries = ids) } and
-        felt + Cmd.Ui(UiEvent.Snackbar(text, actionLabel = "Undo", onAction = Msg.Food.UndoAdded, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
+    val next = model.withState { it.copy(foodLog = change(it.foodLog)) }.undo { it.copy(addedEntries = ids) }
+    return next and
+        felt + Cmd.Ui(UiEvent.Snackbar(text + overGoalNote(overGoalAfter(model, next, day)), actionLabel = "Undo", onAction = Msg.Food.UndoAdded, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
 }

@@ -144,7 +144,12 @@ class FoodScreenTest {
         screen.tap("Quick kcal")
         screen.has("Add 0 kcal")
         screen.type("2520")
+        // Past the goal: the sheet says so, and the button wants a second tap.
+        screen.has("You've had 0 of 2,400 kcal today. With this you'd be 120 kcal over.")
         screen.tap("Add 2,520 kcal")
+        screen.has("Tap again to go 120 kcal over")
+        screen.gone("Calories 2,520 / 2,400 kcal · 120 over")
+        screen.tap("Tap again to go 120 kcal over")
         screen.has("120 kcal over", "Calories 2,520 / 2,400 kcal · 120 over")
 
         screen.tap("Tue 24")
@@ -181,11 +186,14 @@ class FoodScreenTest {
         screen.tap("Quick kcal")
         screen.type("2450")
         screen.tap("Add 2,450 kcal")
+        screen.tap("Tap again to go 50 kcal over")
         screen.has("2 days in a row on goal")
         // The entry of today reads "Quick kcal" as well: the button is the second.
         screen.tap("Quick kcal", 1)
         screen.type("500")
+        screen.has("You're already 50 kcal over your 2,400 kcal goal today. With this you'd be 550 over.")
         screen.tap("Add 500 kcal")
+        screen.tap("Tap again to go 550 kcal over")
         // Past the goal by more than a tenth: today is off it, yesterday's run still stands.
         screen.has("550 kcal over", "1 day on goal · today keeps it going")
         screen.tab("Today")

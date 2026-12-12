@@ -33,6 +33,9 @@ import io.github.alexanderop.eisen.app.state.freshState
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodGoal
+import io.github.alexanderop.eisen.feature.food.GoalDirection
+import io.github.alexanderop.eisen.feature.food.OverGoal
+import io.github.alexanderop.eisen.app.elm.overGoalOf
 import io.github.alexanderop.eisen.feature.food.FoodSource
 import io.github.alexanderop.eisen.feature.food.MAX_AMOUNT
 import io.github.alexanderop.eisen.feature.food.MAX_GOAL_KCAL
@@ -303,6 +306,29 @@ class FoodUpdateTest {
         again.food(Msg.Food.UndoAgain).ignores(Msg.Food.UndoAgain)
         logged.ignores(Msg.Food.AddAgain("gone", 100.0))
         step().ignores(Msg.Food.AddAgain(skyr.id, 300.0))
+    }
+
+    @Test fun `a one-tap add past the calorie goal says by how much in its snackbar, not while gaining`() {
+        val goal = freshState(WeightUnit.KG).copy(foods = listOf(skyr), foodGoal = FoodGoal(kcal = 300))
+        val logged = opened(goal).food(Msg.Food.Scanned("4056489000006")).food(Msg.Food.SetAmount(300.0)).food(Msg.Food.ConfirmAmount, id = "e1")
+        val again = logged.food(Msg.Food.AddAgain(skyr.id, 300.0), now = noon + 60_000, id = "e2")
+        assertEquals("Added Skyr Natur, 300 g · 60 kcal over your goal", again.uiEvents.filterIsInstance<UiEvent.Snackbar>().single().text)
+        val gaining = opened(goal.copy(weightGoal = goal.weightGoal.copy(direction = GoalDirection.GAIN)))
+            .food(Msg.Food.Scanned("4056489000006")).food(Msg.Food.SetAmount(300.0)).food(Msg.Food.ConfirmAmount, id = "e1")
+            .food(Msg.Food.AddAgain(skyr.id, 300.0), now = noon + 60_000, id = "e2")
+        assertEquals("Added Skyr Natur, 300 g", gaining.uiEvents.filterIsInstance<UiEvent.Snackbar>().single().text)
+    }
+
+    @Test fun `the brake counts the day of the sheet, the plate it goes onto, and not what a change replaces`() {
+        val goal = freshState(WeightUnit.KG).copy(foods = listOf(skyr), foodGoal = FoodGoal(kcal = 300))
+        val logged = opened(goal).food(Msg.Food.Scanned("4056489000006")).food(Msg.Food.SetAmount(300.0)).food(Msg.Food.ConfirmAmount, id = "e1")
+        // 180 kcal logged: 200 more lands 80 over, 100 more does not.
+        assertEquals(OverGoal(180, 300, 80, true), overGoalOf(logged.model, AmountFor.Log, 200))
+        assertNull(overGoalOf(logged.model, AmountFor.Log, 100))
+        // The entry of 180 made 400 lands 100 over: the 180 it replaces does not count twice.
+        assertEquals(OverGoal(180, 300, 100, true), overGoalOf(logged.model, AmountFor.Entry("e1"), 400))
+        // Made smaller, it never brakes.
+        assertNull(overGoalOf(logged.model, AmountFor.Entry("e1"), 100))
     }
 
     @Test fun `quick kcal logs calories without a food, and changes them`() {

@@ -44,6 +44,9 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
 - `food-lookup` a barcode the phone knows needs no network; one Open Food Facts knows is kept.
 - `food-own` an own food from its form.
 - `food-quick` quick kcal: on the day logged at once, on the add screen onto the plate.
+- `food-brake` the brake on the calorie goal: food that would take the day past it (not while the weight goal is to gain)
+  shows a warning with how far over, and its log button (an add sheet, quick kcal, the plate) needs a second tap; a one-tap
+  add (Again, a meal, copy yesterday) says it in its snackbar, where Undo takes it back.
 - `food-timeline` the day's entries grouped when eaten within 30 minutes; a group opens to its entries; "Save these as a
   meal"; an entry's time changed from its sheet.
 - `food-again` one tap logs a food again, with Undo.
@@ -200,7 +203,7 @@ eisenctl doctor && eisenctl cleanup
 
 **Macros, the goal and its fill, the week strip and yesterday, quick kcal, the credit** (`food-macros`, `food-goal`,
 `food-strip`, `food-days`, `food-quick`, `food-credit`). "Fill carbs and fat from the rest" makes 289 g carbs and 67 g fat
-of 2,400 kcal and 160 g protein. A quick 2,520 kcal goes past the goal: "120 kcal over", in the same colours. Yesterday,
+of 2,400 kcal and 160 g protein. A quick 2,520 kcal goes past the goal: the sheet warns by how much and wants a second tap ("Tap again to go 120 kcal over"), then "120 kcal over", in the same colours. Yesterday,
 a tap on the strip, takes 500 kcal that today does not count; the next week is not to be had; the Food tab tapped again
 is today.
 
@@ -210,7 +213,7 @@ eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl visible "Today"
 eisenctl tap "Change goal" && eisenctl wait "Goal per day" && eisenctl scroll down && eisenctl tap "Fill carbs and fat from the rest" && eisenctl has "carbs goal 289 g" "fat goal 67 g" && eisenctl shot 18-goal
 for i in 1 2 3; do eisenctl visible "Save goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Save goal"
-eisenctl wait "Carbs 0 / 289 g" && eisenctl has "Fat 0 / 67 g" && eisenctl tap "Quick kcal" && eisenctl wait "Add 0 kcal" && eisenctl type 2520 && eisenctl wait "Add 2,520 kcal" && eisenctl tap "Add 2,520 kcal"
+eisenctl wait "Carbs 0 / 289 g" && eisenctl has "Fat 0 / 67 g" && eisenctl tap "Quick kcal" && eisenctl wait "Add 0 kcal" && eisenctl type 2520 && eisenctl wait "Add 2,520 kcal" && eisenctl has "You've had 0 of 2,400 kcal today. With this you'd be 120 kcal over." && eisenctl tap "Add 2,520 kcal" && eisenctl wait "Tap again to go 120 kcal over" && eisenctl tap "Tap again to go 120 kcal over"
 eisenctl wait "120 kcal over" && eisenctl has "Calories 2,520 / 2,400 kcal · 120 over" && eisenctl shot 19-over
 y="$(date -v-1d '+%a %-d')" && { eisenctl has "$y(, .*)?" 2> /dev/null || eisenctl tap "Previous week"; }
 eisenctl tap "$y(, .*)?" && eisenctl wait "Yesterday" && eisenctl has "Nothing logged on this day yet." "2,400 kcal left" && eisenctl tap "Quick kcal" && eisenctl wait "Add 0 kcal" && eisenctl type 500 && eisenctl tap "Add 500 kcal" && eisenctl wait "1,900 kcal left" && eisenctl shot 20-yesterday

@@ -73,6 +73,10 @@ import io.github.alexanderop.eisen.app.elm.Online
 import io.github.alexanderop.eisen.app.elm.againItems
 import io.github.alexanderop.eisen.app.elm.IconPicker
 import io.github.alexanderop.eisen.app.elm.canPickIcon
+import io.github.alexanderop.eisen.app.elm.overGoalOf
+import io.github.alexanderop.eisen.feature.food.OverGoal
+import io.github.alexanderop.eisen.feature.food.overGoalConfirm
+import io.github.alexanderop.eisen.feature.food.overGoalText
 import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.guessIcon
 import io.github.alexanderop.eisen.feature.food.iconOf
@@ -145,8 +149,8 @@ internal fun FoodSheets(model: Model, dispatch: (Msg) -> Unit) {
     val close = { dispatch(Msg.Food.CloseSheet) }
     when (val sheet = model.food.sheet) {
         null -> Unit
-        is FoodSheet.Amount -> AmountSheet(sheet, canPickIcon(model, sheet), minuteOfDay(model.now, model.zone), model.state.dailies.size < MAX_DAILIES, dispatch, close)
-        is FoodSheet.Quick -> QuickSheet(sheet.target, changing(model, sheet.target), minuteOfDay(model.now, model.zone), model.zone, dispatch, close)
+        is FoodSheet.Amount -> AmountSheet(sheet, canPickIcon(model, sheet), minuteOfDay(model.now, model.zone), model.state.dailies.size < MAX_DAILIES, { overGoalOf(model, sheet.target, it) }, dispatch, close)
+        is FoodSheet.Quick -> QuickSheet(sheet.target, changing(model, sheet.target), minuteOfDay(model.now, model.zone), model.zone, { overGoalOf(model, sheet.target, it) }, dispatch, close)
         is FoodSheet.Own -> OwnSheet(sheet, sheet.id?.let { id -> model.state.foods.firstOrNull { it.id == id } }, dispatch, close)
         FoodSheet.Goal -> GoalSheet(model, dispatch, close)
         is FoodSheet.Barcode -> BarcodeSheet(sheet.note, dispatch, close)
@@ -209,6 +213,22 @@ internal fun PrimaryButton(text: String, enabled: Boolean = true, onClick: () ->
     }
 }
 
+/**
+ * The button that logs food, with the brake on the calorie goal: while [over] is null it is the plain [PrimaryButton];
+ * when what it logs takes the day over the goal, a warning says by how much and, with [brake], the button needs a second
+ * tap, the way a delete does. Without it (a food that goes onto the plate, not into the day) the warning only shows: the
+ * plate's Log button brakes.
+ */
+@Composable
+internal fun LogButton(text: String, over: OverGoal?, enabled: Boolean = true, brake: Boolean = true, onClick: () -> Unit) {
+    if (over == null || !enabled) return PrimaryButton(text, enabled, onClick)
+    Text(overGoalText(over), color = EisenColors.Destructive, fontWeight = FontWeight.SemiBold)
+    if (brake) ConfirmButton(text, overGoalConfirm(over), onConfirm = onClick, modifier = Modifier.fillMaxWidth()) else PrimaryButton(text, enabled, onClick)
+}
+
+/** Whether a sheet for [target] logs into the day (and so brakes at the goal) rather than onto the plate. */
+private fun logsTheDay(target: AmountFor): Boolean = target == AmountFor.Log || target is AmountFor.Entry
+
 @Composable
 internal fun SecondaryButton(text: String, onClick: () -> Unit) {
     FilledTonalButton(
@@ -238,7 +258,7 @@ internal fun per100Text(food: Food): String = "${numberText(food.kcal)} kcal · 
  * (½, 1, 2 of the serving or the pack) or typed, and a button that says what it adds.
  */
 @Composable
-private fun AmountSheet(sheet: FoodSheet.Amount, canPick: Boolean, now: Int, canDaily: Boolean, dispatch: (Msg) -> Unit, close: () -> Unit) {
+private fun AmountSheet(sheet: FoodSheet.Amount, canPick: Boolean, now: Int, canDaily: Boolean, overWith: (Int) -> OverGoal?, dispatch: (Msg) -> Unit, close: () -> Unit) {
     val food = sheet.food
     val adds = entryOf(food, sheet.amount, "", 0, "")
     val icon = iconOf(food)
@@ -286,7 +306,7 @@ private fun AmountSheet(sheet: FoodSheet.Amount, canPick: Boolean, now: Int, can
         Text("${gramsText(adds.protein)} protein", color = EisenColors.MutedForeground)
         val target = sheet.target
         if (target is AmountFor.Entry) TimeField(sheet.minute, now) { dispatch(Msg.Food.SetTime(it)) }
-        PrimaryButton(confirmText(target, adds.kcal)) { dispatch(Msg.Food.ConfirmAmount) }
+        LogButton(confirmText(target, adds.kcal), overWith(adds.kcal), brake = logsTheDay(target)) { dispatch(Msg.Food.ConfirmAmount) }
         // Something eaten every day: logged by itself from now on, at this amount and time.
         if (target is AmountFor.Entry && canDaily) SecondaryButton("Log every day") { dispatch(Msg.Food.NewDaily(listOf(target.id))) }
         if (target is AmountFor.OnPlate) SecondaryButton("Take off the plate") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
@@ -323,7 +343,7 @@ private fun PictureButton(icon: FoodIcon, enabled: Boolean, onOpen: () -> Unit) 
  * [entry]: the quick entry or plate item it changes, null for a new one, which [target] logs or puts on the plate.
  */
 @Composable
-private fun QuickSheet(target: AmountFor, entry: io.github.alexanderop.eisen.feature.food.FoodEntry?, now: Int, zone: java.time.ZoneId, dispatch: (Msg) -> Unit, close: () -> Unit) {
+private fun QuickSheet(target: AmountFor, entry: io.github.alexanderop.eisen.feature.food.FoodEntry?, now: Int, zone: java.time.ZoneId, overWith: (Int) -> OverGoal?, dispatch: (Msg) -> Unit, close: () -> Unit) {
     var kcal by rememberSaveable { mutableIntStateOf(entry?.kcal ?: 0) }
     // -1: no time of its own (yet).
     var minute by rememberSaveable { mutableIntStateOf(entry?.let { entryMinute(it, zone) } ?: -1) }
@@ -345,7 +365,7 @@ private fun QuickSheet(target: AmountFor, entry: io.github.alexanderop.eisen.fea
             modifier = Modifier.fillMaxWidth(),
         )
         if (target is AmountFor.Entry) TimeField(minute.takeIf { it >= 0 }, now) { minute = it }
-        PrimaryButton(confirmText(target, kcal), enabled = kcal > 0) {
+        LogButton(confirmText(target, kcal), overWith(kcal), enabled = kcal > 0, brake = logsTheDay(target)) {
             dispatch(Msg.Food.SaveQuick(kcal, protein.takeIf { it > 0 }, name, minute.takeIf { it >= 0 && target is AmountFor.Entry }))
         }
         if (target is AmountFor.OnPlate) SecondaryButton("Take off the plate") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
