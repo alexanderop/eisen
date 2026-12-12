@@ -279,6 +279,28 @@ eisenctl adb shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && eisenctl adb sh
 eisenctl doctor && eisenctl cleanup
 ```
 
+**Mixed activity logging** at font scales 1.0, 1.3 and 2.0. The minute controls and save button stay
+reachable together for a three-sport session. Returning to Today offers a repeat next to the lifting plan.
+
+```sh
+eisenctl launch --state food
+eisenctl font 1.0
+eisenctl tap "Quick actions" && eisenctl visible "Log activity" && eisenctl tap "Log activity"
+eisenctl visible "Cross trainer" "Jump rope" "Boxing" "Custom sport" && eisenctl small && eisenctl shot activity-picker
+eisenctl tap "Cross trainer" && eisenctl tap "Add activity" && eisenctl tap Boxing
+eisenctl tap "Add activity" && eisenctl tap "Jump rope" && eisenctl tap "30 min" 3
+eisenctl visible "15 min" "Done" "Remove activity" && eisenctl small && eisenctl tap "15 min"
+eisenctl visible "75 min" "15 min" "Save session" && eisenctl small && eisenctl shot activity-review
+eisenctl font 1.3 && eisenctl visible "75 min" "15 min" "Save session" && eisenctl small && eisenctl shot activity-review-13
+eisenctl font 2.0 && eisenctl visible "75 min" "15 min" "Save session" && eisenctl small && eisenctl shot activity-review-20
+eisenctl font 1.0 && eisenctl tap "Save session" && eisenctl wait "Repeat · 75 min"
+eisenctl visible "Start workout" "Repeat · 75 min" && eisenctl shot activity-today
+eisenctl tap "Repeat · 75 min" && eisenctl tap "15 min" && eisenctl tap "10 min" && eisenctl wait "70 min" && eisenctl tap "Save session"
+eisenctl tab Progress && eisenctl wait "Jump rope · 10 min" && eisenctl visible "Jump rope · 15 min" && eisenctl shot activity-history
+eisenctl tap Charts && eisenctl wait "145 min" && eisenctl visible "25 min" "60 min" && eisenctl shot activity-time
+eisenctl doctor && eisenctl cleanup
+```
+
 ## Gotchas
 
 - `visible` fails for a handle at the edge of a list that scrolls, which may cut it off: the recipes check

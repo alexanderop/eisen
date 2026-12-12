@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.workout.ActivityBlock
 import io.github.alexanderop.eisen.feature.timer.boxing.BOXING_TEMPLATES
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingRoom
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingRound
@@ -24,6 +25,18 @@ import io.github.alexanderop.eisen.feature.workout.Workout as FinishedWorkout
  * A Msg that makes no sense in the current model (an index that is gone, a second Undo) changes nothing.
  */
 sealed interface Msg {
+    sealed interface Activities : Msg {
+        data object Open : Activities
+        data object Close : Activities
+        data class Repeat(val id: String) : Activities
+        data class Use(val name: String) : Activities
+        data class Put(val index: Int, val block: ActivityBlock) : Activities
+        data class Remove(val index: Int) : Activities
+        data class Save(val routineName: String? = null) : Activities
+        data class Delete(val id: String) : Activities
+        data class Forget(val name: String) : Activities
+    }
+
     /**
      * The running workout. The machine in `app/elm/WorkoutMachine.kt` decides; [update] adds the rest
      * timer, haptics, navigation and Undo around it. Start, SetWorkingWeight (from Settings) and

@@ -55,6 +55,10 @@ internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
                 open = false
                 dispatch(if (active) Msg.Nav.OpenWorkout else Msg.Workout(WorkoutEvent.Start))
             }
+            Action(Icons.Plus, "Log activity") {
+                open = false
+                dispatch(Msg.Activities.Open)
+            }
             Action(Icons.Timer, "Start timer") {
                 open = false
                 if (model.nav.tab != Tab.TIMER) dispatch(Msg.Nav.SelectTab(Tab.TIMER))

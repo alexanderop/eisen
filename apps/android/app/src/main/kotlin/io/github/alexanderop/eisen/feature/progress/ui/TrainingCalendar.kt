@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.feature.workout.minutes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -69,7 +70,8 @@ private fun entries(day: CalendarDay): List<String> =
     day.workouts.map { workout ->
         val minutes = durationMinutes(workout)
         if (minutes == null) workout.name else "${workout.name}, $minutes min"
-    } + day.timers.map { timer -> "${timer.name}${activityNote(timer)?.let { " ($it)" }.orEmpty()}, ${holdText(timer.seconds)}" }
+    } + day.timers.map { timer -> "${timer.name}${activityNote(timer)?.let { " ($it)" }.orEmpty()}, ${holdText(timer.seconds)}" } +
+        day.activities.map { "${it.routine.name}, ${it.routine.minutes} min" }
 
 private fun describe(day: CalendarDay): String = entries(day).joinToString(", ")
 

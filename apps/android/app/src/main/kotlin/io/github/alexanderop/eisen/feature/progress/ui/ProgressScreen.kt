@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.app.state.AppState
+import io.github.alexanderop.eisen.app.elm.trainingTimes
+import io.github.alexanderop.eisen.app.elm.trainingSeconds
 import androidx.compose.material3.MaterialTheme
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
@@ -54,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.core.Equipment
-import io.github.alexanderop.eisen.feature.timer.TimerSession
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.feature.progress.calendarWeeks
@@ -110,7 +112,7 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit) {
     val unit = state.settings.unit
     // Fixed while the screen is open, like the web view, so the calendar does not shift under a finger.
     // Selecting the tab puts the time of that tap into the model.
-    val now = remember { model.now }
+    val now = remember(state.activitySessions) { model.now }
 
     Column(
         Modifier
@@ -120,7 +122,7 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val week = foodWeek(model.copy(now = now))
-        if (state.history.isEmpty() && state.timerSessions.isEmpty()) {
+        if (state.history.isEmpty() && state.timerSessions.isEmpty() && state.activitySessions.isEmpty()) {
             Section(Gutter) {
                 Text("Finish your first workout and your progress shows up here.", color = EisenColors.MutedForeground)
             }
@@ -130,7 +132,20 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit) {
         }
 
         // A day with an interval timer is a training day. Volume and records stay with the workouts.
-        Consistency(state.history, state.timerSessions, now)
+        Consistency(state, now)
+        val times = remember(state.history, state.timerSessions, state.activitySessions, now) { trainingSeconds(state, now) }
+        if (times.isNotEmpty()) {
+            Section(Gutter) {
+                SectionHead("Training time", "Last 7 days")
+                Text(trainingTime(times.values.sum()), style = MaterialTheme.typography.headlineMedium)
+                times.entries.sortedByDescending { it.value }.forEach { (sport, seconds) ->
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(sport, Modifier.weight(1f))
+                        Text(trainingTime(seconds), color = EisenColors.Primary)
+                    }
+                }
+            }
+        }
         week?.let { FoodSection(it, dispatch) }
         if (state.history.isEmpty()) {
             WeightSection(model.copy(now = now), dispatch)
@@ -152,12 +167,23 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit) {
     }
 }
 
+private fun trainingTime(seconds: Long): String = when {
+    seconds < 60 -> "$seconds s"
+    seconds % 60 == 0L -> "${seconds / 60} min"
+    else -> "${seconds / 60} min ${seconds % 60} s"
+}
+
 @Composable
-private fun Consistency(history: List<Workout>, timers: List<TimerSession>, now: Long) {
-    val weeks = remember(history, timers) { calendarWeeks(history, now, WEEKS, timers = timers) }
-    val counts = weeks.map { week -> week.sumOf { it.workouts.size + it.timers.size } }
+private fun Consistency(state: AppState, now: Long) {
+    val history = state.history
+    val timers = state.timerSessions
+    val activities = state.activitySessions
+    val weeks = remember(history, timers, activities, now) {
+        calendarWeeks(history, now, WEEKS, timers = timers, activities = activities)
+    }
+    val counts = weeks.map { week -> week.sumOf { it.workouts.size + it.timers.size + it.activities.size } }
     val firstTrained = counts.indexOfFirst { it > 0 }
-    val streak = remember(history, timers) { weekStreak(history.map { it.startedAt } + timers.map { it.startedAt }, now) }
+    val streak = remember(history, timers, activities, now) { weekStreak(trainingTimes(state), now) }
     // Weeks before the first workout do not pull the average down.
     val perWeek = if (firstTrained == -1) 0.0 else counts.sum().toDouble() / (counts.size - firstTrained)
 

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.feature.workout.ui.ActivitySheet
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.text.TextAutoSize
@@ -209,6 +210,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
         return
     }
 
+    ActivitySheet(model, dispatch)
     val tab = model.nav.tab
     val screens = rememberSaveableStateHolder()
     Scaffold(

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.feature.workout.minutes
 import io.github.alexanderop.eisen.core.ui.largeText
 import io.github.alexanderop.eisen.core.ui.ScreenTitle
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
@@ -151,6 +152,20 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit) {
             SavedCard(changes, lastWorkout, history, model.settings.unit, onDismiss = { dispatch(Msg.Home.DismissSummary) }) { SavedAwardsReveal(model) }
         }
         NextCard(model, dispatch)
+        model.state.activitySessions.firstOrNull()?.let { last ->
+            EisenCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Eyebrow("Last activity session")
+                    Text(last.routine.name, style = MaterialTheme.typography.titleLarge)
+                    if (last.routine.blocks.size > 1) {
+                        Text(last.routine.blocks.joinToString(" · ") { it.sport }, color = EisenColors.MutedForeground)
+                    }
+                    FilledTonalButton(onClick = { dispatch(Msg.Activities.Repeat(last.id)) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Repeat · ${last.routine.minutes} min")
+                    }
+                }
+            }
+        }
         WeekStrip(model, dispatch)
         FoodTodayCard(model, dispatch)
         WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }

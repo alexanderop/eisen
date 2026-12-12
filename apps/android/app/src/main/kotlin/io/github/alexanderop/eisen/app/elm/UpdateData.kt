@@ -292,6 +292,7 @@ internal fun data(msg: Msg.Data, model: Model, env: Env): Next = when (msg) {
             overlay = overlayAfter(model.overlay, OverlayEvent.Cleared),
             undo = Undo(),
             food = model.food.copy(plate = emptyList(), add = null, sheet = null),
+            activityDraft = null,
             weight = WeightModel(),
             dataNotice = "All data erased.",
         ) and cmds
@@ -314,6 +315,7 @@ private fun import(model: Model, json: String): Next {
         medalShine = emptySet(),
         overlay = overlayAfter(model.overlay, OverlayEvent.Cleared),
         undo = Undo(),
+        activityDraft = null,
         weight = WeightModel(),
         dataNotice = BACKUP_RESTORED,
     ) and cmds

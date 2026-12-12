@@ -1,0 +1,67 @@
+package io.github.alexanderop.eisen.screens
+
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ActivitiesScreenTest {
+    @get:Rule val app = EisenApp("food")
+
+    @Test fun `a mixed visit repeats in two taps and counts once each time`() = with(app.screen) {
+        tap("Quick actions")
+        tap("Log activity")
+        tap("Cross trainer")
+        tap("Add activity")
+        tap("Boxing")
+        tap("Add activity")
+        tap("Jump rope")
+        tap("30 min", 2)
+        tap("15 min")
+        has("75 min", "Today · Counts as one workout")
+        tap("Save as routine")
+        type("Boxing mix")
+        tap("Save session and routine")
+        app.restart()
+        has("1 of 3 workouts in the last 7 days. Opens Progress.")
+        tap("Repeat · 75 min")
+        tap("Save session")
+        has("2 of 3 workouts in the last 7 days. Opens Progress.")
+        tab("Progress")
+        has("Boxing mix", "Jump rope · 15 min")
+        tap("Charts")
+        has("Training time", "150 min", "60 min", "30 min")
+        tap("Quick actions")
+        tap("Log activity")
+        tap("Boxing mix · 75 min")
+        tap("15 min")
+        tap("10 min")
+        tap("Save session")
+        has("220 min")
+        assertEquals(json("15"), saved("activityRoutines.0.blocks.2.minutes"))
+        assertEquals(json("10"), saved("activitySessions.0.routine.blocks.2.minutes"))
+    }
+
+    @Test fun `a custom sport becomes a recent choice and history can repeat or delete it`() = with(app.screen) {
+        tap("Quick actions")
+        tap("Log activity")
+        type("Bouldering")
+        tap("Add sport")
+        tap("Save session")
+        tap("Quick actions")
+        tap("Log activity")
+        has("Recent", "Bouldering")
+        tap("Cancel")
+        tab("Progress")
+        tap("Repeat")
+        has("Bouldering", "Save session")
+        tap("Cancel")
+        tap("Delete")
+        tap("Confirm delete")
+        has("Nothing logged yet")
+    }
+}

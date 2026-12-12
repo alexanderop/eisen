@@ -299,7 +299,7 @@ internal const val WEEK_MILLIS = 7L * 24 * 60 * 60 * 1000
 data class TrainingStats(val total: Int, val lastWeek: Int, val last: Long)
 
 fun trainingStats(state: AppState, now: Long): TrainingStats? {
-    val times = state.history.map { it.startedAt } + state.timerSessions.map { it.startedAt }
+    val times = trainingTimes(state)
     val last = times.maxOrNull() ?: return null
     return TrainingStats(times.size, times.count { now - it < WEEK_MILLIS }, last)
 }

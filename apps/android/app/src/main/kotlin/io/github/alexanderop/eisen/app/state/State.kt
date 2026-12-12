@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.app.state
 
+import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
+import io.github.alexanderop.eisen.feature.workout.ActivitySession
+import io.github.alexanderop.eisen.feature.workout.valid
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -142,6 +145,9 @@ data class AppState(
     val weightGoal: WeightGoal = WeightGoal(),
     /** Saved interval timers, in the order the Timer tab shows them. */
     val timerPresets: List<TimerPreset> = emptyList(),
+    /** Manual sessions snapshot their blocks so forgetting a routine leaves history intact. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val activitySessions: List<ActivitySession> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val activityRoutines: List<ActivityRoutine> = emptyList(),
     /** Finished interval timers, newest first. */
     val timerSessions: List<TimerSession> = emptyList(),
     /** The config each mode was last started with, so it opens the way the lifter left it. */
@@ -240,6 +246,8 @@ fun decodeState(json: String): AppState? = (loadState(json) as? Loaded.Ok)?.stat
 private fun inLimits(state: AppState): AppState {
     fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING) timerConfig(config) else config
     return state.copy(
+        activitySessions = state.activitySessions.filter { it.id.isNotBlank() && it.routine.valid() }.distinctBy { it.id },
+        activityRoutines = state.activityRoutines.filter { it.valid() }.distinctBy { it.name.lowercase() },
         wods = ownWods(state.wods),
         timerConfigs = state.timerConfigs.mapValues { (_, config) -> boxing(config) },
         timerPresets = state.timerPresets.map { it.copy(config = boxing(it.config)) },

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.progress
 
+import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -49,8 +50,9 @@ class CalendarDay(
     val workouts: List<Workout>,
     /** Interval timers done that day. A day with one counts as a training day. */
     val timers: List<TimerSession> = emptyList(),
+    val activities: List<ActivitySession> = emptyList(),
 ) {
-    val trained: Boolean get() = workouts.isNotEmpty() || timers.isNotEmpty()
+    val trained: Boolean get() = workouts.isNotEmpty() || timers.isNotEmpty() || activities.isNotEmpty()
 }
 
 /** The last `weeks` weeks as columns of seven days, Monday first, ending with the current week. */
@@ -60,15 +62,17 @@ fun calendarWeeks(
     weeks: Int,
     zone: ZoneId = ZoneId.systemDefault(),
     timers: List<TimerSession> = emptyList(),
+    activities: List<ActivitySession> = emptyList(),
 ): List<List<CalendarDay>> {
     val byDay = history.groupBy { dayOf(it.startedAt, zone) }
+    val activitiesByDay = activities.groupBy { dayOf(it.loggedAt, zone) }
     val timersByDay = timers.groupBy { dayOf(it.startedAt, zone) }
     val today = dayOf(now, zone)
     val first = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks((weeks - 1).toLong())
     return List(weeks) { week ->
         List(7) { day ->
             val date = first.plusDays((week * 7 + day).toLong())
-            CalendarDay(date.millis(zone), date == today, date > today, byDay[date] ?: emptyList(), timersByDay[date] ?: emptyList())
+            CalendarDay(date.millis(zone), date == today, date > today, byDay[date] ?: emptyList(), timersByDay[date].orEmpty(), activitiesByDay[date].orEmpty())
         }
     }
 }

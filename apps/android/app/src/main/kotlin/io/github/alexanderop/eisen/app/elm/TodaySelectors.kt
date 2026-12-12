@@ -53,7 +53,7 @@ fun trainingDays(model: Model): List<TrainingDay> {
     fun dayOf(at: Long): LocalDate = Instant.ofEpochMilli(at).atZone(model.zone).toLocalDate()
     val today = dayOf(model.now)
     val first = today.minusDays(DAYS_SHOWN - 1L)
-    val trained = (model.state.history.map { it.startedAt } + model.state.timerSessions.map { it.startedAt })
+    val trained = trainingTimes(model.state)
         .filter { model.now - it < WEEK_MILLIS }
         .map { at -> dayOf(at).let { if (it.isBefore(first)) first else if (it.isAfter(today)) today else it } }
         .toSet()

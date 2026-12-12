@@ -56,7 +56,7 @@ fun xpOf(state: AppState, records: Int = recordEvents(state.history).size): Long
     return state.history.size.toLong() * Xp.WORKOUT +
         sets.toLong() * Xp.SET +
         records.toLong() * Xp.RECORD +
-        state.timerSessions.size.toLong() * Xp.TIMER +
+        (state.timerSessions.size.toLong() + state.activitySessions.size) * Xp.TIMER +
         state.foodLog.map { it.day }.distinct().size.toLong() * Xp.FOOD_DAY +
         state.weights.size.toLong() * Xp.WEIGHT
 }
@@ -181,7 +181,7 @@ private fun current(units: Set<LocalDate>, now: LocalDate, back: (LocalDate) -> 
 private fun progress(done: Int, goal: Int): Float = (done.toFloat() / goal).coerceIn(0f, 1f)
 
 private fun consistencyMedals(state: AppState, now: Long, zone: ZoneId): List<Medal> {
-    val trainings = (state.history.map { it.startedAt } + state.timerSessions.map { it.startedAt }).sorted()
+    val trainings = trainingTimes(state).sorted()
     val firstOfWeek = LinkedHashMap<LocalDate, Long>()
     for (at in trainings) firstOfWeek.putIfAbsent(mondayOf(dayOf(at, zone)), at)
     val weeks = firstOfWeek.keys

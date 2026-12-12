@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
+import io.github.alexanderop.eisen.feature.workout.ActivitySession
+import io.github.alexanderop.eisen.feature.workout.minutes
+import io.github.alexanderop.eisen.core.ui.ConfirmButton
 import io.github.alexanderop.eisen.core.ui.EmptyPanel
 import io.github.alexanderop.eisen.core.ui.ScreenInset
 import io.github.alexanderop.eisen.core.ui.SectionTabs
@@ -168,10 +171,15 @@ private fun ViewSwitch(view: HistoryView, onChange: (HistoryView) -> Unit) {
     SectionTabs(views, view, onChange)
 }
 
-/** A line of the log: a finished workout or a finished interval timer, ordered by when they started. */
+/** A line of the log: a finished workout, timer or manual activity session, ordered by when they started. */
 private sealed interface LogItem {
     val startedAt: Long
     val key: String
+
+    class Manual(val session: ActivitySession) : LogItem {
+        override val startedAt get() = session.loggedAt
+        override val key get() = "a:" + session.id
+    }
 
     class Lift(val workout: Workout, val records: Set<String>) : LogItem {
         override val startedAt get() = workout.startedAt
@@ -195,9 +203,11 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit) {
     val timers = model.state.timerSessions
     // Per workout, the exercises that set a record on that day.
     val records = remember(history) { history.indices.map { recordIds(history, it) } }
-    val items = remember(history, records, timers) {
-        (history.mapIndexed { index, workout -> LogItem.Lift(workout, records[index]) } + timers.map { LogItem.Interval(it, wasWodRecord(timers, it)) })
-            .sortedByDescending { it.startedAt }
+    val activities = model.state.activitySessions
+    val items = remember(history, records, timers, activities) {
+        val lifts = history.mapIndexed { index, workout -> LogItem.Lift(workout, records[index]) }
+        val intervals = timers.map { LogItem.Interval(it, wasWodRecord(timers, it)) }
+        (lifts + intervals + activities.map { LogItem.Manual(it) }).sortedByDescending { it.startedAt }
     }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -218,7 +228,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit) {
     ) {
         if (items.isEmpty()) {
             item(key = "empty") {
-                EmptyPanel("Nothing logged yet", "Finished workouts and timer sessions will appear here.") {
+                EmptyPanel("Nothing logged yet", "Workouts, timers and logged activities will appear here.") {
                     TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(exerciseLibrary = false)) }) { Text("View routines") }
                     TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text("Open timer") }
                 }
@@ -226,6 +236,18 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit) {
         }
         items(items, key = { it.key }) { item ->
             when (item) {
+                is LogItem.Manual -> {
+                    val session = item.session
+                    HistoryCard {
+                        Text(session.routine.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("${formatDate(session.loggedAt)} · ${session.routine.minutes} min", color = EisenColors.MutedForeground)
+                        session.routine.blocks.forEach { Text("${it.sport} · ${it.minutes} min") }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { dispatch(Msg.Activities.Repeat(session.id)) }) { Text("Repeat") }
+                            ConfirmButton("Delete", "Confirm delete", { dispatch(Msg.Activities.Delete(session.id)) }, ghost = true)
+                        }
+                    }
+                }
                 is LogItem.Lift -> {
                     val workout = item.workout
                     SwipeToDelete(workout.name, onDelete = { deleteWithUndo(workout) }, modifier = Modifier.animateItem()) {

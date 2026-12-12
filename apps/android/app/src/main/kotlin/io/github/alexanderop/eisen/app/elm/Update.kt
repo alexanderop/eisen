@@ -26,6 +26,7 @@ internal infix fun Model.and(cmd: Cmd): Next = this to listOf(cmd)
 
 fun update(msg: Msg, model: Model, env: Env): Next {
     val (next, cmds) = when (msg) {
+        is Msg.Activities -> activities(msg, model, env)
         is Msg.Workout -> touch(msg.event, model, env)
         is Msg.WorkoutScreen -> workoutScreen(msg, model, env)
         is Msg.Nav -> nav(msg, model, env)
