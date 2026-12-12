@@ -169,6 +169,7 @@ object Icons {
         "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z",
     )
     val Minus = pathIcon("Minus", "M5 12h14")
+    val Scale = pathIcon("Scale", "M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z", "M7 9q5-4 10 0", "m12 13 2-4")
     val Plus = pathIcon("Plus", "M5 12h14", "M12 5v14")
     val Close = pathIcon("Close", "M18 6 6 18", "m6 6 12 12")
     val Search = pathIcon("Search", "m21 21-4.34-4.34", "M11 3a8 8 0 1 0 0 16 8 8 0 1 0 0-16z")

@@ -27,7 +27,8 @@ class WodsScreenTest {
     }
 
     @Test fun `the list, an own WOD, the search and a detail`() {
-        screen.tab("Timer")
+        screen.tab("Train")
+        screen.tap("Timer")
         screen.has("Benchmarks", "My WODs", "Best 7 rounds", "Best 7:42")
         screen.tap("Garage burner")
         screen.has("Start", "10 × Kettlebell Swing 16kg", "BEST")
@@ -42,7 +43,8 @@ class WodsScreenTest {
     }
 
     @Test fun `Fran run against the best to a record, a first run of Grace, and a run ended without saving`() {
-        screen.tab("Timer")
+        screen.tab("Train")
+        screen.tap("Timer")
         screen.tap("Fran")
         screen.tap("Start")
         screen.later(10)

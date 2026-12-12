@@ -6,7 +6,7 @@ description: Drive the real Eisen Android app (Kotlin, Compose) on the emulator 
 # Verify Eisen on the emulator
 
 Eisen is a workout tracker. The app is `apps/android` (the PWA in `apps/web` is frozen: do not
-verify it). A user touches five tabs: Home, Workouts, Timer, Food, History, and Settings behind the gear on Home. Unit tests cover the
+verify it). A user touches four tabs (Today, Train, Food, Progress) around Quick actions. Timer is in Train and Settings is behind the gear on Today. Unit tests cover the
 pure program; this skill covers what they cannot: the running app, its services, its notifications
 and its saved file.
 
@@ -46,7 +46,7 @@ eisenctl launch --fresh --animations   # the same with the animation scales left
   A run with the animations off is faster and steadier, and misses what only breaks while something
   moves: a tap during a transition, a screen reopened while it leaves. Run the recipes that say so with
   `--animations`.
-- Ready means the app's first screen is drawn (the five tabs, or a workout that runs), not that the
+- Ready means the app's first screen is drawn (the four tabs, or a workout that runs), not that the
   process started. It prints `ready: <evidence directory>`. If it cannot get there in 30 seconds it
   fails and says so.
 - One run at a time: a second `launch` refuses while a run is open.

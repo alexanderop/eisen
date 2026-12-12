@@ -16,7 +16,7 @@ The result counts combinations and estimates punches.
 
 ## How to get to it (user POV)
 
-- Timer tab, page `Timers`: the wide `Boxing` card (`6 × 3:00 / 1:00` on fresh data).
+- Train → Timer, page `Timers`: the wide `Boxing` card (`6 × 3:00 / 1:00` on fresh data).
 - A saved boxing timer under `Saved timers`: its play button starts it.
 
 ## Driving it with eisenctl
@@ -35,7 +35,7 @@ eisenctl launch --state short-timers
 `6 rounds · 23:00 total`, and a tile per round (`1` `Jab only` `Fast`, ...).
 
 ```sh
-eisenctl tab Timer && eisenctl tap "Timers" && eisenctl tap "Boxing" && eisenctl wait "Start"
+eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && eisenctl tap "Boxing" && eisenctl wait "Start"
 eisenctl has "6 rounds · 23:00 total" "Jab only" && eisenctl shot 01-boxing-setup
 ```
 

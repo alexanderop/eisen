@@ -367,13 +367,13 @@ sealed interface SchemeChoice {
 }
 
 /**
- * What shows above the app's bar. [BAR_TABS] are in the bar; [SETTINGS] opens from the gear on Today. Back goes to Today
- * from every other one. The names are kept by Android when the process ends (`MainActivity`), so they do not change.
+ * What shows above the app's bar. [BAR_TABS] are in the bar; [SETTINGS] opens from the gear on Today. Timer opens from Train
+ * and returns there on Back. Other tabs go back to Today. The names are kept by Android when the process ends (`MainActivity`), so they do not change.
  */
 enum class Tab { HOME, WORKOUTS, TIMER, FOOD, HISTORY, SETTINGS }
 
 /** The tabs of the bar at the bottom, in its order. */
-val BAR_TABS: List<Tab> = listOf(Tab.HOME, Tab.WORKOUTS, Tab.TIMER, Tab.FOOD, Tab.HISTORY)
+val BAR_TABS: List<Tab> = listOf(Tab.HOME, Tab.WORKOUTS, Tab.FOOD, Tab.HISTORY)
 
 /** The switch at the top of the History tab: the list of what was done, the charts, or the medal case. */
 enum class HistoryView { LOG, PROGRESS, MEDALS }

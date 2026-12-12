@@ -25,7 +25,8 @@ class TimerScreenTest {
     private fun session(vararg keys: String) = json(keys.map { saved("timerSessions.0.$it") }.toString())
 
     private fun timers() {
-        screen.tab("Timer")
+        screen.tab("Train")
+        screen.tap("Timer")
         screen.tap("Timers")
     }
 

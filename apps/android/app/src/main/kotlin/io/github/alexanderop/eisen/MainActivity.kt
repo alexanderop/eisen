@@ -216,11 +216,13 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
         // On the Food tab above its Scan and Add, which a snackbar with Undo must not cover.
         snackbarHost = { SnackbarHost(Eisen.snackbars.host, Modifier.padding(bottom = if (showsFood(model)) 72.dp else 0.dp)) },
         bottomBar = {
-            if (tab in BAR_TABS && (tab != Tab.WORKOUTS || openRoutine(model) == null)) {
+            val selected = if (tab == Tab.TIMER) Tab.WORKOUTS else tab
+            if (selected in BAR_TABS && (tab != Tab.WORKOUTS || openRoutine(model) == null)) {
                 NavigationBar(containerColor = EisenColors.Card) {
                     for (item in BAR_TABS) {
+                        if (item == Tab.FOOD) QuickActions(model, dispatch)
                         NavigationBarItem(
-                            selected = tab == item,
+                            selected = selected == item,
                             onClick = { dispatch(Msg.Nav.SelectTab(item)) },
                             icon = { Icon(item.icon, contentDescription = null) },
                             // A large font shrinks the label instead of breaking it mid-word ("Pro / gress").

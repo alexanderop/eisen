@@ -360,6 +360,7 @@ private fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
             // The builder asks before it loses changes; the detail goes back to the list.
             nav.tab == Tab.TIMER && nav.timerPage == TimerPage.WODS && model.wods.draft != null -> return wods(Msg.Wods.Leave, model, env)
             nav.tab == Tab.TIMER && nav.timerPage == TimerPage.WODS && model.wods.detail != null -> return wods(Msg.Wods.Close, model, env)
+            nav.tab == Tab.TIMER -> nav.copy(tab = Tab.WORKOUTS)
             nav.tab != Tab.HOME -> nav.copy(tab = Tab.HOME)
             else -> nav
         }

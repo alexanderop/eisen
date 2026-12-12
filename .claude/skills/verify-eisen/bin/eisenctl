@@ -170,7 +170,7 @@ case "${1:-}" in
     # The phone's clock at the start: `buzzed` only looks at vibrations after it.
     "$ADB" shell date +%m-%d_%H:%M:%S.000 | tr -d '\r' | tr _ ' ' > "$STATE/started"
     "$ADB" shell am start -n $PKG/.MainActivity > /dev/null
-    # Ready is the app's first screen with its texts: the five tabs, or a workout or timer that runs.
+    # Ready is the app's first screen with its texts: the four tabs, or a workout or timer that runs.
     shown() { fresh | grep -qE "text=\"[^\"]+\"[^>]* package=\"$PKG\""; }
     deadline=$(( $(date +%s) + 30 ))
     until shown || [ "$(date +%s)" -ge "$deadline" ]; do :; done
@@ -226,11 +226,11 @@ case "${1:-}" in
     # A tab of the bar: the lowest match of its name (Food's day is called "Today" too).
     self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
     case "${2:-}" in
-      Today|Progress|Train|Timer|Food)
+      Today|Progress|Train|Food)
         n="$(nodes | grep -E "^(text|content-desc)=$2$TAB" | awk -F'\t' '{ split($2, a, /[^0-9]+/); if (a[3] + 0 >= best) { best = a[3] + 0; n = NR } } END { print n }')"
         [ -n "$n" ] || die "'$2' is not on screen"
         exec "$self" tap "$2" "$n" ;;
-      *) die "tab Today|Progress|Train|Timer|Food" ;;
+      *) die "tab Today|Progress|Train|Food" ;;
     esac
     ;;
   tap|hold)
@@ -609,7 +609,7 @@ $(echo "$ignored" | cut -c1-160)"
     go wait "Start workout" && seen
     go tab Train && go wait "Workout A" && go shot 02-workouts
     # A timer's setup, then back to the list.
-    go tab Timer && go tap "Timers" && go tap "Tabata" && go wait "Start" && go shot 03-timer-setup && go back
+    go tap Timer && go tap "Timers" && go tap "Tabata" && go wait "Start" && go shot 03-timer-setup && go back
     # The Food tab, its add screen, the scanner (its own screen or the typed barcode, either way put away).
     go tab Food && go wait "0 kcal eaten" && go shot 04-food && go tap "\+ Add" && go wait "Search foods" && seen
     go tap "Scan" && sleep 5 && go shot 05-scan && seen && go back && sleep 1

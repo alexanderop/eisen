@@ -6,7 +6,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The bar's five tabs, contextual actions and the gear for Settings. */
+/** The bar's four tabs, contextual actions and the gear for Settings. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class NavigationScreenTest {
@@ -14,7 +14,7 @@ class NavigationScreenTest {
     private val screen get() = app.screen
 
     @Test fun `Today shows the week, the next workout and the food card`() {
-        screen.has("Settings", "Today", "Train", "Timer", "Food", "Progress", "0 of 3 workouts in the last 7 days. Opens Progress.")
+        screen.has("Settings", "Today", "Train", "Quick actions", "Food", "Progress", "0 of 3 workouts in the last 7 days. Opens Progress.")
         // The workout leads the page: what it is and how much of it, above its button.
         screen.has("NEXT UP", "Workout A", "4 exercises · 18 sets", "Start workout")
         screen.find("FOOD TODAY")
@@ -27,7 +27,8 @@ class NavigationScreenTest {
     @Test fun `the bar opens every tab`() {
         screen.tab("Food")
         screen.has("Change goal", "2,400 kcal left")
-        screen.tab("Timer")
+        screen.tab("Train")
+        screen.tap("Timer")
         screen.has("WODs", "Timers")
         screen.tab("Train")
         screen.has("Workout A")
@@ -35,6 +36,38 @@ class NavigationScreenTest {
         screen.has("History", "Charts")
         screen.tab("Today")
         screen.has("Settings")
+    }
+
+    @Test fun `quick actions start and resume the same workout from Progress`() {
+        screen.tab("Progress")
+        screen.tap("Quick actions")
+        screen.tap("Start workout")
+        screen.has("Workout A", "Finish")
+        screen.back()
+        screen.tab("Progress")
+        screen.tap("Quick actions")
+        screen.tap("Resume workout")
+        screen.has("Workout A", "Finish")
+    }
+
+    @Test fun `quick actions log weight over Train and open food entry`() {
+        screen.tab("Train")
+        screen.tap("Quick actions")
+        screen.tap("Log weight")
+        screen.tap(Regex("Save .* kg"))
+        screen.has("Routines")
+        screen.tap("Quick actions")
+        screen.has("Update weight")
+        screen.tap("Log food")
+        screen.has("Add food", "Search foods")
+    }
+
+    @Test fun `quick timer bypasses WODs and Back returns to Train`() {
+        screen.tap("Quick actions")
+        screen.tap("Start timer")
+        screen.has("Tabata", "Timers")
+        screen.back()
+        screen.has("Routines", "Timer")
     }
 
     @Test fun `Today previews the routine without starting it`() {

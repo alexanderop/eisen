@@ -455,8 +455,8 @@ class TimerUpdateTest {
         assertEquals("Voice off", callsSummary(DEFAULT_TIMER_CALLS.copy(minutes = 0, halfway = false, final = false, phases = false, beeps = false)))
     }
 
-    @Test fun `the bar holds five tabs, Settings is none, and the charts are a switch in Progress`() {
-        assertEquals(listOf(Tab.HOME, Tab.WORKOUTS, Tab.TIMER, Tab.FOOD, Tab.HISTORY), io.github.alexanderop.eisen.app.elm.BAR_TABS)
+    @Test fun `the bar holds four tabs, Timer belongs to Train, and the charts are a switch in Progress`() {
+        assertEquals(listOf(Tab.HOME, Tab.WORKOUTS, Tab.FOOD, Tab.HISTORY), io.github.alexanderop.eisen.app.elm.BAR_TABS)
         val history = stepOf().send(Msg.Nav.SelectTab(Tab.HISTORY))
         assertEquals(HistoryView.LOG, history.model.nav.history)
         val progress = history.send(Msg.Nav.ShowHistory(HistoryView.PROGRESS), now = 8_000)
@@ -466,12 +466,12 @@ class TimerUpdateTest {
         // The choice stays while the lifter goes elsewhere and comes back.
         val away = progress.send(Msg.Nav.SelectTab(Tab.TIMER)).send(Msg.Nav.Back).send(Msg.Nav.SelectTab(Tab.HISTORY))
         assertEquals(HistoryView.PROGRESS, away.model.nav.history)
-        // Back closes a timer's setup before it goes home.
+        // Back closes a timer's setup before it goes back to Train.
         val open = stepOf().send(Msg.Timer.Open(TimerMode.EMOM))
         val list = open.send(Msg.Nav.Back)
         assertNull(list.model.timerSetup)
         assertEquals(Tab.TIMER, list.model.nav.tab)
-        assertEquals(Tab.HOME, list.send(Msg.Nav.Back).model.nav.tab)
+        assertEquals(Tab.WORKOUTS, list.send(Msg.Nav.Back).model.nav.tab)
         // Settings is no tab of the bar: the gear on Home opens it, Back goes home, and it comes back after a restart.
         val settings = stepOf().send(Msg.Nav.SelectTab(Tab.SETTINGS))
         assertTrue(handlesBack(settings.model))

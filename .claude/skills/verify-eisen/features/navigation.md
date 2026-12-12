@@ -6,6 +6,8 @@ Use the food fixture with two routines and an empty training log. The gear leads
 eisenctl launch --state food
 eisenctl font 1.0 && eisenctl visible "Start workout" "View exercises" "Train" && eisenctl small && eisenctl shot today
 eisenctl tab Train && eisenctl wait Routines && eisenctl shot train
+eisenctl tap "Quick actions" && eisenctl has "Start workout" "Start timer" "Log weight" "Log food" && eisenctl shot quick-actions
+eisenctl tap "Start timer" && eisenctl wait Tabata && eisenctl back && eisenctl wait Routines
 eisenctl tap Exercises && eisenctl wait "Search exercises" && eisenctl shot exercises
 eisenctl tap "Hack Squat" && eisenctl wait Close && eisenctl shot detail && eisenctl tap Close
 eisenctl tab Food && eisenctl wait Goals && eisenctl has Meals "Daily foods" && eisenctl shot food
@@ -22,11 +24,11 @@ At large font scales check the timer duration, gram units, navigation labels and
 ```sh
 eisenctl launch --state food
 eisenctl font 1.3
-eisenctl tab Timer && eisenctl tap Timers && eisenctl wait Tabata && eisenctl shot timer-13
+eisenctl tab Train && eisenctl tap Timer && eisenctl tap Timers && eisenctl wait Tabata && eisenctl shot timer-13
 eisenctl tab Food && eisenctl wait Calories && eisenctl shot food-13
 eisenctl tab Progress && eisenctl wait History && eisenctl shot history-13
 eisenctl font 2.0
-eisenctl tab Timer && eisenctl tap Timers && eisenctl wait Tabata && eisenctl shot timer-20
+eisenctl tab Train && eisenctl tap Timer && eisenctl tap Timers && eisenctl wait Tabata && eisenctl shot timer-20
 eisenctl tab Food && eisenctl wait Calories && eisenctl shot food-20
 eisenctl tab Progress && eisenctl wait History && eisenctl shot history-20
 eisenctl doctor && eisenctl cleanup

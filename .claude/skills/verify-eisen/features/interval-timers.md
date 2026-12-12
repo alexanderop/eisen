@@ -1,6 +1,6 @@
 # Interval timers
 
-Four timers on the Timer tab: Tabata (work and rest in rounds), EMOM, AMRAP and For Time. The
+Four timers under Train → Timer: Tabata (work and rest in rounds), EMOM, AMRAP and For Time. The
 lifter sets them with wheels or starts a saved one, hears beeps and a voice, and gets a result that
 is filed in the history, where it counts as training like a workout. The result asks "What was it?"
 (jump rope, cross trainer, ...), which the history shows and can change. A run survives the screen
@@ -23,7 +23,7 @@ going off and the app being killed.
 
 ## How to get to it (user POV)
 
-- Timer tab, page `Timers` (the tab opens on `WODs` after fresh data): a card per mode.
+- Train → Timer, page `Timers` (the screen opens on `WODs` after fresh data): a card per mode.
 - A saved timer under `Saved timers`: the row opens its setup, the play button starts it.
 - `Again` on a result.
 - "What was it?" on a result; a tap on a finished timer in History › Log for its sheet.
@@ -42,7 +42,7 @@ eisenctl launch --state short-timers
 `Total 3:50`, a `Voice` row, `Save as preset`, `Start`.
 
 ```sh
-eisenctl tab Timer && eisenctl tap "Timers" && eisenctl tap "Tabata" && eisenctl wait "Start"
+eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && eisenctl tap "Tabata" && eisenctl wait "Start"
 eisenctl has "Total 3:50" "Save as preset" && eisenctl shot 01-tabata-setup
 eisenctl tap "Back to the timers" && eisenctl wait "Saved timers"
 ```
@@ -152,7 +152,7 @@ Back closes the sheet onto the log, whose row no longer names an activity.
 
 ```sh
 eisenctl launch --state short-timers
-eisenctl tab Timer && eisenctl tap "Timers" && eisenctl scroll down
+eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && eisenctl scroll down
 eisenctl tap "Start Quick Tabata" && eisenctl wait "GET READY"
 eisenctl wait "Completed" 45 && eisenctl has "What was it\?" "Boxing" "Jump rope" "Battle rope" "Cross trainer" "Rowing" "Bike" "Running" && eisenctl shot 31-result-chips
 jq -e '.timerSessions[0] | .name == "Quick Tabata" and (has("activity") | not)' "$(eisenctl state 32-filed-without)"

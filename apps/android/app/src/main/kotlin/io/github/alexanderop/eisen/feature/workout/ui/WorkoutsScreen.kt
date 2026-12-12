@@ -97,6 +97,7 @@ import io.github.alexanderop.eisen.core.ui.ColumnReorderState
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.SwipeHaptics
 import io.github.alexanderop.eisen.core.ui.ExerciseTile
+import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.IntStepper
 import io.github.alexanderop.eisen.core.ui.ReorderableColumnItem
@@ -143,7 +144,19 @@ fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit) {
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                ScreenTitle("Train", Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
+                Row(
+                    Modifier.fillMaxWidth().padding(start = ScreenInset, end = ScreenInset, top = ScreenInset),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ScreenTitle("Train", Modifier.weight(1f))
+                    FilledTonalButton(
+                        onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Icon(Icons.Timer, null, Modifier.size(20.dp))
+                        Text("Timer", Modifier.padding(start = 8.dp))
+                    }
+                }
                 SectionTabs(listOf(false to "Routines", true to "Exercises"), library) { dispatch(Msg.Nav.ShowTrain(exerciseLibrary = it)) }
                 if (library) {
                     ExerciseLibrary(

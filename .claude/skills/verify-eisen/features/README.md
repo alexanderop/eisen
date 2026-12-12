@@ -46,7 +46,7 @@ time. Only a journey whose every recipe passed on an APK built from the current 
   `SKILL.md`) and ends with `eisenctl doctor && eisenctl cleanup`.
 - Fresh data means: workouts "Workout A" and "Workout B", kilograms, Hack Squat 80kg, Bench Press
   80kg, Barbell Row 60kg, Dips at bodyweight, an empty history, no saved timers, no own WODs.
-- The app opens on Today. The five tabs are the texts `Today`, `Train`, `Timer`, `Food`,
+- The app opens on Today. The four tabs surround `Quick actions`. They read `Today`, `Train`, `Food`,
   `Progress` at the bottom, on every top-level screen. Settings is no tab: the gear at the top right of Today
   (described `Settings`) opens it, and Back goes home from it.
 

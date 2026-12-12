@@ -25,7 +25,8 @@ class BoxingScreenTest {
     }
 
     private fun timers() {
-        screen.tab("Timer")
+        screen.tab("Train")
+        screen.tap("Timer")
         screen.tap("Timers")
     }
 

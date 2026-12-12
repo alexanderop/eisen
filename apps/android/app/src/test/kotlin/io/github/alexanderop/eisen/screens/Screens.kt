@@ -340,7 +340,7 @@ fun assertSaid(vararg sounds: String) {
     }
 }
 
-/** A tab of the bar: "Today", "Train", "Timer", "Food" or "Progress" (the last of the same text on screen). */
+/** A tab of the bar: "Today", "Train", "Food" or "Progress" (the last of the same text on screen). */
 fun Screen.tab(name: String) {
     onAllNodesWithText(name).onLast().performClick()
     waitForIdle()
