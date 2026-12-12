@@ -126,5 +126,6 @@ private fun MacroRow(label: String, eaten: Double, goal: Int?) {
  */
 @Composable
 internal fun StreakLine(text: String) {
-    Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = EisenColors.Primary)
+    // Not in the colour of the app: coloured text is something to tap.
+    Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
 }

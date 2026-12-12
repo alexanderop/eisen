@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +46,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -214,13 +214,14 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             (checkIn(model) as? CheckIn.Shown)?.let { shown -> item(key = "check-in") { CheckInCard(shown, model.state.settings.unit, dispatch) } }
             item(key = "summary") { DaySummary(day, streak = if (day.day == today(model)) foodStreakText(model) else null, onGoal = { dispatch(Msg.Food.OpenGoal) }) }
             item(key = "diary-tools") {
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    TextButton(onClick = { dispatch(Msg.Food.OpenMeals) }) { Text("Meals") }
-                    TextButton(onClick = { dispatch(Msg.Food.OpenDailies) }) {
-                        Text(if (model.state.dailies.isEmpty()) "Daily foods" else "Daily foods · ${model.state.dailies.count { it.on }} on")
-                    }
-                    TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text("Goals") }
-                }
+                val dailies = model.state.dailies
+                DiaryTools(
+                    listOf(
+                        DiaryTool("Meals", if (meals.isEmpty()) "None yet" else "${meals.size} saved") { dispatch(Msg.Food.OpenMeals) },
+                        DiaryTool("Daily foods", if (dailies.isEmpty()) "None yet" else "${dailies.count { it.on }} on") { dispatch(Msg.Food.OpenDailies) },
+                        DiaryTool("Goals", day.goal.kcal?.let { "${kcalText(it)} kcal" } ?: "Not set") { dispatch(Msg.Food.OpenGoal) },
+                    ),
+                )
             }
             // Right under the numbers, on the first screen: the fastest way to log.
             if (meals.isNotEmpty() || again.isNotEmpty()) {
@@ -387,11 +388,8 @@ private fun DaySummary(day: FoodDay, streak: String?, onGoal: () -> Unit) {
         Column(Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val goal = day.goal
             val unset = goal == FoodGoal()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(kcalHeadline(day), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground, modifier = Modifier.weight(1f).semantics { heading() })
-                // Its picture ends where the bars end; the target stays 48 dp.
-                if (!unset) IconButton(onClick = onGoal, modifier = Modifier.offset(x = 14.dp).size(48.dp)) { Icon(Icons.Pencil, contentDescription = "Change goal", tint = EisenColors.MutedForeground, modifier = Modifier.size(20.dp)) }
-            }
+            // The goal is changed from "Goals" under the card, not from a second button in it.
+            Text(kcalHeadline(day), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
             val kcal = day.totals.kcal
             Bar("Calories", kcal.toDouble(), goal.kcal?.toDouble(), kcalLine(kcal, goal.kcal))
             streak?.let { StreakLine(it) }
@@ -447,7 +445,8 @@ private fun MacroCell(label: String, eaten: Double, goal: Int?, modifier: Modifi
         },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(label, color = if (accent) EisenColors.Primary else EisenColors.MutedForeground, fontSize = 14.sp)
+        // Only the bar has the colour of the app: coloured text on this screen is something to tap.
+        Text(label, color = EisenColors.MutedForeground, fontSize = 14.sp)
         val (main, over) = text.split(" · ").let { it.first() to it.getOrNull(1) }
         Text(main, fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
         if (goal != null && goal > 0) {
@@ -547,6 +546,8 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: B
             if (line.isNotEmpty()) Text(line, color = EisenColors.MutedForeground, fontSize = 14.sp)
         }
         Text(kcalText(entry.kcal), fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+        // Says the row opens, as the arrow of a group says it unfolds.
+        if (!picking) Icon(Icons.ChevronRight, contentDescription = null, tint = EisenColors.MutedForeground, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -649,7 +650,7 @@ private fun LogAgain(meals: List<Meal>, items: List<AgainItem>, onMeal: (Meal) -
                 val kcal = kcalText(mealTotals(meal).kcal)
                 SuggestionChip(
                     onClick = { onMeal(meal) },
-                    label = { Text("${meal.name} · $kcal kcal", fontWeight = FontWeight.SemiBold) },
+                    label = { ChipLabel("${meal.name} · $kcal kcal") },
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Add meal ${meal.name}, $kcal kcal" },
                     colors = SuggestionChipDefaults.suggestionChipColors(containerColor = EisenColors.Primary.copy(alpha = 0.08f), labelColor = EisenColors.Foreground),
                     border = BorderStroke(1.dp, EisenColors.Primary.copy(alpha = 0.45f)),
@@ -659,12 +660,63 @@ private fun LogAgain(meals: List<Meal>, items: List<AgainItem>, onMeal: (Meal) -
                 val text = "${item.food.name} ${amountText(item.amount, item.food.unit)}"
                 SuggestionChip(
                     onClick = { onAdd(item) },
-                    label = { Text(text, fontWeight = FontWeight.SemiBold) },
+                    label = { ChipLabel(text) },
                     icon = { FoodIconImage(iconOf(item.food), size = ChipIconSize) },
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Add $text again" },
                     colors = SuggestionChipDefaults.suggestionChipColors(containerColor = EisenColors.Muted, labelColor = EisenColors.Foreground),
                     border = BorderStroke(1.dp, EisenColors.Border),
                 )
+            }
+        }
+    }
+}
+
+/** A chip's text with a plus after it: the chip logs, it is not a tag. */
+@Composable
+private fun ChipLabel(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(text, fontWeight = FontWeight.SemiBold)
+        Icon(Icons.Plus, contentDescription = null, tint = EisenColors.Primary, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** A way into what the diary keeps: its name, how much of it there is, and where a tap goes. */
+private class DiaryTool(val label: String, val detail: String, val onClick: () -> Unit)
+
+/**
+ * Meals, daily foods and goals as tiles side by side, each a card with an arrow, so it reads as something to tap and not
+ * as a caption. A large font stacks them as rows.
+ */
+@Composable
+private fun DiaryTools(tools: List<DiaryTool>) {
+    if (largeText()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { for (tool in tools) DiaryTile(tool, Modifier.fillMaxWidth()) }
+    } else {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (tool in tools) DiaryTile(tool, Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+@Composable
+private fun DiaryTile(tool: DiaryTool, modifier: Modifier) {
+    Row(
+        modifier
+            .heightIn(min = 56.dp)
+            .clip(RowShape)
+            .background(EisenColors.Card)
+            .border(1.dp, EisenColors.Border, RowShape)
+            .clickable(role = Role.Button, onClick = tool.onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "${tool.label} · ${tool.detail}" }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(tool.label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = EisenColors.Foreground, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // The arrow goes with the count, so a narrow tile keeps the whole name.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tool.detail, color = EisenColors.MutedForeground, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Icon(Icons.ChevronRight, contentDescription = null, tint = EisenColors.Primary, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -709,7 +761,7 @@ private fun BottomActions(dispatch: (Msg) -> Unit) {
             colors = tonal,
             contentPadding = PaddingValues(horizontal = 8.dp),
         ) {
-            ButtonLabel("kcal")
+            ButtonLabel("+ kcal")
         }
     }
 }
