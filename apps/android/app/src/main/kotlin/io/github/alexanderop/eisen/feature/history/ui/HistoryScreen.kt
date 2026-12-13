@@ -90,6 +90,12 @@ import io.github.alexanderop.eisen.feature.timer.timerOutcome
 import io.github.alexanderop.eisen.app.elm.HistoryView
 import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.feature.progress.ui.ProgressScreen
+import io.github.alexanderop.eisen.feature.progress.ui.WeightScreen
+import io.github.alexanderop.eisen.feature.share.ui.ShareRecapSheet
+import io.github.alexanderop.eisen.app.elm.RecapPeriod
+import io.github.alexanderop.eisen.app.elm.recap
+import io.github.alexanderop.eisen.app.elm.today
+import io.github.alexanderop.eisen.core.ui.ChoiceGroup
 import io.github.alexanderop.eisen.feature.awards.ui.MedalsView
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -151,25 +157,58 @@ private val DraftSaver = Saver<Workout?, String>(
 
 private fun duration(workout: Workout): String = durationMinutes(workout)?.let { "$it min" } ?: ""
 
-/**
- * The Progress tab: a switch between the log of what was done and the charts of the progress made.
- */
+private val PreviousIcon = pathIcon("Previous", "m15 18-6-6 6-6")
+
 @Composable
 fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    var period by rememberSaveable { mutableStateOf(RecapPeriod.WEEK) }
+    var offset by rememberSaveable { mutableStateOf(0) }
+    // The weight log and the share sheet always refer to the same calendar selection.
+    val report = if (sharing || model.nav.history == HistoryView.WEIGHT || model.nav.history == HistoryView.PROGRESS) {
+        remember(model.state, today(model), model.zone, period, offset) { recap(model, period, offset) }
+    } else null
+    val picker: @Composable () -> Unit = {
+        ChoiceGroup(RecapPeriod.entries, period, { it.label }, {
+            period = it
+            offset = 0
+        })
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { offset-- }) {
+                Icon(PreviousIcon, "Previous ${period.label.lowercase()}")
+            }
+            Text(report?.range?.title.orEmpty(), Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+            IconButton(onClick = { offset++ }, enabled = offset < 0) {
+                Icon(Icons.ChevronRight, "Next ${period.label.lowercase()}")
+            }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
-        ScreenTitle("Progress", Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
+        Row(
+            Modifier.fillMaxWidth().padding(start = ScreenInset, end = 8.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ScreenTitle("Progress", Modifier.weight(1f))
+            TextButton(onClick = { sharing = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(ShareIcon, null, Modifier.size(19.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Share recap")
+            }
+        }
         ViewSwitch(model.nav.history) { dispatch(Msg.Nav.ShowHistory(it)) }
         when (model.nav.history) {
             HistoryView.LOG -> HistoryLog(model, dispatch)
-            HistoryView.PROGRESS -> ProgressScreen(model, dispatch)
+            HistoryView.PROGRESS -> if (report != null) ProgressScreen(model, dispatch, report, picker)
+            HistoryView.WEIGHT -> if (report != null) WeightScreen(model, dispatch, report, picker)
             HistoryView.MEDALS -> MedalsView(model)
         }
     }
+    if (sharing && report != null) ShareRecapSheet(report, picker) { sharing = false }
 }
 
 @Composable
 private fun ViewSwitch(view: HistoryView, onChange: (HistoryView) -> Unit) {
-    val views = listOf(HistoryView.LOG to "History", HistoryView.PROGRESS to "Charts", HistoryView.MEDALS to "Medals")
+    val views = listOf(HistoryView.LOG to "History", HistoryView.PROGRESS to "Charts", HistoryView.WEIGHT to "Weight", HistoryView.MEDALS to "Medals")
     SectionTabs(views, view, onChange)
 }
 

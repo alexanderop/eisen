@@ -1,6 +1,10 @@
 package io.github.alexanderop.eisen.screens
 
+import android.content.Intent
+import android.net.Uri
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.robolectric.Shadows.shadowOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,4 +42,104 @@ class HistoryScreenTest {
         screen.tap("Settings")
         screen.has("Weights", "Your data", "Save backup", "Send backup", "Restore backup")
     }
+
+    @Test @Fixture("food-weight") fun `scale readings are distinct from trend and dates reopen the right entry`() = with(screen) {
+        tab("Progress")
+        has("History", "Charts", "Weight", "Medals", "Share recap")
+        tap("Weight")
+        has("Latest · Nov 22", "82.4 kg", "Trend", "83.3 kg", "Nov 23 – Nov 25, 2026")
+        tap("Previous week")
+        has("Nov 16 – Nov 22, 2026", "−0.8 kg", "−0.4 kg", "+0.1 kg")
+        tap("Tue, Nov 17")
+        has("Logged 82.8 kg on this day. Save replaces it.")
+        tap("Close")
+        tap("Share recap")
+        has("Share Markdown", "0 sessions · 0s · Weight change −0.8 kg")
+        await(Regex("Nov 16 – Nov 22, 2026, .*kcal.*Tue, Nov 17 82.8 kg −0.4 kg.*"))
+        tap("✓ Weight")
+        gone("0 sessions · 0s · Weight change −0.8 kg")
+        tap("✓ Nutrition")
+        has("Choose what to include in your recap.")
+        gone("Share image", "Share Markdown")
+        tap("Include weight")
+        await(Regex("Nov 16 – Nov 22, 2026, (?!.*kcal).*Tue, Nov 17 82.8 kg −0.4 kg.*"))
+        tap("Share Markdown")
+        val redacted = sharedFile("text/markdown", "eisen-week-2026-11-16.md")
+        val file = readFile(redacted).decodeToString()
+        assertTrue("kcal" !in file && "Protein" !in file)
+        assertTrue(file.contains("| 2026-11-17 (Tue) | 82.8 kg | −0.4 kg |"))
+        assertTrue(file.contains("| 2026-11-21 (Sat) | — | — |"))
+
+        tap("Include nutrition")
+        tap("Share Markdown")
+        val full = sharedFile("text/markdown", "eisen-week-2026-11-16.md")
+        assertTrue("kcal" in readFile(full).decodeToString())
+        assertTrue("A new share needs a new grant", full != redacted)
+        assertEquals(file, readFile(redacted).decodeToString())
+
+        // Both attachments use the same provider and cache directory, as on a phone.
+        tap("Year")
+        await(Regex("2026, 0 workouts, .*"))
+        tap("Share image")
+        val bytes = readFile(sharedFile("image/png", "eisen-year-2026-01-01.png"))
+        assertTrue(bytes.take(8).toByteArray().contentEquals(byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)))
+    }
+
+    @Test fun `empty weeks can switch to a populated month or year`() = with(screen) {
+        tab("Progress")
+        tap("Share recap")
+        has("Nothing logged in this period. Try an earlier date or a longer range.")
+        tap("Month")
+        await(Regex("November 2026, 9 workouts, .*"))
+        tap("Year")
+        await(Regex("2026, 12 workouts, .*"))
+    }
+
+    @Test fun `Charts compares the selected period and shares it with Weight and the export`() = with(screen) {
+        tab("Progress")
+        tap("Charts")
+        has("Nov 23 – Nov 25, 2026", "Weekly goals", "0 / 3")
+        tap("Previous week")
+        has("Nov 16 – Nov 22, 2026", "Time trained", "New records")
+        gone("Weekly goals")
+        tap("Show breakdown")
+        has("Training mix", "Personal bests", "By day")
+        tap(Regex("Show all [0-9]+ records"))
+        tap("Show fewer records")
+        tap("Month")
+        has("November 2026", "Show breakdown")
+        tap("Weight")
+        has("November 2026")
+        tap("Share recap")
+        has("Share Markdown", "Share image")
+        has(Regex("15 sessions · .*"))
+        await(Regex("November 2026, 9 workouts, .*"))
+    }
+
+    @Test @Fixture("food-history") fun `food alone can be reviewed by month`() = with(screen) {
+        tab("Progress")
+        tap("Charts")
+        tap("Month")
+        has("November 2026")
+        has(Regex(".* kcal · .* protein / logged day .*"))
+    }
+
+    private fun sharedFile(mime: String, name: String): Uri {
+        val activity = screen.activity
+        val shadow = shadowOf(activity)
+        screen.waitUntil(5_000) {
+            check("Couldn’t share this file. Try again." !in screen.texts()) { "Sharing $name failed" }
+            shadow.peekNextStartedActivity()?.action == Intent.ACTION_CHOOSER
+        }
+        val send = requireNotNull(shadow.nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals(mime, send.type)
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        val uri = requireNotNull(send.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
+        assertEquals(name, uri.lastPathSegment)
+        return uri
+    }
+
+    private fun readFile(uri: Uri): ByteArray =
+        requireNotNull(screen.activity.contentResolver.openInputStream(uri)).use { it.readBytes() }
 }

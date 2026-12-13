@@ -383,7 +383,7 @@ class FoodScreenTest {
         assertEquals(json("[[82.8], [82.1]]"), savedRows("weights", "kg"))
 
         screen.tab("Progress")
-        screen.tap("Charts")
+        screen.tap("Weight")
         screen.has("Weight", "Trend", "82.7 kg", "You burn", "Learning", "0 of 14 days", "Log weight")
         screen.has("Weight over time, 2 weights, trend 82.7 kg, from 82.8 kg yesterday")
         screen.has("Total", "−0.1 kg", "since Nov 24", "Week by week", "This week: down 0.1 kg, so far, 2 weights")
@@ -557,7 +557,7 @@ class FoodScreenTest {
         screen.has("Weight", "Log weight")
 
         screen.tab("Progress")
-        screen.tap("Charts")
+        screen.tap("Weight")
         screen.has("Weight", "3 months", "1 year", "All", "Trend", "83.3 kg", "Change", "You burn", "kcal a day", "Log weight")
         screen.has(Regex("Weight over time, 22 weights, trend 83.3 kg, .*"), Regex("[0-9],[0-9]{3}"))
         screen.tap("All")

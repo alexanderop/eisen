@@ -8,7 +8,7 @@ The bottom bar stays visible while browsing. It has five destinations.
 | Train | Manage the routine rotation, start a specific routine, browse exercises and create custom ones. |
 | Timer | Pick a WOD, configure a timer or boxing session, start a saved preset. |
 | Food | Read a day, log food, manage meals, daily foods and goals. |
-| Progress | Review finished sessions in History, see trends in Charts and open Medals. |
+| Progress | Review sessions in History, compare training periods and inspect personal bests in Charts, log and inspect Weight, open Medals and share calendar recaps. |
 
 A shortcut opens the information it names. For instance, the week on Today goes to History even after a visit to Medals. Direct tab selection can retain a section. Keep creation local and label it with the object being created. Active workouts and timers take over the screen. Back from a workout leaves it running.
 

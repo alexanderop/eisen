@@ -229,3 +229,10 @@ fun weightChart(model: Model, days: Long?): WeightChart? {
         weights, line, trendNow?.let { bodyText(it, unit) }, change?.let { changeText(it, unit) },
         total?.let { changeText(it, unit) }, total?.let { "since ${shortDay(trend.first().day, now)}" }, average, weekRows(model), burn, value, per, noteText((burn as? Estimate.Ready)?.note), summary)
 }
+
+/** Actual scale reading, distinct from the daily smoothed trend. */
+fun latestReading(model: Model): Pair<String, String>? {
+    val now = today(model)
+    val entry = model.state.weights.lastOrNull { it.day <= now } ?: return null
+    return bodyText(entry.kg, model.state.settings.unit) to "Latest · ${shortDay(entry.day, now)}"
+}

@@ -26,7 +26,7 @@ import kotlin.math.min
  * same layout, same colours. Numbers are in pixels of the picture, not dp.
  */
 
-private object Palette {
+internal object Palette {
     const val BACKGROUND = 0xFF0B0C0E.toInt()
     const val CARD = 0xFF15171B.toInt()
     const val BORDER = 0xFF2B2F37.toInt()
@@ -38,11 +38,11 @@ private object Palette {
 private fun rgba(red: Int, green: Int, blue: Int, alpha: Double): Int = android.graphics.Color.argb(Math.round(alpha * 255).toInt(), red, green, blue)
 
 
-private const val WIDTH = 1080
+internal const val WIDTH = 1080
 /** 4:5, the tallest picture a feed shows uncropped. Longer workouts make it taller. */
 private const val MIN_HEIGHT = 1350
-private const val PAD = 72f
-private const val INNER = WIDTH - PAD * 2
+internal const val PAD = 72f
+internal const val INNER = WIDTH - PAD * 2
 
 private const val HEADER = 452f
 private const val STATS = 176f
@@ -56,7 +56,7 @@ private const val PILL_GAP = 12f
 private fun typeface(weight: Int): Typeface = Typeface.create(Typeface.DEFAULT, weight, false)
 
 /** A canvas with the drawing helpers of the web version: one paint, set up per call. */
-private class Card(val canvas: Canvas, accent: Accent) {
+internal class Card(val canvas: Canvas, accent: Accent) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /** The lifter's accent, the one loud colour of the card as of the app. */
@@ -121,7 +121,7 @@ private class Card(val canvas: Canvas, accent: Accent) {
 }
 
 /** The barbell from the app icon. */
-private fun Card.barbell(x: Float, y: Float, size: Float, color: Int) {
+internal fun Card.barbell(x: Float, y: Float, size: Float, color: Int) {
     val unit = size / 264
     fun part(left: Float, top: Float, width: Float, height: Float, radius: Float) =
         fill(x + left * unit, y + top * unit, width * unit, height * unit, radius * unit, color)
@@ -132,7 +132,7 @@ private fun Card.barbell(x: Float, y: Float, size: Float, color: Int) {
     part(234f, 28f, 30f, 104f, 10f)
 }
 
-private fun Card.background(height: Int) {
+internal fun Card.background(height: Int) {
     canvas.drawColor(Palette.BACKGROUND)
 
     paint.style = Paint.Style.FILL

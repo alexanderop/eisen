@@ -378,8 +378,8 @@ enum class Tab { HOME, WORKOUTS, TIMER, FOOD, HISTORY, SETTINGS }
 /** The tabs of the bar at the bottom, in its order. */
 val BAR_TABS: List<Tab> = listOf(Tab.HOME, Tab.WORKOUTS, Tab.FOOD, Tab.HISTORY)
 
-/** The switch at the top of the History tab: the list of what was done, the charts, or the medal case. */
-enum class HistoryView { LOG, PROGRESS, MEDALS }
+/** The sections of Progress. Android saves their names on recreation. */
+enum class HistoryView { LOG, PROGRESS, WEIGHT, MEDALS }
 
 data class Navigation(
     val tab: Tab = Tab.HOME,

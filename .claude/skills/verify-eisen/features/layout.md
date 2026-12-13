@@ -198,11 +198,15 @@ eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 
 for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "WEIGHT" "Weight trend 83.3 kg.*" "Log weight" && eisenctl small && eisenctl shot 61c-weight-card-1.0
 eisenctl tap "Log weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 61d-weight-sheet-1.0
-eisenctl tap "Close" && eisenctl wait "Log weight" && eisenctl tab Progress && eisenctl tap "Charts"
+eisenctl tap "Close" && eisenctl wait "Log weight" && eisenctl tab Progress && eisenctl tap "Weight"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Log weight" && eisenctl has "Trend" "Change" "You burn" && eisenctl small && eisenctl shot 61e-progress-weight-1.0
+eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 61e-progress-weight-1.0
 for i in 1 2 3; do eisenctl visible "3 months" "1 year" "All" 2> /dev/null && break; eisenctl scroll up; done
 eisenctl visible "3 months" "1 year" "All" && eisenctl has "Weight over time, 22 weights, .*" && eisenctl small && eisenctl shot 61f-progress-chart-1.0
+for i in 1 2 3 4 5 6 7 8; do eisenctl visible "Trend" "Change" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Trend" "Change"
+for i in 1 2 3 4 5 6 7 8; do eisenctl visible "You burn" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "You burn" && eisenctl small && eisenctl shot 61g-burn
 eisenctl tab Today && eisenctl wait "Settings"
 # At 1.3
 eisenctl font 1.3
@@ -212,11 +216,15 @@ eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 
 for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "WEIGHT" "Weight trend 83.3 kg.*" "Log weight" && eisenctl small && eisenctl shot 62c-weight-card-1.3
 eisenctl tap "Log weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 62d-weight-sheet-1.3
-eisenctl tap "Close" && eisenctl wait "Log weight" && eisenctl tab Progress && eisenctl tap "Charts"
+eisenctl tap "Close" && eisenctl wait "Log weight" && eisenctl tab Progress && eisenctl tap "Weight"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Log weight" && eisenctl has "Trend" "Change" "You burn" && eisenctl small && eisenctl shot 62e-progress-weight-1.3
+eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 62e-progress-weight-1.3
 for i in 1 2 3; do eisenctl visible "3 months" "1 year" "All" 2> /dev/null && break; eisenctl scroll up; done
 eisenctl visible "3 months" "1 year" "All" && eisenctl has "Weight over time, 22 weights, .*" && eisenctl small && eisenctl shot 62f-progress-chart-1.3
+for i in 1 2 3 4 5 6 7 8; do eisenctl visible "Trend" "Change" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Trend" "Change"
+for i in 1 2 3 4 5 6 7 8; do eisenctl visible "You burn" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "You burn" && eisenctl small && eisenctl shot 62g-burn
 eisenctl tab Today && eisenctl wait "Settings"
 # At 2.0
 eisenctl font 2.0
@@ -226,11 +234,15 @@ eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 
 for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "WEIGHT" "Weight trend 83.3 kg.*" "Log weight" && eisenctl small && eisenctl shot 63c-weight-card-2.0
 eisenctl tap "Log weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 63d-weight-sheet-2.0
-eisenctl tap "Close" && eisenctl wait "Log weight" && eisenctl tab Progress && eisenctl tap "Charts"
+eisenctl tap "Close" && eisenctl wait "Log weight" && eisenctl tab Progress && eisenctl tap "Weight"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Log weight" && eisenctl has "Trend" "Change" "You burn" && eisenctl small && eisenctl shot 63e-progress-weight-2.0
+eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 63e-progress-weight-2.0
 for i in 1 2 3; do eisenctl visible "3 months" "1 year" "All" 2> /dev/null && break; eisenctl scroll up; done
 eisenctl visible "3 months" "1 year" "All" && eisenctl has "Weight over time, 22 weights, .*" && eisenctl small && eisenctl shot 63f-progress-chart-2.0
+for i in 1 2 3 4 5 6 7 8; do eisenctl visible "Trend" "Change" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Trend" "Change"
+for i in 1 2 3 4 5 6 7 8; do eisenctl visible "You burn" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "You burn" && eisenctl small && eisenctl shot 63g-burn
 eisenctl tab Today && eisenctl wait "Settings"
 eisenctl doctor && eisenctl cleanup
 ```
@@ -299,7 +311,9 @@ eisenctl font 1.0 && eisenctl tap "Save session" && eisenctl wait "Repeat · 75 
 eisenctl visible "Start workout" "Repeat · 75 min" && eisenctl shot activity-today
 eisenctl tap "Repeat · 75 min" && eisenctl tap "15 min" && eisenctl tap "10 min" && eisenctl wait "70 min" && eisenctl tap "Save session"
 eisenctl tab Progress && eisenctl wait "Jump rope · 10 min" && eisenctl visible "Jump rope · 15 min" && eisenctl shot activity-history
-eisenctl tap Charts && eisenctl wait "145 min" && eisenctl visible "25 min" "60 min" && eisenctl shot activity-time
+eisenctl tap Charts && eisenctl wait "Weekly goals"
+for i in 1 2 3 4; do eisenctl visible "145 min" "25 min" "60 min" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "145 min" "25 min" "60 min" && eisenctl shot activity-time
 eisenctl doctor && eisenctl cleanup
 ```
 

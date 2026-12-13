@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -69,8 +68,9 @@ import io.github.alexanderop.eisen.feature.progress.weekStreak
 import io.github.alexanderop.eisen.app.elm.FOOD_WEEK_DAYS
 import io.github.alexanderop.eisen.app.elm.FoodWeek
 import io.github.alexanderop.eisen.app.elm.Model
+import io.github.alexanderop.eisen.app.elm.Recap
+import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.app.elm.Msg
-import io.github.alexanderop.eisen.app.elm.WeekRow
 import io.github.alexanderop.eisen.app.elm.foodWeek
 import io.github.alexanderop.eisen.app.elm.exercises
 import io.github.alexanderop.eisen.app.elm.progressOf
@@ -80,11 +80,6 @@ import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.ui.formatDate
 import io.github.alexanderop.eisen.core.ui.formatShortDate
 import java.util.Locale
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import io.github.alexanderop.eisen.app.elm.LOGGED_DAY_NOTE
-import io.github.alexanderop.eisen.app.elm.weightChart
 
 private const val WEEKS = 12
 
@@ -107,12 +102,10 @@ private val Gutter = Modifier.padding(horizontal = 16.dp)
  * It sends one Msg: a bar of the week of food opens that day's Food screen.
  */
 @Composable
-fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit) {
+fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @Composable () -> Unit) {
     val state = model.state
     val unit = state.settings.unit
-    // Fixed while the screen is open, like the web view, so the calendar does not shift under a finger.
-    // Selecting the tab puts the time of that tap into the model.
-    val now = remember(state.activitySessions) { model.now }
+    val now = remember(state, today(model), model.zone) { model.now }
 
     Column(
         Modifier
@@ -122,12 +115,16 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val week = foodWeek(model.copy(now = now))
-        if (state.history.isEmpty() && state.timerSessions.isEmpty() && state.activitySessions.isEmpty()) {
+        val trained = state.history.isNotEmpty() || state.timerSessions.isNotEmpty() || state.activitySessions.isNotEmpty()
+        if (trained || state.weights.isNotEmpty() || state.foodLog.isNotEmpty()) {
+            PeriodOverview(model, report, picker)
+            Text("Recent trends", Gutter.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        }
+        if (!trained) {
             Section(Gutter) {
                 Text("Finish your first workout and your progress shows up here.", color = EisenColors.MutedForeground)
             }
             week?.let { FoodSection(it, dispatch) }
-            WeightSection(model.copy(now = now), dispatch)
             return@Column
         }
 
@@ -148,7 +145,6 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit) {
         }
         week?.let { FoodSection(it, dispatch) }
         if (state.history.isEmpty()) {
-            WeightSection(model.copy(now = now), dispatch)
             return@Column
         }
 
@@ -158,12 +154,10 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit) {
         val options = remember(state.routines, state.history, state.customExercises) {
             optionsOf(state.routines, state.history, exercises(model))
         }
-        val entries = remember(state.history, unit, range) { entriesOf(state.history, range, now) }
+        val entries = remember(state.history, unit, range, now) { entriesOf(state.history, range, now) }
 
         AllLifts(state.history, unit, options, entries, range)
         ExerciseCard(state.history, unit, options, entries, range, workingWeight = { id -> progressOf(model, id).weight })
-        // Last: the lifts stay where a lifter looks for them.
-        WeightSection(model.copy(now = now), dispatch)
     }
 }
 
@@ -213,90 +207,6 @@ private fun FoodSection(week: FoodWeek, dispatch: (Msg) -> Unit) {
                 Stat("Protein goal", week.proteinDays?.let { "$it of $FOOD_WEEK_DAYS" } ?: "–", if (week.proteinDays == null) "none set" else "days reached"),
             ),
         )
-    }
-}
-
-/**
- * The weights as dots and their trend as a line over the range picked, the trend, its change a week and what the lifter
- * burns; "Log weight" opens the weight sheet. Before the first weight it says what to do.
- */
-@Composable
-private fun WeightSection(model: Model, dispatch: (Msg) -> Unit) {
-    var range by rememberSaveable { mutableStateOf(Range.THREE_MONTHS) }
-    val chart = remember(model.state.weights, model.state.foodLog, model.state.settings.unit, range, model.now) { weightChart(model, range.days) }
-    Section(Gutter) {
-        SectionHead("Weight", if (chart == null) "No weights yet" else "Trend and weights")
-        if (chart == null) {
-            Text("Log your weight on a few mornings to see your trend.", color = EisenColors.MutedForeground)
-        } else {
-            ChoiceGroup(Range.entries, range, { it.label }, { range = it }, fontSize = 14.sp)
-            var at by rememberSaveable(range) { mutableStateOf<Long?>(null) }
-            val primary = EisenColors.Primary
-            val series = remember(chart, primary) {
-                listOf(
-                    ChartSeries("weights", "Weights", EisenColors.MutedForeground, chart.weights.map { ChartPoint(it.first, it.second) }, dots = true),
-                    ChartSeries("trend", "Trend", primary, chart.trend.map { ChartPoint(it.first, it.second) }),
-                )
-            }
-            val unit = model.state.settings.unit
-            // The day under the crosshair: its weight (if one was logged) and its trend.
-            val active = at
-            val readout = if (active == null) null else listOfNotNull(
-                formatDate(active),
-                chart.weights.firstOrNull { it.first == active }?.let { "weight ${formatNumber(it.second)} ${unit.label}" },
-                chart.trend.firstOrNull { it.first == active }?.let { "trend ${String.format(Locale.ROOT, "%.1f", it.second)} ${unit.label}" },
-            ).joinToString(" · ")
-            Text(readout ?: "Dots: your weights. Line: the trend.", Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-            TimeChart(
-                series = series,
-                active = at,
-                onActiveChange = { at = it },
-                format = { formatNumber(it) },
-                formatTime = ::formatShortDate,
-                label = chart.summary,
-            )
-            Stats(
-                listOf(
-                    Stat("Trend", chart.trendText ?: "–"),
-                    Stat("Change", chart.changeText ?: "–", if (chart.changeText == null) "needs a week" else "a week"),
-                    Stat("Total", chart.totalText ?: "–", chart.totalSince ?: "needs two weights"),
-                ),
-            )
-            Stats(listOf(Stat("You burn", chart.burnValue, chart.burnUnit)))
-            chart.burnNote?.let { Text(it, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium) }
-            Text(LOGGED_DAY_NOTE, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-            WeekByWeek(chart.weeks, chart.averageText)
-        }
-        FilledTonalButton(
-            onClick = { dispatch(Msg.Weight.Open()) },
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-        ) {
-            Text("Log weight", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-    }
-}
-
-/** The trend's change in each of the last weeks, newest first, and its average a week since the first weight. */
-@Composable
-private fun WeekByWeek(weeks: List<WeekRow>, average: String?) {
-    if (weeks.isEmpty()) return
-    Column(Modifier.padding(top = 16.dp)) {
-        HorizontalDivider(color = EisenColors.Border)
-        Text("Week by week", Modifier.padding(top = 12.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        average?.let { Text("On average $it since your first weight.", Modifier.padding(top = 2.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium) }
-        for (week in weeks) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp).clearAndSetSemantics { contentDescription = week.label },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(week.title, fontWeight = FontWeight.SemiBold)
-                    Text(week.note, color = EisenColors.MutedForeground, fontSize = 12.sp)
-                }
-                Text(week.change, style = MaterialTheme.typography.titleMedium)
-            }
-        }
     }
 }
 
@@ -573,14 +483,14 @@ private fun Mark(text: String, mark: MarkKind) {
 }
 
 @Composable
-private fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     EisenCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), content = content)
     }
 }
 
 @Composable
-private fun SectionHead(title: String, aside: String) {
+internal fun SectionHead(title: String, aside: String) {
     Row(
         Modifier.fillMaxWidth().padding(bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -596,10 +506,10 @@ private fun SectionHead(title: String, aside: String) {
     }
 }
 
-private class Stat(val label: String, val value: String, val note: String? = null)
+internal class Stat(val label: String, val value: String, val note: String? = null)
 
 @Composable
-private fun Stats(stats: List<Stat>) {
+internal fun Stats(stats: List<Stat>) {
     Column(Modifier.padding(top = 16.dp)) {
         HorizontalDivider(color = EisenColors.Border)
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
