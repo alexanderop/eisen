@@ -346,7 +346,7 @@ private class RestParts(
 
     /**
      * "Reps in reserve": five chips in a row, 0 to "4+". One tap rates the set, a tap on the chosen one
-     * takes the rating back. On the "set done" screen a rating closes it a moment later (`update`).
+     * takes the rating back. A set comes with the rating of the set before already chosen (`prefilledRir`). On the "set done" screen a rating closes it a moment later (`update`).
      */
     @Composable
     fun Reserve() {
@@ -362,7 +362,8 @@ private class RestParts(
                     fontSize = if (compact) 17.sp else 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
-                Text("How many more could you have done?", color = EisenColors.MutedForeground, fontSize = if (compact) 13.sp else 15.sp)
+                // A set starts with the rating of the set before: the line says how to say otherwise.
+                Text(if (chosen == null) "How many more could you have done?" else "Same as marked? Tap another number to change it.", color = EisenColors.MutedForeground, fontSize = if (compact) 13.sp else 15.sp)
             }
             Row(
                 Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "Reps in reserve" },

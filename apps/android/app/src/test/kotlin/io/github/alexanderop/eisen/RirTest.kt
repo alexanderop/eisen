@@ -24,6 +24,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import io.github.alexanderop.eisen.app.elm.Flags
+import io.github.alexanderop.eisen.app.elm.Notifications
+import io.github.alexanderop.eisen.app.elm.init
+import io.github.alexanderop.eisen.feature.workout.prefilledRir
 import io.github.alexanderop.eisen.feature.workout.rirDescription
 import io.github.alexanderop.eisen.feature.workout.MAX_RIR
 import org.junit.Test
@@ -201,6 +205,69 @@ class RirTest {
         assertIgnored(step, WorkoutEvent.RateSet(9, 0, 2))
         assertIgnored(step.send(Msg.Settings.SetTrackRir(false)), WorkoutEvent.RateSet(1, 0, 2))
         assertIgnored(stepOf(), WorkoutEvent.RateSet(1, 0, 2))
+    }
+
+    // A set starts with the rating of the set before
+
+    @Test fun `prefilledRir takes the last logged set above, or what is carried over for the first one`() {
+        assertEquals(2, prefilledRir(bench(listOf(5, null, null, null, null), listOf(2)), 1, carried = 4))
+        // Set 2 was skipped: set 1 is the one before set 3.
+        assertEquals(2, prefilledRir(bench(listOf(5, null, null, null, null), listOf(2)), 2, carried = 4))
+        // The set before has no rating: none, whatever was said elsewhere.
+        assertNull(prefilledRir(bench(listOf(5, null, null, null, null)), 1, carried = 4))
+        assertEquals(4, prefilledRir(bench(List(5) { null }), 0, carried = 4))
+        assertNull(prefilledRir(bench(List(5) { null }), 0, carried = null))
+        assertNull(prefilledRir(bench(List(5) { null }), 0, carried = 9))
+        assertNull(prefilledRir(bench(List(5) { null }), 7, carried = 2))
+        val dips = ExerciseLog("dips", "Dips", Equipment.BODYWEIGHT, 0.0, null, listOf(null, null, null))
+        assertNull(prefilledRir(dips, 0, carried = 2))
+    }
+
+    @Test fun `the next set comes with the rating of the set before, and the first set of the next exercise too`() {
+        // Nothing was rated yet: nothing is filled in.
+        assertEquals(emptyList<Int?>(), resting().send(WorkoutEvent.TapSet(1, 1), now = LATER + 100_000).workout.exercises[1].rir)
+
+        val rated = resting().send(WorkoutEvent.RateSet(1, 0, 2))
+        val second = rated.send(WorkoutEvent.TapSet(1, 1), now = LATER + 100_000)
+        assertEquals(listOf<Int?>(2, 2), second.workout.exercises[1].rir)
+        assertEquals(RestScreen.Shown(1, 1, "bench"), second.model.restScreen)
+        // What was filled in is a rating like any other: changed by a chip, and the set after follows the change.
+        val harder = second.send(WorkoutEvent.RateSet(1, 1, 1))
+        assertEquals(listOf<Int?>(2, 1, 1), harder.send(WorkoutEvent.TapSet(1, 2), now = LATER + 200_000).workout.exercises[1].rir)
+        // A number picked on the open set is filled in the same way.
+        assertEquals(listOf<Int?>(2, 2), rated.send(WorkoutEvent.LogReps(1, 1, 4)).workout.exercises[1].rir)
+
+        // The first set of the next exercise takes what was said last.
+        val next = harder.send(WorkoutEvent.TapSet(2, 0), now = LATER + 200_000)
+        assertEquals(listOf<Int?>(1), next.workout.exercises[2].rir)
+        // A rating taken away is not carried on, in the exercise or to the next one.
+        val quiet = harder.send(WorkoutEvent.RateSet(1, 1, null))
+        assertEquals(listOf(2, null), quiet.send(WorkoutEvent.TapSet(1, 2), now = LATER + 200_000).workout.exercises[1].rir)
+        assertEquals(emptyList<Int?>(), quiet.send(WorkoutEvent.TapSet(2, 0), now = LATER + 200_000).workout.exercises[2].rir)
+    }
+
+    @Test fun `nothing is filled in for a set counted down, a max-reps set, or while ratings are not tracked`() {
+        val rated = resting().send(WorkoutEvent.RateSet(1, 0, 2))
+        // The second set logged, its rating changed, then a rep taken off by a tap: the rating stays the lifter's.
+        val counted = rated.send(WorkoutEvent.TapSet(1, 1), now = LATER + 100_000).send(WorkoutEvent.RateSet(1, 1, 0)).send(WorkoutEvent.TapSet(1, 1), now = LATER + 200_000)
+        assertEquals(listOf<Int?>(5, 4), counted.workout.exercises[1].sets.take(2))
+        assertEquals(listOf<Int?>(2, 0), counted.workout.exercises[1].rir)
+        assertEquals(emptyList<Int?>(), rated.send(WorkoutEvent.LogReps(3, 0, 8)).workout.exercises[3].rir)
+        val off = rated.send(Msg.Settings.SetTrackRir(false)).send(WorkoutEvent.TapSet(1, 1), now = LATER + 100_000)
+        assertEquals(listOf<Int?>(2), off.workout.exercises[1].rir)
+    }
+
+    @Test fun `a workout that comes back after the app was killed carries on from its last rating`() {
+        val second = resting().send(WorkoutEvent.RateSet(1, 0, 3)).send(WorkoutEvent.TapSet(1, 1), now = LATER + 100_000)
+        val back = Step(init(Flags(second.state, savedRest = null, healthEnabled = false, notifications = Notifications(granted = true, asked = true), now = LATER)).first)
+        assertEquals(listOf<Int?>(3), back.send(WorkoutEvent.TapSet(2, 0), now = LATER + 200_000).workout.exercises[2].rir)
+        assertEquals(listOf<Int?>(3, 3, 3), back.send(WorkoutEvent.TapSet(1, 2), now = LATER + 200_000).workout.exercises[1].rir)
+    }
+
+    @Test fun `the last set comes rated, and its set done screen still opens to say otherwise`() {
+        val last = beforeLast().send(WorkoutEvent.RateSet(1, 3, 3)).send(WorkoutEvent.TapSet(1, 4))
+        assertEquals(listOf<Int?>(null, null, null, 3, 3), last.workout.exercises[1].rir)
+        assertEquals(setDone, last.model.restScreen)
     }
 
     /** QA build 19: TalkBack said "1 reps in reserve". */

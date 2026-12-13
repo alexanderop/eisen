@@ -17,6 +17,11 @@ workout are saved to `eisen.json` as they happen.
   screen a set with a target is corrected with number keys (`5 reps` … `0 reps`) beside the weight
   wheel; a max-reps set keeps its reps wheel.
 - `workout-rate` stores the reps in reserve for the set just logged.
+- `workout-rate-prefill` a set that is logged comes with the reps in reserve of the set before already chosen (the first
+  set of an exercise with what was said last, in the exercise before), so a chip is only tapped when it felt different;
+  the line under `Reps in reserve` then reads `Same as marked? Tap another number to change it.`. Nothing is filled in
+  before a first rating, after one taken away, for a max-reps set or with the setting off. The screen test `the next set
+  and the first set of the next exercise come with ...` (`WorkoutScreenTest`) walks it.
 - `workout-finish` files the workout in the history, and Home shows `Workout saved`.
 
 ## How to get to it (user POV)

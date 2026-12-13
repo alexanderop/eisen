@@ -1019,6 +1019,7 @@ class UpdateTest {
         var runs = 0
         var weighed = 0
         var targetsSet = 0
+        var prefilled = 0
         var weightsDeleted = 0
         var checkInsShown = 0
         var checkInsTaken = 0
@@ -1143,6 +1144,25 @@ class UpdateTest {
             for (log in after.state.history.flatMap { it.exercises } + after.state.active?.exercises.orEmpty()) {
                 assertTrue(where, log.rir.size <= log.sets.size)
                 for (set in log.rir.indices) if (log.rir[set] != null) assertTrue(where, canRate(log, set) && rirOf(log, set) != null)
+            }
+            // A set that was open and is logged starts with the rating of the set before (or with what was said last, as
+            // the first of its exercise), and with none where ratings are off; nothing else ever fills a rating in.
+            val ranBefore = (step.session as? Session.Running)?.run
+            val ranAfter = (after.session as? Session.WithRun)?.run
+            if (ranBefore != null && ranAfter != null && ranBefore.workout.id == ranAfter.workout.id && (msg as? Msg.Workout)?.event !is WorkoutEvent.RateSet) {
+                for (old in ranBefore.workout.exercises) {
+                    val new = ranAfter.workout.exercises.firstOrNull { it.id == old.id } ?: continue
+                    if (old.sets.size != new.sets.size) continue
+                    for (set in new.sets.indices) {
+                        if (old.sets[set] == null && new.sets[set] != null) {
+                            val expected = if (step.state.settings.trackRir) io.github.alexanderop.eisen.feature.workout.prefilledRir(old, set, ranBefore.lastRir) else null
+                            assertEquals(where, expected, rirOf(new, set))
+                            if (expected != null) prefilled++
+                        } else if (new.sets[set] != null) {
+                            assertEquals(where, rirOf(old, set), rirOf(new, set))
+                        }
+                    }
+                }
             }
             // The wheels, the chips and putting the screen away or back never touch the rest, its alarms or its notification.
             val event = (msg as? Msg.Workout)?.event
@@ -1609,6 +1629,7 @@ class UpdateTest {
         assertTrue("only $corrected sets were corrected", corrected >= 5)
         assertTrue("only $picked open sets were logged by a picked number", picked >= 5)
         assertTrue("only $rated sets were rated", rated >= 20)
+        assertTrue("only $prefilled sets came with the rating of the set before", prefilled >= 20)
         assertTrue("only $doneScreens set done screens opened", doneScreens >= 5)
         assertTrue("only $questions reps questions were asked", questions >= 5)
         assertTrue("only $timed timers started", timed >= 30)

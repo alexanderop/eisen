@@ -4,7 +4,8 @@ import io.github.alexanderop.eisen.core.counted
 
 /*
  * Reps in reserve (RIR): after a set the lifter says how many more reps were left in it, with one tap
- * on the rest screen. Never required. Estimates are good close to failure and poor far from it, so
+ * on the rest screen. Never required. A set starts with the rating of the set before ([prefilledRir]), so a tap is only
+ * needed when it felt different. Estimates are good close to failure and poor far from it, so
  * only the last set counts for progression, and only to add, see [applyProgression].
  */
 
@@ -29,6 +30,18 @@ fun withRir(log: ExerciseLog, set: Int, rir: Int?): ExerciseLog {
 
 /** Only a logged set with a target count of reps: a max-reps set goes to failure anyway, and a hold has no reps. */
 fun canRate(log: ExerciseLog, set: Int): Boolean = !log.timed && log.targetReps != null && log.sets.getOrNull(set) != null
+
+/**
+ * The rating set [set] of [log] starts with when it is logged: what the lifter said of the set before, so most sets need
+ * no tap. The set before is the last logged one above it in the same exercise; the first set of an exercise takes
+ * [carried], the rating given last in the workout, from the exercise before. Null when the set cannot be rated (a
+ * max-reps set, a hold), or the set before has no rating (never given, or taken away).
+ */
+fun prefilledRir(log: ExerciseLog, set: Int, carried: Int?): Int? {
+    if (log.timed || log.targetReps == null || set !in log.sets.indices) return null
+    val before = (set - 1 downTo 0).firstOrNull { log.sets[it] != null }
+    return (if (before != null) rirOf(log, before) else carried)?.takeIf { it in 0..MAX_RIR }
+}
 
 /** How TalkBack says a rating chip: "0 reps in reserve", "1 rep in reserve", "4 or more reps in reserve". */
 fun rirDescription(rir: Int): String = if (rir >= MAX_RIR) "$MAX_RIR or more reps in reserve" else "${counted(rir, "rep")} in reserve"

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.test.assertIsSelected
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,6 +22,30 @@ class WorkoutScreenTest {
 
     /** The countdown of the rest screen, `1:27`. */
     private fun restLeft(): String = screen.texts().first { Regex("[0-9]:[0-9]{2}").matches(it) }
+
+    @Test fun `the next set and the first set of the next exercise come with the reps in reserve of the set before`() {
+        screen.tap("Start workout")
+        screen.tap("5", 0)
+        screen.has("Set 1 of 5 done", "How many more could you have done?")
+        screen.tap("2 reps in reserve")
+        screen.tap("Minimise rest timer")
+
+        screen.tap("5", 1)
+        // The chip of the set before is chosen already, and the line says how to say otherwise.
+        screen.has("Set 2 of 5 done", "Same as marked? Tap another number to change it.")
+        screen.gone("How many more could you have done?")
+        assertEquals(json("[2, 2]"), saved("active.exercises.0.rir"))
+        screen.find("2 reps in reserve").assertIsSelected()
+        screen.tap("1 rep in reserve")
+        assertEquals(json("[2, 1]"), saved("active.exercises.0.rir"))
+        screen.tap("Minimise rest timer")
+
+        // The next exercise: its first set takes what was said last.
+        screen.tap("5", 5)
+        screen.has("Set 1 of 5 done")
+        assertEquals(json("[1]"), saved("active.exercises.1.rir"))
+        screen.find("1 rep in reserve").assertIsSelected()
+    }
 
     @Test fun `start, log a set, rest, rate it and finish early`() {
         screen.tap("Start workout")

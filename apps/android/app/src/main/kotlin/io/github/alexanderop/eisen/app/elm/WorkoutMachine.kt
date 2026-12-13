@@ -26,6 +26,7 @@ import io.github.alexanderop.eisen.feature.workout.outcome
 import io.github.alexanderop.eisen.feature.workout.repsChoices
 import io.github.alexanderop.eisen.feature.workout.rirOf
 import io.github.alexanderop.eisen.feature.workout.startProgress
+import io.github.alexanderop.eisen.feature.workout.prefilledRir
 import io.github.alexanderop.eisen.feature.workout.withReps
 import io.github.alexanderop.eisen.feature.workout.withRir
 import io.github.alexanderop.eisen.app.state.AppState
@@ -81,6 +82,11 @@ data class Run(
     val arranged: Boolean = false,
     /** The last tap on a set, so a second one right after it (a bounce of a sweaty thumb) does not count it down. */
     val lastTap: SetTap? = null,
+    /**
+     * The reps in reserve said last in this workout (a chip, or what a set was filled in with), null when the last thing
+     * was a rating taken away. The first set of the next exercise starts with it, see [prefilledRir].
+     */
+    val lastRir: Int? = null,
 )
 
 /** A tap on set [set] of the exercise [exerciseId] at [at], the model's clock. */
@@ -134,7 +140,9 @@ sealed interface Session {
             val workout = state.active ?: return Idle
             // The weights at the start are not saved. The ones on disk are the best guess there is.
             val ranking = workout.exercises.filter { isStarted(it) && !isDone(it) }.map { it.id }
-            return Running(Run(workout, baseline = state.progress, ranking = ranking))
+            // Which rating was said last is not saved either: the last one in the order of the exercises stands in.
+            val lastRir = workout.exercises.flatMap { log -> log.sets.indices.mapNotNull { rirOf(log, it) } }.lastOrNull()
+            return Running(Run(workout, baseline = state.progress, ranking = ranking, lastRir = lastRir))
         }
     }
 }
@@ -416,7 +424,11 @@ private fun tapSet(run: Run, state: AppState, event: WorkoutEvent.TapSet, env: E
  * finishes the exercise with all reps feels like a success, and no rest follows the last set.
  */
 private fun logCount(run: Run, state: AppState, exercise: Int, set: Int, reps: Int?, target: Int): Transition {
-    val workout = run.workout.editLog(exercise) { withReps(it, set, reps) }
+    // An open set that is logged starts with the rating of the set before; a logged one counted down keeps its own.
+    val before = run.workout.exercises[exercise]
+    val filled = if (reps != null && before.sets[set] == null && state.settings.trackRir) prefilledRir(before, set, run.lastRir) else null
+    val workout = run.workout.editLog(exercise) { log -> withReps(log, set, reps).let { if (filled != null) withRir(it, set, filled) else it } }
+    val rated = if (filled != null) run.copy(lastRir = filled) else run
     val feel = when {
         reps != null && reps < target -> Feel.WARNING
         outcome(workout.exercises[exercise]) == Outcome.SUCCESS -> Feel.SUCCESS
@@ -427,7 +439,7 @@ private fun logCount(run: Run, state: AppState, exercise: Int, set: Int, reps: I
         reps == target -> Effect.StartRest(state.settings.restDone, "All reps done.", exercise, set)
         else -> Effect.StartRest(state.settings.restMissed, "Missed reps. Rest longer.", exercise, set)
     }
-    return Transition(Session.Running(run.copy(workout = workout)), state, listOf(Effect.Haptic(feel), rest) + lastSet(workout, exercise, set, reps))
+    return Transition(Session.Running(rated.copy(workout = workout)), state, listOf(Effect.Haptic(feel), rest) + lastSet(workout, exercise, set, reps))
 }
 
 /**
@@ -508,7 +520,7 @@ private fun rateSet(run: Run, state: AppState, event: WorkoutEvent.RateSet): Tra
     if (!state.settings.trackRir || !canRate(log, event.set) || event.rir == rirOf(log, event.set)) return null
     if (event.rir != null && event.rir !in 0..MAX_RIR) return null
     val workout = run.workout.editLog(event.exercise) { withRir(it, event.set, event.rir) }
-    return Transition(Session.Running(run.copy(workout = workout)), state)
+    return Transition(Session.Running(run.copy(workout = workout, lastRir = event.rir)), state)
 }
 
 /**
