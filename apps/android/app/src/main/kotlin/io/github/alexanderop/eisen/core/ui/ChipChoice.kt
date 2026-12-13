@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +27,7 @@ import androidx.compose.ui.unit.sp
  * One of many, or none: [title] over a row of chips that wraps onto more lines, so every chip fits at
  * any font size. A tap on a chip chooses it; a tap on the lit one takes the choice back ([onSelect]
  * with null). TalkBack reads the title as a heading and each chip as selected or not. Each chip takes
- * touches on 48 dp, like every Material chip.
+ * touches on 48 dp, like every Material chip. [icon] puts a picture before each label.
  */
 @Composable
 fun <T> ChipChoice(
@@ -35,6 +38,7 @@ fun <T> ChipChoice(
     onSelect: (T?) -> Unit,
     modifier: Modifier = Modifier,
     centered: Boolean = false,
+    icon: ((T) -> ImageVector)? = null,
 ) {
     val haptics = rememberHaptics()
     val colors = FilterChipDefaults.filterChipColors(
@@ -42,6 +46,8 @@ fun <T> ChipChoice(
         labelColor = EisenColors.Foreground,
         selectedContainerColor = EisenColors.Primary,
         selectedLabelColor = EisenColors.OnPrimary,
+        iconColor = EisenColors.Foreground,
+        selectedLeadingIconColor = EisenColors.OnPrimary,
     )
     Column(modifier.fillMaxWidth(), horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
         Text(
@@ -66,6 +72,7 @@ fun <T> ChipChoice(
                     },
                     label = { Text(label(option), fontWeight = FontWeight.SemiBold, fontSize = 15.sp) },
                     // A minimum, not a height: a fixed one would cut the 48 dp Material gives a chip to take touches on.
+                    leadingIcon = icon?.let { { Icon(it(option), contentDescription = null, Modifier.size(18.dp)) } },
                     modifier = Modifier.heightIn(min = 40.dp).semantics { this.selected = lit },
                     shape = CircleShape,
                     colors = colors,

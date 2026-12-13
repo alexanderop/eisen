@@ -24,7 +24,7 @@ data class ActivityChoices(val recent: List<ActivityBlock>, val other: List<Acti
 
 fun activityChoices(state: AppState): ActivityChoices {
     val recent = state.activitySessions.asSequence().flatMap { it.routine.blocks }.distinctBy { it.sport.lowercase() }.take(8).map { it.forRepeat() }.toList()
-    val sports = ACTIVITIES.map { it.label } + listOf("Swimming", "Walking", "Strength")
+    val sports = ACTIVITIES.map { it.label } + listOf("Indoor cycling", "Swimming", "Walking", "Strength")
     val other = sports.filterNot { sport -> recent.any { it.sport.equals(sport, ignoreCase = true) } }
     return ActivityChoices(recent, other.map { ActivityBlock(it, 30) })
 }

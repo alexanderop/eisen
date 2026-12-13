@@ -127,6 +127,7 @@ import io.github.alexanderop.eisen.core.Exercise
 import io.github.alexanderop.eisen.app.elm.findExercise
 import io.github.alexanderop.eisen.core.ui.ClockRing
 import io.github.alexanderop.eisen.core.ui.EisenColors
+import io.github.alexanderop.eisen.core.ui.sportIcon
 import io.github.alexanderop.eisen.core.ui.pressShapes
 import io.github.alexanderop.eisen.core.ui.pressedShape
 import io.github.alexanderop.eisen.core.ui.rememberHaptics
@@ -1110,6 +1111,7 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                             { dispatch(Msg.Timer.SetActivity(session.id, it)) },
                             Modifier.widthIn(max = 520.dp),
                             centered = true,
+                            icon = { sportIcon(it.label) },
                         )
                     }
                 }

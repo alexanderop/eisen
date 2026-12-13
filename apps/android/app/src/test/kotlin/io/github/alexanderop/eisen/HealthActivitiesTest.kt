@@ -39,6 +39,15 @@ class HealthActivitiesTest {
         assertNull(importedSession("eisen", "watch", "id", "Bad", 0, 0, Long.MAX_VALUE, SportMetrics()))
     }
 
+    @Test fun `indoor cycling is a stationary ride in Health Connect, both ways`() {
+        val ride = ActivitySession("ride", now, ActivityRoutine("Indoor cycling", listOf(ActivityBlock("Indoor cycling", 45))))
+        assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY, requireNotNull(activityFields(ride, ZoneOffset.UTC)).exerciseType)
+        val read = requireNotNull(importedSession(
+            "eisen", "watch", "9", null, ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY, now - 2_700_000, now, SportMetrics(),
+        ))
+        assertEquals("Indoor cycling", read.routine.blocks.single().sport)
+    }
+
     @Test fun `writes follow only local records across individual saves, deletes, backups and sync past`() {
         val state = freshState().copy(activitySessions = listOf(external, manual))
         val expected = listOf(Cmd.Health(HealthJob.Upsert(emptyList(), activities = listOf(manual))))

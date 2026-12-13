@@ -119,6 +119,7 @@ import io.github.alexanderop.eisen.core.stepFor
 import io.github.alexanderop.eisen.core.typedWeightSnap
 import io.github.alexanderop.eisen.core.ui.AddedWeightStepper
 import io.github.alexanderop.eisen.core.ui.EisenColors
+import io.github.alexanderop.eisen.core.ui.sportIcon
 import io.github.alexanderop.eisen.core.ui.SwipeHaptics
 import io.github.alexanderop.eisen.core.ui.Haptic
 import io.github.alexanderop.eisen.core.ui.Icons
@@ -300,7 +301,10 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit) {
                         Text("${formatDate(session.loggedAt)} · ${activityDuration(session.routine.blocks.sumOf { it.durationSeconds })}", color = EisenColors.MutedForeground)
                         session.origin?.let { Text("Health Connect · $it", color = EisenColors.MutedForeground) }
                         session.routine.blocks.forEach { block ->
-                            Text("${block.sport} · ${activityDuration(block.durationSeconds)}", modifier = Modifier.padding(top = 6.dp))
+                            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(sportIcon(block.sport), contentDescription = null, Modifier.size(20.dp), tint = EisenColors.Primary)
+                                Text("${block.sport} · ${activityDuration(block.durationSeconds)}")
+                            }
                             val summary = block.metricSummary()
                             if (summary.isNotEmpty()) Text(summary, color = EisenColors.Primary)
                             block.metrics.sets.forEach { Text(it.summary(model.state.settings.unit), color = EisenColors.MutedForeground) }
@@ -500,7 +504,7 @@ private fun ActivitySheet(session: TimerSession, dispatch: (Msg) -> Unit) {
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            ChipChoice("What was it?", ACTIVITIES, session.activity, { it.label }, { dispatch(Msg.Timer.SetActivity(session.id, it)) })
+            ChipChoice("What was it?", ACTIVITIES, session.activity, { it.label }, { dispatch(Msg.Timer.SetActivity(session.id, it)) }, icon = { sportIcon(it.label) })
             Button(onClick = { close() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text("Done", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }

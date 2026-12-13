@@ -123,7 +123,7 @@ internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
 
 data class GoalProgress(val label: String, val done: Long, val target: Int, val unit: String = "")
 
-val cardioSports = listOf("Running", "Bike", "Cross trainer", "Rowing", "Swimming", "Walking", "Jump rope", "Battle rope")
+val cardioSports = listOf("Running", "Bike", "Indoor cycling", "Cross trainer", "Rowing", "Swimming", "Walking", "Jump rope", "Battle rope")
 
 fun dailyProteinGrams(state: AppState): Int? = state.foodGoal.protein?.takeIf { it > 0 }
 

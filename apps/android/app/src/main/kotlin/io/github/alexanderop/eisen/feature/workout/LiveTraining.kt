@@ -18,7 +18,7 @@ fun resolvedMode(block: ActivityBlock): TrainingMode = when {
     else -> when (block.sport.lowercase()) {
         "boxing" -> TrainingMode.BOXING
         "jump rope", "battle rope" -> TrainingMode.INTERVALS
-        "running", "walking", "swimming", "bike", "cycling" -> TrainingMode.STOPWATCH
+        "running", "walking", "swimming", "bike", "cycling", "indoor cycling" -> TrainingMode.STOPWATCH
         "strength" -> TrainingMode.STRENGTH
         else -> TrainingMode.COUNTDOWN
     }

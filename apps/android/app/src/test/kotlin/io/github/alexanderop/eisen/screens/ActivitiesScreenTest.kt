@@ -64,4 +64,13 @@ class ActivitiesScreenTest {
         tap("Confirm delete")
         has("Nothing logged yet")
     }
+
+    @Test fun `indoor cycling is a sport to log, with its picture on Today`() = with(app.screen) {
+        tap("Quick actions")
+        tap("Log activity")
+        tap("Indoor cycling")
+        has("Indoor cycling", "30 min", "Details · Stopwatch")
+        tap("Save session")
+        has("LAST ACTIVITY SESSION", "Indoor cycling", "Repeat · 30 min")
+    }
 }

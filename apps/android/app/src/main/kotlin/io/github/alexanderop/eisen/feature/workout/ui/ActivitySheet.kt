@@ -21,6 +21,7 @@ import io.github.alexanderop.eisen.core.ui.ConfirmButton
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.IntStepper
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
+import io.github.alexanderop.eisen.core.ui.sportIcon
 import io.github.alexanderop.eisen.feature.workout.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +80,10 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                     },
                 )
             } else if (index != null && block != null) {
-                Text(block.sport, style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(sportIcon(block.sport), contentDescription = null, Modifier.size(28.dp), tint = EisenColors.Primary)
+                    Text(block.sport, style = MaterialTheme.typography.headlineSmall)
+                }
                 DurationPicker(block.minutes, remaining + block.minutes) {
                     dispatch(Msg.Activities.Put(index, block.copy(minutes = it, seconds = if (it == block.minutes) block.seconds else null)))
                     editing = null
@@ -118,7 +122,8 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                 }
                 blocks.forEachIndexed { i, part ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.size(10.dp).background(colors[i % colors.size], CircleShape))
+                        // The picture wears the colour of its stretch of the bar above.
+                        Icon(sportIcon(part.sport), contentDescription = null, Modifier.size(24.dp), tint = colors[i % colors.size])
                         // A pill clips the leading letters when the two lines wrap at larger font scales.
                         Column(
                             Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { details = i },
@@ -203,6 +208,8 @@ private fun SportChips(choices: List<ActivityBlock>, remaining: Int, add: (Activ
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         choices.forEach { choice ->
             FilledTonalButton(onClick = { add(choice.copy(minutes = choice.minutes.coerceAtMost(remaining))) }) {
+                Icon(sportIcon(choice.sport), contentDescription = null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(choice.sport)
             }
         }

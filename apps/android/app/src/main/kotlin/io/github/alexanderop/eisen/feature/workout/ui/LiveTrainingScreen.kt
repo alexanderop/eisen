@@ -20,6 +20,7 @@ import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.core.holdText
 import io.github.alexanderop.eisen.core.ui.EisenColors
+import io.github.alexanderop.eisen.core.ui.sportIcon
 import io.github.alexanderop.eisen.core.ui.ProgressTrack
 import io.github.alexanderop.eisen.feature.workout.LiveTraining
 import io.github.alexanderop.eisen.feature.workout.TrainingMode
@@ -74,6 +75,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
+                Icon(sportIcon(live.current.sport), contentDescription = null, Modifier.size(56.dp), tint = tint)
                 Text(live.current.sport, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 val label = when {
                     over -> "Activity complete"

@@ -56,7 +56,7 @@ enum class SportField(val label: String, val range: IntRange, val read: (SportMe
 
 fun ActivityBlock.sportFields(): Set<SportField> {
     val defaults = when (sport.lowercase()) {
-        "running", "bike", "cycling", "walking", "hiking" -> setOf(SportField.DISTANCE, SportField.ELEVATION)
+        "running", "bike", "cycling", "indoor cycling", "walking", "hiking" -> setOf(SportField.DISTANCE, SportField.ELEVATION)
         "rowing", "cross trainer" -> setOf(SportField.DISTANCE, SportField.INTERVALS)
         "boxing" -> setOf(SportField.ROUNDS, SportField.PUNCHES, SportField.COMBINATIONS)
         "swimming" -> setOf(SportField.DISTANCE, SportField.LAPS)

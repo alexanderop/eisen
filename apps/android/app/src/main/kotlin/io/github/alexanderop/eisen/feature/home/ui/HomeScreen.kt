@@ -69,6 +69,7 @@ import io.github.alexanderop.eisen.feature.workout.longestHold
 import io.github.alexanderop.eisen.feature.workout.targetText
 import io.github.alexanderop.eisen.feature.workout.totalReps
 import io.github.alexanderop.eisen.core.ui.EisenColors
+import io.github.alexanderop.eisen.core.ui.sportIcon
 import io.github.alexanderop.eisen.core.ui.pressShapes
 import io.github.alexanderop.eisen.core.ui.ExerciseTile
 import io.github.alexanderop.eisen.core.ui.fmt
@@ -160,8 +161,13 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Eyebrow("Last activity session")
                     Text(last.routine.name, style = MaterialTheme.typography.titleLarge)
-                    if (last.routine.blocks.size > 1) {
-                        Text(last.routine.blocks.joinToString(" · ") { it.sport }, color = EisenColors.MutedForeground)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        last.routine.blocks.map { it.sport }.distinctBy { it.lowercase() }.forEach { sport ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(sportIcon(sport), contentDescription = null, Modifier.size(20.dp), tint = EisenColors.Primary)
+                                Text(sport, color = EisenColors.MutedForeground)
+                            }
+                        }
                     }
                     FilledTonalButton(onClick = { dispatch(Msg.Activities.Repeat(last.id)) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Repeat · ${last.routine.minutes} min")

@@ -31,6 +31,7 @@ private val sportTypes = mapOf(
     "Walking" to ExerciseSessionRecord.EXERCISE_TYPE_WALKING,
     "Hiking" to ExerciseSessionRecord.EXERCISE_TYPE_HIKING,
     "Bike" to ExerciseSessionRecord.EXERCISE_TYPE_BIKING,
+    "Indoor cycling" to ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY,
     "Rowing" to ExerciseSessionRecord.EXERCISE_TYPE_ROWING,
     "Strength" to ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
     "Yoga" to ExerciseSessionRecord.EXERCISE_TYPE_YOGA,
@@ -59,7 +60,6 @@ internal fun activityFields(session: ActivitySession, zone: ZoneId): SessionFiel
 
 private val typeLabels = sportTypes.entries.associate { it.value to it.key } + mapOf(
     ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL to "Running",
-    ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY to "Bike",
     ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER to "Swimming",
     ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL to "Swimming",
     ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE to "Rowing",
