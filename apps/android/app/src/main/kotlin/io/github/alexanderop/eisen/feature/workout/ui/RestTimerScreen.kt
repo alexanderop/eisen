@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -403,6 +404,15 @@ private class RestParts(
         val unit = settings.unit
         val bodyweight = log.equipment == Equipment.BODYWEIGHT
         val count = log.sets.getOrNull(screen.set) ?: 0
+        // The number being typed in a sheet over the wheels, if any. It goes with the set.
+        var typing by remember(screen.exercise, screen.set) { mutableStateOf<Typing?>(null) }
+        fun setWeight(weight: Double) = dispatch(Msg.Workout(WorkoutEvent.SetWeight(screen.exercise, weight)))
+        fun setReps(reps: Int) = dispatch(Msg.Workout(WorkoutEvent.CorrectReps(screen.exercise, screen.set, reps)))
+        when (typing) {
+            Typing.WEIGHT -> TypeWeightSheet(log, unit, ::setWeight) { typing = null }
+            Typing.REPS -> TypeRepsSheet(log.name, count, ::setReps) { typing = null }
+            null -> Unit
+        }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -421,14 +431,16 @@ private class RestParts(
                 val keys = numbers?.let { keyGrid(it.size, maxWidth - LIFT_GAP) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LIFT_GAP)) {
                     val weights = remember(log.equipment, unit, settings.bar, log.weight) { weightChoices(log.equipment, unit, settings.bar, log.weight) }
-                    WheelBox(if (bodyweight) "+${unit.label}" else unit.label, compact, Modifier.weight(1f)) {
+                    val weightLabel = if (bodyweight) "Added weight" else "Weight"
+                    WheelBox(if (bodyweight) "+${unit.label}" else unit.label, compact, Modifier.weight(1f), "Type ${weightLabel.lowercase()}", { typing = Typing.WEIGHT }) {
                         Wheel(
                             labels = remember(weights) { weights.map { if (bodyweight && it == 0.0) "BW" else formatNumber(it) } },
                             selected = weights.indexOf(log.weight).coerceAtLeast(0),
-                            onSettle = { dispatch(Msg.Workout(WorkoutEvent.SetWeight(screen.exercise, weights[it]))) },
-                            label = if (bodyweight) "Added weight" else "Weight",
+                            onSettle = { setWeight(weights[it]) },
+                            label = weightLabel,
                             spoken = { spokenWeight(weights[it], bodyweight, unit) },
                             rowHeight = rowHeight,
+                            onType = { typing = Typing.WEIGHT },
                         )
                     }
                     if (log.timed) {
@@ -443,14 +455,15 @@ private class RestParts(
                         }
                     } else {
                         val choices = repsChoices(log.targetReps, count)
-                        WheelBox("reps", compact, Modifier.weight(1f)) {
+                        WheelBox("reps", compact, Modifier.weight(1f), "Type reps", { typing = Typing.REPS }) {
                             Wheel(
                                 labels = remember(choices) { choices.map { it.toString() } },
                                 selected = choices.indexOf(count).coerceAtLeast(0),
-                                onSettle = { dispatch(Msg.Workout(WorkoutEvent.CorrectReps(screen.exercise, screen.set, choices[it]))) },
+                                onSettle = { setReps(choices[it]) },
                                 label = "Reps",
                                 spoken = { counted(choices[it], "rep") },
                                 rowHeight = rowHeight,
+                                onType = { typing = Typing.REPS },
                             )
                         }
                     }
@@ -621,8 +634,22 @@ private fun Drain(rest: RestState, now: Long, over: Boolean, color: Color) {
     ClockBar(progress = { left.value }, running = !over, color = color, description = "Rest left", thickness = 8.dp)
 }
 
+/** What the lifter types in a sheet over the rest screen's wheels. */
+private enum class Typing { WEIGHT, REPS }
+
+/**
+ * A box around a wheel or the number keys, its unit on top. With [onType] the unit carries a pencil and a
+ * tap on it asks for the number typed; TalkBack reads it as [typeLabel].
+ */
 @Composable
-private fun WheelBox(header: String, compact: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+private fun WheelBox(
+    header: String,
+    compact: Boolean,
+    modifier: Modifier,
+    typeLabel: String? = null,
+    onType: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     Column(
         modifier
             .clip(RoundedCornerShape(14.dp))
@@ -631,7 +658,24 @@ private fun WheelBox(header: String, compact: Boolean, modifier: Modifier, conte
             .padding(horizontal = WHEEL_BOX_PADDING, vertical = if (compact) 4.dp else 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(header, color = EisenColors.MutedForeground, fontSize = if (compact) 13.sp else 15.sp, fontWeight = FontWeight.Bold)
+        val size = if (compact) 13.sp else 15.sp
+        if (onType == null) {
+            Text(header, color = EisenColors.MutedForeground, fontSize = size, fontWeight = FontWeight.Bold)
+        } else {
+            // As tall as the plain unit, so the box keeps its height; the whole width takes the tap.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button, onClick = onType)
+                    .clearAndSetSemantics { contentDescription = typeLabel.orEmpty() },
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(header, color = EisenColors.MutedForeground, fontSize = size, fontWeight = FontWeight.Bold)
+                Icon(Icons.Pencil, contentDescription = null, tint = EisenColors.MutedForeground, modifier = Modifier.size(with(LocalDensity.current) { size.toDp() } * 0.85f))
+            }
+        }
         content()
     }
 }

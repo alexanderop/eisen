@@ -16,6 +16,8 @@ workout are saved to `eisen.json` as they happen.
 - `workout-rest` shows the rest as a full screen, a notification and (minimised) a bar. On the full
   screen a set with a target is corrected with number keys (`5 reps` … `0 reps`) beside the weight
   wheel; a max-reps set keeps its reps wheel.
+  A wheel also takes its number typed: the pencil beside the unit (`Type weight`, `Type reps`) or a
+  tap on the value in the middle opens a sheet with the keyboard up; the keyboard's Done or `Done` closes it.
 - `workout-rate` stores the reps in reserve for the set just logged.
 - `workout-rate-prefill` a set that is logged comes with the reps in reserve of the set before already chosen (the first
   set of an exercise with what was said last, in the exercise before), so a chip is only tapped when it felt different;

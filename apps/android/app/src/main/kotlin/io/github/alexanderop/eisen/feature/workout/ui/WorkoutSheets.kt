@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.core.Equipment
+import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.workout.ExerciseLog
 import io.github.alexanderop.eisen.app.state.Settings
 import io.github.alexanderop.eisen.core.incrementStep
@@ -177,6 +178,51 @@ internal fun RepsEntrySheet(
         }
         PrimaryButton("Save set") { onSave(reps) }
         SecondaryButton("Clear set") { onSave(null) }
+    }
+}
+
+/**
+ * The weight of the set just done, typed: the rest screen's wheel is slow over a long way and holds only
+ * the weights one step apart. It opens with the keyboard up, and the keyboard's Done key closes it.
+ */
+@Composable
+internal fun TypeWeightSheet(log: ExerciseLog, unit: WeightUnit, onWeightChange: (Double) -> Unit, onDismiss: () -> Unit) {
+    val bodyweight = log.equipment == Equipment.BODYWEIGHT
+    WorkoutSheet(if (bodyweight) "Added weight" else "Weight", onDismiss) { close ->
+        if (bodyweight) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SheetRow(log.name) { AddedWeightStepper(log.weight, onWeightChange, unit, autoFocus = true, onDone = { close() }) }
+                Text(ADDED_WEIGHT_HINT, color = EisenColors.MutedForeground, fontSize = 13.sp)
+            }
+        } else {
+            val step = stepFor(log.equipment, unit)
+            SheetRow(log.name) {
+                Stepper(
+                    value = log.weight,
+                    onValueChange = onWeightChange,
+                    step = step,
+                    min = step,
+                    max = MAX_WEIGHT,
+                    label = "weight",
+                    format = { fmt(it, unit) },
+                    snap = typedWeightSnap(log.equipment, unit),
+                    autoFocus = true,
+                    onDone = { close() },
+                )
+            }
+        }
+        PrimaryButton("Done", onClick = close)
+    }
+}
+
+/** The reps of a max-reps set just done, typed instead of turned on the rest screen's wheel. */
+@Composable
+internal fun TypeRepsSheet(name: String, reps: Int, onRepsChange: (Int) -> Unit, onDismiss: () -> Unit) {
+    WorkoutSheet("Reps", onDismiss) { close ->
+        SheetRow(name) {
+            IntStepper(value = reps, onValueChange = onRepsChange, label = "reps", max = MAX_LOGGED_REPS, autoFocus = true, onDone = { close() })
+        }
+        PrimaryButton("Done", onClick = close)
     }
 }
 
