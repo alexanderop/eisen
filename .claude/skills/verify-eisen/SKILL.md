@@ -261,6 +261,8 @@ change to the state that breaks one is fixed in the same change: load it and sav
 - `food-history`: the same, plus two weeks of food: eight foods, each eaten every day at its own time three hours
   apart (Milk 01:30, Banana 04:30, Oats 07:30, Skyr 10:30, Rice 13:30, Apple 16:30, Chicken 19:30, Cottage cheese
   22:30, Berlin time), so whatever the hour a journey runs at, one of them is "usual at this time".
+- `routines`: the `food` fixture with six routines, more than fit side by side on Today: `Workout A`, `Workout B`,
+  `Full Body`, `Push Pull Legs`, one with a name longer than a chip, and `Workout C`, which is next and has no exercises.
 - `food-weight`: the `food` fixture with four weeks, Monday to Sunday, of three meals a day (two days without) and most
   mornings' weights (84.2 kg down to 82.4 kg), a goal of 2,400 kcal and to lose 0.5 kg a week with the weekly check-in on.
   Moved so its last day is the Sunday before today: the check-in is due, with the same numbers on any day.

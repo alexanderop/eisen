@@ -49,6 +49,7 @@ class FixturesTest {
         "food" to ::food,
         "food-history" to ::foodHistory,
         "food-weight" to ::foodWeight,
+        "routines" to ::routines,
     )
 
     @Test fun `every fixture loads, is at the current version, and saving it again changes nothing`() {
@@ -123,6 +124,17 @@ class FixturesTest {
         assertEquals(FoodSource.SCANNED, scanned.source)
         assertEquals(null, scanned.barcode?.let(::barcodeProblem))
         assertTrue("no pack for the chips", scanned.pack != null)
+    }
+
+    /**
+     * The food fixture with more routines than a phone shows side by side: six, one with a name longer than a chip,
+     * and the last one, which has no exercises yet, is the one that is next.
+     */
+    private fun routines(state: AppState) {
+        assertEquals(6, state.routines.size)
+        assertEquals(state.routines.last().id, state.nextRoutineId)
+        assertTrue("the next routine has exercises", state.routines.last().slots.isEmpty())
+        assertTrue("no routine has a long name", state.routines.any { it.name.length > 30 })
     }
 
     /**

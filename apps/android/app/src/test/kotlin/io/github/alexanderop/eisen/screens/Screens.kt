@@ -382,6 +382,22 @@ fun Screen.has(vararg patterns: Regex) {
     for (pattern in patterns) check(reach(matcher(pattern))) { missing(pattern) }
 }
 
+/**
+ * Each handle is in view as the screen stands, with nothing scrolled to: what somebody sees without moving a finger.
+ * [has] finds a chip that is scrolled out of its row; this does not.
+ */
+fun Screen.inView(vararg handles: String) {
+    waitForIdle()
+    for (handle in handles) {
+        val shown = onAllNodes(matcher(handle)).fetchSemanticsNodes().any { node ->
+            val bounds = node.boundsInRoot
+            val root = generateSequence(node) { it.parent }.last().boundsInRoot
+            bounds.width > 0 && bounds.left >= root.left && bounds.right <= root.right && bounds.top >= root.top && bounds.bottom <= root.bottom
+        }
+        check(shown) { "'$handle' is not in view. Composed: ${texts().joinToString(" / ")}" }
+    }
+}
+
 /** None of the handles is on screen. */
 fun Screen.gone(vararg handles: String) {
     waitForIdle()

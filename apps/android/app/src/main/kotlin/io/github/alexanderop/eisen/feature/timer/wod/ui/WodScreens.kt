@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.wod.ui
 
+import io.github.alexanderop.eisen.core.ui.ChipRow
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.app.elm.schemeNote
 import io.github.alexanderop.eisen.app.elm.schemeChip
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.layout.boundsInWindow
@@ -498,7 +498,7 @@ private fun WodsList(
 /** The chips, pinned over the search field: they filter the whole page, and what the search finds. */
 @Composable
 private fun WodFilters(selected: WodFilter, dispatch: (Msg) -> Unit) {
-    LazyRow(Modifier.bleed(16.dp), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ChipRow(Modifier.bleed(16.dp), selected = WodFilter.entries.indexOf(selected)) {
         items(WodFilter.entries, key = { it.name }) { filter ->
             FilterChip(
                 selected = selected == filter,
@@ -838,7 +838,12 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
                     if (schemed) ValueRow("Scheme", wod.scheme.joinToString("-"), enabled = false) {}
                     else ValueRow("Rounds", wod.rounds.toString()) { number = Number.ROUNDS }
                     Text("Reps per round", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = EisenColors.MutedForeground, modifier = Modifier.padding(bottom = 0.dp))
-                    LazyRow(Modifier.bleed(16.dp), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val lit = when (choice) {
+                        SchemeChoice.Same -> 0
+                        is SchemeChoice.Preset -> SCHEMES.indexOf(choice.scheme) + 1
+                        is SchemeChoice.Custom -> SCHEMES.size + 1
+                    }
+                    ChipRow(Modifier.bleed(16.dp), selected = lit) {
                         item {
                             SchemeChip("Same each round", choice == SchemeChoice.Same) { dispatch(Msg.Wods.SetScheme(emptyList())) }
                         }

@@ -62,6 +62,22 @@ class RulesTest {
 
     private val sources = root.walk().filter { it.extension == "kt" }.toList()
 
+    /**
+     * A row that scrolls sideways hides what does not fit, so it owes two things: the chosen chip in view and an edge
+     * that says there is more. `ChipRow` gives both and `scrollFade` the second (the "Next up" card showed neither:
+     * with four routines the lit chip was cut off by the card's edge). A row built by hand forgets them.
+     */
+    @Test fun `every row that scrolls sideways is a ChipRow or fades its edges`() {
+        val owner = File(root, "core/ui/ChipRow.kt")
+        val broken = sources.filter { it != owner }.flatMap { file ->
+            file.readLines().mapIndexedNotNull { index, line ->
+                val bare = "LazyRow(" in line || ("horizontalScroll(" in line && "scrollFade(" !in line)
+                if (bare && !line.trimStart().startsWith("import ")) "${file.relativeTo(root)}:${index + 1}\n    ${line.trim()}" else null
+            }
+        }
+        assertEquals("Use ChipRow, or put scrollFade(state) before horizontalScroll(state):\n${broken.joinToString("\n")}\n", 0, broken.size)
+    }
+
     /** The text of the call that starts at [open], the index of its "(", up to its matching ")". */
     private fun callAt(text: String, open: Int): String {
         var depth = 0

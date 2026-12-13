@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.ChipRow
 import io.github.alexanderop.eisen.core.ui.ExerciseBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -331,11 +331,7 @@ private fun ColumnScope.PickList(
         // The list already filters while typing, so the search key just puts the keyboard away.
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
     )
-    LazyRow(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    ChipRow(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), selected = filters.indexOf(active)) {
         items(filters, key = { it }) { group ->
             FilterChip(
                 selected = active == group,

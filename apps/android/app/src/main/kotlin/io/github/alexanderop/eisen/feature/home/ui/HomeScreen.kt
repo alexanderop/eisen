@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.alexanderop.eisen.core.ui.ChipLabelMax
+import io.github.alexanderop.eisen.core.ui.ChipRow
 import io.github.alexanderop.eisen.feature.workout.minutes
 import io.github.alexanderop.eisen.core.ui.largeText
 import io.github.alexanderop.eisen.core.ui.ScreenTitle
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -293,16 +295,12 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
             val onTint = Color(LocalAccent.current.onContainer)
             Eyebrow(if (active != null) "In progress" else "Next up", inset, color = onTint)
             if (active == null && routines.size > 1) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                ChipRow(Modifier.fillMaxWidth(), selected = routines.indexOfFirst { it.id == next.id }) {
                     items(routines, key = { it.id }) { routine ->
                         FilterChip(
                             selected = routine.id == next.id,
                             onClick = { dispatch(Msg.Routines.Select(routine.id)) },
-                            label = { Text(routine.name, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(routine.name, Modifier.widthIn(max = ChipLabelMax), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             modifier = Modifier.heightIn(min = 48.dp),
                             shape = CircleShape,
                             colors = FilterChipDefaults.filterChipColors(

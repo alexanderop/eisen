@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.compose.foundation.layout.widthIn
+import io.github.alexanderop.eisen.core.ui.ChipLabelMax
+import io.github.alexanderop.eisen.core.ui.scrollFade
 import io.github.alexanderop.eisen.core.ui.largeText
 import androidx.compose.material3.MaterialTheme
 import androidx.activity.compose.BackHandler
@@ -340,7 +343,8 @@ private fun WeekStripRow(strip: WeekStrip, dispatch: (Msg) -> Unit) {
                 }
             } else {
                 // A narrow phone: each day keeps a 48 dp target and the week scrolls under the thumb; the arrows move a week.
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                val scroll = rememberScrollState()
+                Row(Modifier.fillMaxWidth().scrollFade(scroll).horizontalScroll(scroll)) {
                     for (day in strip.days) StripCell(day, scale, Modifier.width(StripCellWidth)) { dispatch(Msg.Food.OpenDay(day.day)) }
                 }
             }
@@ -645,7 +649,8 @@ private val ChipIconSize = 24.dp
 private fun LogAgain(meals: List<Meal>, items: List<AgainItem>, onMeal: (Meal) -> Unit, onAdd: (AgainItem) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Eyebrow("Log again · one tap")
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val scroll = rememberScrollState()
+        Row(Modifier.fillMaxWidth().scrollFade(scroll).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (meal in meals) {
                 val kcal = kcalText(mealTotals(meal).kcal)
                 SuggestionChip(
@@ -675,7 +680,7 @@ private fun LogAgain(meals: List<Meal>, items: List<AgainItem>, onMeal: (Meal) -
 @Composable
 private fun ChipLabel(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(text, fontWeight = FontWeight.SemiBold)
+        Text(text, Modifier.widthIn(max = ChipLabelMax), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Icon(Icons.Plus, contentDescription = null, tint = EisenColors.Primary, modifier = Modifier.size(16.dp))
     }
 }

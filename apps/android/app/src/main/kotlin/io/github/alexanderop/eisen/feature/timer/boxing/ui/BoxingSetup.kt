@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.boxing.ui
 
+import io.github.alexanderop.eisen.core.ui.scrollFade
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -365,8 +366,9 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
 
                 SectionLabel("Templates")
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    val templates = rememberScrollState()
                     Row(
-                        Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                        Modifier.weight(1f).scrollFade(templates).horizontalScroll(templates),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         BOXING_TEMPLATES.forEachIndexed { index, template ->
