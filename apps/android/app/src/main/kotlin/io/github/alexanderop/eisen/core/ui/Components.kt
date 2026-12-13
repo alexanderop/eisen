@@ -307,6 +307,8 @@ fun AddedWeightStepper(
     modifier: Modifier = Modifier,
     label: String = "added weight",
     large: Boolean = false,
+    autoFocus: Boolean = false,
+    onDone: ((Double) -> Unit)? = null,
 ) =
     Stepper(
         value = value,
@@ -319,6 +321,8 @@ fun AddedWeightStepper(
         format = { fmtAdded(it, unit) },
         snap = typedWeightSnap(Equipment.BODYWEIGHT, unit),
         large = large,
+        autoFocus = autoFocus,
+        onDone = onDone,
     )
 
 private const val FIRST_REPEAT_MS = 400L

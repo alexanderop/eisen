@@ -77,6 +77,29 @@ class WorkoutScreenTest {
         assertEquals(json("[4, 4, null, null, null]"), saved("active.exercises.0.sets"))
     }
 
+    @Test fun `the rest screen takes a typed weight`() {
+        screen.tap("Start workout")
+        screen.tap("5", 0)
+        screen.has("80kg × 5")
+
+        // The pencil beside the unit: far from 80 on the wheel, typed in one go.
+        screen.tap("Type weight")
+        screen.type("120")
+        screen.done()
+        screen.has("120kg × 5", "Rest")
+        screen.gone("Done")
+        assertEquals(json("120"), saved("active.exercises.0.weight"))
+        assertEquals(json("[5, null, null, null, null]"), saved("active.exercises.0.sets"))
+
+        // The sheet's own button closes it as well. (The wheel's rows have no semantics to tap here: a tap on
+        // its middle value opens the same sheet.)
+        screen.tap("Type weight")
+        screen.type("95")
+        screen.tap("Done")
+        screen.has("95kg × 5")
+        assertEquals(json("95"), saved("active.exercises.0.weight"))
+    }
+
     @Test fun `a double tap logs the set once, and the rest bar opens its screen after Do later and a restart`() {
         screen.tap("Start workout")
         // Two taps 150 ms apart, a bouncing thumb: the second is inside the tap guard and counts nothing.

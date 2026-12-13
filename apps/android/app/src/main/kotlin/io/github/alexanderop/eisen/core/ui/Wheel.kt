@@ -52,7 +52,8 @@ private const val FAST_WHEEL_ROWS = 20
  * two lime marks is the value. It snaps to a row, ticks once per row passed, and a tap on the row
  * above or below moves there. [onSettle] gets the index of the new value once the wheel comes to
  * rest, not on every scrolled pixel. TalkBack reads it as an adjustable value named [label], spoken as
- * [spoken], and changes it one row at a time.
+ * [spoken], and changes it one row at a time. With [onType], a tap on the value in the middle asks for
+ * it typed: a wheel is slow over a long way and holds no value between its rows.
  */
 @Composable
 fun Wheel(
@@ -63,6 +64,7 @@ fun Wheel(
     spoken: (Int) -> String,
     rowHeight: Dp,
     modifier: Modifier = Modifier,
+    onType: (() -> Unit)? = null,
 ) {
     // A blank row above the first value and below the last, so each value can reach the middle.
     val state = rememberLazyListState(initialFirstVisibleItemIndex = selected)
@@ -71,6 +73,7 @@ fun Wheel(
     val haptics by rememberUpdatedState(rememberHaptics())
     val settle by rememberUpdatedState(onSettle)
     val current by rememberUpdatedState(selected)
+    val type by rememberUpdatedState(onType)
     val rowPx by rememberUpdatedState(with(LocalDensity.current) { rowHeight.roundToPx() })
     val last = labels.lastIndex
     val lastIndex by rememberUpdatedState(last)
@@ -111,9 +114,10 @@ fun Wheel(
                     if (index != current) settle(index)
                     true
                 }
-                customActions = listOf(
+                customActions = listOfNotNull(
                     CustomAccessibilityAction("Increase $label") { step(1) },
                     CustomAccessibilityAction("Decrease $label") { step(-1) },
+                    onType?.let { CustomAccessibilityAction("Type ${label.lowercase()}") { it(); true } },
                 )
             },
     ) {
@@ -136,7 +140,10 @@ fun Wheel(
                     Modifier
                         .fillMaxWidth()
                         .height(rowHeight)
-                        .clickable(interactionSource = null, indication = null) { scope.launch { state.animateScrollToItem(index) } },
+                        .clickable(interactionSource = null, indication = null) {
+                            val typed = type
+                            if (index == middle && !state.isScrollInProgress && typed != null) typed() else scope.launch { state.animateScrollToItem(index) }
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
