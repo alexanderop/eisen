@@ -40,6 +40,7 @@ import io.github.alexanderop.eisen.feature.workout.startProgress
 import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMERS
 import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMER_CALLS
 import io.github.alexanderop.eisen.feature.timer.TimerCalls
+import io.github.alexanderop.eisen.feature.timer.boxing.KnownCombos
 import io.github.alexanderop.eisen.feature.timer.TimerConfig
 import io.github.alexanderop.eisen.feature.timer.TimerMode
 import io.github.alexanderop.eisen.feature.timer.TimerPreset
@@ -163,6 +164,7 @@ data class AppState(
     val timerSessions: List<TimerSession> = emptyList(),
     /** The config each mode was last started with, so it opens the way the lifter left it. */
     val timerConfigs: Map<TimerMode, TimerConfig> = DEFAULT_TIMERS,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val knownCombos: KnownCombos = KnownCombos(),
     /** The lifter's own WODs, in the order the Timer tab shows them. The benchmarks are code, see [WOD_LIBRARY]. */
     val wods: List<Wod> = emptyList(),
     /**
@@ -264,6 +266,7 @@ private fun inLimits(state: AppState): AppState {
         weeklyGoals = state.weeklyGoals.withinLimits(),
         liftGoals = liftGoalsWithin(state.liftGoals),
         wods = ownWods(state.wods),
+        knownCombos = state.knownCombos.validated(),
         timerConfigs = state.timerConfigs.mapValues { (_, config) -> boxing(config) },
         timerPresets = state.timerPresets.map { it.copy(config = boxing(it.config)) },
         timerSessions = state.timerSessions.map { it.copy(config = boxing(it.config)) },

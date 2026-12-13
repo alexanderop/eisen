@@ -30,6 +30,37 @@ class BoxingScreenTest {
         screen.tap("Timers")
     }
 
+    @Test fun `choose known combinations once and hear only those in a saved timer after restart`() {
+        timers()
+        screen.tap("Boxing")
+        screen.tap("Combinations I know")
+        screen.tap("Jab · Cross")
+        screen.tap("Double jab")
+        screen.tap("Use selected (2)")
+        screen.has("Only 2 selected combinations · All sessions")
+        assertEquals(json("""["double-jab","jab-cross"]"""), saved("knownCombos.ids"))
+        screen.tap("Combinations I know")
+        screen.tap("Double jab")
+        screen.tap("Use selected (1)")
+        screen.has("Only 1 selected combination · All sessions")
+        assertEquals(json("""["jab-cross"]"""), saved("knownCombos.ids"))
+        app.restart()
+        timers()
+        screen.tap("Start Quick boxing")
+        screen.later(17)
+        screen.has("Jab · Cross", "ROUND 1/1  Mix")
+        assertSaid("box-jab-cross-n")
+        screen.later(28)
+        screen.has("Completed")
+        screen.later(1)
+        screen.tap("Done")
+        screen.tap("Boxing")
+        screen.tap("Combinations I know")
+        screen.has("Use selected (1)")
+        screen.tap("Use round settings")
+        screen.has("Jab only", "Round settings · 1 saved")
+    }
+
     @Test fun `the setup, a call in the first round, and the run ended early`() {
         timers()
         screen.tap("Boxing")

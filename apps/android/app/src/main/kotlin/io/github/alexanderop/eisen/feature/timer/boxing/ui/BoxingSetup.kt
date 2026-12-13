@@ -84,6 +84,8 @@ import io.github.alexanderop.eisen.feature.timer.boxing.BOXING_ROOMS
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingCues
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingRoom
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingStance
+import io.github.alexanderop.eisen.feature.timer.boxing.KnownCombos
+import io.github.alexanderop.eisen.feature.timer.boxing.MAX_OWN_COMBOS
 import io.github.alexanderop.eisen.feature.timer.boxing.OwnCombo
 import io.github.alexanderop.eisen.feature.timer.boxing.burnoutOf
 import io.github.alexanderop.eisen.feature.timer.boxing.cueLevel
@@ -110,6 +112,7 @@ import io.github.alexanderop.eisen.feature.timer.TimerMode
 import io.github.alexanderop.eisen.feature.timer.boxing.boxingPlan
 import io.github.alexanderop.eisen.core.holdText
 import io.github.alexanderop.eisen.feature.timer.boxing.paceOf
+import io.github.alexanderop.eisen.feature.timer.boxing.roundCombos
 import io.github.alexanderop.eisen.feature.timer.boxing.roundSummary
 import io.github.alexanderop.eisen.feature.timer.boxing.templatePlan
 import io.github.alexanderop.eisen.feature.timer.boxing.themeCombos
@@ -221,8 +224,8 @@ private fun PlanDots(plan: BoxingPlan, size: Dp = 12.dp) {
 
 /** The boxing card over the whole width of the Timers page, with the plan as dots. */
 @Composable
-internal fun BoxingModeCard(config: TimerConfig, onClick: () -> Unit) {
-    val plan = boxingPlan(config.boxing, config.rounds)
+internal fun BoxingModeCard(config: TimerConfig, known: KnownCombos, onClick: () -> Unit) {
+    val plan = boxingPlan(known.forSession(config).boxing, config.rounds)
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -238,7 +241,7 @@ internal fun BoxingModeCard(config: TimerConfig, onClick: () -> Unit) {
                 Text(timerSummary(config), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = EisenColors.Primary, maxLines = 1)
             }
             Spacer(Modifier.height(4.dp))
-            Text(modeLine(TimerMode.BOXING), fontSize = 14.sp, lineHeight = 18.sp, color = EisenColors.MutedForeground)
+            Text(if (known.enabled) knownSummary(known) else modeLine(TimerMode.BOXING), fontSize = 14.sp, lineHeight = 18.sp, color = EisenColors.MutedForeground)
             Spacer(Modifier.height(14.dp))
             Box(Modifier.clearAndSetSemantics { contentDescription = plan.rounds.joinToString(", ") { it.theme.title } }) { PlanDots(plan) }
         }
@@ -317,6 +320,10 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
     val config = setup.config
     val plan = boxingPlan(config.boxing, config.rounds)
     val calls = model.state.settings.timerCalls
+    val known = model.state.knownCombos
+    val session = known.forSession(config)
+    val sessionRounds = session.boxing?.rounds ?: plan.rounds
+    var choosingKnown by rememberSaveable { mutableStateOf(false) }
     var voiceOpen by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }
     val preset = presetOf(model, setup)
@@ -353,6 +360,8 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                     SecondsWheel("Round", config.work, timerWheelSeconds(MIN_BOXING_ROUND_SECONDS, MAX_BOXING_ROUND_SECONDS, config.work), row, Modifier.weight(1f)) { v -> edit { it.copy(work = v) } }
                     SecondsWheel("Rest", config.rest, timerWheelSeconds(MIN_BOXING_REST_SECONDS, MAX_BOXING_REST_SECONDS, config.rest), row, Modifier.weight(1f)) { v -> edit { it.copy(rest = v) } }
                 }
+
+                SetupRow(Icons.Check, "Combinations I know", knownSummary(known)) { choosingKnown = true }
 
                 SectionLabel("Templates")
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -395,7 +404,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    plan.rounds.forEachIndexed { index, round ->
+                    sessionRounds.forEachIndexed { index, round ->
                         key(index) {
                             ReorderableColumnItem(reorder, key = index, shape = TileShape) {
                                 RoundTile(
@@ -435,7 +444,8 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
         }
     }
 
-    if (setup.sheet != null) RoundSheet(setup, calls, dispatch) { round -> dispatch(Msg.Timer.NewCombo(round)) }
+    if (choosingKnown) KnownSheet(plan, known, dispatch) { choosingKnown = false }
+    if (setup.sheet != null) RoundSheet(setup, known, calls, dispatch) { round -> dispatch(Msg.Timer.NewCombo(round)) }
     setup.combo?.let { combo ->
         // Which builder is open decides what Save does: see `ComboBuild`.
         val editing = (combo as? ComboBuild.Edit)?.let { edit -> plan.own.firstOrNull { it.id == edit.id } }
@@ -578,12 +588,15 @@ private fun StanceChoice(stance: BoxingStance, onChange: (BoxingStance) -> Unit)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RoundSheet(setup: TimerSetup, calls: TimerCalls, dispatch: (Msg) -> Unit, onBuild: (Int) -> Unit) {
+private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls, dispatch: (Msg) -> Unit, onBuild: (Int) -> Unit) {
     val sheet = setup.sheet ?: return
     val index = sheet.index
     val config = setup.config
     val plan = boxingPlan(config.boxing, config.rounds)
     val round = plan.rounds.getOrNull(index) ?: return
+    val session = known.forSession(config)
+    val coached = session.boxing?.rounds?.getOrNull(index) ?: round
+    val sessionOwn = session.boxing?.own.orEmpty()
     val haptics = rememberHaptics()
     val sheetState = rememberFullSheetState()
     fun change(next: BoxingRound) {
@@ -615,18 +628,25 @@ private fun RoundSheet(setup: TimerSetup, calls: TimerCalls, dispatch: (Msg) -> 
                     // "My combos" without any opens the builder: the new combination makes this round one.
                     if (theme == BoxingTheme.OWN && own.isEmpty()) onBuild(index) else change(round.copy(theme = theme))
                 }
-                Text(
-                    if (free) round.theme.hint else "${round.theme.hint} · ${comboTotal(round.theme, own)}",
-                    fontSize = 14.sp,
-                    color = EisenColors.MutedForeground,
-                )
+                if (known.enabled && !free) {
+                    val note = if (coached.theme != round.theme) "Using your known mix for this round" else "Known combinations only"
+                    val pool = roundCombos(coached, sessionOwn)
+                    Text("$note · ${counted(pool.size, "combination")}", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
+                    Text(pool.joinToString("  /  ", limit = 4) { shown(it, plan.style) }, fontSize = 14.sp, color = EisenColors.MutedForeground)
+                } else {
+                    Text(
+                        if (free) round.theme.hint else "${round.theme.hint} · ${comboTotal(round.theme, own)}",
+                        fontSize = 14.sp,
+                        color = EisenColors.MutedForeground,
+                    )
+                }
 
                 if (free) {
                     // In place of the coach's settings, one calm block of about their height.
                     CalmBlock("No combinations in a freestyle round. You box, the clock runs.", 196.dp)
                     CuesRow(round) { change(round.copy(cues = it)) }
                 } else {
-                    if (!build) SheetRow(pickText(round, own), "Choose the combinations of this round") { dispatch(Msg.Timer.OpenPicks) }
+                    if (!build && !known.enabled) SheetRow(pickText(round, own), "Choose the combinations of this round") { dispatch(Msg.Timer.OpenPicks) }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Pace", fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -643,14 +663,18 @@ private fun RoundSheet(setup: TimerSetup, calls: TimerCalls, dispatch: (Msg) -> 
                             }
                         }
                         Text(
-                            callsText(roundCalls(config, calls, index), config.work, drillOf(round, own)),
+                            callsText(roundCalls(session, calls, index), config.work, drillOf(coached, sessionOwn)),
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             fontSize = 14.sp,
                             color = EisenColors.MutedForeground,
                         )
                     }
 
-                    if (build) CalmBlock("The coach starts with one punch and adds one at a time. Each step is thrown twice.", 126.dp)
+                    if (build) CalmBlock(
+                        if (coached.theme == BoxingTheme.BUILD) "The coach starts with one punch and adds one at a time. Each step is thrown twice."
+                        else "Build-up is paused so the coach only calls combinations you know.",
+                        126.dp,
+                    )
                     else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Speed and power", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -670,7 +694,7 @@ private fun RoundSheet(setup: TimerSetup, calls: TimerCalls, dispatch: (Msg) -> 
                     CuesRow(round) { change(round.copy(cues = it)) }
                     BurnoutRow(round, config.work) { change(round.copy(burnout = it)) }
 
-                    ListenButton(sheet.heard?.let { id -> themeCombos(BoxingTheme.MIX, own).firstOrNull { it.id == id } }?.let { shown(it, plan.style) }, round.theme.tint) {
+                    ListenButton(sheet.heard?.let { id -> themeCombos(BoxingTheme.MIX, sessionOwn).firstOrNull { it.id == id } }?.let { shown(it, plan.style) }, round.theme.tint) {
                         dispatch(Msg.Timer.Listen(index))
                     }
                 }
@@ -918,48 +942,109 @@ private fun PickSheet(round: BoxingRound, choice: PickChoice, style: BoxingStyle
                 TextButton(onClick = { pick(Msg.Timer.PickNone) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("None", fontWeight = FontWeight.Bold) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
-                for ((theme, combos) in comboGroups(round.theme, own)) {
-                    if (round.theme == BoxingTheme.MIX) {
-                        Row(Modifier.padding(top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(10.dp).clip(CircleShape).background(theme.tint))
-                            Spacer(Modifier.width(8.dp))
-                            Text(theme.title, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.MutedForeground, modifier = Modifier.semantics { heading() })
-                        }
-                    }
-                    for (combo in combos) {
-                        val on = checked(combo.id)
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .toggleable(value = on, role = Role.Checkbox) { pick(Msg.Timer.TogglePick(combo.id)) }
-                                .heightIn(min = 60.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(26.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(if (on) round.theme.tint else Color.Transparent)
-                                    .border(2.dp, if (on) round.theme.tint else EisenColors.MutedForeground, RoundedCornerShape(7.dp)),
-                                contentAlignment = Alignment.Center,
-                            ) { if (on) Icon(Icons.Check, contentDescription = null, tint = EisenColors.OnPrimary, modifier = Modifier.size(18.dp)) }
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(shown(combo, style), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text(shown(combo, if (style == BoxingStyle.NUMBERS) BoxingStyle.NAMES else BoxingStyle.NUMBERS), fontSize = 13.sp, color = EisenColors.MutedForeground)
-                            }
-                            IconButton(onClick = { dispatch(Msg.Timer.PlayCombo(combo.id)) }) {
-                                Icon(PlayIcon, contentDescription = "Hear ${combo.names}", tint = EisenColors.Foreground, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
-                }
+                ComboRows(round.theme, own, style, ::checked, { pick(Msg.Timer.TogglePick(it)) }, { dispatch(Msg.Timer.PlayCombo(it.id)) })
             }
             Button(
                 onClick = { dispatch(Msg.Timer.ClosePicks) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 12.dp).height(56.dp),
                 shapes = pressShapes(16.dp),
             ) { Text("Done", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+        }
+    }
+}
+
+private fun knownSummary(known: KnownCombos): String = when {
+    known.enabled -> "Only ${counted(known.size, "selected combination")} · All sessions"
+    known.size > 0 -> "Round settings · ${known.size} saved"
+    else -> "Choose what the coach can call in every session"
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun KnownSheet(plan: BoxingPlan, known: KnownCombos, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    val own = known.choices(plan.own)
+    var selected by rememberSaveable {
+        mutableStateOf<List<String>>(known.ids + own.filter { it.moves in known.custom }.map { it.id })
+    }
+    val custom = own.filter { it.id in selected }.map { it.moves }
+    val haptics = rememberHaptics()
+    fun save(enabled: Boolean) {
+        val ids = BOXING_COMBOS.map { it.id }.filter { it in selected }
+        dispatch(Msg.Timer.SetKnownCombos(KnownCombos(ids, custom, enabled)))
+        close()
+    }
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f).padding(horizontal = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Combinations I know", Modifier.weight(1f).semantics { heading() }, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                TextButton(onClick = { selected = emptyList() }, enabled = selected.isNotEmpty()) { Text("Clear") }
+            }
+            Text("Applies to all boxing sessions, including saved timers. Build-up and rounds with no matches use your whole selection.",
+                fontSize = 14.sp, color = EisenColors.MutedForeground)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+                ComboRows(BoxingTheme.MIX, own, plan.style, { it in selected }, { id ->
+                    selected = if (id in selected) selected - id else selected + id
+                    haptics.perform(Haptic.STEP)
+                }, { combo ->
+                    dispatch(combo.moves?.let { Msg.Timer.ListenMoves(it) } ?: Msg.Timer.PlayCombo(combo.id))
+                })
+            }
+            val tooMany = custom.size > MAX_OWN_COMBOS
+            if (tooMany) Text("Select up to $MAX_OWN_COMBOS custom combinations.", color = EisenColors.Foreground)
+            Button(
+                onClick = { save(true) },
+                enabled = selected.isNotEmpty() && !tooMany,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shapes = pressShapes(16.dp),
+            ) { Text("Use selected (${selected.size})", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+            TextButton(onClick = { save(false) }, enabled = !tooMany, modifier = Modifier.fillMaxWidth()) { Text("Use round settings") }
+        }
+    }
+}
+
+@Composable
+private fun ComboRows(
+    group: BoxingTheme,
+    own: List<OwnCombo>,
+    style: BoxingStyle,
+    checked: (String) -> Boolean,
+    toggle: (String) -> Unit,
+    play: (BoxingCombo) -> Unit,
+) {
+    for ((theme, combos) in comboGroups(group, own)) {
+        if (group == BoxingTheme.MIX) {
+            Row(Modifier.padding(top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(theme.tint))
+                Spacer(Modifier.width(8.dp))
+                Text(theme.title, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.MutedForeground, modifier = Modifier.semantics { heading() })
+            }
+        }
+        for (combo in combos) {
+            val on = checked(combo.id)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = on, role = Role.Checkbox) { toggle(combo.id) }
+                    .heightIn(min = 60.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (on) group.tint else Color.Transparent)
+                        .border(2.dp, if (on) group.tint else EisenColors.MutedForeground, RoundedCornerShape(7.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { if (on) Icon(Icons.Check, contentDescription = null, tint = EisenColors.OnPrimary, modifier = Modifier.size(18.dp)) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(shown(combo, style), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(shown(combo, if (style == BoxingStyle.NUMBERS) BoxingStyle.NAMES else BoxingStyle.NUMBERS), fontSize = 13.sp, color = EisenColors.MutedForeground)
+                }
+                IconButton(onClick = { play(combo) }) {
+                    Icon(PlayIcon, contentDescription = "Hear ${combo.names}", tint = EisenColors.Foreground, modifier = Modifier.size(18.dp))
+                }
+            }
         }
     }
 }

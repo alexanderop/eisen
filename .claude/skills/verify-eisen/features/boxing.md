@@ -7,6 +7,7 @@ The result counts combinations and estimates punches.
 ## Sub-features
 
 - `boxing-setup` shows the plan as a fight card, templates, "My combos" and the call style.
+- `boxing-known` limits the coach to the combinations checked once for all sessions and saved timers.
 - `boxing-run` shows the round, its theme, the time left and the combination called last.
 - `boxing-voice` plays the recordings the schedule says (witnessed in the log).
 - `boxing-result` shows rounds, combinations, punches and the plan as a strip, and files a session;
@@ -95,6 +96,24 @@ round call waits for the bell's long beep): the time left in the round, never in
 
 ```sh
 sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl wait "Boxing 3:00 calls" && eisenctl shot 11-history
+eisenctl doctor && eisenctl cleanup
+```
+
+## Known combinations
+
+**Choose a familiar combination** (`boxing-known`). Check the saved selection and the recording
+that actually starts in the first round. The screen test also checks a conflicting saved timer
+after a restart and switching back to the original round settings.
+
+```sh
+eisenctl launch --state short-timers
+eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && eisenctl tap Boxing
+eisenctl wait "Combinations I know" && eisenctl shot 01-boxing && eisenctl tap "Combinations I know"
+eisenctl wait "Double jab" && eisenctl tap "Double jab" && eisenctl wait "Use selected \(1\)" && eisenctl shot 02-checked
+eisenctl tap "Use selected \(1\)" && eisenctl wait "Only 1 selected combination · All sessions" && eisenctl shot 03-filtered
+jq -e '.knownCombos.enabled and .knownCombos.ids == ["double-jab"]' "$(eisenctl state 04-selection)"
+eisenctl tap Start && eisenctl wait "1 – 1" 25 && eisenctl shot 05-call
+eisenctl said box-theme-jab box-double-jab-n
 eisenctl doctor && eisenctl cleanup
 ```
 

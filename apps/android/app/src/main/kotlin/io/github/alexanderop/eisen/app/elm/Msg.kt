@@ -7,6 +7,7 @@ import io.github.alexanderop.eisen.feature.workout.WeeklyGoals
 import io.github.alexanderop.eisen.feature.workout.ActivityBlock
 import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.feature.timer.boxing.BOXING_TEMPLATES
+import io.github.alexanderop.eisen.feature.timer.boxing.KnownCombos
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingRoom
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingRound
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingStance
@@ -310,6 +311,8 @@ sealed interface Msg {
 
         /** "Names" or "Numbers": how the coach calls the combinations. */
         data class SetStyle(val style: BoxingStyle) : Timer
+
+        data class SetKnownCombos(val selection: KnownCombos) : Timer
 
         /** "Listen" in the round sheet: the next combination of round [index], in order, said in the chosen style. */
         data class Listen(val index: Int) : Timer

@@ -253,10 +253,16 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
             val plan = setup.config.boxing ?: return model.only()
             if (plan.style == msg.style) model.only() else boxingEdited(model, setup.copy(config = setup.config.copy(boxing = plan.copy(style = msg.style)), template = null)).only()
         }
+        is Msg.Timer.SetKnownCombos -> {
+            if (boxingSetup(model) == null || running != null) return model.only()
+            val selection = msg.selection.validated()
+            if (selection == model.state.knownCombos) return model.only()
+            model.withState { it.copy(knownCombos = selection) }.only()
+        }
         is Msg.Timer.Listen -> {
             // Each tap the next combination of the round, in order, and the sheet names it.
             val setup = boxingSetup(model) ?: return model.only()
-            val plan = setup.config.boxing ?: return model.only()
+            val plan = model.state.knownCombos.forSession(setup.config).boxing ?: return model.only()
             val round = plan.rounds.getOrNull(msg.index) ?: return model.only()
             val combos = if (round.theme == BoxingTheme.FREESTYLE) emptyList() else roundCombos(round, plan.own)
             if (combos.isEmpty()) return model.only()
@@ -693,10 +699,13 @@ private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env
     }
     // A boxing run picks its combinations with a seed of its own, so a reload calls the same ones and "Again" others.
     val seed = if (config.mode == TimerMode.BOXING) env.newSeed() else null
-    val run = TimerRun(id = env.newId(), name = name, config = config, calls = model.state.settings.timerCalls, startedAt = env.now, wod = wod, seed = seed)
+    val sessionConfig = model.state.knownCombos.forSession(config)
+    val run = TimerRun(id = env.newId(), name = name, config = sessionConfig, calls = model.state.settings.timerCalls, startedAt = env.now, wod = wod, seed = seed)
     val (stopped, stopCmds) = stopRest(model)
     val running = stopped.copy(timer = TimerState.Running(run), now = env.now)
-    val started = if (wod != null) running else running.withState { it.copy(timerConfigs = it.timerConfigs + (config.mode to config)) }
+    // Again receives the previous run's filtered snapshot. Keep the unfiltered setup for the next edit.
+    val repeatingKnown = model.timer is TimerState.Finished && config.mode == TimerMode.BOXING && model.state.knownCombos.enabled
+    val started = if (wod != null || repeatingKnown) running else running.withState { it.copy(timerConfigs = it.timerConfigs + (config.mode to config)) }
     return started.copy(pendingStart = null) and stopCmds + listOf(Cmd.SaveTimer(run), schedule(model, run, env.now), Cmd.ShowTimer(timerNotice(run, env.now, model.state)))
 }
 

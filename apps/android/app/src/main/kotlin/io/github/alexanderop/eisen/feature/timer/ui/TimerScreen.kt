@@ -205,7 +205,7 @@ private fun TimerHome(model: Model, dispatch: (Msg) -> Unit) {
                     }
                 }
                 // The showpiece gets the whole row, with its plan in colour.
-                BoxingModeCard(lastTimerConfig(model, TimerMode.BOXING)) { dispatch(Msg.Timer.Open(TimerMode.BOXING)) }
+                BoxingModeCard(lastTimerConfig(model, TimerMode.BOXING), model.state.knownCombos) { dispatch(Msg.Timer.Open(TimerMode.BOXING)) }
             }
         }
         item(key = "saved") {
