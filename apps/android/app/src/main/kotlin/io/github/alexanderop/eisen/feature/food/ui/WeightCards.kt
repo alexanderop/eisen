@@ -8,11 +8,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,7 +40,10 @@ import io.github.alexanderop.eisen.app.elm.LOGGED_DAY_NOTE
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.WeightCard
+import io.github.alexanderop.eisen.app.elm.longDay
 import io.github.alexanderop.eisen.app.elm.noteText
+import io.github.alexanderop.eisen.app.elm.targetNote
+import io.github.alexanderop.eisen.app.elm.targetSheetView
 import io.github.alexanderop.eisen.app.elm.weightSheetView
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.counted
@@ -78,6 +91,7 @@ internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
                         fontSize = 14.sp,
                     )
                     card.total?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 14.sp) }
+                    card.goal?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 14.sp) }
                 }
             }
         }
@@ -155,5 +169,74 @@ fun WeightSheet(model: Model, dispatch: (Msg) -> Unit) {
         Text("One weight a day. The same time each morning reads best.", color = EisenColors.MutedForeground, fontSize = 13.sp)
         PrimaryButton("Save ${numberText(sheet.value)} ${unit.label}") { dispatch(Msg.Weight.Save) }
         if (view.logged != null) SecondaryButton("Delete") { dispatch(Msg.Weight.Delete) }
+    }
+}
+
+/** A day (`2027-03-16`) as the date picker counts it: midnight UTC, in milliseconds. */
+private fun pickerMillis(day: String): Long? = runCatching { java.time.LocalDate.parse(day).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
+
+private fun pickerDay(millis: Long): String = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+
+/**
+ * The sheet that sets the weight to reach: the number in the unit of the settings, the day to reach it by (a day to
+ * come, from the date picker), the pace that takes, "Save weight goal" and, with a goal set, "Remove weight goal". What is being
+ * chosen lives here until Save sends it. Over History › Progress.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TargetSheet(model: Model, dispatch: (Msg) -> Unit) {
+    val view = targetSheetView(model)
+    val unit = view.unit
+    var value by rememberSaveable { mutableDoubleStateOf(view.value) }
+    var day by rememberSaveable { mutableStateOf(view.day) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    FoodSheet("Weight goal", { dispatch(Msg.Weight.CloseTarget) }) {
+        Field("Weight to reach") {
+            Stepper(
+                value = value,
+                onValueChange = { value = it },
+                step = 0.5,
+                snap = 0.1,
+                min = view.min,
+                max = view.max,
+                label = "goal weight",
+                format = { "${numberText(it)} ${unit.label}" },
+                large = true,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
+        Field("Reach it by") {
+            SecondaryButton(longDay(day)) { picking = true }
+        }
+        Text(targetNote(model, value, day), color = EisenColors.MutedForeground, fontSize = 13.sp)
+        PrimaryButton("Save weight goal") {
+            dispatch(Msg.Weight.SetTarget(value, day))
+        }
+        if (view.hasTarget) SecondaryButton("Remove weight goal") {
+            dispatch(Msg.Weight.ClearTarget)
+        }
+    }
+    if (picking) {
+        val first = pickerMillis(view.firstDay) ?: 0L
+        val last = pickerMillis(view.lastDay) ?: Long.MAX_VALUE
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = pickerMillis(day),
+            yearRange = view.firstDay.take(4).toInt()..view.lastDay.take(4).toInt(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis in first..last
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { day = pickerDay(it) }
+                    picking = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
+        ) {
+            DatePicker(state)
+        }
     }
 }

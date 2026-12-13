@@ -851,6 +851,22 @@ sealed interface Msg {
         /** The sheet is put away without saving. */
         data object Close : Weight
 
+        /** "Set a weight goal" or "Change weight goal" on Progress › Body weight: the target sheet opens. */
+        data object OpenTarget : Weight
+
+        /** The target sheet was swiped down or closed. */
+        data object CloseTarget : Weight
+
+        /**
+         * "Save weight goal" on the target sheet of Progress › Body weight: reach [value] (in the unit of the settings) by [day],
+         * a day after today. The goal pace follows: the direction and the kilograms a week that get there, at most what
+         * a pace may be.
+         */
+        data class SetTarget(val value: Double, val day: String) : Weight
+
+        /** "Remove weight goal": no weight to reach any more. The pace stays as it is. */
+        data object ClearTarget : Weight
+
         /** The check-in's "Take": its new target becomes the calorie goal. */
         data object TakeCheckIn : Weight
 

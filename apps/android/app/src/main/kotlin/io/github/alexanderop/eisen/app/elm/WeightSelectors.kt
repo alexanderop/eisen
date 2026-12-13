@@ -6,7 +6,15 @@ import io.github.alexanderop.eisen.feature.food.EstimateNote
 import io.github.alexanderop.eisen.feature.food.MAX_BODY_KG
 import io.github.alexanderop.eisen.feature.food.MIN_BODY_KG
 import io.github.alexanderop.eisen.feature.food.TrendDay
+import io.github.alexanderop.eisen.feature.food.GoalDirection
+import io.github.alexanderop.eisen.feature.food.MAX_TARGET_DAYS
+import io.github.alexanderop.eisen.feature.food.START_BODY_KG
+import io.github.alexanderop.eisen.feature.food.START_TARGET_DAYS
+import io.github.alexanderop.eisen.feature.food.bodyFrom
 import io.github.alexanderop.eisen.feature.food.bodyIn
+import io.github.alexanderop.eisen.feature.food.daysBetween
+import io.github.alexanderop.eisen.feature.food.paceFor
+import io.github.alexanderop.eisen.feature.food.targetProgress
 import io.github.alexanderop.eisen.feature.food.bodyText
 import io.github.alexanderop.eisen.feature.food.changeText
 import io.github.alexanderop.eisen.feature.food.dayBefore
@@ -62,6 +70,8 @@ data class WeightCard(
     val label: String,
     /** How far the trend moved since the first weight, "−3.2 kg since Oct 1"; null before a second weight. */
     val total: String? = null,
+    /** The weight to reach and how far along it is, "Goal 110 kg by Mar 16 · 42%"; null without one. */
+    val goal: String? = null,
 )
 
 fun weightCard(model: Model): WeightCard? {
@@ -71,9 +81,10 @@ fun weightCard(model: Model): WeightCard? {
     val change = trendChange(trend, today(model))
     val direction = change?.let { directionOf(it) }
     val total = totalChange(trend)?.let { "${changeText(it, unit)} since ${shortDay(trend.first().day, today(model))}" }
-    val said = listOfNotNull("Weight trend ${bodyText(now, unit)}", change?.let { changeWords(it, unit) }, total).joinToString(", ")
+    val goal = targetCard(model)?.let { "Goal ${it.title}" + (it.percent?.let { percent -> " · $percent" } ?: "") }
+    val said = listOfNotNull("Weight trend ${bodyText(now, unit)}", change?.let { changeWords(it, unit) }, total, goal?.replace(" · ", ", ")).joinToString(", ")
     // The arrow says which way: the change is without its sign ("↓ 0.3 kg / week").
-    return WeightCard(bodyText(now, unit), change?.let { bodyText(abs(it), unit) }, direction, weightOf(model.state.weights, today(model)) != null, said, total)
+    return WeightCard(bodyText(now, unit), change?.let { bodyText(abs(it), unit) }, direction, weightOf(model.state.weights, today(model)) != null, said, total, goal)
 }
 
 /** "Nov 3", with the year when it is not the year of [today]: "Nov 3, 2025". */
@@ -235,4 +246,102 @@ fun latestReading(model: Model): Pair<String, String>? {
     val now = today(model)
     val entry = model.state.weights.lastOrNull { it.day <= now } ?: return null
     return bodyText(entry.kg, model.state.settings.unit) to "Latest · ${shortDay(entry.day, now)}"
+}
+
+// The weight to reach
+
+/** A trend this close to the straight line to the target, in kilograms, is on it. */
+const val ON_LINE_KG = 0.1
+
+/**
+ * The goal card of Progress › Body weight: [title] "110 kg by Mar 16", and how far the trend is on the way. [fraction] and
+ * [percent] ("42%") are the share of the way done, [way] "From 104 kg · now 106.5 kg", [left] "3.5 kg to go · 93 days
+ * left", [pace] "Takes +0.3 kg a week" and [line] where the trend is against a straight line to the target ("On pace",
+ * "0.4 kg ahead of pace"). Before the first weight only the title: [fraction] and the texts after it are null.
+ */
+data class TargetCard(
+    val title: String,
+    val fraction: Float?,
+    val percent: String?,
+    val way: String?,
+    val left: String?,
+    val pace: String?,
+    val line: String?,
+    /** What TalkBack says for the whole card. */
+    val label: String,
+)
+
+/** The goal card, null while no weight to reach is chosen. */
+fun targetCard(model: Model): TargetCard? {
+    val target = model.state.weightGoal.target ?: return null
+    val unit = model.state.settings.unit
+    val now = today(model)
+    val title = "${bodyText(target.kg, unit)} by ${shortDay(target.day, now)}"
+    val progress = targetProgress(target, trendToday(model), now) ?: return TargetCard(title, null, null, null, null, null, null, "Goal $title. Log a weight to see your progress.")
+    val percent = "${kotlin.math.floor(progress.fraction * 100 + 1e-9).toInt()}%"
+    val way = "From ${bodyText(progress.startKg, unit)} · now ${bodyText(progress.nowKg, unit)}"
+    val days = when {
+        progress.daysLeft > 0 -> "${io.github.alexanderop.eisen.core.counted(progress.daysLeft.toInt(), "day")} left"
+        progress.daysLeft == 0L -> "today is the day"
+        else -> "${shortDay(target.day, now)} has passed"
+    }
+    val left = if (progress.reached) "Reached" else "${bodyText(abs(progress.leftKg), unit)} to go · $days"
+    val pace = progress.perWeek?.let { "Takes ${changeText(it, unit)} a week" }
+    // Ahead: further along the way than the line, whichever way the target lies.
+    val ahead = (progress.nowKg - progress.lineKg) * (if (progress.targetKg >= progress.startKg) 1 else -1)
+    val line = when {
+        progress.reached || progress.daysLeft <= 0 -> null
+        abs(ahead) < ON_LINE_KG -> "On pace"
+        ahead > 0 -> "${bodyText(ahead, unit)} ahead of pace"
+        else -> "${bodyText(-ahead, unit)} behind pace"
+    }
+    val said = listOfNotNull("Goal $title", "$percent of the way", way.replace(" · ", ", "), left.replace(" · ", ", "), pace, line).joinToString(", ")
+    return TargetCard(title, progress.fraction.toFloat(), percent, way, left, pace, line, said)
+}
+
+/**
+ * The target sheet: what its number and its day start at ([value] in the unit, the target of now, else the trend, else
+ * [START_BODY_KG]; [day] the target's, else [START_TARGET_DAYS] from today), the limits of both, and whether there is a
+ * target to remove.
+ */
+data class TargetSheetView(val value: Double, val day: String, val min: Double, val max: Double, val firstDay: String, val lastDay: String, val unit: WeightUnit, val hasTarget: Boolean)
+
+fun targetSheetView(model: Model): TargetSheetView {
+    val unit = model.state.settings.unit
+    val now = today(model)
+    val target = model.state.weightGoal.target?.takeIf { it.day > now }
+    return TargetSheetView(
+        value = round1(bodyIn(target?.kg ?: trendNow(model) ?: START_BODY_KG, unit)),
+        day = target?.day ?: plusDays(now, START_TARGET_DAYS),
+        min = round1(bodyIn(MIN_BODY_KG, unit)),
+        max = round1(bodyIn(MAX_BODY_KG, unit)),
+        firstDay = plusDays(now, 1),
+        lastDay = plusDays(now, MAX_TARGET_DAYS),
+        unit = unit,
+        hasTarget = model.state.weightGoal.target != null,
+    )
+}
+
+/** "Tue, Mar 16, 2027": a day of the target sheet, always with its year. */
+fun longDay(day: String): String {
+    val date = runCatching { java.time.LocalDate.parse(day) }.getOrNull() ?: return day
+    fun short(name: String) = name.take(3).lowercase().replaceFirstChar(Char::uppercase)
+    return "${short(date.dayOfWeek.name)}, ${short(date.month.name)} ${date.dayOfMonth}, ${date.year}"
+}
+
+/**
+ * What the target sheet says under its number and day: the pace [value] (in the unit) by [day] takes from the trend of
+ * now, and that the goal pace follows it, up to the most a pace may be.
+ */
+fun targetNote(model: Model, value: Double, day: String): String {
+    val unit = model.state.settings.unit
+    val trend = trendNow(model) ?: return "Log a weight to see the pace this takes."
+    val (direction, pace) = paceFor(trend, bodyFrom(value, unit), daysBetween(today(model), day))
+    val most = maxPace(trend)
+    val from = "from your trend of ${bodyText(trend, unit)}"
+    return when {
+        direction == GoalDirection.MAINTAIN -> "Your trend is ${bodyText(trend, unit)}: you are there. Your pace becomes Maintain."
+        pace > most + 0.005 -> "That takes ${bodyText(pace, unit)} a week $from. Your pace becomes ${direction.label} at the most, ${bodyText(most, unit)} a week."
+        else -> "That takes ${bodyText(pace, unit)} a week $from. Your pace becomes ${direction.label} ${bodyText(pace, unit)} a week."
+    }
 }

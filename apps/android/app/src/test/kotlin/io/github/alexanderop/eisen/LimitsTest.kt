@@ -131,6 +131,13 @@ class LimitsTest {
                 assertWithin(set.send(Msg.Weight.Save, id = "w1"), "Save of $value in $unit")
             }
         }
+        // A weight to reach beyond every limit, by a day beyond every calendar.
+        for (unit in WeightUnit.entries) for (value in listOf(heavy, -heavy, Double.NaN, Double.POSITIVE_INFINITY)) for (day in listOf("2999-01-01", "+999999999-12-31", "1970-01-02", "never")) {
+            assertWithin(Step(Model(freshState(unit), now = LATER)).send(Msg.Weight.SetTarget(value, day)), "SetTarget($value, $day) in $unit")
+        }
+        val far = Step(Model(freshState(WeightUnit.KG), now = LATER)).send(Msg.Weight.SetTarget(heavy, "2999-01-01"))
+        assertEquals(io.github.alexanderop.eisen.feature.food.MAX_BODY_KG, far.state.weightGoal.target?.kg)
+        assertEquals(io.github.alexanderop.eisen.feature.food.MAX_TARGET_DAYS, far.state.weightGoal.target?.let { io.github.alexanderop.eisen.feature.food.daysBetween(it.since, it.day) })
         // A goal pace beyond every limit, with and without a weight to take 1 % of.
         val heavyPace = io.github.alexanderop.eisen.feature.food.WeightGoal(io.github.alexanderop.eisen.feature.food.GoalDirection.GAIN, heavy)
         val goal = Step(Model(freshState(WeightUnit.KG), now = LATER)).send(Msg.Food.Open).send(Msg.Food.OpenGoal)
@@ -331,6 +338,10 @@ internal fun weightOutOfLimits(state: AppState): List<String> = buildList {
     if (goal.pace !in 0.0..io.github.alexanderop.eisen.feature.food.MAX_PACE_KG) add("pace ${goal.pace}")
     if (goal.direction == io.github.alexanderop.eisen.feature.food.GoalDirection.MAINTAIN && goal.pace != 0.0) add("a pace of ${goal.pace} to maintain")
     goal.checkIn?.let { if (it.target !in 0..MAX_GOAL_KCAL) add("check-in target ${it.target}") }
+    goal.target?.let {
+        if (it.kg !in io.github.alexanderop.eisen.feature.food.MIN_BODY_KG..io.github.alexanderop.eisen.feature.food.MAX_BODY_KG) add("target weight ${it.kg}")
+        if (it != io.github.alexanderop.eisen.feature.food.targetWithin(it)) add("target $it")
+    }
 }
 
 internal fun foodOutOfLimits(state: AppState): List<String> = buildList {

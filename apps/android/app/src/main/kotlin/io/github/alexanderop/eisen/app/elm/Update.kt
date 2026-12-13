@@ -374,6 +374,7 @@ private fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
             model.activitySheet != null -> return history(Msg.History.CloseActivity, model)
             // The weight sheet lies over the Food tab or Progress, and over a sheet of neither.
             model.weight.sheet != null && !showsWorkout(model) -> return weight(Msg.Weight.Close, model, env)
+            model.weight.target && !showsWorkout(model) -> return weight(Msg.Weight.CloseTarget, model, env)
             showsWorkout(model) -> nav.copy(workoutOpen = false)
             // A sheet over the Food tab or its add screen goes first, then the add screen, then the tab.
             iconPickerOpen(model) -> return food(Msg.Food.CloseIcons, model, env)
@@ -404,7 +405,7 @@ private fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
     // Whatever comes on screen reads the clock, so Home and Progress date themselves with today even
     // when nothing ticked. Selecting the tab that shows does too. A move that changes nothing is ignored.
     // The weight sheet goes with the screen it lay over.
-    val weighing = if (shown.tab != nav.tab || shown.workoutOpen != nav.workoutOpen || shown.history != nav.history) model.weight.copy(sheet = null) else model.weight
+    val weighing = if (shown.tab != nav.tab || shown.workoutOpen != nav.workoutOpen || shown.history != nav.history) model.weight.copy(sheet = null, target = false) else model.weight
     return when {
         shown != nav || food != model.food -> model.copy(nav = shown, food = food, weight = weighing, now = env.now, zone = if (food != model.food) env.zone else model.zone)
         msg is Msg.Nav.SelectTab -> model.copy(now = env.now)

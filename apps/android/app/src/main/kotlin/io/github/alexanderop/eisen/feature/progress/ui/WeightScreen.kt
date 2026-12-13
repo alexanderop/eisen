@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +43,7 @@ import io.github.alexanderop.eisen.app.elm.Recap
 import io.github.alexanderop.eisen.app.elm.RecapPeriod
 import io.github.alexanderop.eisen.app.elm.WeekRow
 import io.github.alexanderop.eisen.app.elm.latestReading
+import io.github.alexanderop.eisen.app.elm.targetCard
 import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.app.elm.weightChart
 import io.github.alexanderop.eisen.core.counted
@@ -111,6 +115,38 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                     Stat("Total", chart.totalText ?: "–", chart.totalSince ?: "needs two weights"),
                 ),
             )
+        }
+        Section {
+            val goal = targetCard(model)
+            Text("Goal", Modifier.semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            if (goal == null) {
+                Text("Pick a weight and a day to reach it by, and follow how far you are.", Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
+            } else {
+                Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clearAndSetSemantics { contentDescription = goal.label }) {
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
+                        Text(goal.title, style = MaterialTheme.typography.headlineSmall)
+                        goal.percent?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = EisenColors.Primary) }
+                    }
+                    val fraction = goal.fraction
+                    if (fraction == null) {
+                        Text("Log a weight to see your progress.", Modifier.padding(top = 4.dp), color = EisenColors.MutedForeground)
+                    } else {
+                        LinearProgressIndicator(
+                            progress = { fraction },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(10.dp),
+                            color = EisenColors.Primary,
+                            trackColor = EisenColors.Border,
+                            drawStopIndicator = {},
+                        )
+                        for (line in listOfNotNull(goal.way, goal.left, listOfNotNull(goal.pace, goal.line).joinToString(" · ").ifEmpty { null })) {
+                            Text(line, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+            OutlinedButton(onClick = { dispatch(Msg.Weight.OpenTarget) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (goal == null) "Set a weight goal" else "Change weight goal")
+            }
         }
         Section {
             SectionHead("Weigh-ins", counted(report.measured.size, "reading"))

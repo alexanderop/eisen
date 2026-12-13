@@ -567,6 +567,51 @@ class FoodScreenTest {
         screen.has(Regex("This week: .*, so far, .*"), Regex("Last week: .*, [0-9] weights?"))
     }
 
+    @Test @Fixture("food-weight") fun `a weight to reach by a day, its progress after a weight, across a restart, and removed`() {
+        screen.tab("Progress")
+        screen.tap("Body weight")
+        screen.has("Goal", "Pick a weight and a day to reach it by, and follow how far you are.")
+        screen.tap("Set a weight goal")
+        // The sheet starts at the trend, twelve weeks out.
+        screen.has("Weight goal", "Weight to reach", "goal weight 83.3 kg", "Reach it by", "Wed, Feb 17, 2027", "Save weight goal")
+        screen.has("Your trend is 83.3 kg: you are there. Your pace becomes Maintain.")
+        screen.gone("Remove weight goal")
+        screen.tap("goal weight 83.3 kg")
+        screen.type("80")
+        screen.done()
+        screen.tap("Wed, Feb 17, 2027")
+        screen.has("Select date", "February 2027")
+        screen.tap("Change to next month")
+        screen.tap("Tuesday, March 16, 2027")
+        screen.tap("OK")
+        screen.has("goal weight 80 kg", "Tue, Mar 16, 2027", "That takes 0.2 kg a week from your trend of 83.3 kg. Your pace becomes Lose 0.2 kg a week.")
+        screen.tap("Save weight goal")
+        screen.gone("Weight to reach")
+        screen.has("Goal: 80 kg by Mar 16, 2027", "Change weight goal")
+        screen.has("Goal 80 kg by Mar 16, 2027, 0% of the way, From 83.3 kg, now 83.3 kg, 3.3 kg to go, 111 days left, Takes −0.2 kg a week, On pace")
+        assertEquals(json("""[80, "2027-03-16", "2026-11-25"]"""), json(listOf("kg", "day", "since").map { saved("weightGoal.target.$it") }.toString()))
+        assertEquals(json("""["lose", 0.21]"""), json(listOf("direction", "pace").map { saved("weightGoal.$it") }.toString()))
+
+        // A lighter morning moves the trend a tenth of the way to it, and the goal with it.
+        screen.tap("Log weight")
+        screen.tap("weight 82.4 kg")
+        screen.type("80")
+        screen.tap("Save 80 kg")
+        screen.has(Regex("Goal 80 kg by Mar 16, 2027, (9|10)% of the way, From 83\\.3 kg, now 82\\.9 kg, 2\\.9 kg to go, 111 days left, Takes −0\\.2 kg a week, 0\\.3 kg ahead of pace"))
+
+        app.restart()
+        screen.tab("Food")
+        screen.has(Regex("Weight trend 82\\.9 kg, .*, Goal 80 kg by Mar 16, 2027, (9|10)%"))
+        screen.tab("Progress")
+        screen.tap("Body weight")
+        screen.tap("Change weight goal")
+        screen.has("goal weight 80 kg", "Tue, Mar 16, 2027", "Remove weight goal")
+        screen.tap("Remove weight goal")
+        screen.gone("Weight to reach")
+        screen.has("Set a weight goal", "Pick a weight and a day to reach it by, and follow how far you are.")
+        assertEquals(kotlinx.serialization.json.JsonNull, saved("weightGoal.target"))
+    }
+
     @Test @Fixture("food-weight") fun `the check-in after a restart, the goal's pace, its switch off and on, and the check-in kept`() {
         screen.tab("Food")
         screen.has("WEEKLY CHECK-IN")

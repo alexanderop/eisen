@@ -6,7 +6,14 @@ import io.github.alexanderop.eisen.feature.food.MAX_BODY_KG
 import io.github.alexanderop.eisen.feature.food.MIN_BODY_KG
 import io.github.alexanderop.eisen.feature.food.START_BODY_KG
 import io.github.alexanderop.eisen.feature.food.WeightEntry
+import io.github.alexanderop.eisen.feature.food.WeightTarget
 import io.github.alexanderop.eisen.feature.food.bodyFrom
+import io.github.alexanderop.eisen.feature.food.bodyText
+import io.github.alexanderop.eisen.feature.food.daysBetween
+import io.github.alexanderop.eisen.feature.food.maxPace
+import io.github.alexanderop.eisen.feature.food.paceFor
+import io.github.alexanderop.eisen.feature.food.targetWithin
+import io.github.alexanderop.eisen.feature.food.weightGoalWithin
 import io.github.alexanderop.eisen.feature.food.bodyIn
 import io.github.alexanderop.eisen.feature.food.bodyKg
 import io.github.alexanderop.eisen.feature.food.carbsAndFatFor
@@ -94,6 +101,30 @@ private fun weightStep(msg: Msg.Weight, model: Model, env: Env): Next {
             if (weightOf(back.state.weights, deleted.day) != null) back.only() else back.withState { it.copy(weights = withWeight(it.weights, deleted)) }.only()
         }
         Msg.Weight.Close -> if (sheet == null) model.only() else model.weight { it.copy(sheet = null) }.only()
+        Msg.Weight.OpenTarget -> if (sheet != null || model.weight.target) model.only() else timed.weight { it.copy(target = true) }.only()
+        Msg.Weight.CloseTarget -> if (!model.weight.target) model.only() else model.weight { it.copy(target = false) }.only()
+        is Msg.Weight.SetTarget -> {
+            // Saved or not, the sheet is done.
+            val closed = model.weight { it.copy(target = false) }
+            if (!msg.value.isFinite()) return closed.only()
+            val unit = model.state.settings.unit
+            val old = model.state.weightGoal
+            val kg = bodyKg(bodyFrom(msg.value, unit))
+            // The same target again keeps the day and the trend it was chosen at, and with them the progress made since.
+            val kept = old.target?.takeIf { it.kg == kg && it.day == msg.day }
+            val trend = trendNow(timed)
+            val target = targetWithin(kept ?: WeightTarget(kg, msg.day, today, trend))?.takeIf { it.day > today } ?: return closed.only()
+            // The pace follows the target, from the trend of now; without a weight there is nothing to work it out from.
+            val paced = trend?.let { paceFor(it, target.kg, daysBetween(today, target.day)) }
+            val goal = weightGoalWithin(old.copy(target = target, direction = paced?.first ?: old.direction, pace = paced?.second ?: old.pace), maxPace(trend))
+            if (goal == old) return closed.only()
+            closed.copy(now = env.now, zone = env.zone).withState { it.copy(weightGoal = goal) } and
+                Cmd.Ui(UiEvent.Snackbar("Goal: ${bodyText(target.kg, unit)} by ${shortDay(target.day, today)}", tag = WEIGHT_SNACKBAR))
+        }
+        Msg.Weight.ClearTarget -> {
+            val closed = model.weight { it.copy(target = false) }
+            if (model.state.weightGoal.target == null) closed.only() else closed.copy(now = env.now, zone = env.zone).withState { it.copy(weightGoal = it.weightGoal.copy(target = null)) }.only()
+        }
         Msg.Weight.TakeCheckIn -> checkInAfter(timed, CheckInEvent.TAKE)
         Msg.Weight.KeepCheckIn -> checkInAfter(timed, CheckInEvent.KEEP)
     }

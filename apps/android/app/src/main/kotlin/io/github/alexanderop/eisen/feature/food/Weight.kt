@@ -2,6 +2,8 @@ package io.github.alexanderop.eisen.feature.food
 
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.convert
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.math.BigDecimal
@@ -35,16 +37,29 @@ enum class GoalDirection(val label: String) {
 data class CheckInAnswer(val week: String, val took: Boolean, val target: Int, val was: Int? = null)
 
 /**
+ * A weight to reach by a day: [kg] by [day] (`2027-03-16`), chosen on [since] with the trend at [from] kilograms (null:
+ * nothing was logged yet, and the first weight after is the start). Progress is how far the trend came from [from] to
+ * [kg]. [from] is kept rather than read from the log again: a weight logged later on the day of [since] moves that
+ * day's trend, and what it moved is progress.
+ */
+@Serializable
+data class WeightTarget(val kg: Double, val day: String, val since: String, val from: Double? = null)
+
+/**
  * Where the weight should go: [direction] at [pace] kilograms a week (0 for maintain). [adjust]: the weekly check-in offers
- * a new calorie target; off, the goal stays as the lifter set it. [checkIn]: the check-in answered last.
+ * a new calorie target; off, the goal stays as the lifter set it. [checkIn]: the check-in answered last. [target]: the
+ * weight to reach and the day to reach it by, null when none was chosen.
  * Files from before build 26 have none of it and load with these defaults.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class WeightGoal(
     val direction: GoalDirection = GoalDirection.MAINTAIN,
     val pace: Double = 0.0,
     val adjust: Boolean = true,
     val checkIn: CheckInAnswer? = null,
+    /** Left out of the file while there is none, so a file from before it reads the same as one written now. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val target: WeightTarget? = null,
 )
 
 // Limits: every number of the weight log has its maximum here.
@@ -64,6 +79,12 @@ const val MAX_PACE_SHARE = 0.01
 
 /** The pace without a weight to take 1 % of. */
 const val PACE_WITHOUT_WEIGHT_KG = 0.5
+
+/** The furthest day a weight target can have, counted from the day it was chosen: ten years. */
+const val MAX_TARGET_DAYS = 3_660L
+
+/** What the target sheet's day starts at: twelve weeks from today. */
+const val START_TARGET_DAYS = 84L
 
 /** Energy in a kilogram of body weight change, fat and lean together: the rule of thumb MacroFactor-style trackers use. */
 const val KCAL_PER_KG = 7_700.0
@@ -256,7 +277,75 @@ fun maxPace(trendKg: Double?): Double {
 fun weightGoalWithin(goal: WeightGoal, most: Double = MAX_PACE_KG): WeightGoal {
     val pace = if (goal.direction == GoalDirection.MAINTAIN) 0.0 else round(finite(goal.pace).coerceIn(0.0, most.coerceIn(0.0, MAX_PACE_KG)), 2)
     val answer = goal.checkIn?.let { it.copy(target = it.target.coerceIn(0, MAX_GOAL_KCAL), was = it.was?.coerceIn(0, MAX_GOAL_KCAL)) }
-    return goal.copy(pace = pace, checkIn = answer?.takeIf { date(it.week) != null })
+    return goal.copy(pace = pace, checkIn = answer?.takeIf { date(it.week) != null }, target = goal.target?.let(::targetWithin))
+}
+
+/**
+ * [target] in its limits: a weight a scale can show, by a day after the day it was chosen and at most [MAX_TARGET_DAYS]
+ * later. Null when one of its days is not a date or the day is not after [WeightTarget.since] (a hand-edited file).
+ */
+fun targetWithin(target: WeightTarget): WeightTarget? {
+    val since = date(target.since) ?: return null
+    val day = date(target.day) ?: return null
+    if (!day.isAfter(since)) return null
+    val last = since.plusDays(MAX_TARGET_DAYS)
+    return WeightTarget(bodyKg(target.kg), (if (day.isAfter(last)) last else day).toString(), since.toString(), target.from?.let(::bodyKg))
+}
+
+/** A weight this close to the target has reached it: half a tenth, what the screens round away. */
+const val TARGET_REACHED_KG = 0.05
+
+/**
+ * The pace that takes the trend from [trendKg] to [targetKg] in [days] days: its direction and kilograms a week, not yet
+ * cut to what a goal allows. Maintain when the trend is there already, or when there are no days left.
+ */
+fun paceFor(trendKg: Double, targetKg: Double, days: Long): Pair<GoalDirection, Double> {
+    val left = finite(targetKg) - finite(trendKg)
+    if (kotlin.math.abs(left) < TARGET_REACHED_KG || days <= 0) return GoalDirection.MAINTAIN to 0.0
+    return (if (left > 0) GoalDirection.GAIN else GoalDirection.LOSE) to kotlin.math.abs(left) / days * 7
+}
+
+/**
+ * How far the trend is on the way to a target: from [startKg] (the trend when the target was chosen, or the first
+ * weight after it) over [nowKg] to [targetKg]. [fraction]: the share of the way done, 0 to 1 (a trend that went the
+ * other way is 0). [leftKg]: target minus now, with its sign. [daysLeft]: to the target's day, negative once it passed.
+ * [lineKg]: where a straight line from the start to the target is today. [perWeek]: the change a week that reaches the
+ * target on its day, with its sign; null once it is reached or its day has come.
+ */
+data class TargetProgress(
+    val startKg: Double,
+    val nowKg: Double,
+    val targetKg: Double,
+    val fraction: Double,
+    val leftKg: Double,
+    val daysLeft: Long,
+    val lineKg: Double,
+    val perWeek: Double?,
+    val reached: Boolean,
+)
+
+/** The progress to [target] as of [today], from [trend] (see [trendOf]); null before the first weight. */
+fun targetProgress(target: WeightTarget, trend: List<TrendDay>, today: String): TargetProgress? {
+    val now = trend.lastOrNull()?.trend ?: return null
+    val start = target.from ?: trendAt(trend, target.since) ?: trend.first().trend
+    val way = target.kg - start
+    val gone = now - start
+    val reached = when {
+        way >= TARGET_REACHED_KG -> now >= target.kg - TARGET_REACHED_KG
+        way <= -TARGET_REACHED_KG -> now <= target.kg + TARGET_REACHED_KG
+        // The target is the weight of the start: it is reached while the trend stays within half a kilogram of it.
+        else -> kotlin.math.abs(now - target.kg) <= 0.5
+    }
+    val fraction = when {
+        reached -> 1.0
+        kotlin.math.abs(way) < TARGET_REACHED_KG -> 0.0
+        else -> finite(gone / way).coerceIn(0.0, 1.0)
+    }
+    val daysLeft = daysBetween(today, target.day)
+    val all = daysBetween(target.since, target.day)
+    val line = if (all <= 0) target.kg else start + way * daysBetween(target.since, today).coerceIn(0, all) / all
+    val perWeek = if (reached || daysLeft <= 0) null else (target.kg - now) / daysLeft * 7
+    return TargetProgress(start, now, target.kg, fraction, target.kg - now, daysLeft, line, perWeek, reached)
 }
 
 /** The pace with its sign, in kilograms a week: negative to lose. */

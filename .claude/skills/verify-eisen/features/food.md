@@ -73,6 +73,10 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   gone for the week once answered, back after a restart while it is not.
 - `food-weight-progress` Progress › Body weight: the weights as dots, the trend as a line, the range, the trend, its
   change a week and what the lifter burns, `Log weight`.
+- `food-weight-target` Progress › Body weight › `Goal`: a weight to reach by a day (`Set a weight goal`: the number, the
+  day from the date picker, the pace it takes), then how far the trend came from where it stood: the share of the way, what
+  is left, the days left, the change a week it takes and whether the trend is ahead of a straight line or behind it. The
+  goal pace follows the target. The Food tab's weight card names it. `Change weight goal`, `Remove weight goal`.
 - `food-label` "Label" beside `Scan` under the add screen's search, and "Read from a photo" in a new food's form: the
   camera app or the system's photo picker (no permission for either), the photo read on the phone by ML Kit and thrown
   away, and the own food form filled per 100 g or ml with the serving the label names, the name empty and focused, each
@@ -98,7 +102,12 @@ the day, `Next day`, the number (described `weight 82.4 kg`, a tap types it), `S
 `Delete`. On or after a Monday with enough data, `WEEKLY CHECK-IN` on top of the tab with `Take X kcal` and `Keep Y kcal`. The
 goal sheet (`Change goal`) has `WEIGHT GOAL` below the macros: `Lose`, `Maintain`, `Gain`, the pace (described `pace 0.5 kg a
 week`), `Adjust my target each week`. `Progress` › `Body weight`: `3 months`, `1 year`, `All`, the chart (described
-`Weight over time, N weights, trend ...`), `Trend`, `Change`, `You burn`, `Log weight`.
+`Weight over time, N weights, trend ...`), `Trend`, `Change`, `You burn`, `Log weight`. Its `Goal` card: `Set a weight goal`
+(then `Change weight goal`) opens `Weight goal` with the number (described `goal weight 80 kg`, a tap types it), the day
+(`Tue, Mar 16, 2027`, a tap opens the system's `Select date` with `Change to next month`, days described `Tuesday, March
+16, 2027`, `OK`), `Save weight goal` and `Remove weight goal`; with a goal the card is described `Goal 80 kg by Mar 16, 2027,
+9% of the way, From 83.3 kg, now 82.9 kg, 2.9 kg to go, 111 days left, Takes −0.2 kg a week, 0.3 kg ahead of pace`. The
+screen test `a weight to reach by a day, ...` (`FoodScreenTest`) walks it; only the picker's look needs a phone.
 
 The photo of a label: on the add screen, `Label` under the search; the sheet
 `Photo of the label` with `Take a photo` and `Choose a photo`; the picker's photos described `Photo taken on Nov 27,

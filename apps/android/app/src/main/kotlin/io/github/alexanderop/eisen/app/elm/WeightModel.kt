@@ -7,9 +7,11 @@ import io.github.alexanderop.eisen.feature.food.WeightEntry
  * The weight log's part of the model that is not saved. [sheet] is the sheet that logs a weight, over the Food tab or
  * History › Progress, null while it is closed. [shown] is the Monday of the week whose check-in card has been on the
  * Food tab, see [CheckIn]. After a restart both are gone: the sheet with the process, and a card not answered comes
- * back the next time the Food tab shows.
+ * back the next time the Food tab shows. [target]: the sheet that sets the weight to reach is open, over History › Progress;
+ * what is being chosen on it lives in the sheet until "Save weight goal" sends it ([Msg.Weight.SetTarget]). It closes as
+ * the weight sheet does: Save, Remove, Close, Back, another tab, a backup, a Reset.
  */
-data class WeightModel(val sheet: WeightSheet? = null, val shown: String? = null)
+data class WeightModel(val sheet: WeightSheet? = null, val shown: String? = null, val target: Boolean = false)
 
 /**
  * The sheet that logs the weight of [day] (today or an earlier one, never one to come). [value] is the number on it, in

@@ -89,6 +89,7 @@ import io.github.alexanderop.eisen.app.elm.MealSheet
 import io.github.alexanderop.eisen.feature.food.mealItemOf
 import io.github.alexanderop.eisen.feature.food.entriesOf
 import io.github.alexanderop.eisen.feature.food.dayBefore
+import io.github.alexanderop.eisen.feature.food.plusDays
 import io.github.alexanderop.eisen.app.elm.ScanFailure
 import io.github.alexanderop.eisen.app.elm.foodToday
 import io.github.alexanderop.eisen.app.elm.openFoodDay
@@ -1017,6 +1018,7 @@ class UpdateTest {
         var plateEdits = 0
         var runs = 0
         var weighed = 0
+        var targetsSet = 0
         var weightsDeleted = 0
         var checkInsShown = 0
         var checkInsTaken = 0
@@ -1507,7 +1509,14 @@ class UpdateTest {
             // The calorie target changes only by a tap on Take or by the goal sheet's Save (or a backup, a Reset); the
             // goal pace and the check-in's answer only by those and by Keep.
             if (after.state.foodGoal != step.state.foodGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Data)
-            if (after.state.weightGoal != step.state.weightGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg == Msg.Weight.KeepCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Data)
+            if (after.state.weightGoal != step.state.weightGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg == Msg.Weight.KeepCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg is Msg.Data)
+            // The weight to reach changes only by its sheet's Save and Remove (or a backup, a Reset), and is always a day
+            // to come as of the day it was chosen.
+            if (after.state.weightGoal.target != step.state.weightGoal.target) assertTrue(where, msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg is Msg.Data)
+            if (msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget) assertFalse(where, after.model.weight.target)
+            if (msg is Msg.Weight.SetTarget && after.state.weightGoal.target != step.state.weightGoal.target) targetsSet++
+            // The target sheet never lies under the weight sheet's, and goes with the screen it lay over.
+            if (after.model.weight.target && msg != Msg.Weight.OpenTarget) assertTrue(where, step.model.weight.target)
             val checkedBefore = io.github.alexanderop.eisen.app.elm.checkIn(step.model)
             val checked = io.github.alexanderop.eisen.app.elm.checkIn(after.model)
             if (msg == Msg.Weight.TakeCheckIn && after.state != step.state) {
@@ -1558,6 +1567,7 @@ class UpdateTest {
             // And the weight log's, from a dice of its own. Every fourth walk starts with three weeks of weights and food
             // before it, so the weekly check-in is due on its first day (1970-01-01, a Thursday).
             val weighing = java.util.Random(seed * 15_485_863)
+            val targets = java.util.Random(seed * 86_028_121)
             val photos = java.util.Random(seed * 32_452_843)
             // A new accent now and then, mid-workout or not, from a dice of its own too.
             val looks = java.util.Random(seed * 49_979_687)
@@ -1586,6 +1596,7 @@ class UpdateTest {
                 // A Msg of the food log comes in between, from its own dice, so the walk's own Msgs stay the ones they were.
                 foodMsg(walk.step.model, food)?.let { go(Sent(it, now + 1 + food.nextInt(20), "f$seed-$turn")) }
                 weightMsg(walk.step.model, weighing)?.let { go(Sent(it, now + 21 + weighing.nextInt(20), "g$seed-$turn")) }
+                targetMsg(walk.step.model, targets)?.let { go(Sent(it, now + 101 + targets.nextInt(20), "t$seed-$turn")) }
                 photoMsg(walk.step.model, photos)?.let { go(Sent(it, now + 41 + photos.nextInt(20), "p$seed-$turn")) }
                 dailyMsg(walk.step.model, dailies)?.let { go(Sent(it, now + 81 + dailies.nextInt(20), "d$seed-$turn")) }
                 if (looks.nextInt(25) == 0) go(Sent(Msg.Settings.SetAccent(Accent.entries[looks.nextInt(Accent.entries.size)]), now + 61, "a$seed-$turn"))
@@ -1636,6 +1647,7 @@ class UpdateTest {
         assertTrue("only $plateEdits items of the plate were changed", plateEdits >= 10)
         assertTrue("only $runs barcode actions started", runs >= 20)
         assertTrue("only $weighed weights were saved", weighed >= 100)
+        assertTrue("only $targetsSet weights to reach were set", targetsSet >= 20)
         assertTrue("only $weightsDeleted weights were deleted", weightsDeleted >= 20)
         assertTrue("only $checkInsShown check-ins were shown", checkInsShown >= 20)
         assertTrue("only $checkInsTaken check-ins were taken", checkInsTaken >= 5)
@@ -1878,6 +1890,19 @@ class UpdateTest {
                 Msg.Food.DailyTime, Msg.Food.LogDaily(pick(planned + dailyId)), Msg.Food.OpenDay(dayBefore(io.github.alexanderop.eisen.app.elm.today(model))),
             ),
         )
+    }
+
+    /** The weight to reach: its sheet opened and closed, a target saved (also one no sheet could send) and removed. */
+    private fun targetMsg(model: Model, dice: java.util.Random): Msg? {
+        if (dice.nextInt(if (model.weight.target) 2 else 25) != 0) return null
+        fun <T> pick(items: List<T>): T = items[dice.nextInt(items.size)]
+        val today = io.github.alexanderop.eisen.app.elm.today(model)
+        return when (dice.nextInt(6)) {
+            0 -> Msg.Weight.OpenTarget
+            1 -> Msg.Weight.CloseTarget
+            2 -> Msg.Weight.ClearTarget
+            else -> Msg.Weight.SetTarget(pick(listOf(110.0, 75.5, 1e9, -3.0, Double.NaN)), pick(listOf(plusDays(today, 90), plusDays(today, 1), today, "2999-01-01", "not a day")))
+        }
     }
 
     private fun weightMsg(model: Model, dice: java.util.Random): Msg? {

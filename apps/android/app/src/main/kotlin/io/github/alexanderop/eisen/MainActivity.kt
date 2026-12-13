@@ -58,6 +58,7 @@ import io.github.alexanderop.eisen.app.elm.showsWorkout
 import io.github.alexanderop.eisen.app.elm.showsFood
 import io.github.alexanderop.eisen.feature.food.ui.FoodScreen
 import io.github.alexanderop.eisen.feature.food.ui.AddFoodScreen
+import io.github.alexanderop.eisen.feature.food.ui.TargetSheet
 import io.github.alexanderop.eisen.feature.food.ui.WeightSheet
 import io.github.alexanderop.eisen.feature.food.platform.BarcodeScanner
 import io.github.alexanderop.eisen.feature.food.platform.DishReader
@@ -272,6 +273,8 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
             }
             // The weight is logged from the Food diary, from Progress and from Today.
             WeightSheet(model, dispatch)
+            // The weight to reach is set from Progress.
+            if (model.weight.target) TargetSheet(model, dispatch)
         }
     }
 }
