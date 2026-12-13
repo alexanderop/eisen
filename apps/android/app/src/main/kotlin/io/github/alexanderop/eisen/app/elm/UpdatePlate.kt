@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 
 /*
  * The add screen and the plate: foods collected one after the other, logged with one button. The add screen and its
- * run of barcodes change only in [addAfter], the plate only in [plateAfter].
+ * barcode mode change only in [addAfter], the plate only in [plateAfter].
  */
 
 /** What happens to the add screen, see [AddScreen]. */
@@ -20,14 +20,14 @@ internal sealed interface AddEvent {
 
     data object Close : AddEvent
 
-    /** "Scan" on the add screen: the scanner runs, one food after the other. */
+    /** "Scan" on the add screen: ask for a single product. */
     data object Scan : AddEvent
 
     /** "Type a barcode" on the add screen: the barcodes are typed, one after the other. */
     data object Type : AddEvent
 
-    /** The scanner gave nothing, for [why]; [note] says it on the sheet to type the barcode. */
-    data class ScanFailed(val why: ScanFailure, val note: String) : AddEvent
+    /** Consume the scan before looking up the product. A failure offers manual entry for this product. */
+    data class ScanEnded(val note: String? = null) : AddEvent
 
     /** A food of a run, [name], landed on the plate. */
     data class Landed(val name: String) : AddEvent
@@ -47,21 +47,19 @@ internal fun addAfter(event: AddEvent, model: Model): Next {
             else -> screen(AddScreen(), sheet = null).only()
         }
         AddEvent.Close -> if (add == null) model.only() else screen(null, sheet = null).only()
-        AddEvent.Scan -> if (add == null) model.only() else screen(add.copy(loop = Loop.SCANNING), sheet = null) and Cmd.Ui(UiEvent.ScanBarcode)
-        AddEvent.Type -> if (add == null) model.only() else screen(add.copy(loop = Loop.TYPING), sheet = FoodSheet.Barcode()).only()
-        is AddEvent.ScanFailed -> when {
-            add == null -> model.only()
-            // A scan put away on purpose ends the run: back to the add screen, with the plate as it is.
-            event.why == ScanFailure.CANCELLED && add.loop == Loop.SCANNING -> screen(add.copy(loop = null), sheet = null).only()
-            else -> screen(add.copy(loop = Loop.TYPING), sheet = FoodSheet.Barcode(event.note)).only()
+        AddEvent.Scan -> when {
+            add == null || add.barcodeMode != null || model.food.sheet != null -> model.only()
+            else -> screen(add.copy(barcodeMode = BarcodeMode.SCANNING)) and Cmd.Ui(UiEvent.ScanBarcode)
         }
-        is AddEvent.Landed -> when (add?.loop) {
-            null -> screen(add, sheet = null).only()
-            Loop.SCANNING -> screen(add, sheet = null) and Cmd.Ui(UiEvent.ScanBarcode)
+        is AddEvent.ScanEnded -> if (add?.barcodeMode != BarcodeMode.SCANNING) model.only()
+            else screen(add.copy(barcodeMode = null), sheet = event.note?.let { FoodSheet.Barcode(it) }).only()
+        AddEvent.Type -> if (add == null) model.only() else screen(add.copy(barcodeMode = BarcodeMode.TYPING), sheet = FoodSheet.Barcode()).only()
+        is AddEvent.Landed -> when (add?.barcodeMode) {
+            null, BarcodeMode.SCANNING -> screen(add, sheet = null).only()
             // The count makes each note a new one, so the sheet starts empty for the next barcode.
-            Loop.TYPING -> screen(add, sheet = FoodSheet.Barcode("${event.name} is on the plate, ${counted(model.food.plate.size, "food")} now. Type the next barcode, or close this.")).only()
+            BarcodeMode.TYPING -> screen(add, sheet = FoodSheet.Barcode("${event.name} is on the plate, ${counted(model.food.plate.size, "food")} now. Type the next barcode, or close this.")).only()
         }
-        AddEvent.SheetClosed -> if (add?.loop == null) model.only() else screen(add.copy(loop = null)).only()
+        AddEvent.SheetClosed -> if (add?.barcodeMode == null) model.only() else screen(add.copy(barcodeMode = null)).only()
     }
 }
 

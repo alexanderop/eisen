@@ -7,7 +7,7 @@ import io.github.alexanderop.eisen.app.elm.Env
 import io.github.alexanderop.eisen.app.elm.Flags
 import io.github.alexanderop.eisen.app.elm.FoodSheet
 import io.github.alexanderop.eisen.app.elm.Lookup
-import io.github.alexanderop.eisen.app.elm.Loop
+import io.github.alexanderop.eisen.app.elm.BarcodeMode
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Notifications
@@ -191,39 +191,72 @@ class PlateTest {
         assertEquals(full.plate, full.food(Msg.Food.PlateMeal(breakfast.id), id = "m1").plate)
     }
 
-    // A run of barcodes
+    // Barcodes
 
-    @Test fun `Scan on the add screen puts each scanned food on the plate and opens the scanner again until it is cancelled`() {
+    @Test fun `one Scan reviews one known product and only confirmation puts it on the plate`() {
         val scanning = adding().food(Msg.Food.Scan)
-        assertEquals(Loop.SCANNING, scanning.add!!.loop)
         assertEquals(listOf(UiEvent.ScanBarcode), scanning.uiEvents)
-        // A food the phone knows: on the plate, and the scanner again.
-        val first = scanning.food(Msg.Food.Scanned("4056489000006"), id = "p1")
-        assertEquals(listOf("Skyr Natur"), first.plate.map { it.entry.name })
-        assertEquals(listOf(UiEvent.ScanBarcode), first.uiEvents)
-        assertNull(first.sheet)
-        // One Open Food Facts has to answer: looked up, then on the plate and the scanner again.
-        val looking = first.food(Msg.Food.Scanned("3017620422003"))
-        assertEquals(FoodSheet.LookingUp(Lookup.Looking("3017620422003"), direct = true), looking.sheet)
-        val second = looking.food(Msg.Food.Looked("3017620422003", ProductAnswer.Found(nutella)), id = "p2")
-        assertEquals(listOf("Skyr Natur", "Nutella"), second.plate.map { it.entry.name })
-        assertEquals(listOf(UiEvent.ScanBarcode), second.uiEvents)
-        // A cancel goes back to the add screen with the plate as it is, and no sheet to type a barcode.
-        val cancelled = second.food(Msg.Food.ScanFailed(ScanFailure.CANCELLED))
-        assertEquals(AddScreen(), cancelled.add)
-        assertNull(cancelled.sheet)
-        assertEquals(second.plate, cancelled.plate)
+        val review = scanning.food(Msg.Food.Scanned("4056489000006"))
+        assertEquals(FoodSheet.Amount(skyr, 450.0, AmountFor.Plate), review.sheet)
+        assertTrue(review.plate.isEmpty())
+        assertTrue(review.cmds.isEmpty())
+        scanning.ignores(Msg.Food.Scan)
+        val half = review.food(Msg.Food.SetAmount(225.0))
+        half.ignores(Msg.Food.Scanned("4056489000006"))
+        half.ignores(Msg.Food.ScanFailed(ScanFailure.CANCELLED))
+        half.ignores(Msg.Food.Scan)
+        val added = half.food(Msg.Food.ConfirmAmount, id = "p1")
+        assertEquals(listOf(plateItemOf(skyr, 225.0, "p1")), added.plate)
+        assertTrue(added.state.foodLog.isEmpty())
+        assertEquals(AddScreen(), added.add)
+        assertNull(added.sheet)
+        assertTrue(added.uiEvents.isEmpty())
+        added.ignores(Msg.Food.ConfirmAmount)
+        added.ignores(Msg.Food.Scanned("4056489000006"))
+        val next = added.food(Msg.Food.Scan)
+        assertEquals(listOf(UiEvent.ScanBarcode), next.uiEvents)
+        val cancelled = next.food(Msg.Food.ScanFailed(ScanFailure.CANCELLED))
+        assertEquals(added.model, cancelled.model)
+        assertTrue(cancelled.cmds.isEmpty())
     }
 
-    @Test fun `when the scanner fails on the add screen the barcodes are typed, one after the other`() {
+    @Test fun `an online scan can be retried and dismissed without changing the existing plate`() {
+        val before = adding().food(Msg.Food.PlateAdd(oats.id), id = "p1")
+        val looking = before.food(Msg.Food.Scan).food(Msg.Food.Scanned("3017620422003"))
+        assertEquals(FoodSheet.LookingUp(Lookup.Looking("3017620422003")), looking.sheet)
+        looking.ignores(Msg.Food.Scanned("4056489000006"))
+        val retry = looking.food(Msg.Food.Looked("3017620422003", ProductAnswer.Offline)).food(Msg.Food.Retry)
+        val answer = Msg.Food.Looked("3017620422003", ProductAnswer.Found(nutella))
+        val review = retry.food(answer)
+        assertEquals(FoodSheet.Amount(nutella, 400.0, AmountFor.Plate), review.sheet)
+        assertEquals(before.plate, review.plate)
+        assertTrue(review.uiEvents.isEmpty())
+        val dismissed = review.food(Msg.Food.CloseSheet)
+        assertEquals(before.plate, dismissed.plate)
+        assertTrue(dismissed.cmds.isEmpty())
+        dismissed.ignores(answer)
+    }
+
+    @Test fun `a scan needing a new food still asks for its amount after saving`() {
+        val form = adding().food(Msg.Food.Scan).food(Msg.Food.Scanned("4260999999990"))
+            .food(Msg.Food.Looked("4260999999990", ProductAnswer.NotFound))
+        val saved = form.food(Msg.Food.SaveOwn("Quark", 70.0, 12.0, null, null, null), id = "q")
+        assertEquals(AmountFor.Plate, (saved.sheet as FoodSheet.Amount).target)
+        assertTrue(saved.plate.isEmpty())
+        assertTrue(saved.uiEvents.isEmpty())
+    }
+
+    @Test fun `when the scanner fails the typed replacement still opens a review`() {
         val failed = adding().food(Msg.Food.Scan).food(Msg.Food.ScanFailed(ScanFailure.INSTALLING))
-        assertEquals(Loop.TYPING, failed.add!!.loop)
         assertTrue((failed.sheet as FoodSheet.Barcode).note!!.contains("downloading the scanner"))
+        val review = failed.food(Msg.Food.LookUp("4056489000006"))
+        assertEquals(FoodSheet.Amount(skyr, 450.0, AmountFor.Plate), review.sheet)
+        assertTrue(review.plate.isEmpty())
     }
 
     @Test fun `typed barcodes on the add screen go on the plate one after the other, until the sheet is closed`() {
         val typing = adding().food(Msg.Food.TypeBarcode)
-        assertEquals(Loop.TYPING, typing.add!!.loop)
+        assertEquals(BarcodeMode.TYPING, typing.add!!.barcodeMode)
         assertEquals(FoodSheet.Barcode(), typing.sheet)
         val one = typing.food(Msg.Food.LookUp("4056489000006"), id = "p1")
         assertEquals(FoodSheet.Barcode("Skyr Natur is on the plate, 1 food now. Type the next barcode, or close this."), one.sheet)

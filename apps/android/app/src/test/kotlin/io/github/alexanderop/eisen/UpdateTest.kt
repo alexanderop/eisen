@@ -1452,7 +1452,13 @@ class UpdateTest {
             val target = (after.model.food.sheet as? FoodSheet.Amount)?.target ?: (after.model.food.sheet as? FoodSheet.Quick)?.target
             if (target == AmountFor.Plate || target is AmountFor.OnPlate) assertNotNull(where, after.model.food.add)
             if (target is AmountFor.OnPlate) assertTrue(where, plate.any { it.entry.id == target.id })
-            if (after.model.food.add?.loop != null && step.model.food.add?.loop == null) runs++
+            // A camera result never adds food. Only a deliberate tap can launch the scanner.
+            if (msg is Msg.Food.Scanned || msg is Msg.Food.Looked && (step.model.food.sheet as? FoodSheet.LookingUp)?.direct == false) {
+                assertEquals(where, plateBefore, plate)
+                assertEquals(where, step.state.foodLog, log)
+            }
+            if (UiEvent.ScanBarcode in after.uiEvents) assertTrue(where, msg == Msg.Food.Scan || msg == Msg.Food.OpenScan)
+            if (after.model.food.add?.barcodeMode != null && step.model.food.add?.barcodeMode == null) runs++
             assertTrue(where, after.model.food.lookups.count { now - it < 60_000 } <= PRODUCT_REQUESTS_PER_MINUTE)
             assertTrue(where, after.model.food.searches.count { now - it < 60_000 } <= SEARCH_REQUESTS_PER_MINUTE)
             if (log.size > step.state.foodLog.size && msg is Msg.Food) foodLogged++
@@ -1628,7 +1634,7 @@ class UpdateTest {
         assertTrue("only $platesLogged plates were logged", platesLogged >= 20)
         assertTrue("only $plated foods went on the plate", plated >= 100)
         assertTrue("only $plateEdits items of the plate were changed", plateEdits >= 10)
-        assertTrue("only $runs runs of barcodes started", runs >= 20)
+        assertTrue("only $runs barcode actions started", runs >= 20)
         assertTrue("only $weighed weights were saved", weighed >= 100)
         assertTrue("only $weightsDeleted weights were deleted", weightsDeleted >= 20)
         assertTrue("only $checkInsShown check-ins were shown", checkInsShown >= 20)
@@ -1706,6 +1712,11 @@ class UpdateTest {
             return if (iconPickerOpen(model)) pick(listOf(Msg.Food.PickIcon(pick(any)), Msg.Food.PickIcon(pick(any)), Msg.Food.CloseIcons, Msg.Nav.Back))
             else pick(listOf(Msg.Food.OpenIcons, Msg.Food.OpenIcons, Msg.Food.PickIcon(pick(any))))
         }
+        // A plate item has no time field. Usually adjust its portion, then save the change.
+        if (sheet is FoodSheet.Amount && sheet.target is AmountFor.OnPlate && food.nextInt(4) > 0) {
+            val current = model.food.plate.firstOrNull { it.entry.id == sheet.target.id }?.entry?.amount
+            return if (sheet.amount == current) Msg.Food.SetAmount(pick(listOf(12.5, 80.0, 225.0, 450.0, 1e9))) else Msg.Food.ConfirmAmount
+        }
         // An open sheet is used most of the time, as the lifter would: an amount chosen and added, a quick entry saved.
         if (sheet is FoodSheet.Amount && food.nextInt(3) > 0) return pick(listOf(Msg.Food.SetAmount(pick(listOf(12.5, 80.0, 225.0, 450.0, 1e9))), Msg.Food.SetTime(pick(listOf(0, 450, 1439))), Msg.Food.ConfirmAmount))
         if (sheet is FoodSheet.Quick && food.nextInt(3) > 0) return Msg.Food.SaveQuick(pick(listOf(0, 500, 850, Int.MAX_VALUE)), pick(listOf(null, 40)), pick(listOf("", "Pizza")), pick(listOf(null, 0, 720, Int.MIN_VALUE)))
@@ -1722,9 +1733,9 @@ class UpdateTest {
                 ),
             )
         }
-        // A run of barcodes: the scanner answers, or a barcode is typed.
-        if (add?.loop != null && food.nextInt(2) == 0) {
-            return if (add.loop == io.github.alexanderop.eisen.app.elm.Loop.SCANNING) pick(listOf(Msg.Food.Scanned(pick(barcodes)), Msg.Food.Scanned(pick(barcodes)), Msg.Food.ScanFailed(pick(ScanFailure.entries))))
+        // A single scan answers, or the next barcode is typed.
+        if (add?.barcodeMode != null && food.nextInt(2) == 0) {
+            return if (add.barcodeMode == io.github.alexanderop.eisen.app.elm.BarcodeMode.SCANNING) pick(listOf(Msg.Food.Scanned(pick(barcodes)), Msg.Food.Scanned(pick(barcodes)), Msg.Food.ScanFailed(pick(ScanFailure.entries))))
             else pick(listOf(Msg.Food.LookUp(pick(barcodes)), Msg.Food.LookUp(pick(barcodes)), Msg.Food.CloseSheet))
         }
         // The meals' sheet is used most of the time while it is open.

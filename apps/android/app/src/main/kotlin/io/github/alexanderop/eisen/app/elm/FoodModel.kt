@@ -31,22 +31,14 @@ data class FoodModel(
 /**
  * The add screen: the search ([query] filters what the phone knows at once, [online] is what Open Food Facts found for a
  * submitted one), the foods usual at this time, the meals, and the plate at the bottom. It stays open while foods are
- * collected. [loop] is a run of barcodes going straight onto the plate. [addAfter] (UpdatePlate.kt) is the one place the
- * screen and its loop change.
+ * collected. [barcodeMode] is set by [addAfter] when the user chooses a barcode action.
  *
- *              OpenAdd                       Scan                  a food lands on the plate: the scanner again
- *   ┌────────┐ ──────▶ ┌─────────────────┐ ──────▶ ┌──────────┐ ◀─┘
- *   │ closed │         │ open, no loop   │ ◀────── │ SCANNING │ ── the scanner fails (not a cancel) ──┐
- *   │ (null) │ ◀────── │                 │ cancel, └──────────┘                                       ▼
- *   └────────┘         └─────────────────┘ a sheet                   ┌────────┐ ◀─┘ a food lands on the plate:
- *    CloseAdd, Back,     ▲  │  TypeBarcode put away                  │ TYPING │      the barcode sheet again
- *    LogPlate, another   │  └──────────────────────────────────────▶ └────────┘
- *    tab                 └─── a sheet put away, a barcode nobody knows (its own food form) ───┘
+ * Scan waits for one result, then clears the mode before lookup. The product opens in the amount sheet.
+ * Only "Type a barcode" starts a run that puts each product on the plate and asks for the next barcode.
  */
-data class AddScreen(val query: String = "", val online: Online = Online.Idle, val loop: Loop? = null)
+data class AddScreen(val query: String = "", val online: Online = Online.Idle, val barcodeMode: BarcodeMode? = null)
 
-/** A run of barcodes onto the plate: from the scanner, opened again after each food, or typed, one sheet after the other. */
-enum class Loop { SCANNING, TYPING }
+enum class BarcodeMode { SCANNING, TYPING }
 
 /** Where the amount of an add sheet or a quick entry goes. */
 sealed interface AmountFor {
@@ -74,7 +66,7 @@ sealed interface AmountFor {
  *   Pick(id) on the add screen ──▶ Amount for the plate       Own ── SaveOwn ──▶ Amount of the food saved
  *   Pick(id of a hit without its numbers) ──▶ LookingUp its barcode, see [Lookup]
  *   Amount of an own food ── EditOwn ──▶ Own(id)
- *   Scanned, LookUp, Retry: the lookup, see [Lookup]; a run of barcodes onto the plate, see [AddScreen]
+ *   Scanned, LookUp, Retry: the lookup, see [Lookup]; typed barcodes onto the plate, see [AddScreen]
  *   ReadLabel on the add screen or a new food's form ──▶ Photo: the photo of a label, see [LabelStep]
  *   ReadDish on the add screen ──▶ Dish: the photo of a dish, see [DishStep]
  */
@@ -98,7 +90,7 @@ sealed interface FoodSheet {
     /**
      * The form of an own food. [id]: the food it edits, null for a new one. [barcode] and [name]: filled in from a
      * lookup that found nothing to log. [note]: what the form says above it, why it opened. [direct]: the food goes
-     * straight onto the plate once it is saved (it came from a run of barcodes or a `+`). [icon]: the picture the lifter
+     * straight onto the plate once it is saved (it came from a run of typed barcodes or a `+`). [icon]: the picture the lifter
      * chose (the one the food has, when it is edited); null while he has not, and then the picture follows the name typed.
      * [read]: what a photo of the label gave, which fills the form, each value marked read or to check; null when it was
      * not read from a photo.

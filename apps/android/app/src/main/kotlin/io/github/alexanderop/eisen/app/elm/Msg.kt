@@ -553,10 +553,7 @@ sealed interface Msg {
         data object PreviousWeek : Food
         data object NextWeek : Food
 
-        /**
-         * "Scan": the scanner starts. Answers with [Scanned] or [ScanFailed]. On the add screen it opens again after each
-         * food that lands on the plate, until it is cancelled (see [AddScreen]).
-         */
+        /** "Scan" asks for one barcode. [Scanned] opens a product for review, [ScanFailed] ends the scan. */
         data object Scan : Food
         data class Scanned(val barcode: String) : Food
 

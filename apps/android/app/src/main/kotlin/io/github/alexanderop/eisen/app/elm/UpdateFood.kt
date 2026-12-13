@@ -76,19 +76,20 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             val next = plusDays(day, 7)
             timed.food { it.copy(day = if (isPastOrToday(next, today)) next else today) }.only()
         }
-        // On the add screen the scanner runs one food after the other onto the plate; on the day it opens once.
         Msg.Food.Scan -> when {
             add != null -> addAfter(AddEvent.Scan, timed)
             open -> model and Cmd.Ui(UiEvent.ScanBarcode)
             else -> model.only()
         }
-        // The scanner is another screen: its barcode comes back to the Food tab, opened again if it was left.
         is Msg.Food.Scanned -> {
+            // Consume a single result even when the lookup is instant. A second callback must not reset an edited portion.
+            if (add != null && add.barcodeMode != BarcodeMode.SCANNING) return model.only()
+            val ready = if (add == null) timed.onFoodTab(today) else addAfter(AddEvent.ScanEnded(), timed).first
             val code = normalBarcode(msg.barcode)
-            if (code.isEmpty()) model.only() else lookupAfter(timed.onFoodTab(today), LookupEvent.Start(code, direct = add?.loop != null), env)
+            if (code.isEmpty()) ready.only() else lookupAfter(ready, LookupEvent.Start(code), env)
         }
         is Msg.Food.ScanFailed -> when {
-            add != null -> addAfter(AddEvent.ScanFailed(msg.why, scanNote(msg.why)), timed)
+            add != null -> addAfter(AddEvent.ScanEnded(if (msg.why == ScanFailure.CANCELLED) null else scanNote(msg.why)), timed)
             else -> timed.onFoodTab(today).food { it.copy(sheet = FoodSheet.Barcode(scanNote(msg.why))) }.only()
         }
         Msg.Food.TypeBarcode -> when {
@@ -98,7 +99,7 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         }
         is Msg.Food.LookUp -> {
             val code = msg.barcode.trim()
-            if (!open || barcodeProblem(code) != null) model.only() else lookupAfter(timed, LookupEvent.Start(normalBarcode(code), direct = add?.loop != null), env)
+            if (!open || barcodeProblem(code) != null) model.only() else lookupAfter(timed, LookupEvent.Start(normalBarcode(code), direct = add?.barcodeMode == BarcodeMode.TYPING), env)
         }
         is Msg.Food.Looked -> lookupAfter(model, LookupEvent.Answer(normalBarcode(msg.barcode), msg.answer), env)
         Msg.Food.Retry -> lookupAfter(timed, LookupEvent.Retry, env)
@@ -388,7 +389,7 @@ private fun saveOwn(model: Model, msg: Msg.Food.SaveOwn, env: Env): Next {
 /**
  * Where a food goes once it is known (picked, found by its barcode, saved as an own food): without the add screen its
  * add sheet opens to log it; on the add screen its add sheet opens for the plate, or, [direct], it goes straight onto
- * the plate at its usual amount and a run of barcodes goes on with the next one.
+ * the plate at its usual amount and a run of typed barcodes goes on with the next one.
  */
 internal fun landed(model: Model, food: Food, direct: Boolean, env: Env): Next {
     val start = startAmount(food, model.state.foodLog)

@@ -2,8 +2,8 @@
 
 The lifter logs what he eats in as few taps as a phone in one hand allows, on the Food tab. The add screen stays open
 while foods are collected on a plate: `+` puts a food on it at its usual amount, a tap on the row picks the amount first,
-a run of barcodes (scanned, or typed when the scanner gives none) goes onto it one after the other, and one button logs it
-all. The foods usual at this time of day come first. The day shows what is left of the goal, the calories and the three
+and Scan shows one product and its portion for confirmation. One button logs the whole plate.
+The foods usual at this time of day come first. The day shows what is left of the goal, the calories and the three
 macros (calm past a goal: "120 over"), a timeline of what was eaten together, and a week strip on top. Foods eaten often
 come back as "Again" chips that log with one tap, meals log in one tap, an empty day copies the day before, and Progress › History ›
 Summary shows the last seven days. A weight a day gives a smoothed trend and, with the food, what the lifter burns; once a
@@ -38,9 +38,10 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
 - `food-plate` the plate pinned at the bottom: `N foods · X kcal`, opened to its items (a tap changes one's amount, the
   cross takes it off), `Clear`, `Log X kcal`; Undo for the whole plate; kept when the screen or the app is left.
 - `food-usual` the foods usual around this time of day, the most often logged first.
-- `food-run` a run of barcodes: each found food lands on the plate and the scanner (or the typed barcode sheet) comes
-  again until it is put away; not found leads to the own food form and back to the plate; no network fails with
-  "Try again".
+- `food-run` Scan opens the product and portion for review. Only `Add X kcal to the plate` adds it. Closing leaves
+  the plate alone. Both return to Add food and the camera opens only on the next tap of Scan. A product already on
+  the plate shows "Already on your plate. Add another portion?" The manual entry offered after a scanner failure
+  also opens the review. Choosing `Type a barcode` directly still collects successive barcodes on the plate.
 - `food-lookup` a barcode the phone knows needs no network; one Open Food Facts knows is kept.
 - `food-own` an own food from its form.
 - `food-quick` quick kcal: on the day logged at once, on the add screen onto the plate.
@@ -123,9 +124,9 @@ day the journey runs: last week 2,456 kcal a day, the trend 83.7 kg to 83.3 kg, 
 
 Open Food Facts is not asked: a debug build answers from the app's `files/off/` when that folder exists
 (`product/<barcode>.json`, `search/<query>.json`; a missing file is no network). The recipes copy the real answers saved
-for the tests (`apps/android/app/src/test/resources/off`) there. No camera either: the barcodes are typed, the way the
-lifter types them when the scanner gives none, and a typed run goes onto the plate one barcode after the other exactly as
-a scanned run does (the scanner's own screen is driven by `eisenctl release-smoke`, not here).
+for the tests (`apps/android/app/src/test/resources/off`) there. The recipes use the separate `Type a barcode`
+action. `AddFoodScreenTest` supplies the barcode from the camera, adjusts a portion, adds it, then dismisses a
+second scan of the same product. The scanner's own screen is driven by `eisenctl release-smoke`.
 
 **One food in two taps, and a typed barcode onto the plate** (`food-card`, `food-tab`, `food-add`, `food-plate`,
 `food-lookup`). Home shows the card under the workout. `+ Add` on the card opens the add screen; a new phone offers common
@@ -500,6 +501,22 @@ eisenctl visible "Search chicken curry" "Put 3 foods on the plate · 493 kcal" "
 eisenctl tap "Back" && eisenctl wait "More" && eisenctl tap "More" && eisenctl tap "Food data" && eisenctl wait "A photo of a dish is shown to Gemini Nano.*" && eisenctl tap "Close"
 eisenctl adb shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && eisenctl adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
 eisenctl cleanup
+```
+
+**Review a product twice** (`food-run`, `food-add`, `food-plate`). Open the same portion sheet as a scan through
+local search. Confirm half a pack, then close the second review. Only the first portion should be logged.
+
+```sh
+eisenctl launch --state food
+eisenctl tab Food && eisenctl wait "\+ Add" && eisenctl tap "\+ Add" && eisenctl wait "Search foods"
+eisenctl tap "Search foods" && eisenctl type skyr && eisenctl wait "Skyr Natur" && eisenctl back
+eisenctl tap "Skyr Natur" && eisenctl wait "Add 270 kcal to the plate" && eisenctl visible "Skyr Natur" "Milbona" "60 kcal · 11 g protein" "½ = 225 g" "Close"
+eisenctl tap "½ = 225 g" && eisenctl wait "Add 135 kcal to the plate" && eisenctl small && eisenctl shot 90-review
+eisenctl tap "Add 135 kcal to the plate" && eisenctl wait "Plate, 1 food · 135 kcal" && eisenctl visible "Scan" "Log 135 kcal"
+eisenctl tap "Skyr Natur" && eisenctl wait "Already on your plate\. Add another portion\?" && eisenctl small && eisenctl shot 91-repeat
+eisenctl tap "Close" && eisenctl wait "Plate, 1 food · 135 kcal" && eisenctl tap "Log 135 kcal" && eisenctl wait "Skyr Natur, 225 g, 135 kcal"
+jq -e '(.foodLog | map([.name, .amount, .kcal]) == [["Skyr Natur", 225, 135]])' "$(eisenctl state 92-logged)"
+eisenctl doctor && eisenctl cleanup
 ```
 
 ## Gotchas

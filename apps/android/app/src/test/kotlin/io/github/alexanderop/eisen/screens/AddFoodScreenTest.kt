@@ -1,10 +1,16 @@
 package io.github.alexanderop.eisen.screens
 
+import android.app.Activity
+import io.github.alexanderop.eisen.app.elm.Msg
+import io.github.alexanderop.eisen.feature.food.platform.BarcodeScanner
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 
 /** The add screen: the search with Scan and Label under it, and a food from the list onto the plate and into the day. */
 @RunWith(RobolectricTestRunner::class)
@@ -18,6 +24,33 @@ class AddFoodScreenTest {
         screen.has("Add food", "Search foods", "Scan", "Label", "COMMON FOODS")
         // Robolectric has no AICore: the model is missing, as on a phone without it.
         screen.gone("Dish")
+    }
+
+    /** Only the external camera is simulated. Each launch returns the same product. */
+    @Implements(BarcodeScanner::class, isInAndroidSdk = false)
+    class SkyrScanner {
+        @Implementation
+        fun scan(activity: Activity, dispatch: (Msg) -> Unit) {
+            dispatch(Msg.Food.Scanned("4056489000006"))
+        }
+    }
+
+    @Config(shadows = [SkyrScanner::class])
+    @Test fun `a scan waits for a portion and a repeat can be dismissed without adding twice`() = with(screen) {
+        tap("+ Add")
+        tap("Scan")
+        has("Skyr Natur", "Milbona", "60 kcal · 11 g protein", "Add 270 kcal to the plate")
+        gone("Log 270 kcal", "Already on your plate. Add another portion?")
+        tap("½ = 225 g")
+        tap("Add 135 kcal to the plate")
+        has("Search foods", "Scan", "Plate, 1 food · 135 kcal")
+        tap("Scan")
+        has("Already on your plate. Add another portion?", "Add 270 kcal to the plate")
+        tap("Close")
+        has("Plate, 1 food · 135 kcal")
+        assertEquals(json("[]"), saved("foodLog"))
+        tap("Log 135 kcal")
+        assertEquals(json("""[["Skyr Natur", 225, 135]]"""), savedRows("foodLog", "name", "amount", "kcal"))
     }
 
     @Test fun `a food goes onto the plate and is logged in two taps`() {
