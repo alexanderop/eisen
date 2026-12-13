@@ -61,6 +61,10 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   Meals adds it.` On the JVM: `FoodScreenTest` "two foods eaten apart become a meal".
 - `food-copy` "Copy yesterday" on an empty day logs what the day before holds, with Undo.
 - `food-week` Progress › History › Summary › Food: the last seven days; a bar opens its day on the Food tab.
+- `food-goal-weeks` Progress › History › Summary › `Calorie goal` (with a calorie goal and food logged): the last eight
+  weeks, newest first, each described `This week, 4 reached · 2 missed · 1 not logged` (`Last week`, then `Nov 9 – 15`),
+  with a dot a day and `A day counts at 2,160 to 2,640 kcal` (the streak's range). Today misses nothing before it is over.
+  On the JVM: `FoodScreenTest` "Progress shows the calorie goal week by week".
 - `food-credit` where the data comes from, and what leaves the phone.
 - `food-weight` the weight card on the Food tab (the trend, its arrow and change a week, `Log weight`) and its sheet: one
   weight a day in the unit of the settings, an earlier day by its arrow, a second weight replaces the first, Delete with

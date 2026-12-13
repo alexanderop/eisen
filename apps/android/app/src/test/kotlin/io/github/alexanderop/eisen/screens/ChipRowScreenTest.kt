@@ -13,7 +13,8 @@ class ChipRowScreenTest {
     @get:Rule val app = EisenApp("routines")
 
     @Test fun `the routine that is next is in view on Today, though five chips stand before it`() = with(app.screen) {
-        inView("Next up", "Workout C", "Add exercises to this routine in Train.")
+        // The eyebrow is set in capitals.
+        inView("NEXT UP", "Workout C", "Add exercises to this routine in Train.")
     }
 
     @Test fun `choosing a routine at the other end of the row brings its chip into view, also after a restart`() = with(app.screen) {

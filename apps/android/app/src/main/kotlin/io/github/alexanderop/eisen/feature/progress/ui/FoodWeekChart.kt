@@ -1,6 +1,12 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +34,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.FoodWeek
+import io.github.alexanderop.eisen.app.elm.GoalDay
+import io.github.alexanderop.eisen.app.elm.GoalMark
+import io.github.alexanderop.eisen.app.elm.GoalWeek
+import io.github.alexanderop.eisen.app.elm.GoalWeeks
 import io.github.alexanderop.eisen.app.elm.WeekDay
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.feature.progress.niceTicks
@@ -105,6 +115,57 @@ private fun Bar(day: WeekDay, top: Double, goal: Int?, modifier: Modifier, onOpe
             maxLines = 1,
             softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp),
+        )
+    }
+}
+
+private val MARK = 20.dp
+
+/**
+ * The weeks against the calorie goal, newest first: a line per week saying how many days reached and missed it, and its
+ * seven days, Monday first. A day reached is a full dot, a day missed a ring, a day not logged a small dot, today still
+ * open a muted ring: told apart by shape, not by colour alone.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun GoalWeekRows(weeks: GoalWeeks) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(weeks.counts, color = EisenColors.MutedForeground, fontSize = 12.sp)
+        for (week in weeks.weeks) {
+            Column(
+                Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "${week.label}, ${week.summary}" },
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text(week.label, Modifier.padding(end = 12.dp), fontWeight = FontWeight.SemiBold)
+                    Text(week.summary, color = EisenColors.MutedForeground, fontSize = 14.sp)
+                }
+                Row(Modifier.fillMaxWidth()) {
+                    for (day in week.days) GoalDot(day, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoalDot(day: GoalDay, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.size(MARK), contentAlignment = Alignment.Center) {
+            when (day.mark) {
+                GoalMark.REACHED -> Box(Modifier.size(MARK).clip(CircleShape).background(EisenColors.Primary))
+                GoalMark.MISSED -> Box(Modifier.size(MARK).border(2.5.dp, EisenColors.Warn, CircleShape))
+                GoalMark.OPEN -> Box(Modifier.size(MARK).border(1.5.dp, EisenColors.MutedForeground, CircleShape))
+                GoalMark.UNLOGGED -> Box(Modifier.size(6.dp).clip(CircleShape).background(EisenColors.MutedForeground))
+                GoalMark.NONE -> Box(Modifier.size(4.dp).clip(CircleShape).background(EisenColors.Border))
+            }
+        }
+        Text(
+            day.name.take(1),
+            color = EisenColors.MutedForeground,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp),
         )
     }
 }

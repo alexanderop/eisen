@@ -26,6 +26,14 @@ fun onGoal(kcal: Int, goal: Int?, direction: GoalDirection): Boolean {
     return kcal >= low && kcal <= high
 }
 
+/** The calories that land on a goal of [goal] kcal, both ends counted: what [onGoal] takes, as whole kcal. */
+fun goalRange(goal: Int, direction: GoalDirection): IntRange {
+    val slack = goal * STREAK_TOLERANCE
+    val low = if (direction == GoalDirection.GAIN) goal else kotlin.math.ceil(goal - slack).toInt()
+    val high = if (direction == GoalDirection.LOSE) goal else kotlin.math.floor(goal + slack).toInt()
+    return low..high
+}
+
 /**
  * The streak as of today: [days] in a row on goal up to today, or up to yesterday while today is not (yet) on goal, so an
  * unfinished day breaks nothing. [today]: today is already on goal. [best]: the longest run there ever was, [days]

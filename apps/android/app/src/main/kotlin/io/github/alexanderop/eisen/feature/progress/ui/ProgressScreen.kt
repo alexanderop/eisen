@@ -33,6 +33,8 @@ import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Recap
 import io.github.alexanderop.eisen.app.elm.TargetCard
 import io.github.alexanderop.eisen.app.elm.foodWeek
+import io.github.alexanderop.eisen.app.elm.goalWeeks
+import io.github.alexanderop.eisen.app.elm.GoalWeeks
 import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.app.elm.trainingSeconds
 import io.github.alexanderop.eisen.app.elm.trainingTimes
@@ -62,6 +64,7 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker:
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val week = foodWeek(model.copy(now = now))
+        val goalWeeks = goalWeeks(model.copy(now = now))
         val trained = state.history.isNotEmpty() || state.timerSessions.isNotEmpty() || state.activitySessions.isNotEmpty()
         if (trained || state.weights.isNotEmpty() || state.foodLog.isNotEmpty()) {
             PeriodOverview(model, report, picker)
@@ -72,6 +75,7 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker:
                 Text("Finish your first workout and your progress shows up here.", color = EisenColors.MutedForeground)
             }
             week?.let { FoodSection(it, dispatch) }
+            goalWeeks?.let { GoalSection(it) }
             return@Column
         }
 
@@ -91,6 +95,7 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker:
             }
         }
         week?.let { FoodSection(it, dispatch) }
+        goalWeeks?.let { GoalSection(it) }
     }
 }
 
@@ -140,6 +145,15 @@ private fun FoodSection(week: FoodWeek, dispatch: (Msg) -> Unit) {
                 Stat("Protein goal", week.proteinDays?.let { "$it of $FOOD_WEEK_DAYS" } ?: "–", if (week.proteinDays == null) "none set" else "days reached"),
             ),
         )
+    }
+}
+
+/** The calorie goal week by week: how many days reached it and how many missed it. */
+@Composable
+private fun GoalSection(weeks: GoalWeeks) {
+    Section(Gutter) {
+        SectionHead("Calorie goal", "%,d kcal".format(Locale.US, weeks.goalKcal))
+        GoalWeekRows(weeks)
     }
 }
 

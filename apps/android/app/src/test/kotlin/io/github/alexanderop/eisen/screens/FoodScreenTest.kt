@@ -497,6 +497,26 @@ class FoodScreenTest {
         assertFalse(copied.isBlank())
     }
 
+    @Test @Fixture("food-history") fun `Progress shows the calorie goal week by week - the days reached and missed`() {
+        screen.tab("Progress")
+        screen.tap("Summary")
+        // Two weeks of 1,366 kcal a day against 2,400: every day logged missed it. Today, Wednesday, is still open.
+        screen.has(
+            "Calorie goal", "A day counts at 2,160 to 2,640 kcal",
+            "This week, 0 reached · 0 missed · 2 not logged",
+            "Last week, 0 reached · 3 missed · 4 not logged",
+            "Nov 9 – 15, 0 reached · 7 missed",
+            "Nov 2 – 8, 0 reached · 4 missed",
+        )
+        // A day on the goal: this week has a day reached.
+        screen.tab("Food")
+        screen.tap("Quick kcal")
+        screen.type("2400")
+        screen.tap("Add 2,400 kcal")
+        screen.tab("Progress")
+        screen.has("This week, 1 reached · 0 missed · 2 not logged")
+    }
+
     @Test @Fixture("food-history") fun `usual at this time, a breakfast of usual foods in five taps, the timeline and an entry's time`() {
         screen.tab("Food")
         screen.has("2,400 kcal left")

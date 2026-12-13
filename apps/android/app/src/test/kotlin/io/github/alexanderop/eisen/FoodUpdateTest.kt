@@ -21,6 +21,9 @@ import io.github.alexanderop.eisen.app.elm.exportJson
 import io.github.alexanderop.eisen.app.elm.foodResults
 import io.github.alexanderop.eisen.app.elm.foodToday
 import io.github.alexanderop.eisen.app.elm.foodWeek
+import io.github.alexanderop.eisen.app.elm.goalWeeks
+import io.github.alexanderop.eisen.app.elm.GOAL_WEEKS
+import io.github.alexanderop.eisen.app.elm.GoalMark
 import io.github.alexanderop.eisen.app.elm.handlesBack
 import io.github.alexanderop.eisen.app.elm.init
 import io.github.alexanderop.eisen.app.elm.kcalHeadline
@@ -33,6 +36,9 @@ import io.github.alexanderop.eisen.app.state.freshState
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodGoal
+import io.github.alexanderop.eisen.feature.food.onGoal
+import io.github.alexanderop.eisen.feature.food.goalRange
+import io.github.alexanderop.eisen.feature.food.GoalDirection
 import io.github.alexanderop.eisen.feature.food.FoodSource
 import io.github.alexanderop.eisen.feature.food.MAX_AMOUNT
 import io.github.alexanderop.eisen.feature.food.MAX_GOAL_KCAL
@@ -476,6 +482,52 @@ class FoodUpdateTest {
         val later = foodWeek(logged.model.copy(now = noon + 30 * 86_400_000L))!!
         assertEquals(0, later.loggedDays)
         assertNull(later.averageKcal)
+    }
+
+    @Test fun `the calorie goal week by week - the days that reached it, missed it and were not logged`() {
+        fun quick(at: Step, day: Int, kcal: Int): Step =
+            at.food(Msg.Food.OpenDay("2026-11-%02d".format(day))).food(Msg.Food.OpenQuick).food(Msg.Food.SaveQuick(kcal, null, ""), id = "q$day")
+        val goal = opened().food(Msg.Food.OpenGoal).food(Msg.Food.SaveGoal(2400, 160))
+        // A goal and no food, or food and no goal: nothing to hold against it.
+        assertNull(goalWeeks(goal.model))
+        assertNull(goalWeeks(quick(opened(), 24, 2600).model))
+        // Maintaining, a day counts from 2,160 to 2,640. Today (Thursday the 26th) is not there yet: open, not missed.
+        val logged = listOf(10 to 2400, 17 to 2000, 24 to 2600, 26 to 1000).fold(goal) { at, (day, kcal) -> quick(at, day, kcal) }
+        val weeks = goalWeeks(logged.model)!!
+        assertEquals(2400, weeks.goalKcal)
+        assertEquals("A day counts at 2,160 to 2,640 kcal", weeks.counts)
+        // From the week of the first food on, newest first; the Monday before the first food is no day not logged.
+        assertEquals(listOf("This week", "Last week", "Nov 9 – 15"), weeks.weeks.map { it.label })
+        assertEquals(
+            listOf("1 reached · 0 missed · 2 not logged", "0 reached · 1 missed · 6 not logged", "1 reached · 0 missed · 5 not logged"),
+            weeks.weeks.map { it.summary },
+        )
+        val week = weeks.weeks.first()
+        assertEquals(listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"), week.days.map { it.name })
+        assertEquals(
+            listOf(GoalMark.UNLOGGED, GoalMark.REACHED, GoalMark.UNLOGGED, GoalMark.OPEN, GoalMark.NONE, GoalMark.NONE, GoalMark.NONE),
+            week.days.map { it.mark },
+        )
+        assertEquals(GoalMark.NONE, weeks.weeks.last().days.first().mark)
+        // Once today is on the goal it counts; a day later the 1,000 kcal of the 26th are a day missed.
+        assertEquals(2, goalWeeks(quick(logged, 26, 1300).model)!!.weeks.first().reached)
+        assertEquals("1 reached · 1 missed · 2 not logged", goalWeeks(logged.model.copy(now = noon + 86_400_000L))!!.weeks.first().summary)
+        // Gaining, the goal has to be reached: 2,000 and 2,399 are under it, 2,400 is on it.
+        val gaining = logged.model.copy(state = logged.state.copy(weightGoal = logged.state.weightGoal.copy(direction = GoalDirection.GAIN)))
+        assertEquals("A day counts at 2,400 to 2,640 kcal", goalWeeks(gaining)!!.counts)
+        assertEquals(listOf(1, 0, 1), goalWeeks(gaining)!!.weeks.map { it.reached })
+        // No more than GOAL_WEEKS weeks, however long the log.
+        val long = quick(logged, 1, 2400).model
+        assertEquals(5, goalWeeks(long)!!.weeks.size)
+        assertEquals("Oct 26 – Nov 1", goalWeeks(long)!!.weeks.last().label)
+        assertEquals(GOAL_WEEKS, goalWeeks(long.copy(now = noon + 300 * 86_400_000L))!!.weeks.size)
+    }
+
+    @Test fun `the calories the goal card says count are the ones the streak counts`() {
+        for (direction in GoalDirection.entries) for (goal in listOf(1, 15, 1999, 2400, 2500, MAX_GOAL_KCAL)) {
+            val range = goalRange(goal, direction)
+            for (kcal in 0..(goal * 1.2).toInt() + 2) assertEquals("$direction $goal $kcal", kcal in range, onGoal(kcal, goal, direction))
+        }
     }
 
     @Test fun `a bar opens its day's Food screen, never a day to come`() {

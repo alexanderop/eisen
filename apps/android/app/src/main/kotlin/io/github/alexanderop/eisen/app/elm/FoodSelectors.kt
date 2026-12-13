@@ -32,6 +32,9 @@ import io.github.alexanderop.eisen.feature.food.totalsOf
 import io.github.alexanderop.eisen.feature.food.Streak
 import io.github.alexanderop.eisen.feature.food.kcalStreak
 import io.github.alexanderop.eisen.feature.food.streakText
+import io.github.alexanderop.eisen.feature.food.goalRange
+import io.github.alexanderop.eisen.feature.food.onGoal
+import io.github.alexanderop.eisen.feature.food.plusDays
 
 /*
  * What the Food screen and the Home card read from the model besides its fields. Pure, so a screen and a test see the same.
@@ -211,6 +214,79 @@ fun foodWeek(model: Model): FoodWeek? {
         proteinDays = goal.protein?.let { target -> logged.count { it.protein >= target } },
         loggedDays = logged.size,
     )
+}
+
+/** How many weeks the calorie goal in Progress looks back, this week the first. */
+const val GOAL_WEEKS = 8
+
+/**
+ * What a day made of the calorie goal: [REACHED] it, [MISSED] it (something was logged, off the goal), [UNLOGGED] (a day
+ * gone by with nothing logged), [OPEN] (today, not on the goal yet), or [NONE]: a day to come, or one before the first
+ * food was ever logged.
+ */
+enum class GoalMark { REACHED, MISSED, UNLOGGED, OPEN, NONE }
+
+/** A day of a week of the calorie goal, with its short name ("Thu") and its calories. */
+data class GoalDay(val day: String, val name: String, val kcal: Int, val mark: GoalMark)
+
+/** A week, Monday first: "This week", "Last week" or "Nov 9 – 15", and how many of its days reached and missed the goal. */
+data class GoalWeek(val label: String, val days: List<GoalDay>) {
+    val reached: Int get() = days.count { it.mark == GoalMark.REACHED }
+    val missed: Int get() = days.count { it.mark == GoalMark.MISSED }
+    val unlogged: Int get() = days.count { it.mark == GoalMark.UNLOGGED }
+
+    /** "4 reached · 2 missed", and " · 1 not logged" for the days gone by without food. */
+    val summary: String
+        get() = listOfNotNull("$reached reached", "$missed missed", "$unlogged not logged".takeIf { unlogged > 0 }).joinToString(" · ")
+}
+
+/** The weeks against the calorie goal, newest first, and [counts]: which calories count as a day reached. */
+data class GoalWeeks(val goalKcal: Int, val counts: String, val weeks: List<GoalWeek>)
+
+/**
+ * The last [GOAL_WEEKS] weeks against the calorie goal as of [Model.now], from the week of the first food logged on; null
+ * without a goal or a log. Every day is held against the goal as it is now, in the direction of the weight goal, the
+ * way the streak holds it ([onGoal]): the app keeps no history of goals. Today counts once it is on the goal and misses
+ * nothing before the day is over.
+ */
+fun goalWeeks(model: Model): GoalWeeks? {
+    val goal = model.state.foodGoal.kcal?.takeIf { it > 0 } ?: return null
+    val log = model.state.foodLog
+    val today = today(model)
+    val first = log.minOfOrNull { it.day } ?: return null
+    val direction = model.state.weightGoal.direction
+    val kcalOf = log.groupBy { it.day }.mapValues { (_, entries) -> totalsOf(entries).kcal }
+    val weeks = generateSequence(today) { plusDays(it, -7) }.take(GOAL_WEEKS).map(::weekOf)
+        .takeWhile { week -> week.isNotEmpty() && week.last() >= first }
+        .mapIndexed { back, week ->
+            val days = week.map { day ->
+                val kcal = kcalOf[day]
+                val mark = when {
+                    day > today || day < first -> GoalMark.NONE
+                    kcal != null && onGoal(kcal, goal, direction) -> GoalMark.REACHED
+                    day == today -> GoalMark.OPEN
+                    kcal == null -> GoalMark.UNLOGGED
+                    else -> GoalMark.MISSED
+                }
+                GoalDay(day, weekdayName(day), kcal ?: 0, mark)
+            }
+            GoalWeek(weekLabel(back, week), days)
+        }.toList()
+    val range = goalRange(goal, direction)
+    val counts = if (range.first == range.last) "${kcalText(goal)} kcal" else "${kcalText(range.first)} to ${kcalText(range.last)} kcal"
+    return GoalWeeks(goal, "A day counts at $counts", weeks)
+}
+
+/** "This week", "Last week", then the days: "Nov 9 – 15", "Nov 30 – Dec 6". */
+private fun weekLabel(back: Int, week: List<String>): String = when (back) {
+    0 -> "This week"
+    1 -> "Last week"
+    else -> runCatching {
+        val from = java.time.LocalDate.parse(week.first())
+        val to = java.time.LocalDate.parse(week.last())
+        val month = { date: java.time.LocalDate -> date.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase) }
+        "${month(from)} ${from.dayOfMonth} – " + if (from.month == to.month) "${to.dayOfMonth}" else "${month(to)} ${to.dayOfMonth}"
+    }.getOrDefault(week.first())
 }
 
 /** "Thu" for `2026-11-26`. */
