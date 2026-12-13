@@ -19,7 +19,7 @@ An offline 5×5 barbell workout tracker that installs as a PWA.
 | Folder | What | How it ships |
 | --- | --- | --- |
 | `apps/web` | The PWA: Vue 3, Vite, Tailwind, shadcn-vue | GitHub Pages on every push to `main` |
-| `apps/android` | The native Android app: Kotlin, Jetpack Compose, Material 3 | A signed APK on the [`android-latest` release](https://github.com/alexanderop/eisen/releases/tag/android-latest) on every push to `main` |
+| `apps/android` | The native Android app: Kotlin, Jetpack Compose, Material 3 | [`android-latest`](https://github.com/alexanderop/eisen/releases/tag/android-latest) receives the signed APK and its SHA-256 after release verification on `main` |
 
 Both apps store the same JSON. A backup from one restores in the other.
 The rules of the program live in `apps/web/src/domain` and, ported file by file, in
@@ -53,6 +53,10 @@ See [`apps/android/ARCHITECTURE.md`](apps/android/ARCHITECTURE.md).
 
 A release build is signed with the key named by `EISEN_KEYSTORE` and `EISEN_KEYSTORE_PASSWORD`.
 Android only installs an update over the app when it is signed with the same key, so that key must not get lost.
+
+The [Android workflow](.github/workflows/android.yml) verifies the signed APK and runs it on a muted
+Android 16 emulator before publication. To [reproduce the release check](docs/android-release.md)
+locally, use the same APK for both `bin/verify-apk` and `bin/smoke-apk`.
 
 ## Design system
 

@@ -14,7 +14,12 @@ PKG=io.github.alexanderop.eisen
 # drives. Each has its port, so its serial is known before it runs, and every adb call below goes to it.
 AVDS="eisen eisen361"
 AVD="${EISEN_AVD:-eisen}"
-case "$AVD" in eisen) PORT=5554; OWN="";; eisen361) PORT=5556; OWN="-$AVD";; *) echo "eisenctl: no AVD '$AVD' here, there are: $AVDS" >&2; exit 1;; esac
+case "$AVD" in
+  eisen) PORT=5554; OWN="";;
+  eisen361) PORT=5556; OWN="-$AVD";;
+  eisen-smoke) PORT=5558; OWN="-$AVD";; # Disposable emulator owned by bin/smoke-apk.
+  *) echo "eisenctl: no AVD '$AVD' here, there are: $AVDS" >&2; exit 1;;
+esac
 export ANDROID_SERIAL="emulator-$PORT"
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 APK="$ROOT/apps/android/app/build/outputs/apk/debug/app-debug.apk"
@@ -36,7 +41,7 @@ run_dir() { [ -f "$STATE/run" ] || die "no run: start one with 'eisenctl launch'
 KEEP=2
 SCREEN="$STATE/screen.xml"
 touched() { /bin/rm -f "$SCREEN"; }
-kept() { [ -s "$SCREEN" ] && [ $(( $(date +%s) - $(stat -f %m "$SCREEN") )) -le "$KEEP" ]; }
+kept() { [ -s "$SCREEN" ] && perl -e 'exit(time - (stat $ARGV[0])[9] > $ARGV[1])' "$SCREEN" "$KEEP"; }
 fresh() {
   mkdir -p "$STATE"
   "$ADB" exec-out uiautomator dump /dev/tty 2>/dev/null > "$SCREEN.$$"
@@ -561,7 +566,11 @@ $(echo "$ignored" | cut -c1-160)"
     pictures="$("$aapt2" dump resources "$apk" | grep -oE 'drawable/food_[a-z_]+' | sort -u | wc -l | tr -d ' ')"
     wanted="$(ls "$ROOT/apps/android/app/src/main/res/drawable-nodpi" | grep -c '^food_')"
     [ "$pictures" = "$wanted" ] || die "the release APK holds $pictures of the $wanted pictures of the foods"
-    [ -f "$APK" ] || (cd "$ROOT/apps/android" && ./gradlew assembleDebug -q) || die "the debug build failed, and it has to come back afterwards"
+    if [ "$AVD" = eisen-smoke ]; then
+      [ "$("$ADB" emu avd name | head -1 | tr -d '\r')" = "$AVD" ] || die "wrong emulator for disposable run"
+    else
+      [ -f "$APK" ] || (cd "$ROOT/apps/android" && ./gradlew assembleDebug -q) || die "the debug build failed, and it has to come back afterwards"
+    fi
     run="$BASE/$(date +%Y%m%d-%H%M%S)-release$OWN"; mkdir -p "$run"; echo "$run" > "$STATE/run"
     # The debug app's files, kept here and put back into the debug build afterwards: the release build has another
     # signature, so the debug one is uninstalled with its data.
@@ -574,6 +583,11 @@ $(echo "$ignored" | cut -c1-160)"
     label="$ROOT/.claude/skills/verify-eisen/fixtures/labels/vanille-eis.jpg"
     [ -f "$label" ] || die "no label photo at $label"
     restore() {
+      if [ "$AVD" = eisen-smoke ]; then
+        /bin/rm -rf "$STATE"
+        echo "evidence kept in $run"
+        return
+      fi
       "$ADB" shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" > /dev/null 2>&1
       "$ADB" shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1
       "$ADB" shell cmd connectivity airplane-mode disable > /dev/null 2>&1
@@ -587,9 +601,18 @@ $(echo "$ignored" | cut -c1-160)"
       /bin/rm -rf "$STATE"
       echo "evidence kept in $run"
     }
-    fail() { echo "release-smoke: FAILED: $*" >&2; "$ADB" logcat -d -v threadtime > "$run/logcat.txt"; restore; exit 1; }
+    fail() {
+      echo "release-smoke: FAILED: $*" >&2
+      "$ADB" logcat -d -v threadtime > "$run/logcat.txt"
+      "$ADB" exec-out screencap -p > "$run/failure.png"
+      restore
+      exit 1
+    }
     "$ADB" uninstall $PKG > /dev/null 2>&1
     "$ADB" install "$apk" > "$run/install.log" 2>&1 || fail "the release APK did not install, see $run/install.log"
+    installed="$("$ADB" shell "sha256sum \$(pm path $PKG | head -1 | cut -d: -f2)" | cut -d' ' -f1)"
+    [ -n "$installed" ] && [ "$installed" = "$(shasum -a 256 "$apk" | cut -d' ' -f1)" ] || fail "installed APK differs from the release candidate"
+    echo "$installed  eisen.apk" > "$run/installed.sha256"
     "$ADB" shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
     for scale in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $scale 0; done
     # Muted, always.
