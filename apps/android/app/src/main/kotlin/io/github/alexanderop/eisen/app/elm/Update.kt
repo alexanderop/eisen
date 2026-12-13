@@ -45,6 +45,7 @@ fun update(msg: Msg, model: Model, env: Env): Next {
         is Msg.Wods -> wods(msg, model, env)
         is Msg.Food -> food(msg, model, env)
         is Msg.Weight -> weight(msg, model, env)
+        is Msg.LiftGoals -> liftGoals(msg, model, env)
         is Msg.Rest -> {
             val (answered, cmds) = rest(msg, model, env)
             // A run that waited for the notification question starts with its answer.

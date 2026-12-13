@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,10 +26,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,7 +55,15 @@ import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.exercises
 import io.github.alexanderop.eisen.app.elm.progressOf
+import io.github.alexanderop.eisen.app.elm.liftGoalAhead
+import io.github.alexanderop.eisen.app.elm.liftGoalCard
+import io.github.alexanderop.eisen.app.elm.liftGoalLine
+import io.github.alexanderop.eisen.app.elm.liftGoalNote
+import io.github.alexanderop.eisen.app.elm.liftGoalSheetView
+import io.github.alexanderop.eisen.app.elm.longDay
 import io.github.alexanderop.eisen.app.elm.today
+import io.github.alexanderop.eisen.core.ui.DayPickerDialog
+import io.github.alexanderop.eisen.core.ui.Stepper
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.formatNumber
@@ -92,6 +103,8 @@ fun StrengthScreen(model: Model, dispatch: (Msg) -> Unit) {
     val history = remember(state.history, now) { state.history.filter { it.startedAt <= now } }
     var range by rememberSaveable { mutableStateOf(Range.THREE_MONTHS) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    // The exercise whose goal sheet is open, over its detail.
+    var goalFor by rememberSaveable { mutableStateOf<String?>(null) }
     val options = remember(state.routines, history, state.customExercises) {
         optionsOf(state.routines, history, exercises(model))
     }
@@ -135,6 +148,7 @@ fun StrengthScreen(model: Model, dispatch: (Msg) -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(option.name, style = MaterialTheme.typography.titleMedium)
                         Text(change.readings, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+                        liftGoalLine(model, option.id)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground) }
                     }
                     change.difference?.let {
                         Text(it, color = if (change.increased) EisenColors.Primary else EisenColors.Foreground,
@@ -155,8 +169,85 @@ fun StrengthScreen(model: Model, dispatch: (Msg) -> Unit) {
                 IconButton(onClick = { picked = null }) { Icon(Icons.Close, "Close") }
             }
             ExerciseCard(history, unit, selected, byExercise.getValue(selected.id), range, progressOf(model, selected.id).weight)
+            if (liftGoalSheetView(model, selected.id) != null) LiftGoal(model, selected.id) { goalFor = selected.id }
         }
     }
+    if (goalFor == selected.id) LiftGoalSheet(model, selected.id, dispatch) { goalFor = null }
+}
+
+/** The goal of the exercise under its chart: how far the best lift is on the way, or the offer to set one. */
+@Composable
+private fun LiftGoal(model: Model, id: String, onEdit: () -> Unit) {
+    val goal = liftGoalCard(model, id)
+    Column(Modifier.padding(top = 16.dp)) {
+        HorizontalDivider(color = EisenColors.Border)
+        Text("Goal", Modifier.padding(top = 12.dp).semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+        if (goal == null) {
+            Text("Pick a weight and a day to lift it by, and follow how far you are.", Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
+        } else {
+            GoalWay(goal, "")
+        }
+        OutlinedButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (goal == null) "Set a goal" else "Change goal") }
+    }
+}
+
+/**
+ * The sheet that sets the weight to lift in an exercise: the number in the unit of the settings, the day to lift it by
+ * (a day to come, from the date picker), what that takes, "Save goal" and, with a goal set, "Remove goal". What is being
+ * chosen lives here until Save sends it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    val view = liftGoalSheetView(model, id) ?: return
+    var value by rememberSaveable(id) { mutableDoubleStateOf(view.value) }
+    var day by rememberSaveable(id) { mutableStateOf(view.day) }
+    var picking by rememberSaveable(id) { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState()) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("${view.name} goal", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = close) { Icon(Icons.Close, "Close goal") }
+            }
+            Text("Weight to lift", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            Stepper(
+                value = value,
+                onValueChange = { value = it },
+                step = view.step,
+                snap = 0.5,
+                min = view.step,
+                max = view.max,
+                label = "goal weight",
+                format = { "${formatNumber(it)} ${view.unit.label}" },
+                large = true,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            Text("Lift it by", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(longDay(day)) }
+            Text(liftGoalNote(model, id, value, day), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            Button(
+                onClick = {
+                    dispatch(Msg.LiftGoals.Set(id, value, day))
+                    close()
+                },
+                enabled = liftGoalAhead(model, id, value),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) { Text("Save goal") }
+            if (view.hasGoal) {
+                OutlinedButton(
+                    onClick = {
+                        dispatch(Msg.LiftGoals.Clear(id))
+                        close()
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text("Remove goal") }
+            }
+        }
+    }
+    if (picking) DayPickerDialog(day, view.firstDay, view.lastDay, onPick = { day = it }, onDismiss = { picking = false })
 }
 
 @Composable

@@ -52,6 +52,44 @@ class HistoryScreenTest {
         has("Training log", "Summary", "Cindy")
     }
 
+    @Test fun `a weight to lift by a day in an exercise, its progress, across a restart, and removed`() = with(screen) {
+        tab("Progress")
+        tap("Strength")
+        tap("Bench Press")
+        has("Goal", "Pick a weight and a day to lift it by, and follow how far you are.")
+        tap("Set a goal")
+        // The sheet starts at the working weight, twelve weeks out. The best completed bench press is 90 kg.
+        has("Bench Press goal", "Weight to lift", "goal weight 92.5 kg", "Lift it by", "Wed, Feb 17, 2027", "Save goal")
+        has("Your best with every rep done is 90 kg. That takes +0.2 kg a week.")
+        gone("Remove goal")
+        tap("goal weight 92.5 kg")
+        type("100")
+        done()
+        tap("Wed, Feb 17, 2027")
+        has("Select date")
+        tap("Change to next month")
+        tap("Tuesday, March 16, 2027")
+        tap("OK")
+        has("goal weight 100 kg", "Tue, Mar 16, 2027", "Your best with every rep done is 90 kg. That takes +0.6 kg a week.")
+        tap("Save goal")
+        gone("Weight to lift")
+        has("Goal: Bench Press 100 kg by Mar 16, 2027", "Change goal")
+        has("Goal Bench Press 100 kg by Mar 16, 2027, 0% of the way, From 90 kg, best 90 kg, 10 kg to go, 111 days left, Takes +0.6 kg a week, On pace")
+        assertEquals(json("""{"kg": 100, "day": "2027-03-16", "since": "2026-11-25", "from": 90}"""), saved("liftGoals.bench"))
+
+        app.restart()
+        tab("Progress")
+        tap("Strength")
+        has("Goal 100 kg by Mar 16, 2027 · 0%")
+        tap("Bench Press")
+        tap("Change goal")
+        has("goal weight 100 kg", "Tue, Mar 16, 2027", "Remove goal")
+        tap("Remove goal")
+        gone("Weight to lift")
+        has("Set a goal")
+        assertEquals(kotlinx.serialization.json.JsonNull, saved("liftGoals"))
+    }
+
     @Test fun `Settings lists saving, sending and restoring a backup`() {
         screen.tap("Settings")
         screen.has("Weights", "Your data", "Save backup", "Send backup", "Restore backup")

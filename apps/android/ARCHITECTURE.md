@@ -59,7 +59,7 @@ source of every pure package as well: no `!!`, no `throw`, no clock, no dice, no
 | Type | File | What it is |
 | --- | --- | --- |
 | `Model` | `app/elm/Model.kt` | Everything that decides behaviour: the saved `AppState` (its JSON and `STATE_VERSION` are shared with the PWA), the workout `Session`, the rest and its full screen, the hold timer, `lastChanges`, ticked warmups, the reps question, the settling exercise, navigation, Undo data, Health Connect, notifications, `dataNotice`, `visible` and `now`. `Flags` and `init` make the first one. |
-| `Msg` | `app/elm/Msg.kt` | Everything that can happen, grouped: `Workout(event)`, `WorkoutScreen`, `Nav`, `Home`, `Routines`, `Exercises`, `History`, `Settings`, `Data`, `Hold`, `Rest`, `Health`, `App`. Named after what happened, not what to do. |
+| `Msg` | `app/elm/Msg.kt` | Everything that can happen, grouped: `Workout(event)`, `WorkoutScreen`, `Nav`, `Home`, `Routines`, `Exercises`, `History`, `LiftGoals`, `Settings`, `Data`, `Hold`, `Rest`, `Health`, `App`. Named after what happened, not what to do. |
 | `Cmd` | `app/elm/Cmd.kt` | A side effect as data: `Save`, the rest's alarms, notifications and cues, the hold timer's `Beep`, `After(millis, msg)`, `Health(job)`, `RefreshHomeSurfaces(widget, shortcuts)`, backups, and `Ui(event)` for what the screen does once (snackbar, haptic, permission dialog, share sheet). |
 | `Sub` | `app/elm/Sub.kt` | A source that sends Msgs while the model asks for it. `RestClock`, a tick per second while a rest runs and the app shows, and `HoldClock`, a tick per second while the hold timer of a timed set is open. |
 

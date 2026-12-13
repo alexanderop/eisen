@@ -1020,6 +1020,7 @@ class UpdateTest {
         var weighed = 0
         var targetsSet = 0
         var prefilled = 0
+        var liftGoalsSet = 0
         var weightsDeleted = 0
         var checkInsShown = 0
         var checkInsTaken = 0
@@ -1530,6 +1531,13 @@ class UpdateTest {
             // goal pace and the check-in's answer only by those and by Keep.
             if (after.state.foodGoal != step.state.foodGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Data)
             if (after.state.weightGoal != step.state.weightGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg == Msg.Weight.KeepCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg is Msg.Data)
+            // A weight to lift changes only by its sheet's Save and Remove (or a backup, a Reset), and only an exercise
+            // with a weight on it has one.
+            if (after.state.liftGoals != step.state.liftGoals) {
+                assertTrue(where, msg is Msg.LiftGoals || msg is Msg.Data)
+                if (msg is Msg.LiftGoals.Set) liftGoalsSet++
+            }
+            for (id in after.state.liftGoals.keys - step.state.liftGoals.keys) if (msg is Msg.LiftGoals) assertTrue(where, io.github.alexanderop.eisen.app.elm.findExercise(after.model, id)?.let { io.github.alexanderop.eisen.feature.workout.canHaveLiftGoal(it) } == true)
             // The weight to reach changes only by its sheet's Save and Remove (or a backup, a Reset), and is always a day
             // to come as of the day it was chosen.
             if (after.state.weightGoal.target != step.state.weightGoal.target) assertTrue(where, msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg is Msg.Data)
@@ -1669,6 +1677,7 @@ class UpdateTest {
         assertTrue("only $runs barcode actions started", runs >= 20)
         assertTrue("only $weighed weights were saved", weighed >= 100)
         assertTrue("only $targetsSet weights to reach were set", targetsSet >= 20)
+        assertTrue("only $liftGoalsSet weights to lift were set", liftGoalsSet >= 20)
         assertTrue("only $weightsDeleted weights were deleted", weightsDeleted >= 20)
         assertTrue("only $checkInsShown check-ins were shown", checkInsShown >= 20)
         assertTrue("only $checkInsTaken check-ins were taken", checkInsTaken >= 5)
@@ -1913,12 +1922,15 @@ class UpdateTest {
         )
     }
 
-    /** The weight to reach: its sheet opened and closed, a target saved (also one no sheet could send) and removed. */
+    /** The weight to reach: its sheet opened and closed, a target saved (also one no sheet could send) and removed. And a weight to lift, set and removed. */
     private fun targetMsg(model: Model, dice: java.util.Random): Msg? {
         if (dice.nextInt(if (model.weight.target) 2 else 25) != 0) return null
         fun <T> pick(items: List<T>): T = items[dice.nextInt(items.size)]
         val today = io.github.alexanderop.eisen.app.elm.today(model)
-        return when (dice.nextInt(6)) {
+        val lift = pick(listOf("bench", "hackSquat", "row", "dips", "plank", "no such exercise"))
+        return when (dice.nextInt(9)) {
+            6, 7 -> Msg.LiftGoals.Set(lift, pick(listOf(110.0, 62.5, 1e9, 0.0, -3.0, Double.NaN)), pick(listOf(plusDays(today, 90), plusDays(today, 1), today, "2999-01-01", "not a day")))
+            8 -> Msg.LiftGoals.Clear(lift)
             0 -> Msg.Weight.OpenTarget
             1 -> Msg.Weight.CloseTarget
             2 -> Msg.Weight.ClearTarget

@@ -2,6 +2,7 @@ package io.github.alexanderop.eisen.feature.food
 
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.convert
+import io.github.alexanderop.eisen.core.wayTo
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -328,24 +329,9 @@ data class TargetProgress(
 fun targetProgress(target: WeightTarget, trend: List<TrendDay>, today: String): TargetProgress? {
     val now = trend.lastOrNull()?.trend ?: return null
     val start = target.from ?: trendAt(trend, target.since) ?: trend.first().trend
-    val way = target.kg - start
-    val gone = now - start
-    val reached = when {
-        way >= TARGET_REACHED_KG -> now >= target.kg - TARGET_REACHED_KG
-        way <= -TARGET_REACHED_KG -> now <= target.kg + TARGET_REACHED_KG
-        // The target is the weight of the start: it is reached while the trend stays within half a kilogram of it.
-        else -> kotlin.math.abs(now - target.kg) <= 0.5
-    }
-    val fraction = when {
-        reached -> 1.0
-        kotlin.math.abs(way) < TARGET_REACHED_KG -> 0.0
-        else -> finite(gone / way).coerceIn(0.0, 1.0)
-    }
-    val daysLeft = daysBetween(today, target.day)
-    val all = daysBetween(target.since, target.day)
-    val line = if (all <= 0) target.kg else start + way * daysBetween(target.since, today).coerceIn(0, all) / all
-    val perWeek = if (reached || daysLeft <= 0) null else (target.kg - now) / daysLeft * 7
-    return TargetProgress(start, now, target.kg, fraction, target.kg - now, daysLeft, line, perWeek, reached)
+    // Reached within half a tenth; a target at the weight of the start, while the trend stays within half a kilogram.
+    val way = wayTo(start, now, target.kg, daysBetween(target.since, target.day), daysBetween(target.since, today), TARGET_REACHED_KG, hold = 0.5)
+    return TargetProgress(way.start, way.now, way.target, way.fraction, way.left, way.daysLeft, way.line, way.perWeek, way.reached)
 }
 
 /** The pace with its sign, in kilograms a week: negative to lose. */

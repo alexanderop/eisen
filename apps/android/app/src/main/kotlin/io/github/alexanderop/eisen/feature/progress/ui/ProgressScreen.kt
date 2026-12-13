@@ -3,19 +3,24 @@ package io.github.alexanderop.eisen.feature.progress.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +31,7 @@ import io.github.alexanderop.eisen.app.elm.FoodWeek
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Recap
+import io.github.alexanderop.eisen.app.elm.TargetCard
 import io.github.alexanderop.eisen.app.elm.foodWeek
 import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.app.elm.trainingSeconds
@@ -158,6 +164,35 @@ internal fun SectionHead(title: String, aside: String) {
             fontWeight = FontWeight.Bold,
         )
         Text(aside, color = EisenColors.MutedForeground, fontSize = 15.sp)
+    }
+}
+
+/**
+ * A goal with a day and how far along it is: the title and the percent, the bar, and the lines under it (from where to
+ * where, what is left, what it takes). [unmeasured] stands in while there is nothing to measure yet.
+ */
+@Composable
+internal fun GoalWay(goal: TargetCard, unmeasured: String) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clearAndSetSemantics { contentDescription = goal.label }) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
+            Text(goal.title, style = MaterialTheme.typography.headlineSmall)
+            goal.percent?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = EisenColors.Primary) }
+        }
+        val fraction = goal.fraction
+        if (fraction == null) {
+            Text(unmeasured, Modifier.padding(top = 4.dp), color = EisenColors.MutedForeground)
+        } else {
+            LinearProgressIndicator(
+                progress = { fraction },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(10.dp),
+                color = EisenColors.Primary,
+                trackColor = EisenColors.Border,
+                drawStopIndicator = {},
+            )
+            for (line in listOfNotNull(goal.way, goal.left, listOfNotNull(goal.pace, goal.line).joinToString(" · ").ifEmpty { null })) {
+                Text(line, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 

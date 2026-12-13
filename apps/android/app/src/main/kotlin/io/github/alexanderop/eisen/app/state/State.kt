@@ -1,7 +1,9 @@
 package io.github.alexanderop.eisen.app.state
 
 import io.github.alexanderop.eisen.feature.workout.TrainingPlan
+import io.github.alexanderop.eisen.feature.workout.LiftGoal
 import io.github.alexanderop.eisen.feature.workout.WeeklyGoals
+import io.github.alexanderop.eisen.feature.workout.liftGoalsWithin
 import io.github.alexanderop.eisen.feature.workout.withinLimits
 import io.github.alexanderop.eisen.feature.workout.LiveTraining
 import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
@@ -151,6 +153,8 @@ data class AppState(
     val timerPresets: List<TimerPreset> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: List<TrainingPlan> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val weeklyGoals: WeeklyGoals = WeeklyGoals(),
+    /** The weight to lift by a day, by exercise id. See [LiftGoal]. Left out of the file while there is none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val liftGoals: Map<String, LiftGoal> = emptyMap(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val liveTraining: LiveTraining? = null,
     /** Manual sessions snapshot their blocks so forgetting a routine leaves history intact. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val activitySessions: List<ActivitySession> = emptyList(),
@@ -258,6 +262,7 @@ private fun inLimits(state: AppState): AppState {
         activityRoutines = state.activityRoutines.filter { it.valid() }.distinctBy { it.name.lowercase() },
         plan = state.plan.mapNotNull { it.withinLimits() }.distinctBy { it.id },
         weeklyGoals = state.weeklyGoals.withinLimits(),
+        liftGoals = liftGoalsWithin(state.liftGoals),
         wods = ownWods(state.wods),
         timerConfigs = state.timerConfigs.mapValues { (_, config) -> boxing(config) },
         timerPresets = state.timerPresets.map { it.copy(config = boxing(it.config)) },

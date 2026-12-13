@@ -103,6 +103,8 @@ class LimitsTest {
         for (saved in state.wods) if (saved != wod(saved)) add("wod $saved")
         addAll(foodOutOfLimits(state))
         addAll(weightOutOfLimits(state))
+        if (state.liftGoals.size > io.github.alexanderop.eisen.feature.workout.MAX_LIFT_GOALS) add("${state.liftGoals.size} lift goals")
+        for ((id, goal) in state.liftGoals) if (goal != io.github.alexanderop.eisen.feature.workout.liftGoalWithin(goal) || id.isBlank()) add("lift goal $id $goal")
     }
 
     private fun assertWithin(step: Step, sent: Any) {
@@ -138,6 +140,13 @@ class LimitsTest {
         val far = Step(Model(freshState(WeightUnit.KG), now = LATER)).send(Msg.Weight.SetTarget(heavy, "2999-01-01"))
         assertEquals(io.github.alexanderop.eisen.feature.food.MAX_BODY_KG, far.state.weightGoal.target?.kg)
         assertEquals(io.github.alexanderop.eisen.feature.food.MAX_TARGET_DAYS, far.state.weightGoal.target?.let { io.github.alexanderop.eisen.feature.food.daysBetween(it.since, it.day) })
+        // A weight to lift beyond every limit, by a day beyond every calendar.
+        for (unit in WeightUnit.entries) for (value in listOf(heavy, -heavy, Double.NaN, Double.POSITIVE_INFINITY, Double.MIN_VALUE)) for (day in listOf("2999-01-01", "+999999999-12-31", "1970-01-02", "never")) {
+            assertWithin(Step(Model(freshState(unit), now = LATER)).send(Msg.LiftGoals.Set("bench", value, day)), "LiftGoals.Set($value, $day) in $unit")
+        }
+        val heaviest = Step(Model(freshState(WeightUnit.LB), now = LATER)).send(Msg.LiftGoals.Set("bench", heavy, "2999-01-01")).state.liftGoals["bench"]
+        assertEquals(io.github.alexanderop.eisen.core.convert(MAX_WEIGHT, WeightUnit.LB, WeightUnit.KG), heaviest?.kg ?: 0.0, 0.001)
+        assertEquals(io.github.alexanderop.eisen.feature.workout.MAX_LIFT_GOAL_DAYS, heaviest?.let { io.github.alexanderop.eisen.feature.food.daysBetween(it.since, it.day) })
         // A goal pace beyond every limit, with and without a weight to take 1 % of.
         val heavyPace = io.github.alexanderop.eisen.feature.food.WeightGoal(io.github.alexanderop.eisen.feature.food.GoalDirection.GAIN, heavy)
         val goal = Step(Model(freshState(WeightUnit.KG), now = LATER)).send(Msg.Food.Open).send(Msg.Food.OpenGoal)

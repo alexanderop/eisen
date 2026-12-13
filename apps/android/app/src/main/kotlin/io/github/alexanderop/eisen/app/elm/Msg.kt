@@ -176,6 +176,18 @@ sealed interface Msg {
         data class DeleteCustom(val id: String) : Exercises
     }
 
+    /** A strength goal: a weight to lift in an exercise by a day, set from Progress › Strength. */
+    sealed interface LiftGoals : Msg {
+        /**
+         * "Save goal" on the goal sheet of the exercise [id]: lift [value] (in the unit of the settings) by [day], a day
+         * after today. Only an exercise with a weight on it takes one.
+         */
+        data class Set(val id: String, val value: Double, val day: String) : LiftGoals
+
+        /** "Remove goal": the exercise [id] has no weight to reach any more. */
+        data class Clear(val id: String) : LiftGoals
+    }
+
     sealed interface History : Msg {
         /** Corrects what a finished workout logged. Working weights stay as they are. */
         data class Edit(val id: String, val exercises: List<ExerciseLog>) : History

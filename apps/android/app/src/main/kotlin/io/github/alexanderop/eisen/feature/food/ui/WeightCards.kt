@@ -8,12 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +42,7 @@ import io.github.alexanderop.eisen.app.elm.targetSheetView
 import io.github.alexanderop.eisen.app.elm.weightSheetView
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.core.ui.DayPickerDialog
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Eyebrow
@@ -172,17 +168,11 @@ fun WeightSheet(model: Model, dispatch: (Msg) -> Unit) {
     }
 }
 
-/** A day (`2027-03-16`) as the date picker counts it: midnight UTC, in milliseconds. */
-private fun pickerMillis(day: String): Long? = runCatching { java.time.LocalDate.parse(day).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
-
-private fun pickerDay(millis: Long): String = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
-
 /**
  * The sheet that sets the weight to reach: the number in the unit of the settings, the day to reach it by (a day to
  * come, from the date picker), the pace that takes, "Save weight goal" and, with a goal set, "Remove weight goal". What is being
  * chosen lives here until Save sends it. Over History › Progress.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TargetSheet(model: Model, dispatch: (Msg) -> Unit) {
     val view = targetSheetView(model)
@@ -216,27 +206,5 @@ fun TargetSheet(model: Model, dispatch: (Msg) -> Unit) {
             dispatch(Msg.Weight.ClearTarget)
         }
     }
-    if (picking) {
-        val first = pickerMillis(view.firstDay) ?: 0L
-        val last = pickerMillis(view.lastDay) ?: Long.MAX_VALUE
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = pickerMillis(day),
-            yearRange = view.firstDay.take(4).toInt()..view.lastDay.take(4).toInt(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis in first..last
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { day = pickerDay(it) }
-                    picking = false
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
-        ) {
-            DatePicker(state)
-        }
-    }
+    if (picking) DayPickerDialog(day, view.firstDay, view.lastDay, onPick = { day = it }, onDismiss = { picking = false })
 }
