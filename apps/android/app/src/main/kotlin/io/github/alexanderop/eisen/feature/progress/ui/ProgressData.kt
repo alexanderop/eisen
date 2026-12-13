@@ -2,19 +2,23 @@ package io.github.alexanderop.eisen.feature.progress.ui
 
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.Exercise
+import io.github.alexanderop.eisen.core.WeightUnit
+import io.github.alexanderop.eisen.core.convert
+import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.core.formatNumber
+import io.github.alexanderop.eisen.core.holdText
+import io.github.alexanderop.eisen.core.roundTo
+import io.github.alexanderop.eisen.core.stepFor
 import io.github.alexanderop.eisen.feature.workout.ExerciseLog
 import io.github.alexanderop.eisen.feature.workout.Outcome
 import io.github.alexanderop.eisen.feature.workout.Routine
-import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.workout.Workout
-import io.github.alexanderop.eisen.core.convert
 import io.github.alexanderop.eisen.feature.workout.longestHold
 import io.github.alexanderop.eisen.feature.workout.outcome
-import io.github.alexanderop.eisen.feature.workout.recordIds
+import io.github.alexanderop.eisen.feature.workout.recordEvents
 import io.github.alexanderop.eisen.feature.workout.recordOf
-import io.github.alexanderop.eisen.core.roundTo
-import io.github.alexanderop.eisen.core.stepFor
 import io.github.alexanderop.eisen.feature.workout.totalReps
+import kotlin.math.abs
 
 /** [timed]: held for time. A timed bodyweight exercise charts its longest hold. */
 class Option(val id: String, val name: String, val equipment: Equipment, val timed: Boolean = false)
@@ -77,12 +81,13 @@ fun inCurrentUnit(weight: Double, unit: WeightUnit, equipment: Equipment, curren
 /** Every logged exercise in the range, oldest first. Records count against the whole history. */
 fun entriesOf(history: List<Workout>, range: Range, now: Long): List<Entry> {
     val cutoff = range.days?.let { now - it * 24 * 60 * 60 * 1000 } ?: Long.MIN_VALUE
-    return history.flatMapIndexed { index, workout ->
-        if (workout.startedAt < cutoff) return@flatMapIndexed emptyList()
-        val records = recordIds(history, index)
+    val records = recordEvents(history).groupBy({ it.workout.id }, { it.log.id })
+    return history.flatMap { workout ->
+        if (workout.startedAt < cutoff) return@flatMap emptyList()
+        val bests = records[workout.id].orEmpty()
         workout.exercises
             .filter { log -> log.sets.any { it != null } }
-            .map { log -> Entry(workout.startedAt, workout.unit, log, log.id in records) }
+            .map { log -> Entry(workout.startedAt, workout.unit, log, log.id in bests) }
     }.asReversed()
 }
 
@@ -125,4 +130,27 @@ fun pointsOf(id: String, entries: List<Entry>, history: List<Workout>, current: 
             deload = entry.log.equipment != Equipment.BODYWEIGHT && index > 0 && value < valueOf(own[index - 1], current),
         )
     }
+}
+
+internal data class LiftChange(val readings: String, val difference: String? = null, val increased: Boolean = false)
+
+/** Oldest to newest in the selected range. A missed attempt still appears on the chart. */
+internal fun liftChange(entries: List<Entry>, unit: WeightUnit): LiftChange {
+    val completed = entries.filter { it.log.equipment == Equipment.BODYWEIGHT || outcome(it.log) == Outcome.SUCCESS }
+    val first = completed.firstOrNull() ?: return LiftChange("No completed lifts")
+    val start = valueOf(first, unit)
+    val latest = valueOf(completed.last(), unit)
+    fun format(value: Double) = when {
+        first.log.equipment != Equipment.BODYWEIGHT -> "${formatNumber(value)} ${unit.label}"
+        first.log.timed -> holdText(value.toInt())
+        else -> counted(value.toInt(), "rep")
+    }
+    if (completed.size == 1) return LiftChange("${format(start)} · First result")
+    val delta = latest - start
+    val sign = when {
+        delta > 0 -> "+"
+        delta < 0 -> "−"
+        else -> ""
+    }
+    return LiftChange("${format(start)} → ${format(latest)}", sign + format(abs(delta)), delta > 0)
 }

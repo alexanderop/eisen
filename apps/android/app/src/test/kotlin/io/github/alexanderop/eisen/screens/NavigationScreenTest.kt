@@ -33,7 +33,7 @@ class NavigationScreenTest {
         screen.tab("Train")
         screen.has("Workout A")
         screen.tab("Progress")
-        screen.has("History", "Charts")
+        screen.has("History", "Strength")
         screen.tab("Today")
         screen.has("Settings")
     }
@@ -118,10 +118,12 @@ class NavigationScreenTest {
         screen.has("Goals")
         screen.tab("Today")
         screen.tap("0 of 3 workouts in the last 7 days. Opens Progress.")
-        screen.has("History", "Charts")
-        screen.tap("Charts")
+        screen.has("History", "Strength")
+        screen.tap("Summary")
         // The food fixture has no workout yet.
-        screen.has("Finish your first workout and your progress shows up here.", "Weight")
+        screen.has("Finish your first workout and your progress shows up here.", "Body weight")
+        screen.tap("Strength")
+        screen.has("No lifts yet", "View routines")
     }
 
     @Test fun `log weight from Today opens the weight sheet over Today`() {

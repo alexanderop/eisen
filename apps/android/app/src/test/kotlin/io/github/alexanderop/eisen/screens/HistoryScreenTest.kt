@@ -33,9 +33,23 @@ class HistoryScreenTest {
 
     @Test fun `Progress shows the training calendar and the charts`() {
         screen.tab("Progress")
-        screen.tap("Charts")
-        screen.has("Consistency", "Last 12 weeks", "Weeks in a row", "All lifts")
+        screen.tap("Summary")
+        screen.has("Consistency", "Last 12 weeks", "Weeks in a row", "Training log")
         screen.has(Regex(".*: Fran, 7:42"), Regex(".*: Boxing, 23:00"), Regex(".*: Workout A, 47 min"))
+    }
+
+    @Test fun `Strength shows the bench press change and opens its set history`() = with(screen) {
+        tab("Progress")
+        has("History", "Strength", "Body weight", "Medals")
+        tap("Strength")
+        has("Bench Press", "80 kg → 90 kg", "+10 kg", "All lifts")
+        tap("Bench Press")
+        has("Bench Press over time", "Best ever", "5 5 5 5 5", "Workouts", "6", "Working weight")
+        tap("Close")
+        tap("1 year")
+        has("80 kg → 90 kg")
+        tap("History")
+        has("Training log", "Summary", "Cindy")
     }
 
     @Test fun `Settings lists saving, sending and restoring a backup`() {
@@ -45,8 +59,8 @@ class HistoryScreenTest {
 
     @Test @Fixture("food-weight") fun `scale readings are distinct from trend and dates reopen the right entry`() = with(screen) {
         tab("Progress")
-        has("History", "Charts", "Weight", "Medals", "Share recap")
-        tap("Weight")
+        has("History", "Strength", "Body weight", "Medals", "Share recap")
+        tap("Body weight")
         has("Latest · Nov 22", "82.4 kg", "Trend", "83.3 kg", "Nov 23 – Nov 25, 2026")
         tap("Previous week")
         has("Nov 16 – Nov 22, 2026", "−0.8 kg", "−0.4 kg", "+0.1 kg")
@@ -95,9 +109,9 @@ class HistoryScreenTest {
         await(Regex("2026, 12 workouts, .*"))
     }
 
-    @Test fun `Charts compares the selected period and shares it with Weight and the export`() = with(screen) {
+    @Test fun `Summary compares the selected period and shares it with Body weight and the export`() = with(screen) {
         tab("Progress")
-        tap("Charts")
+        tap("Summary")
         has("Nov 23 – Nov 25, 2026", "Weekly goals", "0 / 3")
         tap("Previous week")
         has("Nov 16 – Nov 22, 2026", "Time trained", "New records")
@@ -108,7 +122,7 @@ class HistoryScreenTest {
         tap("Show fewer records")
         tap("Month")
         has("November 2026", "Show breakdown")
-        tap("Weight")
+        tap("Body weight")
         has("November 2026")
         tap("Share recap")
         has("Share Markdown", "Share image")
@@ -118,7 +132,7 @@ class HistoryScreenTest {
 
     @Test @Fixture("food-history") fun `food alone can be reviewed by month`() = with(screen) {
         tab("Progress")
-        tap("Charts")
+        tap("Summary")
         tap("Month")
         has("November 2026")
         has(Regex(".* kcal · .* protein / logged day .*"))

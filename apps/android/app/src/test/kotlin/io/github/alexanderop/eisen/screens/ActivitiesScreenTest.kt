@@ -33,7 +33,7 @@ class ActivitiesScreenTest {
         has("2 of 3 workouts in the last 7 days. Opens Progress.")
         tab("Progress")
         has("Boxing mix", "Jump rope · 15 min")
-        tap("Charts")
+        tap("Summary")
         has("Training time", "150 min", "60 min", "30 min")
         tap("Quick actions")
         tap("Log activity")

@@ -66,7 +66,7 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
             val latest = latestReading(model)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column {
-                    Text(latest?.second ?: "Body weight", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                    Text(latest?.second ?: "Latest reading", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                     Text(latest?.first ?: "No weights yet", style = MaterialTheme.typography.headlineLarge)
                 }
                 Button(onClick = { dispatch(Msg.Weight.Open()) }, modifier = Modifier.heightIn(min = 48.dp)) {

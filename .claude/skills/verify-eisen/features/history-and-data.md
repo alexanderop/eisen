@@ -10,8 +10,9 @@ to restore it.” A second restore or an erase also cancels the earlier read.
 ## Sub-features
 
 - `history-log` lists what was done, with a row per workout and per timer session.
-- `history-progress` shows the training calendar and the charts (second view of the tab).
-- `Weight` shows readings, the trend and a calendar log. Tap a day to add or change a weight.
+- `history-progress` shows the training calendar under History → Summary.
+- `Strength` compares the first and latest completed lifts, total reps or longest holds. Tap an exercise for its chart.
+- `Body weight` shows readings, the trend and a calendar log. Tap a day to add or change a weight.
 - `Medals` is the medal case. See `awards.md`.
 - `Share recap` previews a week, month or year. The PNG groups long periods by week or month.
   The Markdown file also includes the daily table. Deselect Weight or Nutrition to omit it from both exports.
@@ -21,7 +22,7 @@ to restore it.” A second restore or an erase also cancels the earlier read.
 
 ## How to get to it (user POV)
 
-- Progress tab with `History`, `Charts`, `Weight` and `Medals` at the top.
+- Progress tab with `History`, `Strength`, `Body weight` and `Medals` at the top.
 - Settings (the gear `Settings` at the top right of Home), scrolled to `Your data`: `Save backup`, `Send backup`,
   `Restore backup`.
 - Installing a new build over the old app.
@@ -47,26 +48,35 @@ eisenctl has "Cindy" ".* · 14 rounds · 20:00" "AMRAP" "Stopped early" "Workout
 jq -e '(.timerSessions[0] | .name == "Cindy" and .rounds == 14 and .seconds == 1200) and (.timerSessions[1] | .name == "AMRAP" and (.completed | not)) and (.history | length == 12) and .history[0].name == "Workout B"' "$(eisenctl state 02-state)"
 ```
 
-**Progress** (`history-progress`). Choose a calendar period to see training time, sessions, active days and new records. The current week also shows goals. Show breakdown lists sports, previous totals and personal bests. Weight and Share recap remember the selected period. Under Recent trends, look for `Consistency` over the `Last 12 weeks` with a lit day per
+**History → Summary** (`history-progress`). Choose a calendar period to see training time, sessions, active days and new records. The current week also shows goals. Show breakdown lists sports, previous totals and personal bests. Body weight and Share recap remember the selected period. Under Recent trends, look for `Consistency` over the `Last 12 weeks` with a lit day per
 workout or session (described like `<day>: Fran, 7:42` and `<day>: Workout A, 47 min`),
-`This week`, `Weeks in a row`, `Per week`, then `All lifts` with a chart described
-`Weight of every lift over time`.
+`This week`, `Weeks in a row` and `Per week`. Open **Strength** and check Bench Press, up 10 kg from
+80 to 90 kg. Tap it for its individual chart, sets and best. Below the exercise list, `All lifts`
+shows several lifts together.
 
 ```sh
-eisenctl tap "Charts" && eisenctl wait "Weekly goals" && eisenctl shot 02a-week
+eisenctl tap "Summary" && eisenctl wait "Weekly goals" && eisenctl shot 02a-week
 eisenctl tap "Year" && eisenctl wait "Time trained" && eisenctl visible "Sessions" "Active days" "New records" && eisenctl shot 02b-year
 eisenctl tap "Show breakdown" && eisenctl wait "Training mix" && eisenctl shot 02c-details
 eisenctl tap "Hide breakdown" && eisenctl tap "Week"
-eisenctl wait "Weekly goals" && eisenctl adb shell input swipe 540 1700 540 1100 650
+eisenctl wait "Weekly goals"
+# This week's card grows when the shifted fixture includes workouts this week. Keep the calendar in view.
+for i in 1 2 3 4 5; do eisenctl visible "Weeks in a row" 2> /dev/null && break; eisenctl adb shell input swipe 540 1700 540 1250 650; done
 eisenctl has "Last 12 weeks" ".*: Fran, 7:42" ".*: Boxing, 23:00" ".*: Workout A, 47 min" "Weeks in a row" && eisenctl shot 03-progress
+eisenctl tap "Strength" && eisenctl wait "Exercises" && eisenctl visible "Bench Press" "80 kg → 90 kg" && eisenctl shot 03-strength
+eisenctl tap "Bench Press" && eisenctl wait "Bench Press over time" && eisenctl has "80 kg → 90 kg  ·  \+10 kg" "5 5 5 5 5" "Best ever" && eisenctl shot 03-bench
+eisenctl tap "Close" && eisenctl wait "Exercises"
+eisenctl font 2.0 && eisenctl visible "History" "Strength" "Body weight" "Medals" "Bench Press" && eisenctl shot 03-strength-large
+eisenctl tap "Bench Press" && eisenctl wait "Bench Press over time" && eisenctl shot 03-bench-large
+eisenctl tap "Close" && eisenctl font 1.0 && eisenctl wait "Exercises"
 for i in 1 2 3; do eisenctl visible "All lifts" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "All lifts"
 ```
 
-**Recaps**. Open the picker from Weight. Use Year so the report includes training even on a quiet week.
+**Recaps**. Open the picker from Body weight. Use Year so the report includes training even on a quiet week.
 
 ```sh
-eisenctl tap "Weight" && eisenctl wait "Log weight" && eisenctl shot 03a-weight
+eisenctl tap "Body weight" && eisenctl wait "Log weight" && eisenctl shot 03a-weight
 eisenctl tap "Share recap" && eisenctl wait "Week" && eisenctl tap "Year" && eisenctl wait "Share image"
 eisenctl has "Share Markdown" "Previous year" && eisenctl shot 03b-recap && eisenctl tap "Close"
 ```

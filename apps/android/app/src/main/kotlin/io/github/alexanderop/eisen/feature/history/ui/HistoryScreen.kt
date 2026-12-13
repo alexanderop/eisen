@@ -52,6 +52,7 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -91,6 +92,7 @@ import io.github.alexanderop.eisen.app.elm.HistoryView
 import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.feature.progress.ui.ProgressScreen
 import io.github.alexanderop.eisen.feature.progress.ui.WeightScreen
+import io.github.alexanderop.eisen.feature.progress.ui.StrengthScreen
 import io.github.alexanderop.eisen.feature.share.ui.ShareRecapSheet
 import io.github.alexanderop.eisen.app.elm.RecapPeriod
 import io.github.alexanderop.eisen.app.elm.recap
@@ -163,7 +165,7 @@ private val PreviousIcon = pathIcon("Previous", "m15 18-6-6 6-6")
 fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
     var sharing by rememberSaveable { mutableStateOf(false) }
     var period by rememberSaveable { mutableStateOf(RecapPeriod.WEEK) }
-    var offset by rememberSaveable { mutableStateOf(0) }
+    var offset by rememberSaveable { mutableIntStateOf(0) }
     // The weight log and the share sheet always refer to the same calendar selection.
     val report = if (sharing || model.nav.history == HistoryView.WEIGHT || model.nav.history == HistoryView.PROGRESS) {
         remember(model.state, today(model), model.zone, period, offset) { recap(model, period, offset) }
@@ -199,6 +201,7 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
         when (model.nav.history) {
             HistoryView.LOG -> HistoryLog(model, dispatch)
             HistoryView.PROGRESS -> if (report != null) ProgressScreen(model, dispatch, report, picker)
+            HistoryView.STRENGTH -> StrengthScreen(model, dispatch)
             HistoryView.WEIGHT -> if (report != null) WeightScreen(model, dispatch, report, picker)
             HistoryView.MEDALS -> MedalsView(model)
         }
@@ -208,8 +211,21 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
 
 @Composable
 private fun ViewSwitch(view: HistoryView, onChange: (HistoryView) -> Unit) {
-    val views = listOf(HistoryView.LOG to "History", HistoryView.PROGRESS to "Charts", HistoryView.WEIGHT to "Weight", HistoryView.MEDALS to "Medals")
-    SectionTabs(views, view, onChange)
+    val views = listOf(
+        HistoryView.LOG to "History",
+        HistoryView.STRENGTH to "Strength",
+        HistoryView.WEIGHT to "Body weight",
+        HistoryView.MEDALS to "Medals",
+    )
+    val tab = if (view == HistoryView.PROGRESS) HistoryView.LOG else view
+    SectionTabs(views, tab, onChange)
+    if (tab == HistoryView.LOG) {
+        ChoiceGroup(
+            listOf(HistoryView.LOG, HistoryView.PROGRESS), view,
+            { if (it == HistoryView.LOG) "Training log" else "Summary" }, onChange,
+            Modifier.padding(horizontal = ScreenInset).padding(bottom = 8.dp),
+        )
+    }
 }
 
 /** A line of the log: a finished workout, timer or manual activity session, ordered by when they started. */

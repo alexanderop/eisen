@@ -379,7 +379,7 @@ enum class Tab { HOME, WORKOUTS, TIMER, FOOD, HISTORY, SETTINGS }
 val BAR_TABS: List<Tab> = listOf(Tab.HOME, Tab.WORKOUTS, Tab.FOOD, Tab.HISTORY)
 
 /** The sections of Progress. Android saves their names on recreation. */
-enum class HistoryView { LOG, PROGRESS, WEIGHT, MEDALS }
+enum class HistoryView { LOG, PROGRESS, STRENGTH, WEIGHT, MEDALS }
 
 data class Navigation(
     val tab: Tab = Tab.HOME,

@@ -96,7 +96,7 @@ sealed interface Msg {
     sealed interface Nav : Msg {
         data class SelectTab(val tab: Tab) : Nav
 
-        /** The "History", "Charts" and "Medals" switch at the top of the History tab. */
+        /** The Progress tabs and the log or summary within History. */
         data class ShowHistory(val view: HistoryView) : Nav
 
         /** The level chip on Today: Progress opens on its medal case. */

@@ -5,8 +5,8 @@ while foods are collected on a plate: `+` puts a food on it at its usual amount,
 a run of barcodes (scanned, or typed when the scanner gives none) goes onto it one after the other, and one button logs it
 all. The foods usual at this time of day come first. The day shows what is left of the goal, the calories and the three
 macros (calm past a goal: "120 over"), a timeline of what was eaten together, and a week strip on top. Foods eaten often
-come back as "Again" chips that log with one tap, meals log in one tap, an empty day copies the day before, and History ›
-Progress shows the last seven days. A weight a day gives a smoothed trend and, with the food, what the lifter burns; once a
+come back as "Again" chips that log with one tap, meals log in one tap, an empty day copies the day before, and Progress › History ›
+Summary shows the last seven days. A weight a day gives a smoothed trend and, with the food, what the lifter burns; once a
 week a check-in offers a new calorie target from it, which changes nothing until it is taken. A product without a barcode
 is added from a photo of its nutrition table, read on the phone. Nothing but a barcode or a search leaves the phone.
 
@@ -59,7 +59,7 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   `IN THIS MEAL` with `Take <name> out` and `MORE FROM THIS DAY` with `Add <name>`. Saved: `Saved <name>. One tap under
   Meals adds it.` On the JVM: `FoodScreenTest` "two foods eaten apart become a meal".
 - `food-copy` "Copy yesterday" on an empty day logs what the day before holds, with Undo.
-- `food-week` History › Progress › Food: the last seven days; a bar opens its day on the Food tab.
+- `food-week` Progress › History › Summary › Food: the last seven days; a bar opens its day on the Food tab.
 - `food-credit` where the data comes from, and what leaves the phone.
 - `food-weight` the weight card on the Food tab (the trend, its arrow and change a week, `Log weight`) and its sheet: one
   weight a day in the unit of the settings, an earlier day by its arrow, a second weight replaces the first, Delete with
@@ -70,7 +70,7 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   takes, protein from the weight, "Adjust my target each week".
 - `food-check-in` the weekly check-in on the Food tab: last week's numbers and "New target: X kcal (was Y)", Take or Keep;
   gone for the week once answered, back after a restart while it is not.
-- `food-weight-progress` Progress › Weight: the weights as dots, the trend as a line, the range, the trend, its
+- `food-weight-progress` Progress › Body weight: the weights as dots, the trend as a line, the range, the trend, its
   change a week and what the lifter burns, `Log weight`.
 - `food-label` "Label" beside `Scan` under the add screen's search, and "Read from a photo" in a new food's form: the
   camera app or the system's photo picker (no permission for either), the photo read on the phone by ML Kit and thrown
@@ -96,7 +96,7 @@ kg, down 0.3 kg a week`) with `Log weight` (`Change today's weight` once today h
 the day, `Next day`, the number (described `weight 82.4 kg`, a tap types it), `Save 82.4 kg` and, for a day with a weight,
 `Delete`. On or after a Monday with enough data, `WEEKLY CHECK-IN` on top of the tab with `Take X kcal` and `Keep Y kcal`. The
 goal sheet (`Change goal`) has `WEIGHT GOAL` below the macros: `Lose`, `Maintain`, `Gain`, the pace (described `pace 0.5 kg a
-week`), `Adjust my target each week`. `Progress` › `Weight`: `3 months`, `1 year`, `All`, the chart (described
+week`), `Adjust my target each week`. `Progress` › `Body weight`: `3 months`, `1 year`, `All`, the chart (described
 `Weight over time, N weights, trend ...`), `Trend`, `Change`, `You burn`, `Log weight`.
 
 The photo of a label: on the add screen, `Label` under the search; the sheet
@@ -287,7 +287,8 @@ eisenctl tap "Save meal" && eisenctl wait "1 food · 152 kcal"
 jq -e '(.meals[0].items | map([.name, .amount, .kcal]) == [["Oats, rolled", 40, 152]]) and (.foodLog | map(.kcal) == [270, 303, 270, 303])' "$(eisenctl state 38-state)"
 eisenctl tap "Breakfast|Lunch|Snack|Dinner" && eisenctl wait "Change meal" && eisenctl tap "Delete meal" && eisenctl tap "Tap again to delete" && eisenctl wait "Meals"
 jq -e '(.meals == []) and (.foodLog | map(.kcal) == [270, 303, 270, 303])' "$(eisenctl state 39-state)"
-eisenctl tap "Close" && eisenctl wait "1,827 kcal left" && eisenctl tab Progress && eisenctl tap "Charts" && eisenctl wait "Last 7 days"
+eisenctl tap "Close" && eisenctl wait "1,827 kcal left" && eisenctl tab Progress && eisenctl tap "Summary" && eisenctl wait "Week"
+for i in 1 2 3; do eisenctl visible "Avg kcal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Food" "Goal 2,400 kcal" "[A-Z][a-z]{2}, 573 kcal, 60 g protein" "Avg kcal" "573" "60 g" "0 of 7" && eisenctl small && eisenctl shot 40-week
 eisenctl tap "[A-Z][a-z]{2}, 573 kcal, 60 g protein" && eisenctl wait "Yesterday" && eisenctl has "1,827 kcal left" && eisenctl shot 41-bar-opens-day
 eisenctl doctor && eisenctl cleanup
@@ -314,8 +315,8 @@ jq -e '(.weights | map(.kg) == [82.8, 82.1]) and (.weights[0].day < .weights[1].
 eisenctl tap "Change today's weight" && eisenctl wait "Delete" && eisenctl tap "Delete" && eisenctl wait "Deleted the weight of today"
 grep -q "^content-desc=Weight trend 82.8 kg" "$(eisenctl shot 46-deleted | sed 's/png$/txt/')" && eisenctl tap "Undo" && eisenctl wait "Weight trend 82.7 kg"
 jq -e '.weights | map(.kg) == [82.8, 82.1]' "$(eisenctl state 47-state)"
-eisenctl tab Progress && eisenctl tap "Weight" && eisenctl wait "Log weight"
-eisenctl visible "Weight" "Trend" "82.7 kg" "Log weight" && eisenctl has "Weight over time, 2 weights, trend 82.7 kg, from 82.8 kg yesterday" && eisenctl small && eisenctl shot 48-progress
+eisenctl tab Progress && eisenctl tap "Body weight" && eisenctl wait "Log weight"
+eisenctl visible "Body weight" "Trend" "82.7 kg" "Log weight" && eisenctl has "Weight over time, 2 weights, trend 82.7 kg, from 82.8 kg yesterday" && eisenctl small && eisenctl shot 48-progress
 for i in 1 2 3 4; do eisenctl visible "You burn" "Learning" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "You burn" "Learning" "0 of 14 days" && eisenctl shot 48-progress-learning
 eisenctl doctor && eisenctl cleanup
@@ -336,8 +337,8 @@ eisenctl adb shell am force-stop io.github.alexanderop.eisen && eisenctl adb she
 eisenctl tab Food && eisenctl wait "2,200 kcal left" && eisenctl gone "WEEKLY CHECK-IN"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Weight" "Weight trend 83.3 kg, (down|up) 0\.[0-9] kg a week|Weight trend 83.3 kg, steady" "Log weight" && eisenctl shot 52-weight-card
-eisenctl tab Progress && eisenctl tap "Weight" && eisenctl wait "Log weight"
-eisenctl visible "Weight" "3 months" "1 year" "All" "Weight over time, 22 weights, trend 83.3 kg, .*" "Trend" "83.3 kg" "Change" "Log weight" && eisenctl small && eisenctl shot 53-progress-weight
+eisenctl tab Progress && eisenctl tap "Body weight" && eisenctl wait "Log weight"
+eisenctl visible "Body weight" "3 months" "1 year" "All" "Weight over time, 22 weights, trend 83.3 kg, .*" "Trend" "83.3 kg" "Change" "Log weight" && eisenctl small && eisenctl shot 53-progress-weight
 eisenctl tap "All" && eisenctl has "Weight over time, 22 weights, trend 83.3 kg, .*, from 84.2 kg on .*"
 for i in 1 2 3 4 5; do eisenctl visible "You burn" "kcal a day" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "You burn" "[0-9],[0-9]{3}" "kcal a day" && eisenctl shot 53-burn

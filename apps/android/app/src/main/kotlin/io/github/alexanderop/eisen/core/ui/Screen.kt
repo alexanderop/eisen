@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +68,16 @@ fun <T> SectionTabs(options: List<Pair<T, String>>, selected: T, onSelect: (T) -
                 selectedContentColor = EisenColors.Primary,
                 unselectedContentColor = EisenColors.MutedForeground,
             ) {
-                Text(label, Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                val style = MaterialTheme.typography.labelLarge
+                Text(
+                    label,
+                    Modifier.padding(vertical = 12.dp),
+                    style = style,
+                    textAlign = TextAlign.Center,
+                    // Let two words wrap, but keep a single word like Strength together at large font scales.
+                    maxLines = if (' ' in label) 2 else 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize),
+                )
             }
         }
     }

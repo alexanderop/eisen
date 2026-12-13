@@ -160,10 +160,10 @@ sleep 1 && eisenctl tap "Jump rope" && eisenctl shot 33-jump-rope
 jq -e '.timerSessions[0] | .name == "Quick Tabata" and .activity == "jumpRope"' "$(eisenctl state 34-jump-rope)"
 eisenctl tap "Done" && eisenctl wait "Saved timers"
 eisenctl tab Progress && eisenctl wait "History" && eisenctl has "Jump rope · .* · 2 rounds · 25s" && eisenctl shot 35-history-row
-eisenctl tap "Charts" && eisenctl wait "Weekly goals"
+eisenctl tap "Summary" && eisenctl wait "Weekly goals"
 for i in 1 2 3; do eisenctl visible ".*: Quick Tabata \(Jump rope\), 25s" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap ".*: Quick Tabata \(Jump rope\), 25s" && eisenctl wait "Quick Tabata \(Jump rope\), 25s" && eisenctl shot 36-calendar-day
-eisenctl tap "History" && eisenctl wait "Jump rope · .*" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl has "Done" "Running" && eisenctl shot 37-sheet
+eisenctl tap "Training log" && eisenctl wait "Jump rope · .*" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl has "Done" "Running" && eisenctl shot 37-sheet
 eisenctl tap "Battle rope" && eisenctl shot 38-battle-rope
 jq -e '.timerSessions[0].activity == "battleRope"' "$(eisenctl state 39-battle-rope)"
 eisenctl tap "Battle rope" && eisenctl shot 40-cleared
