@@ -95,17 +95,18 @@ class WeightUpdateTest {
         assertIgnored(logged, Msg.Weight.Open())
     }
 
-    @Test fun `the number is kept in its limits, to a tenth, and a number that is none changes nothing`() {
+    @Test fun `the number is kept in its limits, to a hundredth, and a number that is none changes nothing`() {
         val open = stepAt(freshState(WeightUnit.KG)).at(Msg.Weight.Open())
-        assertEquals(82.4, open.at(Msg.Weight.SetValue(82.43)).model.weight.sheet?.value)
+        assertEquals(82.43, open.at(Msg.Weight.SetValue(82.434)).model.weight.sheet?.value)
+        assertEquals(144.55, open.at(Msg.Weight.SetValue(144.55)).model.weight.sheet?.value)
         assertEquals(MAX_BODY_KG, open.at(Msg.Weight.SetValue(Double.MAX_VALUE)).model.weight.sheet?.value)
         assertEquals(MIN_BODY_KG, open.at(Msg.Weight.SetValue(-5.0)).model.weight.sheet?.value)
         assertIgnored(open, Msg.Weight.SetValue(Double.NaN))
         assertIgnored(open, Msg.Weight.SetValue(80.0))
         assertIgnored(stepAt(freshState(WeightUnit.KG)), Msg.Weight.SetValue(82.0))
-        // Pounds have their own limits: 400 kg is 881.8 lb.
+        // Pounds have their own limits: 400 kg is 881.85 lb.
         val pounds = stepAt(freshState(WeightUnit.LB)).at(Msg.Weight.Open())
-        assertEquals(881.8, pounds.at(Msg.Weight.SetValue(9_999.0)).model.weight.sheet?.value)
+        assertEquals(881.85, pounds.at(Msg.Weight.SetValue(9_999.0)).model.weight.sheet?.value)
     }
 
     @Test fun `a unit changed while the sheet is open shows its number in the new unit`() {

@@ -27,7 +27,7 @@ import io.github.alexanderop.eisen.feature.food.isPastOrToday
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.localDay
 import io.github.alexanderop.eisen.feature.food.mondayOf
-import io.github.alexanderop.eisen.feature.food.round1
+import io.github.alexanderop.eisen.feature.food.bodyValue
 import io.github.alexanderop.eisen.feature.food.roundKcal
 import io.github.alexanderop.eisen.feature.food.signedPace
 import io.github.alexanderop.eisen.feature.food.targetOf
@@ -130,14 +130,14 @@ private fun weightStep(msg: Msg.Weight, model: Model, env: Env): Next {
     }
 }
 
-/** [kg] as the sheet shows it: in the unit of the settings, to a tenth. */
-private fun shown(model: Model, kg: Double): Double = round1(bodyIn(kg, model.state.settings.unit))
+/** [kg] as the sheet shows it: in the unit of the settings, to a hundredth. */
+private fun shown(model: Model, kg: Double): Double = bodyValue(bodyIn(kg, model.state.settings.unit))
 
 /** A number typed or stepped on the sheet, in the unit of the settings and in the limits; null for one that is no number. */
 private fun valueWithin(model: Model, value: Double): Double? {
     if (!value.isFinite()) return null
     val unit = model.state.settings.unit
-    return round1(value.coerceIn(bodyIn(MIN_BODY_KG, unit), bodyIn(MAX_BODY_KG, unit)))
+    return bodyValue(value.coerceIn(bodyIn(MIN_BODY_KG, unit), bodyIn(MAX_BODY_KG, unit)))
 }
 
 /** What the sheet of [day] starts at: that day's weight, else the last one before it, else the last one, else [START_BODY_KG]. */

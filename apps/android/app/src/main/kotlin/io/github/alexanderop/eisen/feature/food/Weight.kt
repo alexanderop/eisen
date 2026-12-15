@@ -134,6 +134,18 @@ fun bodyIn(kg: Double, unit: WeightUnit): Double = convert(kg, WeightUnit.KG, un
 /** A weight typed in [unit], in kilograms. */
 fun bodyFrom(value: Double, unit: WeightUnit): Double = convert(finite(value), unit, WeightUnit.KG)
 
+/** A weight as the lifter logs it, in the unit of the settings: to a hundredth, so 144.55 stays 144.55. */
+fun bodyValue(value: Double): Double = round(value, 2)
+
+/** [kg] as the weight sheet shows it: "144.55 kg", "82.4 kg", "80 kg". At most two decimals. */
+fun bodyEntryText(kg: Double, unit: WeightUnit): String = "${entryNumberText(bodyIn(kg, unit))} ${unit.label}"
+
+/** A number of the weight sheet: at most two decimals, none when they are zero. */
+fun entryNumberText(value: Double): String {
+    val rounded = BigDecimal.valueOf(finite(value)).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros()
+    return if (rounded.signum() == 0) "0" else rounded.toPlainString()
+}
+
 /** "82.4 kg" or "181.7 lb": one decimal. */
 fun bodyText(kg: Double, unit: WeightUnit): String = "${numberText(bodyIn(kg, unit))} ${unit.label}"
 

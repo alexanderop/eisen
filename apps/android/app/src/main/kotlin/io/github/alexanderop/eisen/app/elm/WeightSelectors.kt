@@ -16,6 +16,8 @@ import io.github.alexanderop.eisen.feature.food.daysBetween
 import io.github.alexanderop.eisen.feature.food.paceFor
 import io.github.alexanderop.eisen.feature.food.targetProgress
 import io.github.alexanderop.eisen.feature.food.bodyText
+import io.github.alexanderop.eisen.feature.food.bodyEntryText
+import io.github.alexanderop.eisen.feature.food.bodyValue
 import io.github.alexanderop.eisen.feature.food.changeText
 import io.github.alexanderop.eisen.feature.food.dayBefore
 import io.github.alexanderop.eisen.feature.food.dayTitle
@@ -143,10 +145,10 @@ fun weightSheetView(model: Model): WeightSheetView? {
     val now = today(model)
     return WeightSheetView(
         title = dayTitle(sheet.day, now),
-        min = round1(bodyIn(MIN_BODY_KG, unit)),
-        max = round1(bodyIn(MAX_BODY_KG, unit)),
+        min = bodyValue(bodyIn(MIN_BODY_KG, unit)),
+        max = bodyValue(bodyIn(MAX_BODY_KG, unit)),
         unit = unit,
-        logged = weightOf(model.state.weights, sheet.day)?.let { bodyText(it.kg, unit) },
+        logged = weightOf(model.state.weights, sheet.day)?.let { bodyEntryText(it.kg, unit) },
         canGoForward = sheet.day < now,
     )
 }

@@ -53,6 +53,7 @@ import io.github.alexanderop.eisen.feature.food.bodyText
 import io.github.alexanderop.eisen.feature.food.changeText
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.numberText
+import io.github.alexanderop.eisen.feature.food.entryNumberText
 
 private val ChevronLeft = pathIcon("ChevronLeft", "m15 18-6-6 6-6")
 
@@ -153,17 +154,17 @@ fun WeightSheet(model: Model, dispatch: (Msg) -> Unit) {
             value = sheet.value,
             onValueChange = { dispatch(Msg.Weight.SetValue(it)) },
             step = 0.1,
-            snap = 0.1,
+            snap = 0.01,
             min = view.min,
             max = view.max,
             label = "weight",
-            format = { "${numberText(it)} ${unit.label}" },
+            format = { "${entryNumberText(it)} ${unit.label}" },
             large = true,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         view.logged?.let { Text("Logged $it on this day. Save replaces it.", color = EisenColors.MutedForeground) }
         Text("One weight a day. The same time each morning reads best.", color = EisenColors.MutedForeground, fontSize = 13.sp)
-        PrimaryButton("Save ${numberText(sheet.value)} ${unit.label}") { dispatch(Msg.Weight.Save) }
+        PrimaryButton("Save ${entryNumberText(sheet.value)} ${unit.label}") { dispatch(Msg.Weight.Save) }
         if (view.logged != null) SecondaryButton("Delete") { dispatch(Msg.Weight.Delete) }
     }
 }

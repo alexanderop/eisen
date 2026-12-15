@@ -365,6 +365,19 @@ class FoodScreenTest {
         screen.tap("Save 82.1 kg")
         screen.has("Weight trend 82.1 kg")
 
+        // Two decimals, typed with a decimal comma, are saved as typed.
+        screen.tap("Change today's weight")
+        screen.tap("weight 82.1 kg")
+        screen.type("82,15")
+        screen.has("Save 82.15 kg")
+        screen.tap("Save 82.15 kg")
+        screen.tap("Change today's weight")
+        screen.has("Logged 82.15 kg on this day. Save replaces it.")
+        screen.tap("weight 82.15 kg")
+        screen.type("82.1")
+        screen.tap("Save 82.1 kg")
+        screen.has("Weight trend 82.1 kg")
+
         screen.tap("Change today's weight")
         screen.tap("Previous day")
         screen.has("Yesterday")
