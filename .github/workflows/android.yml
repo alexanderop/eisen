@@ -63,7 +63,7 @@ jobs:
         id: candidate
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          sdkmanager "build-tools;37.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"
           sha=$(bin/verify-apk "$RUNNER_TEMP/eisen.apk" "$GITHUB_RUN_NUMBER")
           echo "sha256=$sha" >> "$GITHUB_OUTPUT"
       - name: Upload APK
@@ -101,7 +101,7 @@ jobs:
       - name: Prepare the Google APIs emulator with ARM64 translation
         run: |
           sudo chown "$USER" /dev/kvm
-          sdkmanager "emulator" "build-tools;37.0.0" "system-images;android-36;google_apis;x86_64"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "build-tools;37.0.0" "system-images;android-36;google_apis;x86_64"
       - name: Run the release journey
         id: smoke
         run: bin/smoke-apk "$RUNNER_TEMP/eisen.apk"
