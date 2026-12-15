@@ -627,7 +627,9 @@ $(echo "$ignored" | cut -c1-160)"
     seen() { pids="$pids $("$ADB" shell pidof $PKG | tr -d '\r')"; }
     go wait "Start workout" 30 && seen && go shot 01-home
     # A workout started and discarded (nothing logged: no question).
-    go tap "Start workout" && go wait "Finish" && go tap "More options" && go tap "Discard workout"
+    go tap "Start workout" && go wait "All exercises" && go shot 01a-focused-workout
+    go tap "All exercises" && go wait "Workout overview" && go tap "Workout overview"
+    go wait "More options" && go has "Finish" && go tap "More options" && go tap "Discard workout"
     "$self" has "Discard this workout\\?" 2> /dev/null && go tap "Discard workout"
     go wait "Start workout" && seen
     go tab Train && go wait "Workout A" && go shot 02-workouts
