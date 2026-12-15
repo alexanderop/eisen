@@ -1,0 +1,141 @@
+package io.github.alexanderop.eisen.feature.workout.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.alexanderop.eisen.app.elm.*
+import io.github.alexanderop.eisen.core.*
+import io.github.alexanderop.eisen.core.ui.*
+import io.github.alexanderop.eisen.feature.workout.*
+
+@Composable
+internal fun ExerciseList(
+    workout: Workout, model: Model, select: (String) -> Unit, close: () -> Unit,
+    overview: () -> Unit, warmup: () -> Unit,
+) {
+    WorkoutSheet(workout.name, close) {
+        Text("${setCount(workout)} · Choose an exercise", color = EisenColors.MutedForeground)
+        for (log in workout.exercises) {
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { select(log.id) }.heightIn(min = 60.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ExerciseTile(findExercise(model, log.id)?.image, log.name)
+                Column(Modifier.weight(1f)) {
+                    Text(log.name, fontWeight = FontWeight.Bold)
+                    Text("${fmtLoad(log.equipment, log.weight, workout.unit)} · ${targetText(log.targetReps, log.timed)}", color = EisenColors.MutedForeground)
+                }
+                Text("${log.sets.count { it != null }} / ${log.sets.size}")
+                Icon(if (null in log.sets) Icons.ChevronRight else Icons.Check, null, tint = EisenColors.Primary)
+            }
+        }
+        if (model.rest?.let { it.endsAt > model.now } == true) Text("Switching exercises ends this rest.", color = EisenColors.MutedForeground)
+        SecondaryButton("Workout overview", onClick = overview)
+        SecondaryButton("Warmup", onClick = warmup)
+    }
+}
+
+private fun setCount(workout: Workout): String {
+    val total = workout.exercises.sumOf { it.sets.size }
+    val logged = workout.exercises.sumOf { log -> log.sets.count { it != null } }
+    return "$logged of ${counted(total, "set")} logged"
+}
+
+@Composable
+internal fun WorkoutReview(workout: Workout, close: () -> Unit, finish: () -> Unit) {
+    WorkoutSheet("Finish workout?", close) {
+        Text(setCount(workout), color = EisenColors.MutedForeground)
+        for (log in workout.exercises) {
+            Column {
+                Text(log.name, fontWeight = FontWeight.Bold)
+                Text(if (log.sets.all { it == null }) "Skipped" else log.sets.mapIndexedNotNull { i, reps ->
+                    reps?.let { "${fmtLoad(log.equipment, log.weightAt(i), workout.unit)} × ${setText(it, log.timed)}" }
+                }.joinToString(" · "), color = EisenColors.MutedForeground)
+            }
+        }
+        PrimaryButton(if (isComplete(workout)) "Finish workout" else "Finish early", onClick = finish)
+        SecondaryButton("Keep training", onClick = close)
+    }
+}
+
+@Composable
+internal fun FocusEditor(
+    log: ExerciseLog, index: Int, set: Int?, model: Model, lastRir: Int?,
+    send: (WorkoutEvent) -> Unit, close: () -> Unit,
+) {
+    val unit = model.settings.unit
+    val current = set?.let { log.sets.getOrNull(it) }
+    val original = set?.let { log.weightAt(it) } ?: log.weight
+    val initialRir = when {
+        set == null || !model.settings.trackRir -> null
+        current == null -> prefilledRir(log, set, lastRir)
+        else -> rirOf(log, set)
+    }
+    var kg by rememberSaveable { mutableDoubleStateOf(original) }
+    var reps by rememberSaveable { mutableIntStateOf(current ?: log.targetReps ?:
+        set?.let { lastReps(model.state.history, log.id, it) } ?: FIRST_MAX_REPS) }
+    var rating by rememberSaveable { mutableStateOf(initialRir) }
+    val title = when {
+        set == null -> "Working weight"
+        current == null -> "Log set ${set + 1}"
+        else -> "Edit set ${set + 1}"
+    }
+    WorkoutSheet(title, close) {
+        Text(log.name + if (set == null) " · Remaining sets only" else " · Only this set changes", color = EisenColors.MutedForeground)
+        if (set != null && !log.timed) {
+            Text("Reps completed", fontWeight = FontWeight.Bold)
+            IntStepper(reps, { reps = it }, "reps", max = maxOf(log.targetReps ?: MAX_LOGGED_REPS, current ?: 0), large = true)
+        }
+        val added = log.equipment == Equipment.BODYWEIGHT
+        Text((if (added) "Added weight" else "Weight") + " (${unit.label})", fontWeight = FontWeight.Bold)
+        val step = stepFor(log.equipment, unit)
+        Stepper(kg, { kg = it }, step, "weight", min = if (added) 0.0 else step, max = MAX_WEIGHT,
+            snap = typedWeightSnap(log.equipment, unit), large = true)
+        if (set != null && !log.timed && log.targetReps != null && model.settings.trackRir) {
+            Text("Reps in reserve · Optional", fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (value in 0..MAX_RIR) {
+                    val chosen = value == rating
+                    Surface(
+                        Modifier.weight(1f).selectable(chosen, role = Role.RadioButton) { rating = if (chosen) null else value }
+                            .semantics { contentDescription = rirDescription(value) },
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (chosen) EisenColors.Primary else EisenColors.Muted,
+                    ) {
+                        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                            Text(rirText(value), color = if (chosen) EisenColors.OnPrimary else EisenColors.Foreground)
+                        }
+                    }
+                }
+            }
+        }
+        PrimaryButton(if (set == null) "Update weight" else if (current == null) "Log set" else "Save changes") {
+            if (set == null) {
+                send(WorkoutEvent.SetWeight(index, kg, keepLogged = true))
+            } else {
+                if (!log.timed && reps != current) send(WorkoutEvent.LogReps(index, set, reps))
+                if (kg != original) send(WorkoutEvent.SetWeight(index, kg, set))
+                if (rating != initialRir) send(WorkoutEvent.RateSet(index, set, rating))
+            }
+            close()
+        }
+        if (set != null && current != null) {
+            SecondaryButton("Clear set", contentColor = EisenColors.Destructive) {
+                if (log.timed) send(WorkoutEvent.TapSet(index, set))
+                else send(WorkoutEvent.LogReps(index, set, null))
+                close()
+            }
+        }
+    }
+}

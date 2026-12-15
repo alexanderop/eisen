@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.workout.weightAt
+import io.github.alexanderop.eisen.feature.workout.completedLoad
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.WeightUnit
@@ -107,7 +109,7 @@ private fun time(workout: Workout): Long = workout.finishedAt ?: workout.started
 
 /** What a record of [log] is, as the case names it: "Hack Squat 145kg", "Dips 35 reps", "Plank 1:30". */
 private fun recordText(log: ExerciseLog, unit: WeightUnit): String = when {
-    log.equipment != Equipment.BODYWEIGHT -> formatWeight(log.weight, unit)
+    log.equipment != Equipment.BODYWEIGHT -> formatWeight(log.completedLoad(), unit)
     log.timed -> holdText(longestHold(log))
     else -> counted(totalReps(log), "rep")
 }
@@ -226,7 +228,7 @@ private fun consistencyMedals(state: AppState, now: Long, zone: ZoneId): List<Me
 
 /** Kilograms lifted in [workout]: weight × reps of every logged set with a weight. A hold or plain bodyweight adds none. */
 private fun kilosOf(workout: Workout): Double = workout.exercises.sumOf { log ->
-    if (log.equipment == Equipment.BODYWEIGHT || log.timed) 0.0 else convert(log.weight, workout.unit, WeightUnit.KG) * log.sets.sumOf { it ?: 0 }
+    if (log.equipment == Equipment.BODYWEIGHT || log.timed) 0.0 else log.sets.indices.sumOf { i -> convert(log.weightAt(i), workout.unit, WeightUnit.KG) * (log.sets[i] ?: 0) }
 }
 
 /** "3.1" under ten tonnes, whole tonnes from there on, never rounded up past what was lifted. */
@@ -274,7 +276,7 @@ private fun bodyweightSquat(state: AppState, oldest: List<Workout>, zone: ZoneId
         val body = (weights.lastOrNull { it.day <= day } ?: weights.first()).kg
         for (log in workout.exercises) {
             if (log.id !in SQUAT_IDS || outcome(log) != Outcome.SUCCESS) continue
-            val kilos = convert(log.weight, workout.unit, WeightUnit.KG)
+            val kilos = convert(log.completedLoad(), workout.unit, WeightUnit.KG)
             best = maxOf(best, kilos)
             if (earned == null && kilos >= body) earned = time(workout)
         }

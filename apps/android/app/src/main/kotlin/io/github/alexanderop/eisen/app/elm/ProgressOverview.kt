@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.workout.completedLoad
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.convert
 import io.github.alexanderop.eisen.core.counted
@@ -40,7 +41,7 @@ fun progressOverview(model: Model, range: RecapRange): ProgressOverview {
         if (day !in range.start..range.end || workout.startedAt > model.now) return@mapNotNull null
         val log = event.log
         val value = when {
-            log.equipment != Equipment.BODYWEIGHT -> "${formatNumber(convert(log.weight, workout.unit, unit))} ${unit.label}"
+            log.equipment != Equipment.BODYWEIGHT -> "${formatNumber(convert(log.completedLoad(), workout.unit, unit))} ${unit.label}"
             log.timed -> holdText(longestHold(log))
             else -> counted(totalReps(log), "rep")
         }

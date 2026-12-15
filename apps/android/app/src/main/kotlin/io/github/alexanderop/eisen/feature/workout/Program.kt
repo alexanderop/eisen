@@ -131,7 +131,7 @@ fun slotWithin(slot: Slot, timed: Boolean): Slot = slot.copy(
 /** A logged [log] within its limits: weights up to [MAX_WEIGHT], counts up to [MAX_LOGGED_REPS] (a hold: [MAX_HELD_SECONDS]). */
 fun logWithin(log: ExerciseLog): ExerciseLog {
     val most = if (log.timed) MAX_HELD_SECONDS else maxOf(MAX_LOGGED_REPS, log.targetReps ?: 0)
-    return log.copy(weight = log.weight.coerceIn(0.0, MAX_WEIGHT), sets = log.sets.map { it?.coerceIn(0, most) })
+    return log.copy(weight = log.weight.coerceIn(0.0, MAX_WEIGHT), sets = log.sets.map { it?.coerceIn(0, most) }).normalizedLoads()
 }
 
 /** Warmup weights on a machine use whole plates: nobody loads 1.25s onto a sled to warm up. */
@@ -197,6 +197,8 @@ data class ExerciseLog(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val timed: Boolean = false,
     /** Reps in reserve per set, parallel to [sets], see [rirOf]. Not saved while no set is rated. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rir: List<Int?> = emptyList(),
+    /** Only exceptions to the planned load. Older logs use [weight] for every set. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val setWeights: List<Double?> = emptyList(),
 )
 
 @Serializable
@@ -296,6 +298,11 @@ fun applyProgression(progress: Progress, workout: Workout, bar: Double, trackRir
         val result = outcome(log)
         if (result == Outcome.SKIPPED) continue
 
+        // A lighter set is not proof of completing the planned weight. Don't count it as a failed visit either.
+        if (result == Outcome.SUCCESS && log.completedLoad() < log.weight) {
+            changes += Change(log.id, log.name, ChangeKind.REPEAT, log.weight, log.weight)
+            continue
+        }
         if (result == Outcome.SUCCESS) {
             val boosted = trackRir && boosts(log)
             val to = log.weight + entry.increment * (if (boosted) RIR_BOOST_FACTOR else 1)

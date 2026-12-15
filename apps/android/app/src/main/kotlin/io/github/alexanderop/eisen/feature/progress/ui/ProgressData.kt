@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.feature.workout.completedLoad
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.Exercise
 import io.github.alexanderop.eisen.core.WeightUnit
@@ -93,7 +94,7 @@ fun entriesOf(history: List<Workout>, range: Range, now: Long): List<Entry> {
 
 /** What a workout of an exercise charts: the weight, the total reps of a bodyweight one, the longest hold of a timed one. */
 fun valueOf(log: ExerciseLog, unit: WeightUnit, current: WeightUnit): Double = when {
-    log.equipment != Equipment.BODYWEIGHT -> inCurrentUnit(log.weight, unit, log.equipment, current)
+    log.equipment != Equipment.BODYWEIGHT -> inCurrentUnit(log.completedLoad(), unit, log.equipment, current)
     log.timed -> longestHold(log).toDouble()
     else -> totalReps(log).toDouble()
 }

@@ -24,7 +24,7 @@ fun recordValue(log: ExerciseLog, unit: WeightUnit): Double? {
         val value = if (log.timed) longestHold(log) else totalReps(log)
         return value.takeIf { it > 0 }?.toDouble()
     }
-    return if (outcome(log) == Outcome.SUCCESS) convert(log.weight, unit, WeightUnit.KG) else null
+    return if (outcome(log) == Outcome.SUCCESS) convert(log.completedLoad(), unit, WeightUnit.KG) else null
 }
 
 /** Converting between units leaves rounding noise. A record has to beat it. */

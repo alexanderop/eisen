@@ -61,7 +61,7 @@ fun rirSuffix(log: ExerciseLog): String = rirLine(log)?.let { " · $it" } ?: ""
 
 /** The log with set [set] logged as [reps]. A cleared set loses its rating, a corrected count keeps it. */
 fun withReps(log: ExerciseLog, set: Int, reps: Int?): ExerciseLog {
-    val logged = log.copy(sets = log.sets.mapIndexed { at, value -> if (at == set) reps else value })
+    val logged = log.copy(sets = log.sets.mapIndexed { at, value -> if (at == set) reps else value }).normalizedLoads()
     return if (reps == null && log.rir.getOrNull(set) != null) withRir(logged, set, null) else logged
 }
 

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.workout.withWorkingWeight
+import io.github.alexanderop.eisen.feature.workout.withSetWeight
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.Exercise
 import io.github.alexanderop.eisen.core.catalogExercise
@@ -199,10 +201,11 @@ sealed interface WorkoutEvent {
     data class RateSet(val exercise: Int, val set: Int, val rir: Int?) : WorkoutEvent
 
     /**
-     * The weight of one exercise in the running workout. It is also its working weight.
+     * A non-null set edits just that logged set. Otherwise this changes the working weight.
+     * Focus keeps earlier loads when changing the plan. The overview edits the common weight.
      * For a bodyweight exercise it is the weight added on top, 0 for none.
      */
-    data class SetWeight(val exercise: Int, val weight: Double) : WorkoutEvent
+    data class SetWeight(val exercise: Int, val weight: Double, val set: Int? = null, val keepLogged: Boolean = false) : WorkoutEvent
 
     /** A working weight set from Settings. A running workout follows it; any state takes it. */
     data class SetWorkingWeight(val id: String, val weight: Double) : WorkoutEvent
@@ -307,9 +310,15 @@ private fun running(run: Run, state: AppState, event: WorkoutEvent, env: Env): T
         is WorkoutEvent.RateSet -> rateSet(run, state, event)
         is WorkoutEvent.SetWeight -> {
             val log = workout.exercises.getOrNull(event.exercise) ?: return null
+            if (!event.weight.isFinite()) return null
             val weight = event.weight.coerceIn(0.0, MAX_WEIGHT)
+            if (event.set != null) {
+                if (log.sets.getOrNull(event.set) == null) return null
+                val edited = workout.editLog(event.exercise) { it.withSetWeight(event.set, weight) }
+                return Transition(Session.Running(run.copy(workout = edited)), state)
+            }
             Transition(
-                Session.Running(run.copy(workout = workout.editLog(event.exercise) { it.copy(weight = weight) })),
+                Session.Running(run.copy(workout = workout.editLog(event.exercise) { it.withWorkingWeight(weight, event.keepLogged) })),
                 state.editProgress(log.id) { it.copy(weight = weight) },
             )
         }

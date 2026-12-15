@@ -35,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -93,7 +94,7 @@ import io.github.alexanderop.eisen.core.ui.rememberLazyReorderState
 import io.github.alexanderop.eisen.core.ui.ConfettiBurst
 import io.github.alexanderop.eisen.app.elm.liveRecords
 
-private enum class Mode(val label: String) { WORKOUT("Workout"), WARMUP("Warmup") }
+private enum class Mode(val label: String) { FOCUS("Focus"), WORKOUT("Workout"), WARMUP("Warmup") }
 
 private val ChevronLeft = pathIcon("ChevronLeft", "m15 18-6-6 6-6")
 private val MoreVertical = pathIcon(
@@ -123,7 +124,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit) {
     val workout = run.workout
     val settings = model.settings
 
-    var mode by rememberSaveable { mutableStateOf(Mode.WORKOUT) }
+    var mode by rememberSaveable(workout.id) { mutableStateOf(Mode.FOCUS) }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -143,13 +144,17 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit) {
 
     val settling = model.settling?.id
     val ordered = order(run, settling)
+    // Keep the selected exercise through warmup and when completed rows move in the overview.
+    var focusedId by rememberSaveable(workout.id) {
+        mutableStateOf(model.rest?.exerciseId ?: run.lastTap?.exerciseId ?: ordered.firstOrNull()?.log?.id)
+    }
     val doneCount = ordered.count { it.done }
     val openIds = ordered.filterNot { it.done }.map { it.log.id }
     // Numbers that were opened over a set no longer sit over it once the cards move: they close.
     LaunchedEffect(ordered.map { it.log.id }) { picker.close() }
     // The hold is explained on the first open exercise it picks reps for, until the lifter has done it once.
     val hintOn = if (model.state.pickedReps) null else ordered.firstOrNull { !it.done && !it.log.timed && it.log.targetReps != null }?.log?.id
-    val quiet = followSettled(listState, settling, openIds.firstOrNull())
+    val quiet = followSettled(listState, settling.takeUnless { mode == Mode.FOCUS }, openIds.firstOrNull())
 
     /** Settles the exercise tapped last without the list following it: the lifter is placing cards. */
     fun quietly(msg: Msg) {
@@ -191,7 +196,18 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // Under an open hold timer, rest screen or the numbers of a set the workout is out of reach, for TalkBack too.
         val covered = holding != null || resting != null || picker.pick != null
-        Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
+        if (mode == Mode.FOCUS) {
+            // Inline rest uses the very same alarms and saved rest as the overview's minimised bar.
+            LaunchedEffect(restScreen) {
+                if (restScreen != null && restScreen !is RestScreen.Minimised) dispatch(Msg.Rest.Minimise)
+            }
+            Surface(if (holding != null) Modifier.clearAndSetSemantics { } else Modifier, color = EisenColors.Background, contentColor = EisenColors.Foreground) {
+                FocusWorkout(
+                    model, run, records, dispatch, focusedId, onSelect = { focusedId = it },
+                    onOverview = { mode = Mode.WORKOUT }, onWarmup = { mode = Mode.WARMUP },
+                )
+            }
+        } else Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
             CenterAlignedTopAppBar(
                 title = { Text(workout.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
                 navigationIcon = {
@@ -238,7 +254,13 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     item(key = "mode") {
-                        ModeSwitch(mode, onChange = { mode = it })
+                        ModeSwitch(mode, onChange = { target ->
+                            if (target == Mode.FOCUS) {
+                                focusedId = rest?.exerciseId ?: focusedId?.takeIf { id -> ordered.any { it.log.id == id } }
+                                    ?: ordered.firstOrNull()?.log?.id
+                            }
+                            mode = target
+                        })
                     }
                     if (mode == Mode.WORKOUT) {
                         ordered.forEachIndexed { position, row ->
@@ -317,7 +339,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit) {
                 )
             }
         }
-        RestScreenOverlay(if (restScreen != null && resting != null) Triple(restScreen, rest, resting) else null, model, dispatch)
+        if (mode != Mode.FOCUS) RestScreenOverlay(if (restScreen != null && resting != null) Triple(restScreen, rest, resting) else null, model, dispatch)
         if (hold != null && holding != null) HoldTimerScreen(hold, holding, model.now, dispatch)
         RepsPicker(picker)
         ConfettiBurst(celebration.burst, Modifier.fillMaxSize())

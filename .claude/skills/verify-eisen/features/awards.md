@@ -45,7 +45,7 @@ eisenctl doctor && eisenctl cleanup
 
 ```sh
 eisenctl launch --state lifter --animations
-eisenctl tap "Start workout"
+eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview"
 eisenctl wait "Hack Squat" 10
 eisenctl tap "5" 1
 eisenctl wait "Minimise rest timer" 10

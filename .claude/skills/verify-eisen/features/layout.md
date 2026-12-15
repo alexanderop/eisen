@@ -62,7 +62,7 @@ for i in 1 2 3 4; do eisenctl visible "Save as meal" 2> /dev/null && break; eise
 eisenctl tap "Save as meal" && eisenctl wait "Save meal"
 eisenctl visible "New meal" "Name of the meal" "Banana" "1 food · 105 kcal · 1 g protein" "Save meal" "Close" && eisenctl small && eisenctl shot 11g-meal-sheet
 eisenctl tap "Close" && eisenctl wait "Save as meal" && eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Start workout" && eisenctl wait "Finish" && eisenctl visible "Back" "Finish" "More options" "Hack Squat" && eisenctl small && eisenctl shot 12-workout
+eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl visible "Back" "Finish" "More options" "Hack Squat" && eisenctl small && eisenctl shot 12-workout
 eisenctl tap "5" 1 && eisenctl wait "Set 1 of 5 done" && eisenctl visible "[0-9]:[0-9]{2}" "Rest 15 seconds less" "Rest 15 seconds longer" "Minimise rest timer" "Next set" && eisenctl small
 eisenctl texts | awk -F'\t' '/^text=[0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); clock = c[5] - c[3] } /^text=of [0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); body = c[5] - c[3] } END { exit !(clock >= 3 * body) }'
 eisenctl shot 13-rest && eisenctl tap "Minimise rest timer" && eisenctl wait "Finish"
@@ -110,7 +110,7 @@ for i in 1 2 3 4; do eisenctl visible "Save as meal" 2> /dev/null && break; eise
 eisenctl tap "Save as meal" && eisenctl wait "Save meal"
 eisenctl visible "New meal" "Name of the meal" "Banana" "1 food · 105 kcal · 1 g protein" "Save meal" "Close" && eisenctl small && eisenctl shot 21g-meal-sheet
 eisenctl tap "Close" && eisenctl wait "Save as meal" && eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Start workout" && eisenctl wait "Finish" && eisenctl visible "Back" "Finish" "More options" "Hack Squat" && eisenctl small && eisenctl shot 22-workout
+eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl visible "Back" "Finish" "More options" "Hack Squat" && eisenctl small && eisenctl shot 22-workout
 eisenctl tap "5" 1 && eisenctl wait "Set 1 of 5 done" && eisenctl visible "[0-9]:[0-9]{2}" "Rest 15 seconds less" "Rest 15 seconds longer" "Minimise rest timer" "Next set" && eisenctl small
 eisenctl texts | awk -F'\t' '/^text=[0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); clock = c[5] - c[3] } /^text=of [0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); body = c[5] - c[3] } END { exit !(clock >= 3 * body) }'
 eisenctl shot 23-rest && eisenctl tap "Minimise rest timer" && eisenctl wait "Finish"
@@ -158,7 +158,7 @@ for i in 1 2 3 4; do eisenctl visible "Save as meal" 2> /dev/null && break; eise
 eisenctl tap "Save as meal" && eisenctl wait "Save meal"
 eisenctl visible "New meal" "Name of the meal" "Banana" "1 food · 105 kcal · 1 g protein" "Save meal" "Close" && eisenctl small && eisenctl shot 31g-meal-sheet
 eisenctl tap "Close" && eisenctl wait "Save as meal" && eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Start workout" && eisenctl wait "Finish" && eisenctl visible "Back" "Finish" "More options" "Hack Squat" && eisenctl small && eisenctl shot 32-workout
+eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl visible "Back" "Finish" "More options" "Hack Squat" && eisenctl small && eisenctl shot 32-workout
 eisenctl tap "5" 1 && eisenctl wait "Set 1 of 5 done" && eisenctl visible "[0-9]:[0-9]{2}" "Rest 15 seconds less" "Rest 15 seconds longer" "Minimise rest timer" "Next set" && eisenctl small
 eisenctl texts | awk -F'\t' '/^text=[0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); clock = c[5] - c[3] } /^text=of [0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); body = c[5] - c[3] } END { exit !(clock >= 3 * body) }'
 eisenctl shot 33-rest && eisenctl tap "Minimise rest timer" && eisenctl wait "Finish"

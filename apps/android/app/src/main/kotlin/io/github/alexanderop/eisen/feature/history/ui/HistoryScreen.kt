@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
+import io.github.alexanderop.eisen.feature.workout.withSetWeight
+import io.github.alexanderop.eisen.feature.workout.weightAt
+import io.github.alexanderop.eisen.feature.workout.loadRows
 import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.feature.workout.activityDuration
 import io.github.alexanderop.eisen.feature.workout.durationSeconds
@@ -546,7 +549,7 @@ private fun WorkoutCard(
         Spacer(Modifier.height(8.dp))
         for (log in workout.exercises) {
             HorizontalDivider(color = EisenColors.Border)
-            LogRow(log, workout, record = log.id in records)
+            for ((part, record) in log.loadRows(log.id in records)) LogRow(part, workout, record)
         }
     }
 }
@@ -643,7 +646,23 @@ private fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () ->
             draft.exercises.forEachIndexed { index, log ->
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     HorizontalDivider(color = EisenColors.Border)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (remember(draft.id, log.id) { log.setWeights.isNotEmpty() }) {
+                        Text(log.name, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        log.sets.forEachIndexed { at, count ->
+                            if (count != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Set ${at + 1}", Modifier.weight(1f))
+                                Stepper(
+                                    value = log.weightAt(at),
+                                    onValueChange = { weight -> editLog(index) { it.withSetWeight(at, weight) } },
+                                    step = stepFor(log.equipment, draft.unit),
+                                    label = "${log.name} set ${at + 1} weight",
+                                    max = MAX_WEIGHT,
+                                    format = { fmtLoad(log.equipment, it, draft.unit) },
+                                    snap = typedWeightSnap(log.equipment, draft.unit),
+                                )
+                            }
+                        }
+                    } else Row(verticalAlignment = Alignment.CenterVertically) {
                         if (log.equipment == Equipment.BODYWEIGHT) {
                             Column(Modifier.weight(1f)) {
                                 Text(log.name, fontSize = 16.sp, fontWeight = FontWeight.Bold)

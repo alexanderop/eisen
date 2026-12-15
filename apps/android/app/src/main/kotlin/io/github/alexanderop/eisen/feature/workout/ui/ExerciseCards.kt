@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.feature.workout.completedLoad
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -107,8 +108,8 @@ private fun WorkoutCard(modifier: Modifier = Modifier, content: @Composable () -
 internal fun lastTime(history: List<Workout>, id: String): String? {
     val last = lastLogged(history, id) ?: return null
     val reps = last.log.sets.joinToString(" ") { it?.let { count -> setText(count, last.log.timed) } ?: "–" }
-    val plain = last.log.equipment == Equipment.BODYWEIGHT && last.log.weight == 0.0
-    val load = if (plain) "" else "${fmtLoad(last.log.equipment, last.log.weight, last.workout.unit)} · "
+    val plain = last.log.equipment == Equipment.BODYWEIGHT && last.log.completedLoad() == 0.0
+    val load = if (plain) "" else "${fmtLoad(last.log.equipment, last.log.completedLoad(), last.workout.unit)} · "
     // The ratings wrap as one piece, so a lone "–" never ends up on a line of its own.
     return "${formatShortDate(last.workout.startedAt)}: $load$reps${rirSuffix(last.log).replace(' ', '\u00A0')}"
 }

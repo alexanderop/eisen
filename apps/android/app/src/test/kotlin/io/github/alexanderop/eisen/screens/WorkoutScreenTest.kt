@@ -25,6 +25,8 @@ class WorkoutScreenTest {
 
     @Test fun `the next set and the first set of the next exercise come with the reps in reserve of the set before`() {
         screen.tap("Start workout")
+        screen.tap("All exercises")
+        screen.tap("Workout overview")
         screen.tap("5", 0)
         screen.has("Set 1 of 5 done", "How many more could you have done?")
         screen.tap("2 reps in reserve")
@@ -49,6 +51,8 @@ class WorkoutScreenTest {
 
     @Test fun `start, log a set, rest, rate it and finish early`() {
         screen.tap("Start workout")
+        screen.tap("All exercises")
+        screen.tap("Workout overview")
         screen.has("Finish", "Workout A", "Warmup", "Hack Squat", "5×5 80kg")
 
         screen.tap("5", 0)
@@ -75,6 +79,8 @@ class WorkoutScreenTest {
 
     @Test fun `a held set picks its reps, the rest screen corrects them, and the hint goes for good`() {
         screen.tap("Start workout")
+        screen.tap("All exercises")
+        screen.tap("Workout overview")
         screen.has("Tap: all reps. Hold: pick the reps.")
         screen.hold("5")
         screen.has("5 reps", "4 reps", "3 reps", "2 reps", "1 rep", "0 reps")
@@ -104,6 +110,8 @@ class WorkoutScreenTest {
 
     @Test fun `the rest screen takes a typed weight`() {
         screen.tap("Start workout")
+        screen.tap("All exercises")
+        screen.tap("Workout overview")
         screen.tap("5", 0)
         screen.has("80kg × 5")
 
@@ -127,6 +135,8 @@ class WorkoutScreenTest {
 
     @Test fun `a double tap logs the set once, and the rest bar opens its screen after Do later and a restart`() {
         screen.tap("Start workout")
+        screen.tap("All exercises")
+        screen.tap("Workout overview")
         // Two taps 150 ms apart, a bouncing thumb: the second is inside the tap guard and counts nothing.
         screen.doubleTap("5", 0, gap = 0.15)
         screen.has("Set 1 of 5 done", "All reps done.", "Rest", "of 1:30")

@@ -85,9 +85,9 @@ class WeightUpdateTest {
         assertEquals(WeightSheet(thursday, 80.0), fresh.model.weight.sheet)
         val logged = stepAt(threeWeeks).at(Msg.Weight.Open())
         assertEquals(WeightSheet(thursday, 80.0), logged.model.weight.sheet)
-        // In pounds: 80 kg is 176.4 lb.
+        // In pounds: 80 kg is 176.37 lb at the sheet’s two-decimal precision.
         val pounds = stepAt(threeWeeks.copy(settings = threeWeeks.settings.copy(unit = WeightUnit.LB))).at(Msg.Weight.Open())
-        assertEquals(WeightSheet(thursday, 176.4), pounds.model.weight.sheet)
+        assertEquals(WeightSheet(thursday, 176.37), pounds.model.weight.sheet)
         // An earlier day opens at its own weight; a day to come does not open.
         val earlier = stepAt(threeWeeks.copy(weights = threeWeeks.weights + WeightEntry("2026-11-24", 79.5, 0))).at(Msg.Weight.Open("2026-11-24"))
         assertEquals(WeightSheet("2026-11-24", 79.5), earlier.model.weight.sheet)

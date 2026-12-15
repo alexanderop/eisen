@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.share
 
+import io.github.alexanderop.eisen.feature.workout.loadRows
+import io.github.alexanderop.eisen.feature.workout.loadRuns
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -33,7 +35,7 @@ import io.github.alexanderop.eisen.feature.workout.loadText
 fun workoutMarkdown(workout: Workout, date: String): String {
     val minutes = durationMinutes(workout)
     val lines = mutableListOf("## ${workout.name}", "", if (minutes == null) date else "$date · $minutes min", "")
-    for (log in workout.exercises) {
+    for (log in workout.exercises.flatMap { it.loadRuns() }) {
         if (log.sets.all { it == null }) continue
         lines += "- **${log.name}** ${loadText(log, workout.unit)}: ${repsText(log.sets, log.targetReps, log.timed)}${rirSuffix(log)}"
     }
@@ -73,16 +75,16 @@ fun toShared(workout: Workout, records: Set<String> = emptySet()): SharedWorkout
     unit = workout.unit,
     startedAt = workout.startedAt,
     minutes = durationMinutes(workout),
-    exercises = workout.exercises
-        .filter { log -> log.sets.any { it != null } }
-        .map { log ->
+    exercises = workout.exercises.flatMap { it.loadRows(it.id in records) }
+        .filter { (log, _) -> log.sets.any { it != null } }
+        .map { (log, record) ->
             SharedExercise(
                 name = log.name,
                 bodyweight = log.equipment == Equipment.BODYWEIGHT,
                 weight = log.weight,
                 targetReps = log.targetReps,
                 sets = log.sets,
-                record = log.id in records,
+                record = record,
                 timed = log.timed,
             )
         },

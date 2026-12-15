@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.health.platform
 
+import io.github.alexanderop.eisen.feature.workout.loadRuns
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import io.github.alexanderop.eisen.core.Equipment
@@ -86,7 +87,7 @@ fun segmentTypeFor(exerciseId: String): Int? = SEGMENT_TYPES[exerciseId]
  * The workout as one plain-text line per exercise, for the notes field. Health apps show notes as
  * typed, so this is the share text without the Markdown. Exercises without a logged set are left out.
  */
-fun workoutNotes(workout: Workout): String = workout.exercises
+fun workoutNotes(workout: Workout): String = workout.exercises.flatMap { it.loadRuns() }
     .filter { log -> log.sets.any { it != null } }
     .joinToString("\n") { log ->
         // Spelled out: health apps show the notes to people who never saw the app's "BW".

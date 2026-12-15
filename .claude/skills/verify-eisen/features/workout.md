@@ -4,6 +4,24 @@ A lifter starts the next workout, taps a set when it is done (or holds it to pic
 away), rests while a clock counts down, says how many reps were left in the tank, and finishes. The set, the rating and the finished
 workout are saved to `eisen.json` as they happen.
 
+## Focus (default)
+
+The exercise list icon opens All exercises. Choose another exercise to change equipment, Warmup for warmup sets,
+or Workout overview for the full list and its full-screen rest preference. The overview tests below use that path.
+The Focus button in the overview returns to one exercise. Only the working weight changes upcoming sets.
+Editing a completed set changes its own weight, reps and rating.
+
+```sh
+eisenctl launch --fresh
+eisenctl tap "Start workout" && eisenctl wait "Log 5 reps" && eisenctl shot focus-ready
+eisenctl tap "Log 5 reps" && eisenctl wait "End rest" && eisenctl shot focus-rest
+eisenctl tap "Edit set 1 or rate effort" && eisenctl tap "Decrease weight" && eisenctl tap "Save changes"
+eisenctl tap "End rest" && eisenctl wait "SET 2 OF 5"
+eisenctl tap "All exercises" && eisenctl tap "Bench Press" && eisenctl wait "SET 1 OF 5"
+eisenctl tap "Finish" && eisenctl wait "1 of 18 sets logged" && eisenctl tap "Keep training"
+eisenctl doctor && eisenctl cleanup
+```
+
 ## Sub-features
 
 - `workout-start` opens the next workout as a running one.
@@ -45,7 +63,7 @@ eisenctl launch --fresh
 `Warmup` / `Workout`, and per exercise a line like `5×5 80kg` over five circles that each read `5`.
 
 ```sh
-eisenctl shot 01-home && eisenctl tap "Start workout" && eisenctl wait "Finish"
+eisenctl shot 01-home && eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish"
 eisenctl has "Workout A" "Warmup" "Hack Squat" "5×5 80kg"
 ```
 
@@ -93,7 +111,7 @@ A slide from set 2 to `4 reps` and letting go logs 4 in one step.
 
 ```sh
 eisenctl launch --fresh
-eisenctl tap "Start workout" && eisenctl wait "Finish" && eisenctl has "Tap: all reps\. Hold: pick the reps\." && eisenctl shot 10-hint
+eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl has "Tap: all reps\. Hold: pick the reps\." && eisenctl shot 10-hint
 eisenctl hold "5" 1 && eisenctl has "5 reps" "4 reps" "3 reps" "2 reps" "1 rep" "0 reps" && eisenctl shot 11-picker
 eisenctl back && eisenctl gone "4 reps" && jq -e '.active.exercises[0].sets == [null, null, null, null, null]' "$(eisenctl state 12-closed)"
 eisenctl hold "5" 1 && eisenctl tap "3 reps" && eisenctl wait "Set 1 of 5 done" && eisenctl has "Missed reps\. Rest longer\." "of 5:00" && eisenctl shot 13-picked-3
@@ -101,7 +119,7 @@ jq -e '.pickedReps and .active.exercises[0].sets == [3, null, null, null, null]'
 eisenctl tap "4 reps" && eisenctl has "80kg × 4" "Missed reps\. Rest longer\." && eisenctl shot 15-corrected
 jq -e '.active.exercises[0].sets == [4, null, null, null, null]' "$(eisenctl state 16-corrected)"
 eisenctl adb shell am force-stop io.github.alexanderop.eisen && eisenctl adb shell am start -n io.github.alexanderop.eisen/.MainActivity
-eisenctl wait "Finish" && eisenctl gone "Tap: all reps\. Hold: pick the reps\." && eisenctl shot 17-no-hint
+eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl gone "Tap: all reps\. Hold: pick the reps\." && eisenctl shot 17-no-hint
 # The slide: a press that stays down, moves over the numbers and lifts (see Gotchas).
 at() { eisenctl texts | grep -E "^(text|content-desc)=($1)$(printf '\t')" | sed -n "${2:-1}p" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]$' | grep -oE '[0-9]+' | tr '\n' ' ' | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }'; }
 read -r x y <<< "$(at 5 1)" && eisenctl adb shell input motionevent DOWN "$x" "$y" && sleep 1
@@ -123,13 +141,13 @@ exercise and after a force-stop, which takes the rest's alarm and countdown with
 
 ```sh
 eisenctl launch --fresh --animations
-eisenctl tap "Start workout" && eisenctl wait "Finish"
+eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish"
 eisenctl doubletap "5" 1 150 && eisenctl wait "Set 1 of 5 done" && eisenctl has "All reps done\." "of 1:30" && eisenctl shot 21-double-tap
 jq -e '.active.exercises[0].sets == [5, null, null, null, null]' "$(eisenctl state 22-double-tap)"
 eisenctl tap "Rest 15 seconds less" && eisenctl tap "Rest 15 seconds less" && eisenctl tap "Rest 15 seconds less" && eisenctl tap "Rest 15 seconds less"
 eisenctl adb shell input keyevent KEYCODE_HOME && sleep 1 && pid="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')" && eisenctl adb shell "run-as io.github.alexanderop.eisen kill -9 $pid"
 sleep 45 && eisenctl adb shell dumpsys notification --noredact | grep -q "android.title=String (Rest is over)" && eisenctl buzzed
-eisenctl adb shell am start -n io.github.alexanderop.eisen/.MainActivity > /dev/null && eisenctl wait "Finish" && eisenctl shot 23-after-the-end
+eisenctl adb shell am start -n io.github.alexanderop.eisen/.MainActivity > /dev/null && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl shot 23-after-the-end
 eisenctl hold "5" 2 && eisenctl tap "3 reps" && eisenctl wait "Set 2 of 5 done" && eisenctl has "Missed reps\. Rest longer\."
 eisenctl tap "4 reps" && eisenctl has "80kg × 4" && eisenctl shot 24-picked-corrected
 jq -e '.active.exercises[0].sets == [5, 4, null, null, null]' "$(eisenctl state 25-picked-corrected)"
@@ -137,7 +155,7 @@ eisenctl tap "Minimise rest timer" && eisenctl wait "Finish" && eisenctl tap "Mi
 eisenctl tap "Minimise rest timer" && eisenctl wait "Finish" && eisenctl tap "5×5 80kg" 1 && eisenctl wait "Do later" && eisenctl tap "Do later"
 eisenctl wait "Finish" && eisenctl tap "Missed reps\. Rest longer\." && eisenctl wait "Set 2 of 5 done" && eisenctl has "Hack Squat" && eisenctl shot 27-bar-opens-after-do-later
 eisenctl tap "Minimise rest timer" && eisenctl wait "Finish" && eisenctl adb shell am force-stop io.github.alexanderop.eisen && eisenctl adb shell am start -n io.github.alexanderop.eisen/.MainActivity > /dev/null
-eisenctl wait "Missed reps\. Rest longer\." && eisenctl adb shell dumpsys alarm | sed -n "/pending alarms/,/Pending user blocked/p" | grep -q "io.github.alexanderop.eisen.rest.OVER"
+eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Missed reps\. Rest longer\." && eisenctl adb shell dumpsys alarm | sed -n "/pending alarms/,/Pending user blocked/p" | grep -q "io.github.alexanderop.eisen.rest.OVER"
 eisenctl adb shell dumpsys notification --noredact | grep -q "android.title=String (Rest)"
 eisenctl tap "Missed reps\. Rest longer\." && eisenctl wait "Set 2 of 5 done" && eisenctl shot 28-bar-opens-after-restart
 eisenctl doctor && eisenctl cleanup

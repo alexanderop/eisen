@@ -44,6 +44,8 @@ class AwardsScreenTest {
 
     @Test fun `a record during the workout is said, and the saved workout reveals the medals and the XP`() {
         screen.tap("Start workout")
+        screen.tap("All exercises")
+        screen.tap("Workout overview")
         screen.has("Hack Squat", "5×5 145kg")
         for (set in 0 until 5) {
             screen.tap("5", set)

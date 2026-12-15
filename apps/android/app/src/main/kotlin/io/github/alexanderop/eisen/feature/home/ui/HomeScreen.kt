@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.feature.workout.completedLoad
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.alexanderop.eisen.core.ui.ChipLabelMax
 import io.github.alexanderop.eisen.core.ui.ChipRow
@@ -193,7 +194,7 @@ private fun records(workout: Workout, history: List<Workout>): List<String> {
     val ids = recordIds(history, 0)
     return workout.exercises.filter { it.id in ids }.map { log ->
         when {
-            log.equipment != Equipment.BODYWEIGHT -> "${log.name} ${fmt(log.weight, workout.unit)}"
+            log.equipment != Equipment.BODYWEIGHT -> "${log.name} ${fmt(log.completedLoad(), workout.unit)}"
             log.timed -> "${log.name} ${holdText(longestHold(log))}"
             else -> "${log.name} ${counted(totalReps(log), "rep")}"
         }
