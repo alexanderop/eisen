@@ -16,6 +16,7 @@ data class ActivityBlock(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val mode: TrainingMode = TrainingMode.AUTO,
     /** Live and imported sessions can be more precise than the minute picker. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val seconds: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val tabata: SessionTabata? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val fields: Set<SportField>? = null,
 )
 
@@ -44,6 +45,7 @@ fun validBlocks(blocks: List<ActivityBlock>): Boolean =
         blocks.all {
             validActivityName(it.sport) && it.minutes in 1..MAX_ACTIVITY_MINUTES &&
                 (it.seconds == null || it.seconds in 1..86400 && (it.seconds + 59) / 60 == it.minutes) &&
+                (it.tabata == null || (it.mode == TrainingMode.INTERVALS && it.tabata.valid())) &&
                 it.metrics.valid()
         } && blocks.sumOf { it.durationSeconds } <= MAX_ACTIVITY_MINUTES * 60
 
@@ -53,7 +55,10 @@ val ActivityBlock.durationSeconds: Int get() = seconds ?: minutes * 60
 val ActivityRoutine.minutes: Int get() = (blocks.sumOf { it.durationSeconds } + 59) / 60
 
 /** A new visit inherits the tracking setup, never observations from the previous visit. */
-fun ActivityBlock.forRepeat(): ActivityBlock = copy(metrics = SportMetrics(), seconds = null)
+fun ActivityBlock.forRepeat(): ActivityBlock {
+    val fresh = copy(metrics = SportMetrics(), seconds = null)
+    return if (tabata != null) fresh.withTabata(tabata) else fresh
+}
 
 fun ActivityRoutine.forRepeat(): ActivityRoutine = copy(blocks = blocks.map { it.forRepeat() })
 

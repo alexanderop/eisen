@@ -33,6 +33,9 @@ import io.github.alexanderop.eisen.feature.workout.Workout as FinishedWorkout
 sealed interface Msg {
     sealed interface Live : Msg {
         data object Start : Live
+        data class Voice(val enabled: Boolean) : Live
+        data class Add(val block: ActivityBlock, val start: Boolean = false) : Live
+        data class ChangeNext(val block: ActivityBlock) : Live
         data object Tick : Live
         data object Pause : Live
         data object Resume : Live
@@ -53,6 +56,9 @@ sealed interface Msg {
 
     sealed interface Activities : Msg {
         data object Open : Activities
+        data object Plan : Activities
+        data object CardioBoxing : Activities
+        data class Move(val from: Int, val to: Int) : Activities
         data object Close : Activities
         data class Repeat(val id: String) : Activities
         data class Use(val name: String) : Activities

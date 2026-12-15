@@ -33,6 +33,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
     val remaining = (MAX_ACTIVITY_MINUTES * 60 - total) / 60
     val reviewing = model.state.liveTraining?.reviewing == true
     var discard by rememberSaveable { mutableStateOf(false) }
+    var timing by rememberSaveable { mutableStateOf<Int?>(null) }
     var details by rememberSaveable { mutableStateOf<Int?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -49,6 +50,16 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
         }
     }
 
+    val timerIndex = timing
+    if (timerIndex != null && timerIndex in blocks.indices) {
+        val part = blocks[timerIndex]
+        SessionTimerSheet(part, model, dispatch, MAX_ACTIVITY_MINUTES * 60 - total + part.durationSeconds,
+            "Save changes", onClose = { timing = null }) {
+            dispatch(Msg.Activities.Put(timerIndex, it))
+            timing = null
+        }
+        return
+    }
     if (discard) {
         AlertDialog(
             onDismissRequest = { discard = false },
@@ -84,8 +95,21 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                     Icon(sportIcon(block.sport), contentDescription = null, Modifier.size(28.dp), tint = EisenColors.Primary)
                     Text(block.sport, style = MaterialTheme.typography.headlineSmall)
                 }
+                if (block.tabata != null && !reviewing) {
+                    Text("Changing the minutes replaces Tabata with a countdown.")
+                    TextButton(onClick = { editing = null; timing = index }) { Text("Edit timer") }
+                }
+                if (!reviewing && blocks.size > 1) Row {
+                    if (index > 0) TextButton(onClick = { dispatch(Msg.Activities.Move(index, index - 1)); editing = null }) { Text("Move earlier") }
+                    if (index < blocks.lastIndex) TextButton(onClick = { dispatch(Msg.Activities.Move(index, index + 1)); editing = null }) { Text("Move later") }
+                }
                 DurationPicker(block.minutes, remaining + block.minutes) {
-                    dispatch(Msg.Activities.Put(index, block.copy(minutes = it, seconds = if (it == block.minutes) block.seconds else null)))
+                    val changed = when {
+                        it == block.minutes -> block
+                        !reviewing && block.tabata != null -> block.countdown(it)
+                        else -> block.copy(minutes = it, seconds = null)
+                    }
+                    dispatch(Msg.Activities.Put(index, changed))
                     editing = null
                 }
                 if (!reviewing || blocks.size > 1) TextButton(onClick = {
@@ -93,7 +117,13 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                     editing = null
                 }) { Text("Remove activity", color = EisenColors.Destructive) }
             } else if (picking) {
-                Text(if (blocks.isEmpty()) "Log activity" else "Add activity", style = MaterialTheme.typography.headlineSmall)
+                Text(if (!blocks.isEmpty()) "Add activity" else if (draft.planning) "Plan a session" else "Log activity", style = MaterialTheme.typography.headlineSmall)
+                if (draft.planning && blocks.isEmpty()) {
+                    FilledTonalButton(onClick = { dispatch(Msg.Activities.CardioBoxing) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Cardio + boxing · 60 min")
+                    }
+                    Text("30 min on the cross trainer, then 3 rounds of boxing with Tabata.", color = EisenColors.MutedForeground)
+                }
                 if (blocks.isEmpty() && model.state.activityRoutines.isNotEmpty()) {
                     Text("Saved routines", color = EisenColors.MutedForeground)
                     model.state.activityRoutines.forEach { routine ->
@@ -107,11 +137,18 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                 }
                 val choices = remember(model.state.activitySessions) { activityChoices(model.state) }
                 ActivityPicker(choices, remaining) {
-                    dispatch(Msg.Activities.Put(blocks.size, it))
+                    val activity = when {
+                        !draft.planning || it.mode != TrainingMode.AUTO -> it
+                        it.sport == "Boxing" && it.minutes == 30 -> it.withTabata(boxingTabata)
+                        it.sport == "Jump rope" && it.minutes == 30 -> it.withTabata(SessionTabata())
+                        else -> it
+                    }
+                    dispatch(Msg.Activities.Put(blocks.size, activity))
                     choosing = false
                 }
             } else {
-                Text(draft.title ?: if (reviewing) "Review training" else "Log training", style = MaterialTheme.typography.headlineSmall)
+                if (draft.planning) SessionArt(blocks.map { it.sport }, Modifier.fillMaxWidth().height(150.dp))
+                Text(draft.title ?: if (reviewing) "Review training" else if (draft.planning) "Session plan" else "Log training", style = MaterialTheme.typography.headlineSmall)
                 Text(activityDuration(total), style = MaterialTheme.typography.displaySmall)
                 Text(if (reviewing) "Recorded time · One workout" else "Today · Counts as one workout", color = EisenColors.MutedForeground)
                 val colors = listOf(EisenColors.Primary, EisenColors.Rest, EisenColors.Warn)
@@ -121,23 +158,11 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                     }
                 }
                 blocks.forEachIndexed { i, part ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // The picture wears the colour of its stretch of the bar above.
-                        Icon(sportIcon(part.sport), contentDescription = null, Modifier.size(24.dp), tint = colors[i % colors.size])
-                        // A pill clips the leading letters when the two lines wrap at larger font scales.
-                        Column(
-                            Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { details = i },
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Text(part.sport, style = MaterialTheme.typography.titleMedium, color = EisenColors.Foreground)
-                            val summary = part.metricSummary()
-                            Text(
-                                summary.ifEmpty { "Details · ${resolvedMode(part).label}" },
-                                style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground,
-                            )
-                        }
-                        FilledTonalButton(onClick = { editing = i }) { Text(activityDuration(part.durationSeconds)) }
-                    }
+                    PlanRow(part, details = { details = i }, duration = { editing = i },
+                        timer = if (reviewing || resolvedMode(part) == TrainingMode.STRENGTH) null else ({ timing = i }))
+                }
+                if (!reviewing && blocks.all { it.metrics == SportMetrics() }) {
+                    SessionVoice(model, dispatch, preview = true)
                 }
                 if (remaining > 0 && !reviewing) {
                     OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) { Text("Add activity") }
@@ -159,15 +184,15 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                         enabled = validActivityName(name.trim()) && !duplicate, modifier = Modifier.fillMaxWidth(),
                     ) { Text("Save routine only") }
                 }
-                Button(
+                if (!draft.planning || blocks.any { it.metrics != SportMetrics() }) Button(
                     onClick = { dispatch(Msg.Activities.Save(if (naming) name else null)) },
                     enabled = !naming || (validActivityName(name.trim()) && !duplicate),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { Text(if (naming) "Save session and routine" else "Save session") }
                 if (!naming && !reviewing && blocks.all { it.metrics == SportMetrics() }) {
                     if (model.state.active == null) {
-                        FilledTonalButton(onClick = { dispatch(Msg.Live.Start) }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Start training")
+                        Button(onClick = { dispatch(Msg.Live.Start) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                            Text(if (draft.planning) "Start session" else "Start training")
                         }
                     } else {
                         Text("Finish your active workout to start live training.", color = EisenColors.MutedForeground)
@@ -182,9 +207,10 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
 }
 
 @Composable
-private fun ActivityPicker(choices: ActivityChoices, remaining: Int, add: (ActivityBlock) -> Unit) {
+internal fun ActivityPicker(choices: ActivityChoices, remaining: Int, live: Boolean = false, add: (ActivityBlock) -> Unit) {
     var custom by rememberSaveable { mutableStateOf("") }
-    Text("Choose a sport, then tap its minutes to adjust.", color = EisenColors.MutedForeground)
+    if (!live) Text("Choose a sport, then tap its minutes to adjust.", color = EisenColors.MutedForeground)
+    else Text("More activities", style = MaterialTheme.typography.titleMedium)
     if (choices.recent.isNotEmpty()) {
         Text("Recent", style = MaterialTheme.typography.titleMedium)
         SportChips(choices.recent, remaining, add)
@@ -207,7 +233,9 @@ private fun ActivityPicker(choices: ActivityChoices, remaining: Int, add: (Activ
 private fun SportChips(choices: List<ActivityBlock>, remaining: Int, add: (ActivityBlock) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         choices.forEach { choice ->
-            FilledTonalButton(onClick = { add(choice.copy(minutes = choice.minutes.coerceAtMost(remaining))) }) {
+            FilledTonalButton(onClick = {
+                add(if (choice.minutes > remaining) choice.countdown(remaining) else choice)
+            }) {
                 Icon(sportIcon(choice.sport), contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(choice.sport)

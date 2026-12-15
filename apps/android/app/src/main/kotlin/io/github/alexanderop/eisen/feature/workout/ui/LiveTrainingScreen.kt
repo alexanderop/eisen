@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
@@ -18,9 +19,13 @@ import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.LiveGuide
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
-import io.github.alexanderop.eisen.core.holdText
 import io.github.alexanderop.eisen.core.ui.EisenColors
-import io.github.alexanderop.eisen.core.ui.sportIcon
+import io.github.alexanderop.eisen.core.ui.Icons
+import io.github.alexanderop.eisen.core.ui.ProgressRing
+import io.github.alexanderop.eisen.core.ui.formatClock
+import io.github.alexanderop.eisen.feature.workout.activityDuration
+import io.github.alexanderop.eisen.feature.workout.durationSeconds
+import io.github.alexanderop.eisen.feature.workout.resolvedMode
 import io.github.alexanderop.eisen.core.ui.ProgressTrack
 import io.github.alexanderop.eisen.feature.workout.LiveTraining
 import io.github.alexanderop.eisen.feature.workout.TrainingMode
@@ -37,12 +42,14 @@ internal fun TrainingModePicker(mode: TrainingMode, select: (TrainingMode) -> Un
 @Composable
 fun LiveTrainingScreen(model: Model, live: LiveTraining, dispatch: (Msg) -> Unit) {
     Surface(color = EisenColors.Background, contentColor = EisenColors.Foreground) {
-        LiveTrainingContent(model, live, dispatch)
+        // Each activity owns its scroll, controls and clock. Replace the whole subtree at a handoff.
+        key(live.startedAt, live.index) { LiveTrainingContent(model, live, dispatch) }
     }
 }
 
 @Composable
 private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg) -> Unit) {
+    var queue by rememberSaveable(live.index) { mutableStateOf<QueueSheet?>(null) }
     var discard by rememberSaveable { mutableStateOf(false) }
     BackHandler { discard = true }
     val elapsed = live.elapsed(model.now)
@@ -50,7 +57,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
     val over = live.over(model.now)
     val paused = live.pausedAt != null
     val last = live.last(model.now)
-    val guide = remember(live.startedAt, live.index) { LiveGuide(model, live) }
+    val guide = remember(live.startedAt, live.index, live.voice, live.seed) { LiveGuide(model, live) }
     val phase = if (live.countsUp || over) null else guide.phase(elapsed)
     val tint = when {
         paused -> EisenColors.MutedForeground
@@ -58,69 +65,122 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
         else -> EisenColors.Primary
     }
     val seconds = if (live.countsUp) elapsed / 1000 else (live.limit - elapsed + 999) / 1000
+    val next = live.plan.getOrNull(live.index + 1)?.takeUnless { last }
+    val room = roomForActivity(live, model.now)
+    val total = live.done.sumOf { it.durationSeconds } + (elapsed / 1000).toInt()
     Column(
-        Modifier.fillMaxSize().keepScreenOn()
-            .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().keepScreenOn().windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 20.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Activity ${live.index + 1} of ${live.plan.size}", Modifier.weight(1f), color = EisenColors.MutedForeground)
+            Text(formatClock(total), fontWeight = FontWeight.Bold)
             TextButton(onClick = { discard = true }) { Text("End training") }
         }
-        ProgressTrack((live.index + elapsed.toFloat() / live.limit) / live.plan.size, tint, Modifier.fillMaxWidth())
-        key(live.index) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (live.plan.size <= 16) live.plan.indices.forEach { index ->
+                ProgressTrack((live.index - index + elapsed.toFloat() / live.limit).coerceIn(0f, 1f),
+                    if (index == live.index) tint else EisenColors.Primary, Modifier.weight(1f), 4.dp, animate = false)
+            } else ProgressTrack((live.index + elapsed.toFloat() / live.limit) / live.plan.size, tint, Modifier.fillMaxWidth(), animate = false)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { queue = QueueSheet.PLAN }) {
+                Icon(Icons.History, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Session plan")
+            }
+            Spacer(Modifier.weight(1f))
+            if (!over && live.mode != TrainingMode.STRENGTH) SessionVoice(model, dispatch)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
             ) {
-                Icon(sportIcon(live.current.sport), contentDescription = null, Modifier.size(56.dp), tint = tint)
-                Text(live.current.sport, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                val label = when {
-                    over -> "Activity complete"
-                    paused -> "Paused"
-                    else -> phase?.label ?: live.mode.label
-                }
-                Text(label, color = tint, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                Text(
-                    holdText(phase?.left ?: seconds.toInt()), Modifier.fillMaxWidth(),
-                    autoSize = TextAutoSize.StepBased(minFontSize = 26.sp, maxFontSize = 104.sp),
-                    maxLines = 1, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, color = tint,
-                )
-                phase?.call?.let { Text(it, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
-                val time = when {
-                    live.countsUp -> "Elapsed · ${live.current.minutes} min planned"
-                    phase?.left != null -> "${holdText(seconds.toInt())} left in activity"
-                    else -> "Remaining"
-                }
-                Text(time, color = EisenColors.MutedForeground)
-                if (live.mode == TrainingMode.STRENGTH) {
-                    StrengthSets(live.sets, model.state.settings.unit) { dispatch(Msg.Live.Sets(it)) }
-                }
-                if (!last) {
-                    val next = live.plan[live.index + 1]
-                    Text("Up next · ${next.sport} · ${next.minutes} min", textAlign = TextAlign.Center)
+                if (over) {
+                    Text("${live.current.sport} finished · ${activityDuration((elapsed / 1000).toInt())}", color = EisenColors.Primary)
+                    if (next != null) {
+                        SessionArt(listOf(next.sport), Modifier.fillMaxWidth().height(126.dp))
+                        Text("Up next · ${next.sport}", style = MaterialTheme.typography.headlineMedium)
+                        Text(next.tabata?.summary() ?: activityDuration(next.durationSeconds), color = EisenColors.MutedForeground)
+                        if (resolvedMode(next) != TrainingMode.STRENGTH) Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { queue = QueueSheet.NEXT }) { Text("Edit timer") }
+                            SessionVoice(model, dispatch)
+                        }
+                    } else {
+                        Text("Plan complete", style = MaterialTheme.typography.headlineLarge)
+                        if (room >= rope(model).durationSeconds) {
+                            Text("Keep going", color = EisenColors.Primary)
+                            ExtraRope(model, true, { queue = QueueSheet.ROPE }) { dispatch(Msg.Live.Add(it, start = true)) }
+                        }
+                    }
+                } else {
+                    Text(live.current.sport, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    phase?.detail?.let { Text(it, color = EisenColors.MutedForeground, textAlign = TextAlign.Center) }
+                    val label = if (paused) "Paused" else phase?.label ?: live.mode.label
+                    val remaining = phase?.progress?.let { 1f - it } ?: (1f - elapsed.toFloat() / live.limit)
+                    ProgressRing(remaining, tint, if (live.countsUp) 180.dp else 218.dp, 7.dp, animate = false) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(label, color = tint, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                            Text(
+                                formatClock(phase?.left ?: seconds.toInt()), Modifier.fillMaxWidth(),
+                                autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 60.sp),
+                                maxLines = 1, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                    val tabata = live.current.tabata
+                    if (tabata != null) {
+                        Row(Modifier.fillMaxWidth(.85f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            repeat(tabata.intervals) { index ->
+                                val fill = if (index < (phase?.interval ?: 0)) tint else EisenColors.Muted
+                                Box(Modifier.weight(1f).height(8.dp).background(fill, MaterialTheme.shapes.extraSmall))
+                            }
+                        }
+                        Text("${tabata.work}s work / ${tabata.rest}s rest", color = EisenColors.MutedForeground)
+                    }
+                    if (tabata?.coach == true || phase?.call != null) {
+                        Text(phase?.call.orEmpty(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                    }
+                    if (live.countsUp) Text("Elapsed · ${live.current.minutes} min planned", color = EisenColors.MutedForeground)
+                    else if (phase?.left != null) Text("${formatClock(seconds.toInt())} left in activity", color = EisenColors.MutedForeground)
+                    if (live.mode == TrainingMode.STRENGTH) {
+                        StrengthSets(live.sets, model.state.settings.unit) { dispatch(Msg.Live.Sets(it)) }
+                    }
                 }
             }
         }
-        Button(
-            onClick = { dispatch(Msg.Live.Next) },
-            enabled = recorded,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-        ) { Text(if (last) "Review session" else "Next activity", style = MaterialTheme.typography.titleLarge) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (!over && next != null) Text("Up next · ${next.sport} · ${activityDuration(next.durationSeconds)}", Modifier.weight(1f))
+            else Spacer(Modifier.weight(1f))
+            if (room >= 60) TextButton(onClick = { queue = QueueSheet.ADD }) {
+                Icon(Icons.Plus, null, Modifier.size(18.dp))
+                Text("Add activity")
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (!over) {
-                FilledTonalButton(
-                    onClick = { dispatch(if (paused) Msg.Live.Resume else Msg.Live.Pause) },
-                    modifier = Modifier.weight(1f),
-                ) { Text(if (paused) "Resume" else "Pause") }
-            }
-            if (!last && live.sets.isEmpty()) {
-                OutlinedButton(onClick = { dispatch(Msg.Live.Skip) }, modifier = Modifier.weight(1f)) { Text("Skip activity") }
+            if (!over) FilledTonalButton(
+                onClick = { dispatch(if (paused) Msg.Live.Resume else Msg.Live.Pause) },
+                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+            ) { Text(if (paused) "Resume" else "Pause") }
+            Button(
+                onClick = { dispatch(Msg.Live.Next) },
+                enabled = recorded, modifier = Modifier.weight(if (over) 1f else 1.4f).heightIn(min = 56.dp),
+            ) {
+                Text(when {
+                    next == null -> "Review session"
+                    over -> "Start ${next.sport}"
+                    else -> "Next activity"
+                }, textAlign = TextAlign.Center)
             }
         }
+        if (!over && !last && live.sets.isEmpty()) TextButton(onClick = { dispatch(Msg.Live.Skip) }) { Text("Skip activity") }
+        if (over && next != null) TextButton(onClick = { dispatch(Msg.Live.Finish) }) { Text("Finish here") }
     }
+    queue?.let { mode -> key(mode) { SessionQueue(mode, live, model, dispatch) { queue = it } } }
 
     if (discard) {
         AlertDialog(

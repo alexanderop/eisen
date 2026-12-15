@@ -192,10 +192,30 @@ eisenctl adb shell am start -a android.intent.action.MAIN -c android.intent.cate
 eisenctl wait Paused && eisenctl has "Activity 1 of 2" Resume && eisenctl shot 05-mixed-restored
 after="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')"; [ "$after" != "$before" ]
 eisenctl tap Resume && eisenctl wait Pause && eisenctl tap "Next activity" && eisenctl wait "Activity 2 of 2"
-eisenctl wait "[1-9][0-9]?s" && eisenctl has Running Stopwatch && eisenctl shot 06-mixed-stopwatch
+eisenctl wait "0:(0[1-9]|[1-5][0-9])" && eisenctl has Running Stopwatch && eisenctl shot 06-mixed-stopwatch
 eisenctl tap "Review session" && eisenctl wait "Review training" && eisenctl shot 07-mixed-review
 eisenctl tap "Save session" && eisenctl wait "Repeat · .*"
 jq -e '.liveTraining == null and (.timerSessions | length) == 0 and (.activitySessions | length) == 1 and (.activitySessions[0].routine.blocks | map(.sport)) == ["Cross trainer","Running"]' "$(eisenctl state 08-mixed-saved)"
+eisenctl doctor && eisenctl cleanup
+```
+
+**Intervals inside a session.** A planned activity can use a saved Tabata preset or custom work,
+rest, intervals and rounds. The 30-minute boxing preset repeats the same 10-minute clock three times.
+Each clock starts with ten seconds to get ready. Adding an activity leaves the current timer running.
+
+```sh
+eisenctl launch --state short-timers
+eisenctl tap "Quick actions" && eisenctl tap "Plan a session" && eisenctl tap "Cardio + boxing · 60 min"
+eisenctl wait "Start session" && eisenctl shot session-plan
+eisenctl tap "Timer for Boxing" && eisenctl wait "Quick Tabata" && eisenctl shot session-presets
+eisenctl tap "Save changes" && eisenctl tap "Start session" && eisenctl wait "Activity 1 of 2"
+eisenctl said go && eisenctl tap "Next activity" && eisenctl wait "Get ready"
+eisenctl wait Work 15 && eisenctl said get-ready round-1 && eisenctl shot session-boxing
+eisenctl tap "Add activity" && eisenctl tap "Queue next" && eisenctl wait "Activity 2 of 3"
+eisenctl wait Rest 25 && eisenctl shot session-queued
+eisenctl tap "Next activity" && eisenctl wait "Activity 3 of 3" && eisenctl wait Work 15
+eisenctl tap "Review session" && eisenctl wait "Save session" && eisenctl tap "Save session"
+jq -e '(.timerSessions | length) == 0 and (.activitySessions[0].routine.blocks | map(.sport)) == ["Cross trainer","Boxing","Jump rope"]' "$(eisenctl state session-saved)"
 eisenctl doctor && eisenctl cleanup
 ```
 

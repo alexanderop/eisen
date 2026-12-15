@@ -2,6 +2,8 @@ package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.feature.timer.ACTIVITIES
+import io.github.alexanderop.eisen.feature.workout.boxingTabata
+import io.github.alexanderop.eisen.feature.workout.withTabata
 import io.github.alexanderop.eisen.feature.workout.ActivityBlock
 import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
 import io.github.alexanderop.eisen.feature.workout.ActivitySession
@@ -18,6 +20,8 @@ data class ActivityDraft(
     val startedAt: Long? = null,
     val finishedAt: Long? = null,
     val routineSource: String? = null,
+    val voice: Boolean? = null,
+    val planning: Boolean = false,
 )
 
 data class ActivityChoices(val recent: List<ActivityBlock>, val other: List<ActivityBlock>)
@@ -48,6 +52,18 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
     }
 
     return when (msg) {
+        Msg.Activities.Plan -> if (draft != null || state.active != null || state.liveTraining != null) model.only()
+            else model.copy(activityDraft = ActivityDraft(planning = true)).only()
+        Msg.Activities.CardioBoxing -> {
+            if (draft == null || draft.blocks.isNotEmpty()) return model.only()
+            val blocks = listOf(ActivityBlock("Cross trainer", 30), ActivityBlock("Boxing", 30).withTabata(boxingTabata))
+            model.copy(activityDraft = draft.copy(blocks = blocks, title = "Cardio + boxing")).only()
+        }
+        is Msg.Activities.Move -> {
+            if (draft == null || state.liveTraining != null || msg.from !in draft.blocks.indices ||
+                msg.to !in draft.blocks.indices || msg.from == msg.to) return model.only()
+            edit(draft.blocks.toMutableList().apply { add(msg.to, removeAt(msg.from)) })
+        }
         Msg.Activities.Open -> if (draft != null) model.only() else model.copy(activityDraft = ActivityDraft()).only()
         Msg.Activities.Close -> model.copy(activityDraft = null).only()
         is Msg.Activities.Repeat -> {
@@ -59,7 +75,7 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
         is Msg.Activities.Use -> {
             val routine = state.activityRoutines.find { it.name == msg.name } ?: return model.only()
             if (draft == null || draft.blocks.isNotEmpty()) return model.only()
-            model.copy(activityDraft = ActivityDraft(routine.forRepeat().blocks, routine.name, routineSource = routine.name)).only()
+            model.copy(activityDraft = draft.copy(blocks = routine.forRepeat().blocks, title = routine.name, routineSource = routine.name)).only()
         }
         is Msg.Activities.Put -> {
             if (draft == null || msg.index !in 0..draft.blocks.size) return model.only()

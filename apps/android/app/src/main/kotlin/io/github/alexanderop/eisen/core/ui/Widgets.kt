@@ -202,8 +202,8 @@ internal fun grownFraction(target: Float): Float {
 
 /** A ring that is full at [fraction] 1 (and stays full past it), with [content] in its middle. */
 @Composable
-internal fun ProgressRing(fraction: Float, color: Color, size: Dp, stroke: Dp, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
-    val shown = grownFraction(fraction.coerceIn(0f, 1f))
+internal fun ProgressRing(fraction: Float, color: Color, size: Dp, stroke: Dp, modifier: Modifier = Modifier, animate: Boolean = true, content: @Composable BoxScope.() -> Unit = {}) {
+    val shown = if (animate) grownFraction(fraction.coerceIn(0f, 1f)) else fraction.coerceIn(0f, 1f)
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val width = stroke.toPx()
@@ -218,8 +218,8 @@ internal fun ProgressRing(fraction: Float, color: Color, size: Dp, stroke: Dp, m
 
 /** A thin bar that is full at [fraction] 1 (and stays full past it). */
 @Composable
-internal fun ProgressTrack(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp) {
-    val shown = grownFraction(fraction.coerceIn(0f, 1f))
+internal fun ProgressTrack(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp, animate: Boolean = true) {
+    val shown = if (animate) grownFraction(fraction.coerceIn(0f, 1f)) else fraction.coerceIn(0f, 1f)
     Box(modifier.fillMaxWidth().height(height).clip(CircleShape).background(EisenColors.Muted)) {
         if (shown > 0f) Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(CircleShape).background(color))
     }

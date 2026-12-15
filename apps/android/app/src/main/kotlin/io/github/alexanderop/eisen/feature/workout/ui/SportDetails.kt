@@ -78,7 +78,7 @@ internal fun SportDetails(
         effort = value(SportField.EFFORT), heartRate = value(SportField.HEART_RATE), notes = notes.trim(), sets = metrics.sets,
     )
     val fields = SportField.entries.filter { it.name in selected }
-    val result = block.copy(mode = mode, metrics = edited, fields = fields.toSet())
+    val result = block.copy(mode = mode, metrics = edited, fields = fields.toSet(), tabata = block.tabata.takeIf { mode == TrainingMode.INTERVALS })
 
     Text(block.sport, style = MaterialTheme.typography.headlineSmall)
     if (!reviewing) {

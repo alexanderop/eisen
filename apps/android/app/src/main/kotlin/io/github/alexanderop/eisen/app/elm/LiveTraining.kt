@@ -9,6 +9,7 @@ private const val LEAD = TIMER_LEAD_IN_SECONDS * 1000L
 
 /** Fit whole rounds into the chosen duration. The last round has no trailing rest. */
 internal fun liveConfig(model: Model, live: LiveTraining): TimerConfig {
+    live.current.tabata?.let { return it.config() }
     val total = (live.limit / 1000).toInt()
     val boxing = live.mode == TrainingMode.BOXING
     if (boxing || live.mode == TrainingMode.INTERVALS) {
@@ -38,20 +39,25 @@ private fun liveTimer(model: Model, live: LiveTraining) = TimerRun(
     id = "mixed:${live.startedAt}:${live.index}",
     name = live.current.sport,
     config = liveConfig(model, live),
-    calls = model.settings.timerCalls,
+    calls = sessionCalls(model),
     startedAt = live.anchor - LEAD,
     pausedAt = live.pausedAt,
     seed = live.seed,
 )
 
-data class LivePhase(val label: String, val call: String?, val left: Int?)
+data class LivePhase(
+    val label: String, val call: String?, val left: Int?,
+    val progress: Float? = null, val detail: String? = null, val interval: Int? = null,
+)
 
 /** The view caches this object for a single activity. Generating every boxing cue on each tick is expensive. */
 class LiveGuide(model: Model, live: LiveTraining) {
     private val timer = liveTimer(model, live)
+    private val intervals = live.current.tabata?.let { SessionIntervals(model, live, it) }
     private val cues = if (timer.config.mode == TimerMode.BOXING) runCues(timer) else emptyList()
 
     fun phase(elapsed: Long): LivePhase {
+        intervals?.let { return it.phase(elapsed) }
         val config = timer.config
         if (config.mode == TimerMode.AMRAP) return LivePhase("Countdown", null, null)
         val active = elapsed + LEAD
@@ -87,14 +93,19 @@ internal fun liveNotice(live: LiveTraining, now: Long): Cmd.ShowTimer {
 }
 
 private fun liveCommands(model: Model, live: LiveTraining): List<Cmd> {
+    val tabata = live.current.tabata
     val schedule = when {
         live.pausedAt != null || live.over(model.now) -> Cmd.ScheduleTimer(emptyList(), emptyList(), null)
         live.countsUp -> {
             // A stopwatch has no final call or deadline, and needs no wake lock.
-            val start = if (live.anchor == model.now && model.settings.timerCalls.phases) listOf(TimerSound(live.anchor, "go")) else emptyList()
+            val start = if (live.anchor == model.now && sessionCalls(model).phases) listOf(TimerSound(live.anchor, "go")) else emptyList()
             Cmd.ScheduleTimer(start, emptyList(), null)
         }
-        else -> schedule(model, liveTimer(model, live), model.now)
+        tabata != null -> SessionIntervals(model, live, tabata).schedule(liveTimer(model, live))
+        else -> {
+            val scheduled = schedule(model, liveTimer(model, live), model.now)
+            if (sessionVoice(model)) scheduled else scheduled.copy(sounds = scheduled.sounds.filter { it.sound.startsWith("beep") })
+        }
     }
     return listOf(schedule, liveNotice(live, model.now))
 }
@@ -119,7 +130,8 @@ private fun completedBlock(model: Model, live: LiveTraining, now: Long): Activit
         TimerMode.BOXING -> SportMetrics(
             rounds = rounds, combinations = calls?.first?.takeIf { it > 0 }, punches = calls?.second?.takeIf { it > 0 },
         )
-        TimerMode.TABATA -> SportMetrics(intervals = rounds)
+        TimerMode.TABATA -> live.current.tabata?.let { SessionIntervals(model, live, it).metrics(live.elapsed(now)) }
+            ?: SportMetrics(intervals = rounds)
         else -> SportMetrics(sets = live.sets)
     }
     return live.current.copy(minutes = (seconds + 59) / 60, seconds = seconds, metrics = metrics)
@@ -128,12 +140,16 @@ private fun completedBlock(model: Model, live: LiveTraining, now: Long): Activit
 internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
     val now = env.now
     val live = model.state.liveTraining
+    if (msg is Msg.Live.Voice && live == null) {
+        val draft = model.activityDraft ?: return model.only()
+        return model.copy(activityDraft = draft.copy(voice = msg.enabled)).only()
+    }
     if (msg == Msg.Live.Start) {
         val draft = model.activityDraft ?: return model.only()
         if (live != null || model.state.active != null || model.timer != null || model.pendingStart != null ||
             !validBlocks(draft.blocks) ||
             draft.blocks.any { it.metrics != SportMetrics() }) return model.only()
-        val run = LiveTraining(draft.blocks, draft.title, now, env.newSeed(), routineSource = draft.routineSource)
+        val run = LiveTraining(draft.blocks, draft.title, now, env.newSeed(), routineSource = draft.routineSource, voice = draft.voice)
         val (stopped, stop) = stopRest(model)
         val started = stopped.copy(now = now, activityDraft = null).withState { it.copy(liveTraining = run) }
         val commands = stop + liveCommands(started, run)
@@ -151,6 +167,26 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
     }
     return when (msg) {
         Msg.Live.Start -> model.only()
+        is Msg.Live.Voice -> run(live.copy(voice = msg.enabled))
+        is Msg.Live.Add, is Msg.Live.ChangeNext -> {
+            val next = live.index + 1
+            val plan = live.plan.toMutableList()
+            val block = when (msg) {
+                is Msg.Live.Add -> msg.block.also { plan.add(next, it) }
+                is Msg.Live.ChangeNext -> {
+                    if (next !in plan.indices || plan[next].sport != msg.block.sport) return model.only()
+                    msg.block.also { plan[next] = it }
+                }
+                else -> return model.only()
+            }
+            if (block.metrics != SportMetrics() || !validBlocks(plan) ||
+                block.durationSeconds > live.budget - live.elapsed(now) / 1000) return model.only()
+            val updated = live.copy(plan = plan)
+            val added = change(updated)
+            // Appending never moves the current clock or replaces the audio already queued.
+            if (msg is Msg.Live.Add && msg.start && live.over(now)) liveUpdate(Msg.Live.Next, added, env)
+            else added and liveNotice(updated, now)
+        }
         Msg.Live.Tick -> {
             if (live.pausedAt != null) return model.only()
             // The clock was set back between two ticks: the time already trained stays, as on Resume.

@@ -25,7 +25,7 @@ fun resolvedMode(block: ActivityBlock): TrainingMode = when {
 }
 
 /**
- * The plan never changes during a run. Actual time and observations are separate. [anchor] is
+ * New activities can be inserted after the current activity. Actual time and observations are separate. [anchor] is
  * shifted by each pause so a process restart or a sleeping screen never loses elapsed time.
  */
 @Serializable
@@ -41,6 +41,7 @@ data class LiveTraining(
     val sets: List<StrengthSet> = emptyList(),
     val finishedAt: Long? = null,
     val routineSource: String? = null,
+    val voice: Boolean? = null,
 ) {
     val reviewing: Boolean get() = finishedAt != null
     val current: ActivityBlock get() = plan[index]
