@@ -59,6 +59,11 @@ fun subscriptions(model: Model): Set<Sub> = buildSet {
     if (model.visible) {
         if (model.nav.tab == Tab.HOME && model.state.active == null && model.state.liveTraining == null &&
             model.timer == null && model.rest == null && model.hold == null) add(Sub.TodayAt(nextTodayChange(model)))
+        // Re-rank while the diary is left open, even when there are no scheduled foods.
+        if (model.nav.tab == Tab.FOOD && model.food.day == today(model) && model.state.foodLog.isNotEmpty()) {
+            val interval = 5 * 60_000L
+            add(Sub.TodayAt((model.now / interval + 1) * interval))
+        }
         nextDailyAt(model)?.let { add(Sub.DailyClock(it)) }
     }
 }

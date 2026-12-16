@@ -373,10 +373,10 @@ private val SOURCE_ORDER = listOf(FoodSource.OWN, FoodSource.SCANNED, FoodSource
 
 /**
  * The foods whose name or brand holds every word typed, best first: a word that starts a word of the name before
- * one inside it, then the foods logged most often, then the lifter's own before scanned ones before the plain
+ * one inside it, then the usual foods at this time, the foods logged most often, then the lifter's own before scanned ones before the plain
  * ones. Empty while nothing is typed.
  */
-fun searchFoods(foods: List<Food>, query: String, log: List<FoodEntry>, limit: Int = 50): List<Food> {
+fun searchFoods(foods: List<Food>, query: String, log: List<FoodEntry>, limit: Int = 50, usual: Set<String> = emptySet()): List<Food> {
     val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (words.isEmpty()) return emptyList()
     val counts = log.groupingBy { it.foodId }.eachCount()
@@ -388,6 +388,7 @@ fun searchFoods(foods: List<Food>, query: String, log: List<FoodEntry>, limit: I
     }
         .sortedWith(
             compareByDescending<Pair<Food, Int>> { it.second }
+                .thenByDescending { it.first.id in usual }
                 .thenByDescending { counts[it.first.id] ?: 0 }
                 .thenBy { SOURCE_ORDER.indexOf(it.first.source) }
                 .thenBy { it.first.name.length },

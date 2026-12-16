@@ -49,7 +49,7 @@ eisenctl font 1.0
 eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 11-home
 for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add" && eisenctl small && eisenctl shot 11b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl visible "Today" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 11c-food
+eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl tap "Show week" && eisenctl tap "Macros" && eisenctl visible "Hide week" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 11c-food
 for i in 1 2 3; do eisenctl visible "Set a goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Set a goal" "Carbs 0 g" "Fat 0 g" && eisenctl small
 eisenctl tap "\+ Add" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 11d-add
@@ -97,7 +97,7 @@ eisenctl font 1.3
 eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 21-home
 for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add" && eisenctl small && eisenctl shot 21b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl visible "Today" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 21c-food
+eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl tap "Show week" && eisenctl tap "Macros" && eisenctl visible "Hide week" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 21c-food
 for i in 1 2 3; do eisenctl visible "Set a goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Set a goal" "Carbs 0 g" "Fat 0 g" && eisenctl small
 eisenctl tap "\+ Add" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 21d-add
@@ -145,7 +145,7 @@ eisenctl font 2.0
 eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 31-home
 for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add" && eisenctl small && eisenctl shot 31b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl visible "Today" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 31c-food
+eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl tap "Show week" && eisenctl tap "Macros" && eisenctl visible "Hide week" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add" "Quick kcal" && eisenctl small && eisenctl shot 31c-food
 for i in 1 2 3; do eisenctl visible "Set a goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Set a goal" "Carbs 0 g" "Fat 0 g" && eisenctl small
 eisenctl tap "\+ Add" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 31d-add

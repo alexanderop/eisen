@@ -1,6 +1,8 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.feature.food.AgainItem
+import io.github.alexanderop.eisen.feature.food.AGAIN_SIZE
+import io.github.alexanderop.eisen.feature.food.AGAIN_DAYS
 import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.iconOfEntry
@@ -14,6 +16,8 @@ import io.github.alexanderop.eisen.feature.food.weekOf
 import io.github.alexanderop.eisen.feature.food.dayOfMonth
 import io.github.alexanderop.eisen.feature.food.commonFoods
 import io.github.alexanderop.eisen.feature.food.usualAt
+import io.github.alexanderop.eisen.feature.food.UsualMeal
+import io.github.alexanderop.eisen.feature.food.usualMeals
 import io.github.alexanderop.eisen.feature.food.Totals
 import io.github.alexanderop.eisen.feature.food.again
 import io.github.alexanderop.eisen.feature.food.dayAfter
@@ -80,17 +84,38 @@ fun againItems(model: Model): List<AgainItem> = again(model.state.foodLog, { kno
 data class AddSuggestions(val usual: List<AgainItem>, val recent: List<AgainItem>, val common: List<AgainItem>)
 
 fun addSuggestions(model: Model): AddSuggestions {
-    val usual = usualAt(model.state.foodLog, { knownFood(model, it) }, model.now, model.zone)
+    val history = model.state.foodLog
+    val usual = if (model.food.day != null && model.food.day != today(model)) emptyList()
+        else usualAt(history, { knownFood(model, it) }, model.now, model.zone)
     val ids = usual.map { it.food.id }.toSet()
-    val recent = againItems(model).filter { it.food.id !in ids }
+    val recent = history.asSequence()
+        .filter { it.foodId != null && it.foodId !in ids && it.amount != null && model.now - it.at in 0 until AGAIN_DAYS * 86_400_000L }
+        .sortedByDescending { it.at }.distinctBy { it.foodId }
+        .mapNotNull { entry ->
+            val food = entry.foodId?.let { knownFood(model, it) } ?: return@mapNotNull null
+            AgainItem(food, entry.amount ?: return@mapNotNull null)
+        }.take(AGAIN_SIZE).toList()
     val common = if (usual.isEmpty() && recent.isEmpty()) commonFoods(plainFoodsOf(model), model.state.foodLog) else emptyList()
     return AddSuggestions(usual, recent, common)
+}
+
+/** Never forecast for a day being filled in later. Use actual finishes from all three training flows. */
+fun suggestedMeals(model: Model): List<UsualMeal> {
+    if (model.food.day != today(model)) return emptyList()
+    val state = model.state
+    val ends = state.history.mapNotNull { it.finishedAt } + state.activitySessions.mapNotNull { it.finishedAt } +
+        state.timerSessions.map { it.finishedAt }
+    return usualMeals(state.foodLog, model.now, model.zone, { knownFood(model, it) }, ends,
+        state.mealPreferences, state.meals, plannedToday(model), state.foodGoal)
 }
 
 /** What the search of the add screen finds on the phone for what is typed, best first. */
 fun foodResults(model: Model): List<Food> {
     val add = model.food.add ?: return emptyList()
-    return searchFoods(knownFoods(model), add.query, model.state.foodLog)
+    val usual = if (model.food.day == today(model)) {
+        usualAt(model.state.foodLog, { knownFood(model, it) }, model.now, model.zone).map { it.food.id }.toSet()
+    } else emptySet()
+    return searchFoods(knownFoods(model), add.query, model.state.foodLog, usual = usual)
 }
 
 /** What Open Food Facts found that the phone does not already list. */

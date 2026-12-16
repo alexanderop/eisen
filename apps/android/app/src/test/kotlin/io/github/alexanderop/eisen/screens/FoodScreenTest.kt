@@ -134,6 +134,9 @@ class FoodScreenTest {
 
     @Test fun `macros, the goal and its fill, quick kcal past the goal, yesterday on the strip, the credit`() {
         screen.tab("Food")
+        screen.gone("Previous week", "Carbs 0 g", "Fat 0 g")
+        screen.tap("Show week")
+        screen.tap("Macros")
         screen.has("2,400 kcal left", "Today", "Previous week", "More", "Calories 0 / 2,400 kcal", "Protein 0 / 160 g", "Carbs 0 g", "Fat 0 g", "Goals")
         screen.tap("Goals")
         screen.has("Goal per day")
@@ -170,6 +173,7 @@ class FoodScreenTest {
         screen.has("Land on your goal today to start a streak")
         screen.tab("Food")
         screen.has("Land on your goal today to start a streak")
+        screen.tap("Show week")
         screen.tap("Tue 24")
         screen.tap("Quick kcal")
         screen.type("2300")
@@ -231,6 +235,7 @@ class FoodScreenTest {
 
     @Test fun `meals, copy yesterday and the week in Progress`() {
         screen.tab("Food")
+        screen.tap("Show week")
         screen.tap("Tue 24")
         screen.has("Yesterday")
         screen.tap("+ Add")

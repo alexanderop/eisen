@@ -48,6 +48,7 @@ class FixturesTest {
         "lifter" to ::lifter,
         "food" to ::food,
         "food-history" to ::foodHistory,
+        "food-routine" to ::foodRoutine,
         "food-weight" to ::foodWeight,
         "routines" to ::routines,
     )
@@ -135,6 +136,19 @@ class FixturesTest {
         assertEquals(state.routines.last().id, state.nextRoutineId)
         assertTrue("the next routine has exercises", state.routines.last().slots.isEmpty())
         assertTrue("no routine has a long name", state.routines.any { it.name.length > 30 })
+    }
+
+    /** A repeated breakfast on five different mornings, with no meal template saved. */
+    private fun foodRoutine(state: AppState) {
+        val log = state.foodLog
+        assertEquals(freshState(WeightUnit.KG).copy(foods = state.foods, foodGoal = FoodGoal(2400, 160), foodLog = log), state)
+        val days = log.groupBy { it.day }
+        assertEquals(5, days.size)
+        val zone = java.time.ZoneId.of("Europe/Berlin")
+        for (entries in days.values) {
+            assertEquals(listOf("Skyr Natur", "Banana"), entries.map { it.name })
+            assertTrue(entries.all { io.github.alexanderop.eisen.feature.food.entryMinute(it, zone) == 600 })
+        }
     }
 
     /**

@@ -82,6 +82,8 @@ import io.github.alexanderop.eisen.feature.food.entryOf
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.mealTotals
 import io.github.alexanderop.eisen.feature.food.plateTotals
+import io.github.alexanderop.eisen.app.elm.UsualAction
+import io.github.alexanderop.eisen.app.elm.suggestedMeals
 
 /**
  * The add screen over the Food tab: it stays open while foods are collected on the plate. The search and Scan at the top,
@@ -191,9 +193,21 @@ private fun androidx.compose.foundation.lazy.LazyListScope.suggestions(model: Mo
             )
         }
     }
+    val plateIds = model.food.plate.mapNotNull { it.entry.foodId }.toSet()
+    val routine = suggestedMeals(model).firstOrNull { choice ->
+        val ids = choice.preference.ids
+        ids.size > 1 && (plateIds.isEmpty() || ids.any { it in plateIds }) && ids.any { it !in plateIds }
+    }
+    if (routine != null) {
+        val missing = routine.meal.items.filter { it.foodId !in plateIds }
+        item(key = "usual-meal") {
+            Eyebrow(if (plateIds.isEmpty()) "Usually around now" else "Usually together", Modifier.padding(vertical = 6.dp))
+            SecondaryButton("Add " + missing.joinToString(" + ") { it.name.substringBefore(',') }) {
+                dispatch(Msg.Food.Usual(routine.preference.ids, UsualAction.PLATE))
+            }
+        }
+    }
     section("Usual at this time", suggested.usual)
-    section("Recent", suggested.recent)
-    section("Common foods", suggested.common)
     val meals = model.state.meals
     if (meals.isNotEmpty()) {
         item(key = "head-meals") { Eyebrow("Meals", Modifier.padding(top = 12.dp, bottom = 4.dp)) }
@@ -209,6 +223,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.suggestions(model: Mo
             )
         }
     }
+    section("Recent", suggested.recent)
+    section("Common foods", suggested.common)
     item(key = "ways") {
         Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SecondaryButton("Type a barcode") { dispatch(Msg.Food.TypeBarcode) }

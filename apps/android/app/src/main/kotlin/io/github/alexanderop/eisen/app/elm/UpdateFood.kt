@@ -202,6 +202,7 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         Msg.Food.LogPlate -> plateAfter(PlateEvent.Log, timed, env)
         Msg.Food.OpenMeals, Msg.Food.NewMeal, is Msg.Food.NewMealOf, is Msg.Food.TogglePick, is Msg.Food.SaveNewMeal, is Msg.Food.EditMeal,
         is Msg.Food.SetMealAmount, is Msg.Food.RemoveMealItem, is Msg.Food.SaveMeal, is Msg.Food.DeleteMeal,
+        is Msg.Food.Usual, Msg.Food.RestoreSuggestions, Msg.Food.LogAdjusted, Msg.Food.RememberPortions, is Msg.Food.SaveUsual,
         is Msg.Food.AddMeal, Msg.Food.CopyDayBefore, Msg.Food.UndoAdded,
         -> mealAfter(msg, timed, env)
         Msg.Food.OpenDailies, is Msg.Food.NewDaily, is Msg.Food.EditDaily, is Msg.Food.SetDailyTime, is Msg.Food.ToggleDailyDay,

@@ -4,7 +4,7 @@ The lifter logs what he eats in as few taps as a phone in one hand allows, on th
 while foods are collected on a plate: `+` puts a food on it at its usual amount, a tap on the row picks the amount first,
 and Scan shows one product and its portion for confirmation. One button logs the whole plate.
 The foods usual at this time of day come first. The day shows what is left of the goal, the calories and the three
-macros (calm past a goal: "120 over"), a timeline of what was eaten together, and a week strip on top. Foods eaten often
+macros (calm past a goal: "120 over"), a timeline of what was eaten together, and a week strip opened by tapping the date. Foods eaten often
 come back as "Again" chips that log with one tap, meals log in one tap, an empty day copies the day before, and Progress › History ›
 Summary shows the last seven days. A weight a day gives a smoothed trend and, with the food, what the lifter burns; once a
 week a check-in offers a new calorie target from it, which changes nothing until it is taken. A product without a barcode
@@ -16,6 +16,10 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   switches to the Food tab.
 - `food-tab` the Food tab (between Timer and History): the day's title, the week strip, the summary, the timeline, Scan,
   `+ Add` and quick kcal at the bottom; a waiting plate shows above them.
+- `food-routines` opens on today with `USUALLY AROUND NOW` or `AFTER TRAINING` after at least three days of similar
+  meals. `Log meal` adds every ingredient with one Undo. `Adjust` previews a change before logging, saving a meal or
+  choosing usual portions. The options menu explains the suggestion, prioritizes it or hides it. More restores hidden
+  suggestions. The JVM screen tests use `food-routine` for the breakfast at 10:00.
 - `food-strip` the week strip: the seven days of the week of the day shown as bars against the goal, today marked, a tap
   opens a day, a day to come is not tappable, the arrows (or a swipe) move a week, never into the future.
 - `food-macros` calories, protein, carbs and fat against their goals; past a goal "N over" in the same colours.
@@ -89,9 +93,9 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
 
 ## How to get to it (user POV)
 
-The `Food` tab, or Home › the "Food today" card (`FOOD TODAY`, `Scan`, `+ Add`). On the Food tab: the day at the top
-between `Previous week` and `Next week`, with `More` (`Copy day as Markdown`, `Save as meal`, `Food data`);
-the days of the week (described `Wed 25, 1,366 kcal`, today `..., today`); the summary with the pencil `Change goal` (or
+The `Food` tab, or Home › the "Food today" card (`FOOD TODAY`, `Scan`, `+ Add`). On the Food tab: the day at the top (`Show week` reveals
+`Previous week` and `Next week`), with `More` (`Copy day as Markdown`, `Save as meal`, `Food data`);
+the days of the week (described `Wed 25, 1,366 kcal`, today `..., today`); the summary with `Macros` then `Change goal` (or
 `Set a goal`); `LOG AGAIN · ONE TAP` with the meals and the foods; the timeline (a group described `07:30, 3 foods, 546
 kcal`, an entry `Skyr Natur, 450 g, 270 kcal`); the weight in a line; at the bottom `Scan`, `+ Add`, `kcal` (described `Quick kcal`) and, with something on the plate, `On the plate: N foods · X
 kcal`. The add screen: `Back`, `Add food`, `Search foods`, `Scan`, the sections, a row's `Put <name> on the plate` (or
@@ -216,7 +220,7 @@ is today.
 
 ```sh
 eisenctl launch --state food
-eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl visible "Today" "Previous week" "More" "Calories 0 / 2,400 kcal" "Protein 0 / 160 g" "Carbs 0 g" "Fat 0 g" "Change goal" && eisenctl small
+eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "Show week" && eisenctl tap "Macros" && eisenctl visible "Hide week" "Previous week" "More" "Calories 0 / 2,400 kcal" "Protein 0 / 160 g" "Carbs 0 g" "Fat 0 g" "Change goal" && eisenctl small
 eisenctl tap "Change goal" && eisenctl wait "Goal per day" && eisenctl scroll down && eisenctl tap "Fill carbs and fat from the rest" && eisenctl has "carbs goal 289 g" "fat goal 67 g" && eisenctl shot 18-goal
 for i in 1 2 3; do eisenctl visible "Save goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Save goal"
@@ -224,8 +228,8 @@ eisenctl wait "Carbs 0 / 289 g" && eisenctl has "Fat 0 / 67 g" && eisenctl tap "
 eisenctl wait "120 kcal over" && eisenctl has "Calories 2,520 / 2,400 kcal · 120 over" && eisenctl shot 19-over
 y="$(date -v-1d '+%a %-d')" && { eisenctl has "$y(, .*)?" 2> /dev/null || eisenctl tap "Previous week"; }
 eisenctl tap "$y(, .*)?" && eisenctl wait "Yesterday" && eisenctl has "Nothing logged on this day yet." "2,400 kcal left" && eisenctl tap "Quick kcal" && eisenctl wait "Add 0 kcal" && eisenctl type 500 && eisenctl tap "Add 500 kcal" && eisenctl wait "1,900 kcal left" && eisenctl shot 20-yesterday
-eisenctl has "$y, 500 kcal" && eisenctl tab Food && eisenctl wait "Today" && eisenctl has "120 kcal over" ".*, 2,520 kcal, today" && eisenctl shot 21-week-strip
-eisenctl tap "Next week" && eisenctl has "Today"
+eisenctl has "$y, 500 kcal" && eisenctl tab Food && eisenctl wait "Hide week" && eisenctl has "120 kcal over" ".*, 2,520 kcal, today" && eisenctl shot 21-week-strip
+eisenctl tap "Next week" && eisenctl has "Hide week"
 jq -e '(.foodGoal == {"kcal": 2400, "protein": 160, "carbs": 289, "fat": 67}) and (.foodLog | map(.kcal) == [2520, 500]) and (.foodLog[1].day < .foodLog[0].day)' "$(eisenctl state 22-state)"
 eisenctl tap "More" && eisenctl tap "Food data" && eisenctl wait "Food data: Open Food Facts \(ODbL\) and USDA FoodData Central" && eisenctl shot 23-credit && eisenctl tap "Close"
 eisenctl doctor && eisenctl cleanup
@@ -281,7 +285,7 @@ its numbers. Progress shows the two days; the bar of yesterday opens it on the F
 
 ```sh
 eisenctl launch --state food
-y="$(date -v-1d '+%a %-d')" && eisenctl tab Food && eisenctl wait "2,400 kcal left" && { eisenctl has "$y" 2> /dev/null || eisenctl tap "Previous week"; }
+y="$(date -v-1d '+%a %-d')" && eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "Show week" && { eisenctl has "$y" 2> /dev/null || eisenctl tap "Previous week"; }
 eisenctl tap "$y" && eisenctl wait "Yesterday" && eisenctl tap "\+ Add" && eisenctl wait "Search foods" && eisenctl tap "Type a barcode" && eisenctl wait "Look up" && eisenctl type 4056489000006 && eisenctl tap "Look up" && eisenctl wait "Skyr Natur is on the plate.*" && eisenctl tap "Close"
 eisenctl tap "Search foods" && eisenctl type oats && eisenctl wait "Oats, rolled" && eisenctl back && eisenctl tap "Put Oats, rolled on the plate" && eisenctl wait "Log 573 kcal" && eisenctl tap "Log 573 kcal" && eisenctl wait "1,827 kcal left"
 eisenctl tap "More" && eisenctl tap "Save as meal" && eisenctl wait "Save meal" && eisenctl visible "New meal" "Name of the meal" "Breakfast|Lunch|Snack|Dinner" "2 foods · 573 kcal · 60 g protein, .* carbs, .* fat" "Save meal" && eisenctl shot 32-new-meal
@@ -365,6 +369,7 @@ eisenctl launch --state food-weight
 eisenctl tab Food && eisenctl wait "WEEKLY CHECK-IN"
 eisenctl adb shell am force-stop io.github.alexanderop.eisen && eisenctl adb shell am start -n io.github.alexanderop.eisen/.MainActivity > /dev/null && eisenctl wait "Start workout"
 eisenctl tab Food && eisenctl wait "WEEKLY CHECK-IN" && eisenctl has "New target: 2,200 kcal \(was 2,400\)"
+eisenctl tap "Macros"
 for i in 1 2 3; do eisenctl visible "Change goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Change goal" && eisenctl wait "Goal per day" && eisenctl has "Protein from your weight: 167 g"
 for i in 1 2 3 4; do eisenctl visible "Save goal" 2> /dev/null && break; eisenctl scroll down; done

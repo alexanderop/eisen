@@ -5,6 +5,7 @@ import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.food.LabelReading
+import io.github.alexanderop.eisen.feature.food.UsualMeal
 import io.github.alexanderop.eisen.feature.food.MealItem
 import io.github.alexanderop.eisen.feature.food.PlateItem
 import io.github.alexanderop.eisen.feature.food.SearchHit
@@ -290,7 +291,7 @@ sealed interface MealSheet {
     data object All : MealSheet
 
     /** Meal [id] being changed: its items as saved, each with the amount it will have. Saved by SaveMeal(name). */
-    data class Edit(val id: String, val rows: List<MealRow>) : MealSheet
+    data class Edit(val id: String, val rows: List<MealRow>, val usual: UsualMeal? = null) : MealSheet
 }
 
 /**
@@ -298,6 +299,8 @@ sealed interface MealSheet {
  * Its numbers are worked out from [saved] each time, so stepping the amount up and down never drifts.
  */
 data class MealRow(val saved: MealItem, val amount: Double?)
+
+enum class UsualAction { LOG, ADJUST, PREFER, HIDE, PLATE }
 
 /**
  * Looking up a barcode. A food the phone knows by its barcode (found before, or the lifter's own) needs no

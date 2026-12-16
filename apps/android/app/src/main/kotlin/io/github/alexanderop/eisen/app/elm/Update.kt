@@ -33,7 +33,12 @@ fun update(msg: Msg, model: Model, env: Env): Next {
         is Msg.WorkoutScreen -> workoutScreen(msg, model, env)
         is Msg.Nav -> nav(msg, model, env)
         is Msg.Home -> when (msg) {
-            Msg.Home.Refresh -> withDailies(model.copy(now = env.now, zone = env.zone)).only()
+            Msg.Home.Refresh -> {
+                val refreshed = model.copy(now = env.now, zone = env.zone)
+                // A visible diary refresh may cross midnight. Leave explicitly selected past dates alone.
+                val followsToday = model.food.day == today(model) && today(model) != today(refreshed)
+                withDailies(if (followsToday) refreshed.food { it.copy(day = today(refreshed)) } else refreshed).only()
+            }
             is Msg.Home.Preferences -> model.withState {
                 it.copy(greetingName = msg.name.trim().take(24), morningWeighIn = msg.weighIn)
             }.only()

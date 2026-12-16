@@ -1,0 +1,92 @@
+package io.github.alexanderop.eisen.screens
+
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class UsualMealsScreenTest {
+    @get:Rule val app = EisenApp("food-routine")
+
+    @Test fun oneTapLogsTheWholeMealAndUndoRestoresTheOffer() = with(app.screen) {
+        tab("Food")
+        has("USUALLY AROUND NOW", "Skyr Natur + Banana", "5 weekdays around 10:00", "375 kcal · 51 g protein")
+        tap("Log meal")
+        has("10:00, 2 foods, 375 kcal", "2,025 kcal left")
+        gone("USUALLY AROUND NOW")
+        tap("Undo")
+        has("USUALLY AROUND NOW", "2,400 kcal left")
+        tap("Show week")
+        tap(Regex("Tue 24, .*"))
+        has("Yesterday")
+        gone("USUALLY AROUND NOW")
+    }
+
+    @Test fun adjustPreviewsOnlyTodayAndNeverChangesHistory() = with(app.screen) {
+        tab("Food")
+        tap("Adjust")
+        has("Adjust meal", "AFTER THIS MEAL", "Log 375 kcal")
+        tap("Remove Banana")
+        has("2,130 kcal left · Protein 50 / 160 g")
+        tap("Log 270 kcal")
+        has("Skyr Natur, 450 g, 270 kcal", "2,130 kcal left")
+        assertEquals(json("450"), saved("foodLog.0.amount"))
+        gone("USUALLY AROUND NOW")
+    }
+
+    @Test fun preferencesSurviveRestartAndCanBeReversed() = with(app.screen) {
+        tab("Food")
+        tap("Options for Skyr Natur + Banana")
+        tap("Why this meal?")
+        has(Regex("You logged this or a similar meal.*"))
+        tap("Got it")
+        tap("Options for Skyr Natur + Banana")
+        tap("Don't suggest again")
+        gone("USUALLY AROUND NOW")
+        app.restart()
+        tab("Food")
+        gone("USUALLY AROUND NOW")
+        tap("More")
+        tap("Restore hidden suggestions")
+        has("USUALLY AROUND NOW")
+    }
+
+    @Test fun addCompletesAnExistingPlateWithoutDoublingTheFirstFood() = with(app.screen) {
+        tab("Food")
+        tap("+ Add")
+        tap("Put Skyr Natur on the plate")
+        has("USUALLY TOGETHER")
+        tap("Add Banana")
+        has("Plate, 2 foods · 375 kcal")
+        gone("USUALLY TOGETHER")
+    }
+
+    @Test fun changedUsualAmountSurvivesRestartWithoutLoggingIt() = with(app.screen) {
+        tab("Food")
+        tap("Adjust")
+        tap("amount of Skyr Natur 450 g")
+        type("200")
+        done()
+        tap("Use these portions next time")
+        has("200 g Skyr Natur · 118 g Banana", "2,400 kcal left")
+        app.restart()
+        tab("Food")
+        has("200 g Skyr Natur · 118 g Banana")
+        tap("Log meal")
+        has("10:00, 2 foods, 225 kcal")
+        assertEquals(json("200"), saved("foodLog.10.amount"))
+    }
+
+    @Test fun saveTheSuggestionWithoutLoggingAnything() = with(app.screen) {
+        tab("Food")
+        tap("Adjust")
+        tap("Save as meal")
+        tap("Save meal")
+        has("2,400 kcal left", "Meals · 1 saved")
+        assertEquals(json("\"Skyr Natur + Banana\""), saved("meals.0.name"))
+    }
+}

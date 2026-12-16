@@ -6,6 +6,10 @@ import io.github.alexanderop.eisen.feature.food.MAX_MEALS
 import io.github.alexanderop.eisen.feature.food.MAX_MEAL_ITEMS
 import io.github.alexanderop.eisen.feature.food.MIN_AMOUNT
 import io.github.alexanderop.eisen.feature.food.Meal
+import io.github.alexanderop.eisen.feature.food.MealPreference
+import io.github.alexanderop.eisen.feature.food.mealPreferencesWithin
+import io.github.alexanderop.eisen.feature.food.entryIds
+import io.github.alexanderop.eisen.feature.food.plateItemOfMeal
 import io.github.alexanderop.eisen.feature.food.copiedEntries
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.feature.food.dayBefore
@@ -27,7 +31,59 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
     val current = (model.food.sheet as? FoodSheet.Meal)?.sheet
     val meals = model.state.meals
     fun sheet(next: MealSheet?) = model.food { it.copy(sheet = next?.let(FoodSheet::Meal)) }
+    fun log(meal: Meal): Next {
+        val entries = entriesOfMeal(meal, env.newId(), env.now, day)
+        return added(sheet(null), entries.map { it.id }, "Added ${meal.name}, ${counted(entries.size, "food")}") { it + entries }
+    }
+    fun rememberPreference(pref: MealPreference, text: String): Next =
+        sheet(null).withState { it.copy(mealPreferences = mealPreferencesWithin(listOf(pref) + it.mealPreferences)) } and
+            Cmd.Ui(UiEvent.Snackbar(text, tag = FOOD_SNACKBAR))
+
     return when (msg) {
+        Msg.Food.RestoreSuggestions -> model.withState { state ->
+            state.copy(mealPreferences = state.mealPreferences.map { it.copy(hidden = false) })
+        }.only()
+        is Msg.Food.Usual -> {
+            if (model.food.sheet != null || (model.food.add != null) != (msg.action == UsualAction.PLATE)) return model.only()
+            val usual = suggestedMeals(model).firstOrNull { it.preference.ids == msg.ids } ?: return model.only()
+            val pref = usual.preference
+            val meal = usual.meal
+            when (msg.action) {
+                UsualAction.LOG -> log(meal)
+                UsualAction.ADJUST -> sheet(MealSheet.Edit("", meal.items.map { MealRow(it, it.amount) }, usual)).only()
+                UsualAction.PREFER -> rememberPreference(pref.copy(preferred = !pref.preferred),
+                    if (pref.preferred) "Usual ranking restored" else "Prioritized around this time")
+                UsualAction.HIDE -> rememberPreference(pref.copy(hidden = true), "Suggestion hidden. Restore it in More.")
+                UsualAction.PLATE -> {
+                    val items = meal.items.filter { item -> model.food.plate.none { it.entry.foodId == item.foodId } }
+                    if (items.isEmpty()) return model.only()
+                    plateAfter(PlateEvent.Put(items.zip(entryIds(env.newId(), items.size), ::plateItemOfMeal)), model, env)
+                }
+            }
+        }
+        Msg.Food.LogAdjusted, Msg.Food.RememberPortions, is Msg.Food.SaveUsual -> {
+            val edit = current as? MealSheet.Edit ?: return model.only()
+            val usual = edit.usual ?: return model.only()
+            if (edit.rows.isEmpty() || day != today(model)) return model.only()
+            val meal = usual.meal.copy(items = edit.items())
+            when (msg) {
+                Msg.Food.LogAdjusted -> log(meal)
+                Msg.Food.RememberPortions -> {
+                    if (edit.rows.size != usual.meal.items.size) return model.only()
+                    val amounts = meal.items.associate { item ->
+                        val id = item.foodId ?: return model.only()
+                        id to (item.amount ?: return model.only())
+                    }
+                    rememberPreference(usual.preference.copy(amounts = amounts), "Usual portions updated")
+                }
+                is Msg.Food.SaveUsual -> {
+                    if (msg.name.isBlank() || meals.size >= MAX_MEALS) return model.only()
+                    val saved = mealWithin(meal.copy(id = "meal:${env.newId()}", name = msg.name)) ?: return model.only()
+                    sheet(null).withState { it.copy(meals = meals + saved) } and Cmd.Ui(UiEvent.Snackbar("Saved ${saved.name}", tag = FOOD_SNACKBAR))
+                }
+                else -> model.only()
+            }
+        }
         Msg.Food.OpenMeals -> if (current == MealSheet.All) model.only() else sheet(MealSheet.All).only()
         Msg.Food.NewMeal -> {
             val entries = entriesOf(model.state.foodLog, day)
@@ -72,9 +128,10 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
         }
         is Msg.Food.SaveMeal -> {
             val edit = current as? MealSheet.Edit ?: return model.only()
+            if (edit.usual != null) return model.only()
             val old = meals.firstOrNull { it.id == edit.id } ?: return sheet(null).only()
             if (msg.name.isBlank() || edit.rows.isEmpty()) return model.only()
-            val items = edit.rows.map { row -> row.amount?.let { itemWithAmount(row.saved, it) } ?: row.saved }
+            val items = edit.items()
             val meal = mealWithin(old.copy(name = msg.name, items = items)) ?: return model.only()
             sheet(MealSheet.All).withState { state -> state.copy(meals = state.meals.map { if (it.id == meal.id) meal else it }) }.only()
         }
@@ -86,8 +143,7 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
         }
         is Msg.Food.AddMeal -> {
             val meal = meals.firstOrNull { it.id == msg.id } ?: return model.only()
-            val entries = entriesOfMeal(meal, env.newId(), env.now, day)
-            added(model.food { it.copy(sheet = null) }, entries.map { it.id }, "Added ${meal.name}, ${counted(entries.size, "food")}") { log -> log + entries }
+            log(meal)
         }
         Msg.Food.CopyDayBefore -> {
             if (entriesOf(model.state.foodLog, day).isNotEmpty()) return model.only()
@@ -103,6 +159,11 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
         }
         else -> model.only()
     }
+}
+
+/** Preview and logging must use exactly the same numbers, including an unchanged portion. */
+fun MealSheet.Edit.items() = rows.map { row ->
+    if (row.amount == null || row.amount == row.saved.amount) row.saved else itemWithAmount(row.saved, row.amount)
 }
 
 /** Entries [ids] logged by one tap: the log [change]d, Undo offered in a snackbar that says [text]. */

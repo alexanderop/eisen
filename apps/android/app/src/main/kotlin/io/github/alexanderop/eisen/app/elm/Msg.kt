@@ -771,6 +771,13 @@ sealed interface Msg {
         /** A chip of the meals: one tap logs each of its foods on the day shown, with Undo. */
         data class AddMeal(val id: String) : Food
 
+        /** Only act on a combination still offered on the day shown. */
+        data class Usual(val ids: List<String>, val action: UsualAction) : Food
+        data object RestoreSuggestions : Food
+        data object LogAdjusted : Food
+        data object RememberPortions : Food
+        data class SaveUsual(val name: String) : Food
+
         /** "Copy yesterday" on an empty day: what was eaten the day before, logged on this one, with Undo. */
         data object CopyDayBefore : Food
 

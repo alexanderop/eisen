@@ -62,10 +62,12 @@ import io.github.alexanderop.eisen.feature.food.MAX_AMOUNT
 import io.github.alexanderop.eisen.feature.food.MAX_MEAL_NAME
 import io.github.alexanderop.eisen.feature.food.MIN_AMOUNT
 import io.github.alexanderop.eisen.feature.food.Meal
-import io.github.alexanderop.eisen.feature.food.MealItem
 import io.github.alexanderop.eisen.feature.food.amountText
 import io.github.alexanderop.eisen.feature.food.gramsText
-import io.github.alexanderop.eisen.feature.food.itemWithAmount
+import io.github.alexanderop.eisen.app.elm.items
+import io.github.alexanderop.eisen.app.elm.kcalHeadline
+import io.github.alexanderop.eisen.feature.food.MAX_MEALS
+import io.github.alexanderop.eisen.feature.food.macroText
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.mealTotals
 import io.github.alexanderop.eisen.feature.food.totalsOf
@@ -76,7 +78,9 @@ internal fun MealSheets(model: Model, sheet: MealSheet, dispatch: (Msg) -> Unit,
     when (sheet) {
         is MealSheet.Pick -> PickSheet(model, sheet, dispatch, close)
         MealSheet.All -> AllMealsSheet(model.state.meals, dispatch, close)
-        is MealSheet.Edit -> model.state.meals.firstOrNull { it.id == sheet.id }?.let { EditMealSheet(it, sheet, dispatch, close) }
+        is MealSheet.Edit -> (sheet.usual?.meal ?: model.state.meals.firstOrNull { it.id == sheet.id })?.let {
+            EditMealSheet(model, it, sheet, dispatch, close)
+        }
     }
 }
 
@@ -238,11 +242,14 @@ private fun AllMealsSheet(meals: List<Meal>, dispatch: (Msg) -> Unit, close: () 
 
 /** A meal changed: its name, the amount of each food, a food taken out; or the meal deleted. */
 @Composable
-private fun EditMealSheet(meal: Meal, sheet: MealSheet.Edit, dispatch: (Msg) -> Unit, close: () -> Unit) {
-    var name by rememberSaveable(meal.id) { mutableStateOf(meal.name) }
-    val items: List<MealItem> = sheet.rows.map { row -> row.amount?.let { itemWithAmount(row.saved, it) } ?: row.saved }
-    FoodSheet("Change meal", close) {
-        NameField(name) { name = it }
+private fun EditMealSheet(model: Model, meal: Meal, sheet: MealSheet.Edit, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    val usual = sheet.usual
+    var name by rememberSaveable(meal.id) { mutableStateOf(meal.name.take(MAX_MEAL_NAME)) }
+    var naming by rememberSaveable { mutableStateOf(false) }
+    val items = sheet.items()
+    FoodSheet(if (usual == null) "Change meal" else "Adjust meal", close) {
+        if (usual == null) NameField(name) { name = it }
+        else Text("Adjust today's meal. Your saved meals stay the same.", color = EisenColors.MutedForeground)
         sheet.rows.forEachIndexed { index, row ->
             val item = items[index]
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -270,9 +277,24 @@ private fun EditMealSheet(meal: Meal, sheet: MealSheet.Edit, dispatch: (Msg) -> 
                 }
             }
         }
-        if (sheet.rows.isEmpty()) Text("No food left. Delete the meal, or close to keep it as it was.", color = EisenColors.MutedForeground)
+        if (sheet.rows.isEmpty()) Text("No food left. Close to keep the original meal.", color = EisenColors.MutedForeground)
         val total = mealTotals(Meal(meal.id, name, items))
         Text("${counted(items.size, "food")} · ${kcalText(total.kcal)} kcal · ${gramsText(total.protein)} protein", color = EisenColors.MutedForeground)
+        if (usual != null) {
+            val day = openFoodDay(model) ?: return@FoodSheet
+            val after = day.totals.copy(kcal = day.totals.kcal + total.kcal, protein = day.totals.protein + total.protein)
+            Eyebrow("After this meal")
+            Text("${kcalHeadline(day.copy(totals = after))} · Protein ${macroText(after.protein, day.goal.protein)}", fontWeight = FontWeight.Bold)
+            PrimaryButton("Log ${kcalText(total.kcal)} kcal", enabled = items.isNotEmpty()) { dispatch(Msg.Food.LogAdjusted) }
+            if (items.size == meal.items.size) SecondaryButton("Use these portions next time") { dispatch(Msg.Food.RememberPortions) }
+            if (model.state.meals.size < MAX_MEALS && items.isNotEmpty()) {
+                if (naming) {
+                    NameField(name) { name = it }
+                    PrimaryButton("Save meal", enabled = name.isNotBlank()) { dispatch(Msg.Food.SaveUsual(name)) }
+                } else SecondaryButton("Save as meal") { naming = true }
+            }
+            return@FoodSheet
+        }
         PrimaryButton("Save meal", enabled = name.isNotBlank() && sheet.rows.isNotEmpty()) { dispatch(Msg.Food.SaveMeal(name)) }
         ConfirmButton("Delete meal", "Tap again to delete", onConfirm = { dispatch(Msg.Food.DeleteMeal(meal.id)) }, modifier = Modifier.fillMaxWidth())
         Text("What you logged of it keeps its numbers.", color = EisenColors.MutedForeground, fontSize = 13.sp)
