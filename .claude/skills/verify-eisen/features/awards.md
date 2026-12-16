@@ -14,7 +14,7 @@ cost `400 + level × 120`; the ranks; what each medal asks for) are in `feature/
 - `awards-record`: a lift with every set done heavier than ever (bodyweight: more reps in all) during the workout: a
   short burst of confetti, no stop, `New record: <exercise>` for TalkBack, a `New record` badge on the card. No confetti
   with the system's animations off.
-- `awards-saved`: the `Workout saved` card flips in the medals not seen before and the records of this workout
+- `awards-saved`: the `Workout saved` screen shows the record. Details flips in the medals not seen before and the records of this workout
   (`You earned`, three at most, `and N more medals`), then `+N XP` with the level's bar.
 
 ## Driving it with eisenctl
@@ -41,7 +41,7 @@ eisenctl shot 03-medal-sheet
 eisenctl doctor && eisenctl cleanup
 ```
 
-**A record, then the saved card** (with animations, to see the confetti in `05-confetti`)
+**A record, then the recap and medal details** (with animations, to see the confetti in `05-confetti`)
 
 ```sh
 eisenctl launch --state lifter --animations
@@ -67,8 +67,11 @@ eisenctl tap "Finish"
 eisenctl wait "Finish workout" 10
 eisenctl tap "Finish workout"
 eisenctl wait "Workout saved" 10
+eisenctl has "PERSONAL BEST" "145" "Done" && eisenctl shot 06-saved
+eisenctl tap "Details" && eisenctl wait "You earned"
 eisenctl has "You earned" "Hack Squat 145kg" "New record" "\\+200 XP"
-eisenctl shot 06-saved
+eisenctl shot 07-medals
+eisenctl tap "Back to recap" && eisenctl tap "Done" && eisenctl wait "View session recap"
 eisenctl doctor && eisenctl cleanup
 ```
 

@@ -42,7 +42,7 @@ eisenctl doctor && eisenctl cleanup
   the line under `Reps in reserve` then reads `Same as marked? Tap another number to change it.`. Nothing is filled in
   before a first rating, after one taken away, for a max-reps set or with the setting off. The screen test `the next set
   and the first set of the next exercise come with ...` (`WorkoutScreenTest`) walks it.
-- `workout-finish` files the workout in the history, and Home shows `Workout saved`.
+- `workout-finish` files the workout in the history, and the recap shows `Workout saved`.
 
 ## How to get to it (user POV)
 
@@ -90,13 +90,14 @@ jq -e '.active.exercises[0] | .id == "hackSquat" and .sets == [5, null, null, nu
 
 **Minimise, finish early** (`workout-rest`, `workout-finish`). The workout is back with the rest as
 a bar. `Finish` asks `Finish early?`, explains that started exercises keep their weight, and offers
-`Finish workout` and `Keep going`. Finished, Home shows `Workout saved` with `1 of 18 sets`, and the
+`Finish workout` and `Keep going`. Finished, the recap shows `Workout saved` with `1 of 18 sets`, and the
 history has the workout with the set and the rating.
 
 ```sh
 eisenctl tap "Minimise rest timer" && eisenctl wait "Finish" && eisenctl shot 06-minimised
 eisenctl tap "Finish" && eisenctl wait "Finish early\?" && eisenctl shot 07-finish-sheet && eisenctl tap "Finish workout"
 eisenctl wait "Workout saved" && eisenctl has "1 of 18 sets" && eisenctl shot 08-saved
+eisenctl tap "Done" && eisenctl wait "View session recap"
 jq -e '.active == null and (.history[0] | .name == "Workout A" and .exercises[0].sets == [5, null, null, null, null] and .exercises[0].rir == [2])' "$(eisenctl state 09-finished)"
 eisenctl doctor && eisenctl cleanup
 ```

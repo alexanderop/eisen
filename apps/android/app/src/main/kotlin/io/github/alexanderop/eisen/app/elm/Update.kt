@@ -31,7 +31,7 @@ fun update(msg: Msg, model: Model, env: Env): Next {
         is Msg.Planning -> planning(msg, model, env)
         is Msg.Workout -> touch(msg.event, model, env)
         is Msg.WorkoutScreen -> workoutScreen(msg, model, env)
-        is Msg.Nav -> nav(msg, model, env)
+        is Msg.Nav -> nav(msg, if (model.finish != null && msg is Msg.Nav.SelectTab) model.closeFinish() else model, env)
         is Msg.Home -> when (msg) {
             Msg.Home.Refresh -> {
                 val refreshed = model.copy(now = env.now, zone = env.zone)
@@ -42,7 +42,14 @@ fun update(msg: Msg, model: Model, env: Env): Next {
             is Msg.Home.Preferences -> model.withState {
                 it.copy(greetingName = msg.name.trim().take(24), morningWeighIn = msg.weighIn)
             }.only()
-            Msg.Home.DismissSummary -> model.copy(lastChanges = null, lastAwards = null).only()
+            Msg.Home.OpenSummary -> {
+                val recap = todayView(model).recap
+                if (recap == null || (recap.workout == null && recap.blocks.isEmpty())) model.only()
+                else model.showFinish(recap, env).only()
+            }
+            is Msg.Home.LogFinishMeal -> logFinishMeal(model, msg, env)
+            Msg.Home.UndoFinishMeal -> undoFinishMeal(model)
+            Msg.Home.DismissSummary -> model.closeFinish().only()
         }
         is Msg.Routines -> routines(msg, model, env)
         is Msg.Exercises -> exercises(msg, model, env)
@@ -52,7 +59,7 @@ fun update(msg: Msg, model: Model, env: Env): Next {
         is Msg.Hold -> hold(msg, model, env)
         is Msg.Timer -> timer(msg, model, env)
         is Msg.Wods -> wods(msg, model, env)
-        is Msg.Food -> food(msg, model, env)
+        is Msg.Food -> food(msg, if (model.finish != null && msg == Msg.Food.OpenAdd) model.closeFinish() else model, env)
         is Msg.Weight -> weight(msg, model, env)
         is Msg.LiftGoals -> liftGoals(msg, model, env)
         is Msg.Rest -> {
@@ -105,6 +112,10 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
     // A backup, an erase, a finished or discarded workout, a closed workout screen, a removed or moved
     // exercise, an ended rest: what lay over the workout goes (a hold timer without logging).
     if (model.liveMinimised && model.state.liveTraining?.reviewing != false) model = model.copy(liveMinimised = false)
+    if (model.finish != null && (model.nav.tab != before.nav.tab || model.state.active != null ||
+            model.state.liveTraining != null || model.activityDraft != null || model.timer != null)) {
+        model = model.closeFinish()
+    }
     val fits = fitting(model, model.overlay)
     if (fits != model.overlay) model = model.copy(overlay = fits)
     // A backup or an erase took the WOD away whose detail showed.
@@ -243,7 +254,8 @@ internal fun workout(event: WorkoutEvent, model: Model, env: Env): Next {
             // The XP the workout brought and the medals not seen before, which count as seen once the card shows them.
             is Effect.Saved -> {
                 val brought = savedAwards(model.state, next.state, env.now, env.zone)
-                next = next.nav { it.copy(workoutOpen = false) }.copy(lastChanges = effect.changes, lastAwards = brought)
+                next = next.showFinish(strengthRecap(next.state.history.first()), env)
+                    .copy(lastChanges = effect.changes, lastAwards = brought)
                     .withState { withMedalsSeen(it, brought.medals.map { medal -> medal.id }.toSet()) }
             }
             is Effect.DiscardedWorkout -> {
@@ -381,6 +393,7 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
         Msg.Nav.Back -> when {
             model.timer is TimerState.Running -> return timer(if ((model.timer as TimerState.Running).ending) Msg.Timer.KeepGoing else Msg.Timer.End, model, env)
             model.timer is TimerState.Finished -> return timer(Msg.Timer.Done, model, env)
+            model.finish != null -> return model.closeFinish().only()
             model.hold != null -> return model.overlay(OverlayEvent.HoldClosed).only()
             showsRestScreen(model) -> return rest(Msg.Rest.Minimise, model, env)
             model.activitySheet != null -> return history(Msg.History.CloseActivity, model)

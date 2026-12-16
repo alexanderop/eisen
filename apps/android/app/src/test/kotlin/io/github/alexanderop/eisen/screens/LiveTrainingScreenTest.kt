@@ -42,6 +42,8 @@ class LiveTrainingScreenTest {
         tap("Review session")
         has("Review training", "Recorded time · One workout")
         tap("Save session")
+        has("Workout saved", "You made time for yourself today.")
+        tap("Done")
         has("1 of 3 workouts in the last 7 days. Opens Progress.")
         assertEquals(json("\"Running\""), saved("activitySessions.0.routine.blocks.1.sport"))
         assertEquals(json("[]"), saved("timerSessions"))

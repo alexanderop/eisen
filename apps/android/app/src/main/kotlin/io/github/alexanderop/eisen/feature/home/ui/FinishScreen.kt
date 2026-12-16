@@ -1,0 +1,260 @@
+package io.github.alexanderop.eisen.feature.home.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.alexanderop.eisen.app.elm.*
+import io.github.alexanderop.eisen.core.*
+import io.github.alexanderop.eisen.core.ui.*
+import io.github.alexanderop.eisen.feature.awards.ui.SavedAwardsReveal
+import io.github.alexanderop.eisen.feature.food.ui.FinishFood
+import io.github.alexanderop.eisen.feature.food.ui.TimeButton
+import io.github.alexanderop.eisen.feature.share.ui.FinishShare
+import io.github.alexanderop.eisen.feature.workout.*
+import java.time.LocalDate
+
+private val shareIcon = pathIcon("Share",
+    "M15 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M3 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+    "M15 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M8.59 13.51 15.42 17.49", "M15.41 6.51 8.59 10.49")
+
+private enum class Panel { DETAILS, SHARE, VISIT, PLANNER }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
+    Surface(color = EisenColors.Background, contentColor = EisenColors.Foreground) {
+        FinishContent(model, finish, dispatch)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FinishContent(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
+    val recap = finish.recap
+    val highlight = remember(recap, model.state.history) { finishHighlight(model, recap) }
+    val next = remember(model.state, model.now, model.zone) { nextAfterFinish(model) }
+    var panel by rememberSaveable(recap.endedAt) { mutableStateOf<Panel?>(null) }
+    val close = { panel = null }
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Box {
+                FinishHero(highlight)
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Check, null, Modifier.size(19.dp).background(EisenColors.Primary, CircleShape).padding(3.dp), tint = EisenColors.OnPrimary)
+                    Text("Workout saved", Modifier.weight(1f).padding(start = 8.dp).semantics { heading() }, fontWeight = FontWeight.Bold)
+                    IconButton(onClick = { panel = Panel.SHARE }) { Icon(shareIcon, "Preview share card") }
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 18.dp)) {
+                EisenCard(Modifier.fillMaxWidth(), onClick = { panel = Panel.DETAILS }) {
+                    Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                                Text(recap.title, fontWeight = FontWeight.ExtraBold)
+                                finishBadge(model)?.let { Text(it, color = EisenColors.MutedForeground, style = MaterialTheme.typography.labelMedium) }
+                            }
+                            val sets = recap.workout?.exercises?.flatMap { it.sets }
+                            val count = if (sets == null) counted(recap.blocks.size, "activity", "activities")
+                                else "${sets.count { it != null }} of ${counted(sets.size, "set")}"
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Caption(activityDuration(recap.seconds) + " ·")
+                                Caption(count)
+                            }
+                        }
+                        Text("Details", color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
+                        Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = EisenColors.Primary)
+                    }
+                }
+                FinishWeek(model, next)
+                HorizontalDivider(color = EisenColors.Border)
+                NextVisitRow(model, next) { panel = if (next == null) Panel.PLANNER else Panel.VISIT }
+                HorizontalDivider(color = EisenColors.Border)
+                FinishFood(model, finish, dispatch)
+            }
+        }
+        Button(onClick = { dispatch(Msg.Nav.SelectTab(Tab.HOME)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 56.dp),
+            shape = RoundedCornerShape(16.dp)) { Text("Done", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+    }
+    val open = panel ?: return
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card, contentColor = EisenColors.Foreground) {
+        if (open == Panel.PLANNER) {
+            Planner(model, dispatch, close)
+        } else Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val title = when (open) {
+                    Panel.SHARE -> "Share preview"
+                    Panel.VISIT -> "Next visit"
+                    else -> recap.title
+                }
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                IconButton(onClick = close) { Icon(Icons.Close, "Close") }
+            }
+            when (open) {
+                Panel.DETAILS -> {
+                    FinishDetails(model, recap)
+                    Button(onClick = close, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Back to recap") }
+                }
+                Panel.SHARE -> {
+                    FinishShare {
+                        Box(Modifier.fillMaxWidth().background(EisenColors.Background)) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                FinishHero(highlight, poster = true)
+                                Text("${recap.title} · ${activityDuration(recap.seconds)} · ${finishDate(model, recap)}",
+                                    Modifier.padding(16.dp), textAlign = TextAlign.Center, color = EisenColors.MutedForeground)
+                            }
+                            Text("E I S E N", Modifier.align(Alignment.TopCenter).padding(top = 12.dp), fontWeight = FontWeight.Black)
+                        }
+                    }
+                    recap.workout?.let { ShareButton(it, model.state.history) }
+                }
+                Panel.VISIT -> if (next != null) EditNextVisit(next, dispatch, close)
+                Panel.PLANNER -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun Caption(label: String) {
+    Text(label, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun FinishWeek(model: Model, next: PlannedVisit?) {
+    val goal = weekProgress(model).first()
+    val days = finishTrainingDays(model)
+    val today = planningToday(model)
+    val reached = goal.done >= goal.target
+    FlowRow(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(if (reached) "Weekly goal reached" else "This week", fontWeight = FontWeight.Bold)
+        Text("${goal.done} of ${counted(goal.target, "workout")}", color = if (reached) EisenColors.Primary else EisenColors.MutedForeground)
+    }
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        repeat(7) { index ->
+            val day = firstOfWeek(model) + index
+            val date = LocalDate.ofEpochDay(day)
+            val color = when {
+                day == today -> EisenColors.Primary
+                day in days -> EisenColors.Primary.copy(.15f)
+                else -> EisenColors.Muted
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(32.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+                    if (day in days) Icon(Icons.Check, "${date.dayOfWeek} trained", Modifier.size(17.dp),
+                        tint = if (day == today) EisenColors.OnPrimary else EisenColors.Primary)
+                    else Text(date.dayOfMonth.toString(), fontSize = if (largeText()) 9.sp else 13.sp,
+                        color = if (day == today) EisenColors.OnPrimary else EisenColors.Foreground)
+                }
+                Text(date.dayOfWeek.name.take(1), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    color = if (day == today || day == next?.occurrence?.entry?.day) EisenColors.Primary else EisenColors.MutedForeground)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NextVisitRow(model: Model, next: PlannedVisit?, open: () -> Unit) {
+    val option = next?.option
+    val entry = next?.occurrence?.entry
+    val target = option?.target
+    Row(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 66.dp).padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (target != null && !target.strength) {
+            val sports = model.state.activityRoutines.find { it.name == target.key }?.blocks.orEmpty().map { it.sport }
+            if (sports.any { sessionPicture(it) != null }) SessionArt(sports, Modifier.size(44.dp))
+            else Icon(sportIcon(sports.firstOrNull().orEmpty()), null, Modifier.size(36.dp))
+        } else Icon(if (next == null) Icons.Plus else Icons.Workouts, null, Modifier.size(36.dp), tint = EisenColors.MutedForeground)
+        Column(Modifier.weight(1f)) {
+            if (entry == null || option == null) {
+                Text("Plan next visit", fontWeight = FontWeight.Bold)
+                Caption("Open week planner")
+            } else {
+                Text("Next · ${option.title}", fontWeight = FontWeight.Bold)
+                Caption(listOfNotNull(planDayLabel(entry.day), entry.minute?.let(::visitTime), option.detail).joinToString(" · "))
+            }
+        }
+        Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun EditNextVisit(next: PlannedVisit, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    val entry = next.occurrence.entry
+    var minute by rememberSaveable(entry) { mutableIntStateOf(entry.minute ?: 1080) }
+    Text(next.option?.title.orEmpty(), style = MaterialTheme.typography.titleLarge)
+    Caption("${planDayLabel(entry.day)} · ${next.option?.detail.orEmpty()}")
+    TimeButton(minute) { minute = it }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(8, 10, 12, 16, 18, 19).forEach { hour ->
+            FilterChip(selected = minute == hour * 60, onClick = { minute = hour * 60 }, label = { Text(visitTime(hour * 60)) })
+        }
+    }
+    Button(onClick = {
+        dispatch(Msg.Planning.Change(next.occurrence, entry.copy(minute = minute)))
+        close()
+    }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Save time") }
+}
+
+@Composable
+private fun FinishDetails(model: Model, recap: VisitRecap) {
+    Caption("${activityDuration(recap.seconds)} · One workout")
+    val workout = recap.workout
+    if (workout != null) {
+        SavedAwardsReveal(model)
+        workout.exercises.forEach { log ->
+            val change = model.lastChanges?.find { it.id == log.id }
+            HorizontalDivider(color = EisenColors.Border)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ExerciseTile(findExercise(model, log.id)?.image, log.name)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(log.name, fontWeight = FontWeight.Bold)
+                    val sets = log.sets.mapIndexedNotNull { i, reps ->
+                        reps?.let {
+                            val weight = loadText(log.equipment == Equipment.BODYWEIGHT, log.weightAt(i), workout.unit)
+                            "${setText(it, log.timed)} × $weight"
+                        }
+                    }
+                    Caption(sets.joinToString(" · ").ifEmpty { "Skipped" })
+                    if (change != null) {
+                        val action = when (change.kind) {
+                            ChangeKind.UP -> "Up"
+                            ChangeKind.REPEAT -> "Repeat"
+                            ChangeKind.DELOAD -> "Deload"
+                        }
+                        Text("Next · $action · ${fmt(change.to, workout.unit)}", color = EisenColors.Primary)
+                        if (change.boosted) Caption("Double jump · $RIR_BOOST_FROM+ in reserve")
+                    } else if (model.lastChanges == null && sets.isNotEmpty() && log.id in model.state.progress) {
+                        Caption("Current working weight · ${fmt(progressOf(model, log.id).weight, model.settings.unit)}")
+                    }
+                }
+            }
+        }
+    }
+    recap.blocks.forEach { block ->
+        HorizontalDivider(color = EisenColors.Border)
+        Text(block.sport, fontWeight = FontWeight.Bold)
+        Text(activityDuration(block.durationSeconds))
+        block.tabata?.let { Caption("Tabata · ${it.work} s work · ${it.rest} s rest") }
+        block.metricSummary().takeIf { it.isNotBlank() }?.let { Caption(it) }
+        block.metrics.sets.forEach { Caption(it.summary(model.settings.unit)) }
+        if (block.metrics.notes.isNotBlank()) Caption(block.metrics.notes)
+    }
+}

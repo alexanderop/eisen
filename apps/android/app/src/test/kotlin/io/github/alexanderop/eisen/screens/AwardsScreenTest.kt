@@ -59,13 +59,19 @@ class AwardsScreenTest {
 
         screen.tap("Finish")
         screen.tap("Finish workout")
-        screen.has("Workout saved", "You earned", "Hack Squat 145kg", "+200 XP", "Lv 7")
+        screen.has("Workout saved", "PERSONAL BEST", "145", "kg", "Hack Squat × 5 · +5kg vs previous best")
+        screen.tap("Details")
+        screen.has("You earned", "Hack Squat 145kg", "+200 XP", "Lv 7")
         // Eleven medals had never been seen: three flip in, the rest are counted.
         screen.has("and 8 more medals")
         assertTrue(saved("seenMedals").toString().contains("record:hackSquat"))
 
         // Dismissed, the card goes with its medals.
-        screen.tap("Dismiss")
+        screen.tap("Back to recap")
+        screen.tap("Done")
+        screen.tap("View session recap")
+        screen.has("PERSONAL BEST")
+        screen.tap("Details")
         screen.gone("You earned")
     }
 }

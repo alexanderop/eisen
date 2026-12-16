@@ -33,7 +33,7 @@ internal fun VisitTime(minute: Int?, update: (Int?) -> Unit) {
 }
 
 @Composable
-private fun BlockList(blocks: List<ActivityBlock>, summary: Boolean = false) {
+private fun BlockList(blocks: List<ActivityBlock>) {
     blocks.forEach { part ->
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -41,7 +41,7 @@ private fun BlockList(blocks: List<ActivityBlock>, summary: Boolean = false) {
             else Icon(sportIcon(part.sport), null, Modifier.size(48.dp), tint = EisenColors.MutedForeground)
             Column(Modifier.weight(1f)) {
                 Text(part.sport, fontWeight = FontWeight.Bold)
-                if (!summary) Text(part.tabata?.summary() ?: resolvedMode(part).label,
+                Text(part.tabata?.summary() ?: resolvedMode(part).label,
                     color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             }
             Text(activityDuration(part.durationSeconds), fontWeight = FontWeight.Medium)
@@ -178,7 +178,6 @@ internal fun RestFocus(model: Model, next: PlannedVisit, dispatch: (Msg) -> Unit
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RecapFocus(model: Model, recap: VisitRecap, dispatch: (Msg) -> Unit) {
-    var show by rememberSaveable { mutableStateOf(false) }
     Text(activityDuration(recap.seconds), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
     recap.previousSeconds?.let { previous ->
         val diff = recap.seconds - previous
@@ -197,14 +196,6 @@ internal fun RecapFocus(model: Model, recap: VisitRecap, dispatch: (Msg) -> Unit
     }
     ProgressTrack((goal.done.toFloat() / goal.target).coerceIn(0f, 1f), EisenColors.Primary)
     Button(onClick = {
-        if (recap.blocks.isEmpty()) dispatch(Msg.Nav.OpenTrainingLog) else show = true
+        dispatch(if (recap.workout != null || recap.blocks.isNotEmpty()) Msg.Home.OpenSummary else Msg.Nav.OpenTrainingLog)
     }, modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp), shape = MaterialTheme.shapes.medium) { Text("View session recap") }
-    if (show) ModalBottomSheet(onDismissRequest = { show = false }, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(recap.title, style = MaterialTheme.typography.headlineSmall)
-            Text("${activityDuration(recap.seconds)} · One workout", color = EisenColors.MutedForeground)
-            BlockList(recap.blocks, summary = true)
-            TextButton(onClick = { show = false }) { Text("Done") }
-        }
-    }
 }

@@ -102,6 +102,10 @@ fun addSuggestions(model: Model): AddSuggestions {
 /** Never forecast for a day being filled in later. Use actual finishes from all three training flows. */
 fun suggestedMeals(model: Model): List<UsualMeal> {
     if (model.food.day != today(model)) return emptyList()
+    return usualMealsToday(model)
+}
+
+internal fun usualMealsToday(model: Model): List<UsualMeal> {
     val state = model.state
     val ends = state.history.mapNotNull { it.finishedAt } + state.activitySessions.mapNotNull { it.finishedAt } +
         state.timerSessions.map { it.finishedAt }

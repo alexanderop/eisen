@@ -81,6 +81,7 @@ import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.feature.history.ui.HistoryScreen
 import io.github.alexanderop.eisen.feature.home.ui.TodayBar
 import io.github.alexanderop.eisen.feature.workout.ui.LiveToday
+import io.github.alexanderop.eisen.feature.home.ui.FinishScreen
 import io.github.alexanderop.eisen.feature.home.ui.HomeScreen
 import io.github.alexanderop.eisen.feature.timer.ui.TimerOverlay
 import io.github.alexanderop.eisen.feature.timer.ui.TimerScreen
@@ -215,6 +216,11 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
     if (showsWorkout(model)) {
         ShowOverLockScreen()
         WorkoutScreen(model, dispatch, selectedExercise) { selectedExercise = it }
+        return
+    }
+
+    if (model.finish != null) {
+        FinishScreen(model, model.finish, dispatch)
         return
     }
 

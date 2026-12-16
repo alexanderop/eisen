@@ -47,7 +47,9 @@ data class Model(
     val liveMinimised: Boolean = false,
     /** What lies over the workout screen (the rest screen, the hold timer or the reps question) or the history's log (the sheet "What was it?"). See [Overlay]. */
     val overlay: Overlay? = null,
-    /** What the last finished workout changed. Shown once on the home screen. */
+    /** Temporary view of an already saved visit. Leaving it never saves the visit again. */
+    val finish: FinishState? = null,
+    /** What the last finished workout changed. */
     val lastChanges: List<Change>? = null,
     /** The XP and the new medals the last finished workout brought, shown with [lastChanges]. */
     val lastAwards: SavedAwards? = null,

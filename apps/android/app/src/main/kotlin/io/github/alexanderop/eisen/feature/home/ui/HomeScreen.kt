@@ -3,10 +3,11 @@ package io.github.alexanderop.eisen.feature.home.ui
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
 import io.github.alexanderop.eisen.app.elm.*
-import io.github.alexanderop.eisen.feature.workout.completedLoad
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.alexanderop.eisen.core.ui.ChipLabelMax
 import io.github.alexanderop.eisen.core.ui.ChipRow
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -41,58 +41,39 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.alexanderop.eisen.feature.workout.Change
-import io.github.alexanderop.eisen.feature.workout.ChangeKind
-import io.github.alexanderop.eisen.core.Equipment
-import io.github.alexanderop.eisen.feature.workout.Outcome
-import io.github.alexanderop.eisen.feature.workout.RIR_BOOST_FROM
-import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.app.elm.WorkoutEvent
-import io.github.alexanderop.eisen.feature.workout.durationMinutes
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.findExercise
 import io.github.alexanderop.eisen.app.elm.nextRoutine
 import io.github.alexanderop.eisen.app.elm.progressOf
 import io.github.alexanderop.eisen.app.elm.settings
-import io.github.alexanderop.eisen.feature.workout.outcome
-import io.github.alexanderop.eisen.feature.workout.recordIds
-import io.github.alexanderop.eisen.core.holdText
-import io.github.alexanderop.eisen.feature.workout.longestHold
 import io.github.alexanderop.eisen.feature.workout.targetText
-import io.github.alexanderop.eisen.feature.workout.totalReps
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.sportIcon
 import io.github.alexanderop.eisen.core.ui.pressShapes
 import io.github.alexanderop.eisen.core.ui.ExerciseTile
-import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.ui.fmtLoad
 import io.github.alexanderop.eisen.core.ui.ButtonHeight
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.TabularNumbers
 import androidx.compose.material3.LocalTextStyle
 import io.github.alexanderop.eisen.core.ui.Eyebrow
-import io.github.alexanderop.eisen.core.ui.PillBadge
 import io.github.alexanderop.eisen.feature.share.ui.ShareWorkoutSheet
 import io.github.alexanderop.eisen.feature.food.ui.FoodTodayCard
 import io.github.alexanderop.eisen.feature.food.ui.WeightCardRow
 import io.github.alexanderop.eisen.app.elm.weightCard
-import io.github.alexanderop.eisen.feature.awards.ui.SavedAwardsReveal
-import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.core.ui.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
@@ -138,7 +119,6 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?)
     val moment = view.moment
     val morning = localMinute(model) < 720
     val weigh = model.state.morningWeighIn && morning && moment == TodayMoment.PLAN
-    val history = model.state.history
     var planner by rememberSaveable { mutableStateOf(false) }
     if (planner) {
         val close = { planner = false }
@@ -155,11 +135,8 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?)
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     val recap = view.recap
-                    val changes = model.lastChanges
                     when {
                         moment == TodayMoment.ACTIVE -> NextCard(model, dispatch, selectedExercise)
-                        recap != null && recap.workout != null && changes != null ->
-                            SavedCard(changes, recap.workout, history, model.settings.unit, onDismiss = { dispatch(Msg.Home.DismissSummary) }) { SavedAwardsReveal(model) }
                         recap != null -> RecapFocus(model, recap, dispatch)
                         view.next != null -> RestFocus(model, view.next, dispatch) { planner = true }
                         view.visit != null -> VisitFocus(model, view.visit, moment == TodayMoment.READY, dispatch)
@@ -216,98 +193,8 @@ private fun LastActivity(model: Model, dispatch: (Msg) -> Unit) {
     }
 }
 
-private fun changeText(kind: ChangeKind) = when (kind) {
-    ChangeKind.UP -> "Up"
-    ChangeKind.REPEAT -> "Repeat"
-    ChangeKind.DELOAD -> "Deload"
-}
-
-/** Records the workout that was just saved set, as "Hack Squat 85kg", "Dips 30 reps" or "Plank 1:30". */
-private fun records(workout: Workout, history: List<Workout>): List<String> {
-    val ids = recordIds(history, 0)
-    return workout.exercises.filter { it.id in ids }.map { log ->
-        when {
-            log.equipment != Equipment.BODYWEIGHT -> "${log.name} ${fmt(log.completedLoad(), workout.unit)}"
-            log.timed -> "${log.name} ${holdText(longestHold(log))}"
-            else -> "${log.name} ${counted(totalReps(log), "rep")}"
-        }
-    }
-}
-
 @Composable
-private fun SavedCard(changes: List<Change>, workout: Workout?, history: List<Workout>, unit: WeightUnit, onDismiss: () -> Unit, awards: @Composable () -> Unit) {
-    EisenCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Workout saved", modifier = Modifier.weight(1f).semantics { heading() }, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                    Text("Dismiss", style = MaterialTheme.typography.labelLarge)
-                }
-            }
-            if (workout != null) {
-                val sets = workout.exercises.flatMap { it.sets }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // A saved workout always has an end time. The minimum of one minute matches the PWA.
-                    Text("${durationMinutes(workout) ?: 1} min", style = MaterialTheme.typography.titleLarge)
-                    Text("·", fontSize = 20.sp, color = EisenColors.MutedForeground)
-                    Text("${sets.count { it != null }} of ${counted(sets.size, "set")}", style = MaterialTheme.typography.titleLarge)
-                }
-                val records = records(workout, history)
-                if (records.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PillBadge("New record")
-                        Text(records.joinToString(", "), fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-            awards()
-            if (changes.isEmpty()) {
-                Text("No weight changes this time.", color = EisenColors.MutedForeground)
-            } else {
-                Column {
-                    changes.forEachIndexed { index, change ->
-                        if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                        ChangeRow(change, unit)
-                    }
-                }
-            }
-            if (workout != null) {
-                val skipped = workout.exercises.filter { outcome(it) == Outcome.SKIPPED }.map { it.name }
-                if (skipped.isNotEmpty()) {
-                    Text("Skipped: ${skipped.joinToString(", ")}", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-                }
-                ShareButton(workout, history)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChangeRow(change: Change, unit: WeightUnit) {
-    val color = when (change.kind) {
-        ChangeKind.UP -> EisenColors.Primary
-        ChangeKind.DELOAD -> EisenColors.Warn
-        ChangeKind.REPEAT -> Color.Unspecified
-    }
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(change.name)
-            if (change.boosted) {
-                Text("double jump · $RIR_BOOST_FROM+ in reserve", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        Text(changeText(change.kind), color = EisenColors.MutedForeground)
-        Text(fmt(change.to, unit), modifier = Modifier.width(76.dp), color = color, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-    }
-}
-
-/** Opens the sheet that shares the workout as a picture, a link or Markdown. */
-@Composable
-private fun ShareButton(workout: Workout, history: List<Workout>) {
+internal fun ShareButton(workout: Workout, history: List<Workout>) {
     var sharing by rememberSaveable { mutableStateOf(false) }
     FilledTonalButton(
         onClick = { sharing = true },

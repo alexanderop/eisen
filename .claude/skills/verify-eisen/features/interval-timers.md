@@ -194,7 +194,7 @@ after="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')"; [ 
 eisenctl tap Resume && eisenctl wait Pause && eisenctl tap "Next activity" && eisenctl wait "Activity 2 of 2"
 eisenctl wait "0:(0[1-9]|[1-5][0-9])" && eisenctl has Running Stopwatch && eisenctl shot 06-mixed-stopwatch
 eisenctl tap "Review session" && eisenctl wait "Review training" && eisenctl shot 07-mixed-review
-eisenctl tap "Save session" && eisenctl wait "Repeat · .*"
+eisenctl tap "Save session" && eisenctl wait "Workout saved" && eisenctl tap "Done" && eisenctl wait "View session recap"
 jq -e '.liveTraining == null and (.timerSessions | length) == 0 and (.activitySessions | length) == 1 and (.activitySessions[0].routine.blocks | map(.sport)) == ["Cross trainer","Running"]' "$(eisenctl state 08-mixed-saved)"
 eisenctl doctor && eisenctl cleanup
 ```
@@ -215,6 +215,7 @@ eisenctl tap "Add activity" && eisenctl tap "Queue next" && eisenctl wait "Activ
 eisenctl wait Rest 25 && eisenctl shot session-queued
 eisenctl tap "Next activity" && eisenctl wait "Activity 3 of 3" && eisenctl wait Work 15
 eisenctl tap "Review session" && eisenctl wait "Save session" && eisenctl tap "Save session"
+eisenctl wait "Workout saved" && eisenctl tap "Details" && eisenctl has "Cross trainer" "Boxing" "Jump rope"
 jq -e '(.timerSessions | length) == 0 and (.activitySessions[0].routine.blocks | map(.sport)) == ["Cross trainer","Boxing","Jump rope"]' "$(eisenctl state session-saved)"
 eisenctl doctor && eisenctl cleanup
 ```

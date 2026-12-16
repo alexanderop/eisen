@@ -63,8 +63,11 @@ class PersonalTodayScreenTest {
         later(6)
         tap("Review session")
         tap("Save session")
+        has("Workout saved", "Done")
+        tap("Done")
         has("Nice work.", "View session recap")
         tap("View session recap")
+        tap("Details")
         has("Cross trainer", "Boxing", "Jump rope")
     }
 

@@ -1,0 +1,70 @@
+package io.github.alexanderop.eisen.feature.food.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.alexanderop.eisen.app.elm.*
+import io.github.alexanderop.eisen.core.ui.*
+import io.github.alexanderop.eisen.core.formatNumber
+import io.github.alexanderop.eisen.feature.food.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
+    val usual = remember(model.state, model.now, model.zone) { finishSuggestion(model) }
+    val logged = finish.mealName
+    var editing by rememberSaveable(usual?.preference?.ids) { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 70.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (usual != null && logged == null) {
+            FoodIconImage(entryIcon(model, entryOfItem(usual.meal.items.first(), "", 0, "")))
+        } else Icon(Icons.Food, null, Modifier.size(36.dp), tint = EisenColors.MutedForeground)
+        Column(Modifier.weight(1f)) {
+            Text(logged?.let { "Logged · $it" } ?: usual?.meal?.name ?: "Protein today", fontWeight = FontWeight.Bold)
+            val label = if (usual == null || logged != null) todayProtein(model).label else {
+                val reason = if (usual.afterTraining) "After training" else "Your usual"
+                "$reason · ${gramsText(mealTotals(usual.meal).protein)} protein"
+            }
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+        }
+        FilledTonalButton(
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Primary.copy(.1f), contentColor = EisenColors.Primary),
+            contentPadding = PaddingValues(horizontal = 12.dp), onClick = {
+            when {
+                logged != null -> dispatch(Msg.Home.UndoFinishMeal)
+                usual != null -> editing = true
+                else -> dispatch(Msg.Food.OpenAdd)
+            }
+        }) { Text(if (logged != null) "Undo" else "Log food") }
+    }
+    if (!editing || usual == null || logged != null) return
+    var halves by rememberSaveable(usual.preference.ids) { mutableIntStateOf(2) }
+    val meal = finishPortion(usual, halves) ?: return
+    val totals = mealTotals(meal)
+    ModalBottomSheet(onDismissRequest = { editing = false }, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card, contentColor = EisenColors.Foreground) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Eyebrow(if (usual.afterTraining) "Your usual after training" else "Usually around now")
+            Text(meal.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            meal.items.forEach { item ->
+                Text("${item.name} · ${item.amount?.let { amountText(it, item.unit) }.orEmpty()}", color = EisenColors.MutedForeground)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                IconButton(onClick = { halves-- }, enabled = finishPortion(usual, halves - 1) != null) { Icon(Icons.Minus, "Smaller portion") }
+                Text("${formatNumber(halves / 2.0)} × usual", fontWeight = FontWeight.Bold)
+                IconButton(onClick = { halves++ }, enabled = finishPortion(usual, halves + 1) != null) { Icon(Icons.Plus, "Larger portion") }
+            }
+            Text("${kcalText(totals.kcal)} kcal · ${gramsText(totals.protein)} protein")
+            Button(onClick = {
+                editing = false
+                dispatch(Msg.Home.LogFinishMeal(usual.preference.ids, halves))
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Log meal") }
+        }
+    }
+}

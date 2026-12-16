@@ -29,6 +29,9 @@ enum class TodayMoment { PLAN, READY, ACTIVE, FINISHED, REST }
 data class VisitRecap(
     val title: String, val seconds: Int, val previousSeconds: Int? = null,
     val blocks: List<ActivityBlock> = emptyList(), val workout: Workout? = null,
+    val previousBlocks: List<ActivityBlock> = emptyList(),
+    val endedAt: Long = 0,
+    val short: Boolean = false,
 )
 
 data class TodayView(
@@ -44,22 +47,34 @@ private fun latestVisit(model: Model, day: Long): VisitRecap? {
     val timer = state.timerSessions.filter { onDay(it.finishedAt) }.maxByOrNull { it.finishedAt }
     val latest = listOfNotNull(workout?.finishedAt ?: workout?.startedAt, session?.finishedAt ?: session?.loggedAt, timer?.finishedAt).maxOrNull() ?: return null
     if (session != null && latest == (session.finishedAt ?: session.loggedAt)) {
-        val prior = state.activitySessions.filter { it.loggedAt < session.loggedAt &&
-            if (session.routineSource != null) it.routineSource == session.routineSource
-            else it.routine.blocks.map { b -> b.sport } == session.routine.blocks.map { b -> b.sport }
-        }.maxByOrNull { it.loggedAt }
-        fun seconds(s: ActivitySession) = s.routine.blocks.sumOf { it.durationSeconds }
-        return VisitRecap(session.routine.name, seconds(session), prior?.let(::seconds), session.routine.blocks)
+        return activityRecap(model, session)
     }
     if (timer != null && latest == timer.finishedAt) {
         val prior = state.timerSessions.filter { it.startedAt < timer.startedAt && it.config == timer.config }.maxByOrNull { it.startedAt }
         return VisitRecap(timer.name, timer.seconds, prior?.seconds)
     }
-    return workout?.let { VisitRecap(it.name, (durationMinutes(it) ?: 1).toInt() * 60, workout = it) }
+    return workout?.let(::strengthRecap)
+}
+
+internal fun strengthRecap(workout: Workout) = VisitRecap(
+    workout.name, (durationMinutes(workout) ?: 1).toInt() * 60, workout = workout,
+    endedAt = workout.finishedAt ?: workout.startedAt,
+    short = workout.exercises.any { log -> log.sets.any { it == null } },
+)
+
+internal fun activityRecap(model: Model, session: ActivitySession, short: Boolean = false): VisitRecap {
+    val prior = model.state.activitySessions.filter { it.loggedAt < session.loggedAt &&
+        if (session.routineSource != null) it.routineSource == session.routineSource
+        else it.routine.blocks.map { b -> b.sport } == session.routine.blocks.map { b -> b.sport }
+    }.maxByOrNull { it.loggedAt }
+    fun seconds(s: ActivitySession) = s.routine.blocks.sumOf { it.durationSeconds }
+    return VisitRecap(session.routine.name, seconds(session), prior?.let(::seconds), session.routine.blocks,
+        previousBlocks = prior?.routine?.blocks.orEmpty(), endedAt = session.finishedAt ?: session.loggedAt,
+        short = short || seconds(session) < 20 * 60)
 }
 
 // Include moved dates even when the original series is over, and skip only the edited occurrences.
-private fun upcoming(model: Model, today: Long): PlannedVisit? {
+internal fun upcoming(model: Model, today: Long): PlannedVisit? {
     val options = planOptions(model).associateBy { it.target }
     val visits = buildList {
         for (plan in model.state.plan) {

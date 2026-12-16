@@ -108,12 +108,17 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
                 startedAt = draft.startedAt, finishedAt = draft.finishedAt, routineSource = draft.routineSource ?: name,
             )
             if (state.activitySessions.any { it.id == session.id }) return model.only()
-            model.copy(activityDraft = null, now = env.now).withState {
+            val saved = model.copy(activityDraft = null, now = env.now).withState {
                 it.copy(
                     activitySessions = listOf(session) + it.activitySessions,
                     activityRoutines = routines,
                 )
-            } and Cmd.Ui(UiEvent.Snackbar("Session saved · ${activityDuration(routine.blocks.sumOf { it.durationSeconds })}", "History", Msg.Nav.OpenTrainingLog))
+            }
+            if (live != null) {
+                val early = routine.blocks.sumOf { it.durationSeconds } < live.plan.sumOf { it.durationSeconds }
+                return saved.showFinish(activityRecap(model, session, early), env).only()
+            }
+            saved and Cmd.Ui(UiEvent.Snackbar("Session saved · ${activityDuration(routine.blocks.sumOf { it.durationSeconds })}", "History", Msg.Nav.OpenTrainingLog))
         }
         is Msg.Activities.Delete -> model.withState { it.copy(activitySessions = it.activitySessions.filterNot { s -> s.id == msg.id }) }.only()
         is Msg.Activities.Forget -> model.withState {

@@ -131,7 +131,9 @@ sealed interface Msg {
     }
 
     sealed interface Home : Msg {
-        /** Hides the "Workout saved" card. */
+        data object OpenSummary : Home
+        data class LogFinishMeal(val ids: List<String>, val halves: Int) : Home
+        data object UndoFinishMeal : Home
         data object DismissSummary : Home
         data class Preferences(val name: String, val weighIn: Boolean) : Home
         data object Refresh : Home
