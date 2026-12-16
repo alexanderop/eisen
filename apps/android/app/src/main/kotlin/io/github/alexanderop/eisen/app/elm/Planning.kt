@@ -50,7 +50,7 @@ fun plannedWeek(model: Model, first: Long): List<PlanDay> {
         }
     }
     return days.map { day ->
-        val visits = scheduled[day].orEmpty().map { (occurrence, interval) ->
+        val visits = scheduled[day].orEmpty().sortedBy { it.first.entry.minute ?: 1440 }.map { (occurrence, interval) ->
             val target = occurrence.entry.target
             val key = day to target
             val remaining = finished[key] ?: 0
@@ -82,7 +82,7 @@ internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
     return when (msg) {
         is Msg.Planning.Schedule -> {
             if (!known(msg.target)) return model.only()
-            val plan = TrainingPlan(env.newId(), msg.day, msg.target, msg.everyWeeks).withinLimits() ?: return model.only()
+            val plan = TrainingPlan(env.newId(), msg.day, msg.target, msg.everyWeeks, minute = msg.minute).withinLimits() ?: return model.only()
             if (plans.any { it.id == plan.id }) return model.only()
             save(plans + plan)
         }
@@ -91,9 +91,9 @@ internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
         is Msg.Planning.Change -> {
             val (id, original, old) = msg.occurrence
             val plan = plans.find { it.id == id } ?: return model.only()
-            if (!plan.due(original) || (plan.changes[original] ?: PlanChange(original, plan.target)) != old) return model.only()
+            if (!plan.due(original) || (plan.changes[original] ?: PlanChange(original, plan.target, minute = plan.minute)) != old) return model.only()
             if (msg.entry.target != old.target && !known(msg.entry.target)) return model.only()
-            val changes = if (msg.entry == PlanChange(original, plan.target)) plan.changes - original
+            val changes = if (msg.entry == PlanChange(original, plan.target, minute = plan.minute)) plan.changes - original
                 else plan.changes + (original to msg.entry)
             val changed = plan.copy(changes = changes)
             if (changed.withinLimits() != changed || changed == plan) return model.only()
@@ -111,7 +111,9 @@ internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
                 workout(WorkoutEvent.Start, model.withState { it.copy(nextRoutineId = target.key) }, env)
             } else {
                 val routine = model.state.activityRoutines.find { it.name == target.key } ?: return model.only()
-                model.copy(activityDraft = ActivityDraft(routine.forRepeat().blocks, routine.name, routineSource = routine.name), now = env.now).only()
+                val prepared = model.copy(activityDraft = ActivityDraft(routine.forRepeat().blocks, routine.name,
+                    routineSource = routine.name, planning = visit.occurrence.entry.minute != null), now = env.now)
+                if (msg.directly) liveUpdate(Msg.Live.Start, prepared, env) else prepared.only()
             }
         }
         is Msg.Planning.Goals -> {

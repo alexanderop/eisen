@@ -33,6 +33,10 @@ fun update(msg: Msg, model: Model, env: Env): Next {
         is Msg.WorkoutScreen -> workoutScreen(msg, model, env)
         is Msg.Nav -> nav(msg, model, env)
         is Msg.Home -> when (msg) {
+            Msg.Home.Refresh -> withDailies(model.copy(now = env.now, zone = env.zone)).only()
+            is Msg.Home.Preferences -> model.withState {
+                it.copy(greetingName = msg.name.trim().take(24), morningWeighIn = msg.weighIn)
+            }.only()
             Msg.Home.DismissSummary -> model.copy(lastChanges = null, lastAwards = null).only()
         }
         is Msg.Routines -> routines(msg, model, env)
@@ -95,6 +99,7 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
     }
     // A backup, an erase, a finished or discarded workout, a closed workout screen, a removed or moved
     // exercise, an ended rest: what lay over the workout goes (a hold timer without logging).
+    if (model.liveMinimised && model.state.liveTraining?.reviewing != false) model = model.copy(liveMinimised = false)
     val fits = fitting(model, model.overlay)
     if (fits != model.overlay) model = model.copy(overlay = fits)
     // A backup or an erase took the WOD away whose detail showed.
@@ -169,6 +174,7 @@ internal fun healthFollows(before: AppState, after: AppState, food: Boolean = fa
 // The workout
 
 internal fun workout(event: WorkoutEvent, model: Model, env: Env): Next {
+    if (model.state.liveTraining != null && (event == WorkoutEvent.Start || event == WorkoutEvent.Undo)) return model.only()
     val result = transition(model.session, model.state, event, env)
     if (result.effects.isEmpty() && result.session == model.session && result.state == model.state) return model.only()
     var next = model.copy(session = result.session, state = result.state)
@@ -342,7 +348,7 @@ private fun moveBy(msg: Msg.WorkoutScreen.MoveBy, model: Model, env: Env): Next 
 
 // Navigation
 
-private fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
+internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
     val nav = model.nav
     // The Timer tab tapped again while it shows: back to the top of its page. A builder with changes asks first.
     if (msg is Msg.Nav.SelectTab && msg.tab == Tab.TIMER && nav.tab == Tab.TIMER && model.timer == null) {

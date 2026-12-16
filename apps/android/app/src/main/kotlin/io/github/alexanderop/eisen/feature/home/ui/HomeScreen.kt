@@ -1,14 +1,20 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
+import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.feature.workout.completedLoad
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.alexanderop.eisen.core.ui.ChipLabelMax
 import io.github.alexanderop.eisen.core.ui.ChipRow
 import io.github.alexanderop.eisen.feature.workout.minutes
 import io.github.alexanderop.eisen.core.ui.largeText
-import io.github.alexanderop.eisen.core.ui.ScreenTitle
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.core.counted
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -75,11 +81,8 @@ import io.github.alexanderop.eisen.core.ui.pressShapes
 import io.github.alexanderop.eisen.core.ui.ExerciseTile
 import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.ui.fmtLoad
-import io.github.alexanderop.eisen.core.ui.formatDate
 import io.github.alexanderop.eisen.core.ui.ButtonHeight
 import io.github.alexanderop.eisen.core.ui.EisenCard
-import io.github.alexanderop.eisen.core.ui.HeroCard
-import io.github.alexanderop.eisen.core.ui.LocalAccent
 import io.github.alexanderop.eisen.core.ui.TabularNumbers
 import androidx.compose.material3.LocalTextStyle
 import io.github.alexanderop.eisen.core.ui.Eyebrow
@@ -88,12 +91,10 @@ import io.github.alexanderop.eisen.feature.share.ui.ShareWorkoutSheet
 import io.github.alexanderop.eisen.feature.food.ui.FoodTodayCard
 import io.github.alexanderop.eisen.feature.food.ui.WeightCardRow
 import io.github.alexanderop.eisen.app.elm.weightCard
-import io.github.alexanderop.eisen.feature.awards.ui.LevelChip
 import io.github.alexanderop.eisen.feature.awards.ui.SavedAwardsReveal
 import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.core.ui.Icons
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.size
 
 /** One exercise of the workout on the card. [load] is "80kg", "BW" or "BW + 10kg". */
@@ -130,56 +131,88 @@ private fun rows(model: Model): List<ExerciseRow> {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(model: Model, dispatch: (Msg) -> Unit) {
+fun HomeScreen(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?) {
+    val view = remember(model.state, model.now, model.zone) { todayView(model) }
+    val moment = view.moment
+    val morning = localMinute(model) < 720
+    val weigh = model.state.morningWeighIn && morning && moment == TodayMoment.PLAN
     val history = model.state.history
-    val lastWorkout = history.firstOrNull()
-    val changes = model.lastChanges
-
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = ScreenBottom),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Eyebrow(formatDate(model.now))
-                ScreenTitle("Today")
-            }
-            // The level, small: a tap opens the medal case.
-            LevelChip(model, dispatch)
-            // Settings is no tab: the gear opens it, Back comes home again.
-            IconButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Gear, contentDescription = "Settings", tint = EisenColors.MutedForeground)
-            }
+    var planner by rememberSaveable { mutableStateOf(false) }
+    if (planner) {
+        val close = { planner = false }
+        ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
+            Planner(model, dispatch, close)
         }
-        if (changes != null) {
-            SavedCard(changes, lastWorkout, history, model.settings.unit, onDismiss = { dispatch(Msg.Home.DismissSummary) }) { SavedAwardsReveal(model) }
-        }
-        DueToday(model, dispatch)
-        NextCard(model, dispatch)
-        model.state.activitySessions.firstOrNull()?.let { last ->
-            EisenCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Eyebrow("Last activity session")
-                    Text(last.routine.name, style = MaterialTheme.typography.titleLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        last.routine.blocks.map { it.sport }.distinctBy { it.lowercase() }.forEach { sport ->
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(sportIcon(sport), contentDescription = null, Modifier.size(20.dp), tint = EisenColors.Primary)
-                                Text(sport, color = EisenColors.MutedForeground)
-                            }
-                        }
+    }
+    val scroll = key(moment, view.visit?.occurrence?.planId) { rememberScrollState() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val page = maxHeight.coerceAtMost(780.dp)
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = ScreenBottom)) {
+            Column(Modifier.fillMaxWidth().heightIn(min = page), verticalArrangement = Arrangement.SpaceBetween) {
+                TodayHeader(model, view, dispatch)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val recap = view.recap
+                    val changes = model.lastChanges
+                    when {
+                        moment == TodayMoment.ACTIVE -> NextCard(model, dispatch, selectedExercise)
+                        recap != null && recap.workout != null && changes != null ->
+                            SavedCard(changes, recap.workout, history, model.settings.unit, onDismiss = { dispatch(Msg.Home.DismissSummary) }) { SavedAwardsReveal(model) }
+                        recap != null -> RecapFocus(model, recap, dispatch)
+                        view.next != null -> RestFocus(model, view.next, dispatch) { planner = true }
+                        view.visit != null -> VisitFocus(model, view.visit, moment == TodayMoment.READY, dispatch)
+                        else -> NextCard(model, dispatch)
                     }
-                    FilledTonalButton(onClick = { dispatch(Msg.Activities.Repeat(last.id)) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Repeat · ${last.routine.minutes} min")
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (weigh) MorningWeight(model, dispatch)
+                    if (moment == TodayMoment.FINISHED) {
+                        val protein = todayProtein(model)
+                        HorizontalDivider(color = EisenColors.Border)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Food, null)
+                            Text("Protein · ${protein.label}",
+                                Modifier.weight(1f), color = EisenColors.MutedForeground)
+                            TextButton(onClick = { dispatch(Msg.Food.OpenAdd) }) { Text("Log food") }
+                        }
+                        if (view.visit != null) VisitFocus(model, view.visit, false, dispatch)
                     }
                 }
             }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                PlannerCard(model, dispatch)
+                WeekStrip(model, dispatch)
+                FoodTodayCard(model, dispatch)
+                if (!weigh && model.state.morningWeighIn) WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }
+                if (moment != TodayMoment.ACTIVE) LastActivity(model, dispatch)
+            }
         }
-        WeekStrip(model, dispatch)
-        PlannerCard(model, dispatch)
-        FoodTodayCard(model, dispatch)
-        WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }
+    }
+}
+
+@Composable
+private fun LastActivity(model: Model, dispatch: (Msg) -> Unit) {
+    model.state.activitySessions.firstOrNull()?.let { last ->
+        EisenCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Eyebrow("Last activity session")
+                Text(last.routine.name, style = MaterialTheme.typography.titleLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    last.routine.blocks.map { it.sport }.distinctBy { it.lowercase() }.forEach { sport ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(sportIcon(sport), contentDescription = null, Modifier.size(20.dp), tint = EisenColors.Primary)
+                            Text(sport, color = EisenColors.MutedForeground)
+                        }
+                    }
+                }
+                FilledTonalButton(onClick = { dispatch(Msg.Activities.Repeat(last.id)) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Repeat · ${last.routine.minutes} min")
+                }
+            }
+        }
     }
 }
 
@@ -288,19 +321,24 @@ private fun ShareButton(workout: Workout, history: List<Workout>) {
 }
 
 @Composable
-private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
+private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = null) {
     val active = model.state.active
     val routines = model.state.routines
     val next = nextRoutine(model)
     val rows = rows(model)
 
-    // The one tinted card of Today: what to do next.
-    HeroCard(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth()) {
         // Children pad themselves, so the chip row can scroll to the card's edges.
         Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val inset = Modifier.padding(horizontal = 16.dp)
-            val onTint = Color(LocalAccent.current.onContainer)
-            Eyebrow(if (active != null) "In progress" else "Next up", inset, color = onTint)
+            val inset = Modifier
+            val onTint = EisenColors.MutedForeground
+            if (active == null) Eyebrow("Next up", inset, color = onTint)
+            else {
+                val sets = active.exercises.flatMap { it.sets }
+                val done = sets.count { it != null }
+                Text("$done of ${counted(sets.size, "set")} logged", color = EisenColors.Primary)
+                if (sets.isNotEmpty()) io.github.alexanderop.eisen.core.ui.ProgressTrack(done.toFloat() / sets.size, EisenColors.Primary)
+            }
             if (active == null && routines.size > 1) {
                 ChipRow(Modifier.fillMaxWidth(), selected = routines.indexOfFirst { it.id == next.id }) {
                     items(routines, key = { it.id }) { routine ->
@@ -319,6 +357,15 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit) {
                             border = null,
                         )
                     }
+                }
+            }
+            if (active != null) {
+                val current = active.exercises.firstOrNull { it.id == (selected ?: model.rest?.exerciseId) }
+                    ?: active.exercises.firstOrNull { null in it.sets }
+                current?.let { log ->
+                    val set = log.sets.indexOfFirst { it == null }
+                    val note = if (set < 0) "Complete" else "Set ${set + 1} of ${log.sets.size}"
+                    Text("${log.name} · $note", color = EisenColors.MutedForeground)
                 }
             }
             if (active != null || routines.size == 1) Text(

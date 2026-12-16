@@ -79,6 +79,8 @@ import io.github.alexanderop.eisen.core.ui.EisenTheme
 import io.github.alexanderop.eisen.core.ui.Haptic
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.feature.history.ui.HistoryScreen
+import io.github.alexanderop.eisen.feature.home.ui.TodayBar
+import io.github.alexanderop.eisen.feature.workout.ui.LiveToday
 import io.github.alexanderop.eisen.feature.home.ui.HomeScreen
 import io.github.alexanderop.eisen.feature.timer.ui.TimerOverlay
 import io.github.alexanderop.eisen.feature.timer.ui.TimerScreen
@@ -192,6 +194,9 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
     // Above both branches: the discard question shows on the workout and on the home screen.
     WorkoutSessionHost(model.session, model.now, dispatch)
 
+    // Keep an explicit exercise selection while the workout is minimised, even before its first set.
+    var selectedExercise by rememberSaveable(model.state.active?.id) { mutableStateOf<String?>(null) }
+
     // An interval timer covers everything, a running workout too, which stays as it is underneath.
     val timer = model.timer
     if (timer != null) {
@@ -201,7 +206,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
     }
 
     val live = model.state.liveTraining
-    if (live != null && !live.reviewing) {
+    if (live != null && !live.reviewing && !model.liveMinimised) {
         ShowOverLockScreen()
         LiveTrainingScreen(model, live, dispatch)
         return
@@ -209,7 +214,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
 
     if (showsWorkout(model)) {
         ShowOverLockScreen()
-        WorkoutScreen(model, dispatch)
+        WorkoutScreen(model, dispatch, selectedExercise) { selectedExercise = it }
         return
     }
 
@@ -263,7 +268,9 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
             // Each tab keeps its scroll position and open sections while another one shows.
             screens.SaveableStateProvider(tab) {
                 when (tab) {
-                    Tab.HOME -> HomeScreen(model, dispatch)
+                    Tab.HOME -> if (live != null && model.liveMinimised) {
+                        LiveToday(model, live, dispatch) { TodayBar(model, dispatch) }
+                    } else HomeScreen(model, dispatch, selectedExercise)
                     Tab.WORKOUTS -> WorkoutsScreen(model, dispatch)
                     Tab.TIMER -> TimerScreen(model, dispatch)
                     Tab.FOOD -> FoodScreen(model, dispatch)

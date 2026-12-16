@@ -49,24 +49,31 @@ internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
     ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text("Quick actions", Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            val active = model.state.active != null
-            val ready = active || nextRoutine(model).slots.any { findExercise(model, it.exerciseId) != null }
-            Action(Icons.Workouts, if (active) "Resume workout" else "Start workout", enabled = ready) {
-                open = false
-                dispatch(if (active) Msg.Nav.OpenWorkout else Msg.Workout(WorkoutEvent.Start))
-            }
-            if (!active) Action(Icons.Timer, "Plan a session") {
-                open = false
-                dispatch(Msg.Activities.Plan)
-            }
-            Action(Icons.Plus, "Log activity") {
-                open = false
-                dispatch(Msg.Activities.Open)
-            }
-            Action(Icons.Timer, "Start timer") {
-                open = false
-                if (model.nav.tab != Tab.TIMER) dispatch(Msg.Nav.SelectTab(Tab.TIMER))
-                dispatch(Msg.Nav.ShowTimerPage(TimerPage.TIMERS))
+            if (model.liveMinimised) {
+                Action(Icons.Timer, "Resume session") {
+                    open = false
+                    dispatch(Msg.Live.Return)
+                }
+            } else {
+                val active = model.state.active != null
+                val ready = active || nextRoutine(model).slots.any { findExercise(model, it.exerciseId) != null }
+                Action(Icons.Workouts, if (active) "Resume workout" else "Start workout", enabled = ready) {
+                    open = false
+                    dispatch(if (active) Msg.Nav.OpenWorkout else Msg.Workout(WorkoutEvent.Start))
+                }
+                if (!active) Action(Icons.Timer, "Plan a session") {
+                    open = false
+                    dispatch(Msg.Activities.Plan)
+                }
+                Action(Icons.Plus, "Log activity") {
+                    open = false
+                    dispatch(Msg.Activities.Open)
+                }
+                Action(Icons.Timer, "Start timer") {
+                    open = false
+                    if (model.nav.tab != Tab.TIMER) dispatch(Msg.Nav.SelectTab(Tab.TIMER))
+                    dispatch(Msg.Nav.ShowTimerPage(TimerPage.TIMERS))
+                }
             }
             val logged = weightOf(model.state.weights, today(model)) != null
             Action(Icons.Scale, if (logged) "Update weight" else "Log weight") {

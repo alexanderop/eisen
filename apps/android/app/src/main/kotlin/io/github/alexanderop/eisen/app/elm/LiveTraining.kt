@@ -167,6 +167,11 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
     }
     return when (msg) {
         Msg.Live.Start -> model.only()
+        Msg.Live.Minimise -> nav(Msg.Nav.SelectTab(Tab.HOME), model.copy(liveMinimised = true), env)
+        Msg.Live.Return -> {
+            val open = model.copy(liveMinimised = false, now = now)
+            if (live.pausedAt != null) liveUpdate(Msg.Live.Resume, open, env) else open.only()
+        }
         is Msg.Live.Voice -> run(live.copy(voice = msg.enabled))
         is Msg.Live.Add, is Msg.Live.ChangeNext -> {
             val next = live.index + 1

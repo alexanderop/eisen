@@ -225,6 +225,7 @@ object Eisen {
         is Sub.HoldClock -> everySecond(sub.startsAt, Msg.Hold.Tick)
         is Sub.TimerClock -> everySecond(sub.anchor, Msg.Timer.Tick, sub.every)
         is Sub.TimerCue -> once(sub.at, Msg.Timer.Tick)
+        is Sub.TodayAt -> once(sub.at, Msg.Home.Refresh)
         is Sub.DailyClock -> once(sub.at, Msg.Food.DailyTime)
     }
 

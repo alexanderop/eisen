@@ -32,6 +32,8 @@ import io.github.alexanderop.eisen.feature.workout.Workout as FinishedWorkout
  */
 sealed interface Msg {
     sealed interface Live : Msg {
+        data object Minimise : Live
+        data object Return : Live
         data object Start : Live
         data class Voice(val enabled: Boolean) : Live
         data class Add(val block: ActivityBlock, val start: Boolean = false) : Live
@@ -47,10 +49,10 @@ sealed interface Msg {
     }
 
     sealed interface Planning : Msg {
-        data class Schedule(val day: Long, val target: PlanTarget, val everyWeeks: Int) : Planning
+        data class Schedule(val day: Long, val target: PlanTarget, val everyWeeks: Int, val minute: Int? = null) : Planning
         data class Change(val occurrence: Occurrence, val entry: PlanChange) : Planning
         data class Remove(val planId: String) : Planning
-        data class Start(val occurrence: Occurrence) : Planning
+        data class Start(val occurrence: Occurrence, val directly: Boolean = false) : Planning
         data class Goals(val value: WeeklyGoals) : Planning
     }
 
@@ -131,6 +133,8 @@ sealed interface Msg {
     sealed interface Home : Msg {
         /** Hides the "Workout saved" card. */
         data object DismissSummary : Home
+        data class Preferences(val name: String, val weighIn: Boolean) : Home
+        data object Refresh : Home
     }
 
     sealed interface Routines : Msg {

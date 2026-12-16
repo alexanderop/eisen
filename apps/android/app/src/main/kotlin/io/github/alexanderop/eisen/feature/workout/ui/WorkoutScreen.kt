@@ -116,7 +116,7 @@ private val MoreVertical = pathIcon(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit) {
+fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, select: (String?) -> Unit) {
     val session = model.session
     // Confirmations show on top of the running workout. A discarded one is closed by `update`.
     if (session !is Session.WithRun || session is Session.Discarded) return
@@ -145,9 +145,11 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit) {
     val settling = model.settling?.id
     val ordered = order(run, settling)
     // Keep the selected exercise through warmup and when completed rows move in the overview.
-    var focusedId by rememberSaveable(workout.id) {
+    val initialId by rememberSaveable(workout.id) {
         mutableStateOf(model.rest?.exerciseId ?: run.lastTap?.exerciseId ?: ordered.firstOrNull()?.log?.id)
     }
+    val focusedId = (selected ?: initialId)?.takeIf { id -> ordered.any { it.log.id == id } }
+        ?: ordered.firstOrNull()?.log?.id
     val doneCount = ordered.count { it.done }
     val openIds = ordered.filterNot { it.done }.map { it.log.id }
     // Numbers that were opened over a set no longer sit over it once the cards move: they close.
@@ -203,7 +205,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit) {
             }
             Surface(if (holding != null) Modifier.clearAndSetSemantics { } else Modifier, color = EisenColors.Background, contentColor = EisenColors.Foreground) {
                 FocusWorkout(
-                    model, run, records, dispatch, focusedId, onSelect = { focusedId = it },
+                    model, run, records, dispatch, focusedId, onSelect = select,
                     onOverview = { mode = Mode.WORKOUT }, onWarmup = { mode = Mode.WARMUP },
                 )
             }
@@ -256,8 +258,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit) {
                     item(key = "mode") {
                         ModeSwitch(mode, onChange = { target ->
                             if (target == Mode.FOCUS) {
-                                focusedId = rest?.exerciseId ?: focusedId?.takeIf { id -> ordered.any { it.log.id == id } }
-                                    ?: ordered.firstOrNull()?.log?.id
+                                select(rest?.exerciseId ?: focusedId)
                             }
                             mode = target
                         })

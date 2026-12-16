@@ -35,6 +35,7 @@ fun activityChoices(state: AppState): ActivityChoices {
 
 internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
     val state = model.state
+    if (state.liveTraining?.reviewing == false) return model.only()
     val draft = model.activityDraft
     fun edit(blocks: List<ActivityBlock>): Next {
         if (draft == null || (blocks.isNotEmpty() && !validBlocks(blocks))) return model.only()

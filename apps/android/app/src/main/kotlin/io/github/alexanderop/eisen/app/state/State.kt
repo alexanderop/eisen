@@ -152,6 +152,8 @@ data class AppState(
     val weightGoal: WeightGoal = WeightGoal(),
     /** Saved interval timers, in the order the Timer tab shows them. */
     val timerPresets: List<TimerPreset> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val greetingName: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val morningWeighIn: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: List<TrainingPlan> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val weeklyGoals: WeeklyGoals = WeeklyGoals(),
     /** The weight to lift by a day, by exercise id. See [LiftGoal]. Left out of the file while there is none. */
@@ -259,6 +261,7 @@ fun decodeState(json: String): AppState? = (loadState(json) as? Loaded.Ok)?.stat
 private fun inLimits(state: AppState): AppState {
     fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING) timerConfig(config) else config
     return state.copy(
+        greetingName = state.greetingName.trim().take(24),
         liveTraining = state.liveTraining?.takeIf { it.valid() },
         activitySessions = state.activitySessions.filter { it.valid() }.distinctBy { it.id },
         activityRoutines = state.activityRoutines.filter { it.valid() }.distinctBy { it.name.lowercase() },

@@ -692,6 +692,7 @@ fun defaultPresetName(mode: TimerMode, presets: List<TimerPreset>): String {
  * A run of a [wod] carries it and leaves that config alone: a WOD is not how the lifter set the mode.
  */
 private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env, wod: Wod? = null): Next {
+    if (model.state.liveTraining != null) return model.copy(pendingStart = null, liveMinimised = false).only()
     // Asked before the run, not over its lead-in: the run starts with the answer, whatever it is.
     if (!model.notifications.granted && !model.notifications.asked) {
         return model.notifications { it.copy(asked = true) }.copy(pendingStart = PendingStart(config, name, wod), now = env.now) and

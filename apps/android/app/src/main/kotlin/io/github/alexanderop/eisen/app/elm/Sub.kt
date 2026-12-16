@@ -34,6 +34,7 @@ sealed interface Sub {
 
     /** Sends [Msg.Food.DailyTime] once at [at] on the wall clock: the time of the next daily that logs itself today. */
     data class DailyClock(val at: Long) : Sub
+    data class TodayAt(val at: Long) : Sub
 }
 
 /**
@@ -55,7 +56,11 @@ fun subscriptions(model: Model): Set<Sub> = buildSet {
         nextAgain(run, model.now)?.let { add(Sub.TimerCue(it)) }
     }
     // A daily that logs itself does so at its time while the app shows, so the day is right without a tap.
-    if (model.visible) nextDailyAt(model)?.let { add(Sub.DailyClock(it)) }
+    if (model.visible) {
+        if (model.nav.tab == Tab.HOME && model.state.active == null && model.state.liveTraining == null &&
+            model.timer == null && model.rest == null && model.hold == null) add(Sub.TodayAt(nextTodayChange(model)))
+        nextDailyAt(model)?.let { add(Sub.DailyClock(it)) }
+    }
 }
 
 /**

@@ -15,24 +15,6 @@ import io.github.alexanderop.eisen.feature.workout.*
 
 private val intervals = listOf("Once", "Weekly", "Every 2 weeks")
 
-@Composable
-internal fun DueToday(model: Model, dispatch: (Msg) -> Unit) {
-    if (model.state.plan.isEmpty() || model.state.active != null) return
-    val day = planningToday(model)
-    val today = remember(model.state, day) { plannedWeek(model, day).first() }
-    val visit = today.visits.firstOrNull { !it.done && !it.occurrence.entry.skipped && it.option != null } ?: return
-    val option = visit.option ?: return
-    EisenCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(ScreenInset), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Eyebrow("Planned today", color = EisenColors.Primary)
-            Text("${option.title} · ${option.detail}", style = MaterialTheme.typography.titleLarge)
-            Button(onClick = { dispatch(Msg.Planning.Start(visit.occurrence)) }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (option.target.strength) "Start planned workout" else "Open planned session")
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlannerCard(model: Model, dispatch: (Msg) -> Unit) {
@@ -65,7 +47,7 @@ internal fun PlannerCard(model: Model, dispatch: (Msg) -> Unit) {
 }
 
 @Composable
-private fun Planner(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) {
+internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) {
     val today = planningToday(model)
     val first = firstOfWeek(model)
     var week by rememberSaveable { mutableIntStateOf(0) }
@@ -82,7 +64,7 @@ private fun Planner(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) {
         ) {
             when {
                 day != null -> Schedule(day, options, dispatch) { adding = null }
-                visit != null -> EditVisit(visit, options, days, today, model.state.active == null, { week += it }, dispatch, close) { editing = null }
+                visit != null -> EditVisit(visit, options, days, today, model.state.active == null && model.state.liveTraining == null, { week += it }, dispatch, close) { editing = null }
                 else -> {
                     Text("Week planner", style = MaterialTheme.typography.headlineSmall)
                     WeekNavigation(week) { week += it }
@@ -107,7 +89,8 @@ private fun Planner(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) {
                                 else -> intervals[planned.everyWeeks]
                             }
                             FilledTonalButton(onClick = { editing = planned }, modifier = Modifier.fillMaxWidth()) {
-                                Text("${planned.option?.title ?: "Removed routine"} · $status")
+                                val time = planned.occurrence.entry.minute?.let { " · ${visitTime(it)}" }.orEmpty()
+                                Text("${planned.option?.title ?: "Removed routine"} · $status$time")
                             }
                         }
                         HorizontalDivider(color = EisenColors.Border)
@@ -131,6 +114,7 @@ private fun WeekNavigation(week: Int, move: (Int) -> Unit) {
 @Composable
 private fun Schedule(day: PlanDay, options: List<PlanOption>, dispatch: (Msg) -> Unit, back: () -> Unit) {
     var interval by rememberSaveable { mutableIntStateOf(0) }
+    var minute by rememberSaveable { mutableStateOf<Int?>(null) }
     var selected by remember { mutableStateOf<PlanTarget?>(null) }
     DetailHeader(day.label, back)
     Text("Choose a routine", style = MaterialTheme.typography.titleMedium)
@@ -143,10 +127,11 @@ private fun Schedule(day: PlanDay, options: List<PlanOption>, dispatch: (Msg) ->
     if (options.none { !it.target.strength }) {
         Text("For other sports, open Quick actions → Log activity, choose your sports and tap Save as routine.", color = EisenColors.MutedForeground)
     }
+    VisitTime(minute) { minute = it }
     ChoiceGroup(intervals.indices.toList(), interval, { intervals[it] }, { interval = it })
     Button(
         onClick = {
-            selected?.let { dispatch(Msg.Planning.Schedule(day.day, it, interval)) }
+            selected?.let { dispatch(Msg.Planning.Schedule(day.day, it, interval, minute)) }
             back()
         },
         enabled = selected != null, modifier = Modifier.fillMaxWidth(),
@@ -176,10 +161,15 @@ private fun EditVisit(
     if (visit.done) {
         Text("Completed", color = EisenColors.Primary)
     } else {
-        if (entry.day == today && !entry.skipped && visit.option != null && (!entry.target.strength || canLift)) {
+        if (entry.day == today && !entry.skipped && visit.option != null && canLift) {
             Button(onClick = { close(); dispatch(Msg.Planning.Start(occurrence)) }) {
                 Text(if (entry.target.strength) "Start planned workout" else "Open planned session")
             }
+        }
+        var minute by rememberSaveable(occurrence.originalDay, occurrence.planId) { mutableStateOf(entry.minute) }
+        VisitTime(minute) { minute = it }
+        if (minute != entry.minute) Button(onClick = { change(entry.copy(minute = minute)) }) {
+            Text("Save time")
         }
         FilledTonalButton(onClick = { change(entry.copy(skipped = !entry.skipped)) }) {
             Text(if (entry.skipped) "Restore visit" else "Skip this visit")

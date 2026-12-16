@@ -249,6 +249,20 @@ fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
     val uriHandler = LocalUriHandler.current
     val haptics = rememberHaptics()
     var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Editing?>(null) }
+    var personalising by rememberSaveable { mutableStateOf(false) }
+    if (personalising) Sheet("Personalise Today", { personalising = false }) { close ->
+        var name by rememberSaveable { mutableStateOf(model.state.greetingName) }
+        var weighIn by rememberSaveable { mutableStateOf(model.state.morningWeighIn) }
+        androidx.compose.material3.OutlinedTextField(
+            name, { name = it.take(24) }, label = { Text("First name (optional)") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+        )
+        SwitchRow(ScaleIcon, "Morning weigh-in", weighIn, { weighIn = !weighIn })
+        androidx.compose.material3.Button(onClick = {
+            dispatch(Msg.Home.Preferences(name, weighIn))
+            close()
+        }, modifier = Modifier.fillMaxWidth()) { Text("Save preferences") }
+    }
     var erasing by rememberSaveable { mutableStateOf(false) }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -292,6 +306,11 @@ fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
                 onClick = { editing = Editing.WeightUnit },
             )
             SettingRow(icon = WeightIcon, label = "Bar weight", value = fmt(settings.bar, settings.unit), onClick = { editing = Editing.Bar })
+        }
+
+        Section("Today") {
+            SettingRow(icon = TagIcon, label = "Personalise Today",
+                description = "Greeting and optional morning weigh-in", onClick = { personalising = true })
         }
 
         Section("Working weights") {

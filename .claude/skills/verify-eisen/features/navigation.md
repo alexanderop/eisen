@@ -1,10 +1,11 @@
 # Navigation and large text
 
-Use the food fixture with two routines and an empty training log. The gear leads to Settings, the week opens History and tapping a routine's Start workout runs that routine. Check that the bar stays visible during scrolling and that a focused editor takes the whole screen.
+Use the food fixture with two routines and an empty training log. The gear leads to Settings, the date opens the week planner, the seven-day strip opens History and tapping a routine's Start workout runs that routine. Check that the bar stays visible during scrolling and that a focused editor takes the whole screen.
 
 ```sh
 eisenctl launch --state food
 eisenctl font 1.0 && eisenctl visible "Start workout" "View exercises" "Train" && eisenctl small && eisenctl shot today
+eisenctl tap "Week planner" && eisenctl wait "Plan today" && eisenctl shot today-planner && eisenctl back
 eisenctl tab Train && eisenctl wait Routines && eisenctl shot train
 eisenctl tap "Quick actions" && eisenctl has "Start workout" "Start timer" "Log weight" "Log food" && eisenctl shot quick-actions
 eisenctl tap "Start timer" && eisenctl wait Tabata && eisenctl back && eisenctl wait Routines
@@ -12,7 +13,9 @@ eisenctl tap Exercises && eisenctl wait "Search exercises" && eisenctl shot exer
 eisenctl tap "Hack Squat" && eisenctl wait Close && eisenctl shot detail && eisenctl tap Close
 eisenctl tab Food && eisenctl wait Goals && eisenctl has Meals "Daily foods" && eisenctl shot food
 eisenctl tab Progress && eisenctl wait History && eisenctl shot progress
-eisenctl tap Medals && eisenctl tab Today && eisenctl tap ".* workouts in the last 7 days\. Opens Progress\." && eisenctl wait "Nothing logged yet"
+eisenctl tap Medals && eisenctl tab Today
+for i in 1 2 3 4; do eisenctl visible ".* workouts in the last 7 days.*" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap ".* workouts in the last 7 days\. Opens Progress\." && eisenctl wait "Nothing logged yet"
 eisenctl tap "View routines" && eisenctl wait "New routine" && eisenctl tap "New routine" && eisenctl wait "Edit routine" && eisenctl gone Progress && eisenctl shot editor && eisenctl back
 eisenctl tap "Start workout" 2 && eisenctl wait Finish && eisenctl has "Workout B" && eisenctl shot workout-b && eisenctl back
 eisenctl wait "Resume workout" && eisenctl tab Today && eisenctl wait "Resume workout"

@@ -215,7 +215,7 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 /** The time as a big tonal button, like an alarm's; a tap opens the clock to change it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeButton(minute: Int, onChange: (Int) -> Unit) {
+internal fun TimeButton(minute: Int, onChange: (Int) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val shown = clockText(minute)
     Surface(

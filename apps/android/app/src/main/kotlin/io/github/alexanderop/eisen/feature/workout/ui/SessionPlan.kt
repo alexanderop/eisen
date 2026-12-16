@@ -1,6 +1,5 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,11 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,36 +19,6 @@ import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.holdText
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.*
-
-private fun picture(sport: String) = when (sport.lowercase()) {
-    "boxing" -> "boxing"
-    "cross trainer" -> "cross-trainer"
-    "jump rope" -> "double-under"
-    "rowing" -> "rower"
-    "strength" -> "bench-press"
-    "running", "walking" -> "run"
-    else -> null
-}
-
-@Composable
-internal fun SessionArt(sports: List<String>, modifier: Modifier) {
-    val items = sports.distinct().filter { picture(it) != null }.take(3)
-    if (items.isEmpty()) return
-    val filter = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1.3f, 1.3f, 1.3f, 1f) }) }
-    Box(modifier.background(Brush.radialGradient(listOf(Color(0xff343f27), Color.Transparent)))) {
-        items.forEachIndexed { index, sport ->
-            val image = exerciseBitmap(picture(sport)) ?: return@forEachIndexed
-            val alignment = when {
-                items.size == 1 -> Alignment.Center
-                index == 0 -> Alignment.CenterStart
-                index == 1 -> Alignment.CenterEnd
-                else -> Alignment.BottomCenter
-            }
-            val width = if (items.size == 1) 1f else if (index == 2) .34f else .54f
-            Image(image, null, Modifier.align(alignment).fillMaxWidth(width).fillMaxHeight(if (index == 2) .5f else 1f), colorFilter = filter)
-        }
-    }
-}
 
 @Composable
 internal fun SessionVoice(model: Model, dispatch: (Msg) -> Unit, preview: Boolean = false) {
