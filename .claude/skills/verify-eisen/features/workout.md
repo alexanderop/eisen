@@ -6,8 +6,10 @@ workout are saved to `eisen.json` as they happen.
 
 ## Focus (default)
 
-The exercise list icon opens All exercises. Choose another exercise to change equipment, Warmup for warmup sets,
-or Workout overview for the full list and its full-screen rest preference. The overview tests below use that path.
+Tap anywhere on the numbered progress strip to open All exercises. The highlighted row is the current exercise.
+Opening and closing the list keeps rest running. Choosing another exercise ends it.
+Choose Warmup for warmup sets or Workout overview for the full list and its full-screen rest preference.
+The overview tests below use that path.
 The Focus button in the overview returns to one exercise. Only the working weight changes upcoming sets.
 Editing a completed set changes its own weight, reps and rating.
 
@@ -15,7 +17,11 @@ Editing a completed set changes its own weight, reps and rating.
 eisenctl launch --fresh
 eisenctl tap "Start workout" && eisenctl wait "Log 5 reps" && eisenctl shot focus-ready
 eisenctl tap "Log 5 reps" && eisenctl wait "End rest" && eisenctl shot focus-rest
-eisenctl tap "Edit set 1 or rate effort" && eisenctl tap "Decrease weight" && eisenctl tap "Save changes"
+eisenctl visible "Edit set 1" "Rest 15 seconds more" "2 reps in reserve" "End rest" && eisenctl small
+eisenctl tap "2 reps in reserve" && eisenctl wait "End rest"
+eisenctl tap "All exercises" && eisenctl wait "Exercise 1 of 4" && eisenctl shot focus-exercises
+eisenctl tap "Close" && eisenctl wait "End rest"
+eisenctl tap "Edit set 1" && eisenctl tap "Decrease weight" && eisenctl tap "Save changes"
 eisenctl tap "End rest" && eisenctl wait "SET 2 OF 5"
 eisenctl tap "All exercises" && eisenctl tap "Bench Press" && eisenctl wait "SET 1 OF 5"
 eisenctl tap "Finish" && eisenctl wait "1 of 18 sets logged" && eisenctl tap "Keep training"

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -11,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,26 +23,40 @@ import io.github.alexanderop.eisen.feature.workout.*
 
 @Composable
 internal fun ExerciseList(
-    workout: Workout, model: Model, select: (String) -> Unit, close: () -> Unit,
+    workout: Workout, current: Int, model: Model, select: (String) -> Unit, close: () -> Unit,
     overview: () -> Unit, warmup: () -> Unit,
 ) {
     WorkoutSheet(workout.name, close) {
-        Text("${setCount(workout)} · Choose an exercise", color = EisenColors.MutedForeground)
-        for (log in workout.exercises) {
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { select(log.id) }.heightIn(min = 60.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ExerciseTile(findExercise(model, log.id)?.image, log.name)
-                Column(Modifier.weight(1f)) {
-                    Text(log.name, fontWeight = FontWeight.Bold)
-                    Text("${fmtLoad(log.equipment, log.weight, workout.unit)} · ${targetText(log.targetReps, log.timed)}", color = EisenColors.MutedForeground)
+        Text("Exercise ${current + 1} of ${workout.exercises.size}", fontWeight = FontWeight.Bold)
+        if (model.rest?.let { it.endsAt > model.now } == true) Text("Switching exercises ends this rest.", color = EisenColors.MutedForeground)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            workout.exercises.forEachIndexed { index, log ->
+                val active = current == index
+                Surface(
+                    onClick = { select(log.id) },
+                    modifier = Modifier.fillMaxWidth().semantics { selected = active },
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (active) EisenColors.Primary.copy(alpha = .12f) else EisenColors.Card,
+                    contentColor = if (active) EisenColors.Primary else EisenColors.Foreground,
+                    border = if (active) BorderStroke(1.dp, EisenColors.Primary) else null,
+                ) {
+                    Row(
+                        Modifier.heightIn(min = 60.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("${index + 1}", fontWeight = FontWeight.Bold)
+                        if (!largeText()) ExerciseTile(findExercise(model, log.id)?.image, log.name, size = 38.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(log.name, fontWeight = FontWeight.Bold)
+                            Text("${fmtLoad(log.equipment, log.weight, workout.unit)} · ${targetText(log.targetReps, log.timed)}",
+                                color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text("${log.sets.count { it != null }} / ${log.sets.size}", style = MaterialTheme.typography.bodyMedium)
+                        Icon(if (null in log.sets) Icons.ChevronRight else Icons.Check, null, Modifier.size(18.dp))
+                    }
                 }
-                Text("${log.sets.count { it != null }} / ${log.sets.size}")
-                Icon(if (null in log.sets) Icons.ChevronRight else Icons.Check, null, tint = EisenColors.Primary)
             }
         }
-        if (model.rest?.let { it.endsAt > model.now } == true) Text("Switching exercises ends this rest.", color = EisenColors.MutedForeground)
         SecondaryButton("Workout overview", onClick = overview)
         SecondaryButton("Warmup", onClick = warmup)
     }
@@ -104,21 +120,7 @@ internal fun FocusEditor(
             snap = typedWeightSnap(log.equipment, unit), large = true)
         if (set != null && !log.timed && log.targetReps != null && model.settings.trackRir) {
             Text("Reps in reserve · Optional", fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (value in 0..MAX_RIR) {
-                    val chosen = value == rating
-                    Surface(
-                        Modifier.weight(1f).selectable(chosen, role = Role.RadioButton) { rating = if (chosen) null else value }
-                            .semantics { contentDescription = rirDescription(value) },
-                        shape = MaterialTheme.shapes.medium,
-                        color = if (chosen) EisenColors.Primary else EisenColors.Muted,
-                    ) {
-                        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                            Text(rirText(value), color = if (chosen) EisenColors.OnPrimary else EisenColors.Foreground)
-                        }
-                    }
-                }
-            }
+            EffortChoices(rating) { rating = it }
         }
         PrimaryButton(if (set == null) "Update weight" else if (current == null) "Log set" else "Save changes") {
             if (set == null) {
@@ -135,6 +137,26 @@ internal fun FocusEditor(
                 if (log.timed) send(WorkoutEvent.TapSet(index, set))
                 else send(WorkoutEvent.LogReps(index, set, null))
                 close()
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EffortChoices(rating: Int?, onRate: (Int?) -> Unit) {
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (value in 0..MAX_RIR) {
+            val chosen = value == rating
+            Surface(
+                Modifier.weight(1f).selectable(chosen, role = Role.RadioButton) { onRate(if (chosen) null else value) }
+                    .semantics { contentDescription = rirDescription(value) },
+                shape = MaterialTheme.shapes.medium,
+                border = if (chosen) null else BorderStroke(1.dp, EisenColors.MutedForeground.copy(alpha = .35f)),
+                color = if (chosen) EisenColors.Primary else EisenColors.Muted,
+            ) {
+                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                    Text(rirText(value), fontWeight = FontWeight.Bold, color = if (chosen) EisenColors.OnPrimary else EisenColors.Foreground)
+                }
             }
         }
     }

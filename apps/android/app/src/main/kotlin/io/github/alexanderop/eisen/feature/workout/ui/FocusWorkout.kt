@@ -1,13 +1,11 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -15,12 +13,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -28,6 +26,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -83,60 +82,93 @@ internal fun FocusWorkout(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(EisenColors.Background).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Only the open sheet should expose its actions, especially when it also contains effort choices.
+    Column(Modifier.fillMaxSize().background(EisenColors.Background).windowInsetsPadding(WindowInsets.safeDrawing)
+        .then(if (panel != null) Modifier.clearAndSetSemantics { } else Modifier)) {
+        Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { dispatch(Msg.Nav.CloseWorkout) }) { Icon(Icons.ChevronDown, "Back") }
-            Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 2)
+            Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Elapsed(workout.startedAt)
             TextButton(onClick = { panel = Panel.REVIEW }) { Text("Finish", fontWeight = FontWeight.Bold) }
         }
-        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            logs.forEach { item ->
-                ProgressTrack(item.sets.count { it != null }.toFloat() / item.sets.size.coerceAtLeast(1), EisenColors.Primary, Modifier.weight(1f), 4.dp)
-            }
+        val alternate = if (rest == null && next >= 0 && !log.timed) {
+            if (log.targetReps != null) "Different reps"
+            else lastReps(model.state.history, log.id, next)?.let { "Log ${counted(it, "rep")}" }
+        } else null
+        fun alternative() {
+            if (log.targetReps != null) edit(next) else send(WorkoutEvent.TapSet(index, next))
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val available = maxHeight
-            val compact = available < 490.dp || largeText() || log.sets.size > 5
-            val scroll = key(log.id) { rememberScrollState() }
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = available).padding(horizontal = 20.dp),
-            ) {
-                if (image != null && available >= 420.dp && (!largeText() || available >= 580.dp)) ExerciseArt(image, if (compact) 82 else (available.value * .28f).toInt().coerceIn(100, 188))
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(log.name, Modifier.weight(1f).semantics { heading() }, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
-                    TextButton(onClick = { panel = Panel.LIST }, modifier = Modifier.semantics { contentDescription = "All exercises" }) {
-                        Icon(Icons.History, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("${index + 1}/${logs.size}")
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+            val compact = maxHeight < 680.dp || largeText()
+            val few = log.sets.size <= 3
+            // Reserve room for the clock and rating during both phases so the table stays in place.
+            val controlsHeight = when {
+                compact -> 202.dp
+                few -> 276.dp
+                else -> 256.dp
+            }
+            val showArt = !largeText() && (maxHeight >= 680.dp || (few && maxHeight >= 560.dp))
+            // Leave a reachable list in landscape and at very large font sizes.
+            val short = maxHeight < 480.dp || (largeText() && maxHeight < 610.dp)
+            val layout = if (short) Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight) else Modifier.fillMaxSize()
+            Column(layout) {
+                ExerciseProgress(logs, index, following, compact) { panel = Panel.LIST }
+                Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(log.name, Modifier.fillMaxWidth().semantics { heading() }, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            fontSize = if (compact) 24.sp else 30.sp, lineHeight = if (compact) 27.sp else 34.sp,
+                            fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
+                        val summary = when {
+                            history != null -> "Last time · $history"
+                            log.timed -> targetText(log.targetReps, true)
+                            log.targetReps == null -> "Max reps"
+                            else -> "${counted(log.sets.size, "set")} · ${counted(log.targetReps, "rep")}"
+                        }
+                        Text(summary, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium,
+                            maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                        if (log.id in records) Text("New record", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
+                    }
+                    if (showArt && image != null) ExerciseArt(image, if (few && !compact) 116 else 80)
+                }
+                key(log.id) {
+                    FocusSets(log, workout.unit, next, model.settings.trackRir,
+                        if (short) Modifier.height(190.dp) else Modifier.weight(1f)) { set ->
+                        if (log.timed && log.sets[set] == null) send(WorkoutEvent.TapSet(index, set)) else edit(set)
                     }
                 }
-                if (history != null) Text("Last time · $history", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-                else Text(
-                    "${counted(log.sets.size, "set")} · " + when {
-                        log.timed -> targetText(log.targetReps, true)
-                        log.targetReps == null -> "Max reps"
-                        else -> counted(log.targetReps, "rep")
-                    },
-                    color = EisenColors.MutedForeground,
-                )
-                if (log.id in records) Text("New record", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(16.dp))
-                FocusSets(log, next, rest?.set, model.settings.trackRir) { set ->
-                    if (log.timed && log.sets[set] == null) send(WorkoutEvent.TapSet(index, set)) else edit(set)
-                }
-                Spacer(Modifier.weight(1f))
                 Column(
-                    Modifier.fillMaxWidth().heightIn(min = 160.dp).padding(vertical = 12.dp),
+                    Modifier.fillMaxWidth().heightIn(min = controlsHeight)
+                        .padding(vertical = if (compact) 6.dp else 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    if (rest != null) InlineClock(rest, model.now, next, log, workout.unit, dispatch)
-                    else Target(log, next, following, model) { panel = Panel.LOAD }
+                    if (rest != null) {
+                        InlineClock(rest, model.now, next, log, workout.unit, compact, dispatch)
+                        if (previous != null && model.settings.trackRir && canRate(log, previous)) {
+                            Text("Set ${previous + 1} · Reps in reserve", Modifier.fillMaxWidth().padding(top = if (compact) 4.dp else 12.dp, bottom = 5.dp),
+                                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                            EffortChoices(rirOf(log, previous)) { send(WorkoutEvent.RateSet(index, previous, it)) }
+                        }
+                    } else {
+                        Target(log, next, following, model) { panel = Panel.LOAD }
+                        if (next >= 0) {
+                            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                FocusAction("Change weight", Modifier.weight(1f), pencil = true) { panel = Panel.LOAD }
+                                if (alternate != null && previous != null) {
+                                    FocusAction(alternate, Modifier.weight(1.15f), onClick = ::alternative)
+                                }
+                            }
+                        }
+                    }
                 }
-                Spacer(Modifier.weight(1f))
             }
         }
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (previous != null) {
+                FocusAction("Edit set ${previous + 1}", Modifier.weight(1f), pencil = true) { edit(previous) }
+            } else if (alternate != null) {
+                FocusAction(alternate, Modifier.weight(1f), onClick = ::alternative)
+            }
             val title = when {
                 rest != null -> "End rest"
                 next < 0 -> following?.let { "Next · ${it.name}" } ?: "Review workout"
@@ -145,34 +177,23 @@ internal fun FocusWorkout(
                 else -> "Log ${counted(log.targetReps, "rep")}"
             }
             Button(
-                onClick = ::primary, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shape = RoundedCornerShape(16.dp),
+                onClick = ::primary, modifier = Modifier.weight(1.15f).heightIn(min = 56.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = if (rest == null) ButtonDefaults.buttonColors() else
-                    ButtonDefaults.buttonColors(containerColor = Color(0xff24323a), contentColor = Color(0xffa6e5ff)),
+                    ButtonDefaults.buttonColors(containerColor = EisenColors.Rest, contentColor = EisenColors.Background),
             ) {
-                if (next >= 0 && rest == null && !log.timed && log.targetReps != null) Icon(Icons.Check, null, Modifier.padding(end = 8.dp))
-                Text(title, fontSize = 17.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-                if (rest == null && next >= 0 && !log.timed) {
-                    if (log.targetReps != null) TextButton(onClick = { edit(next) }) { Text("Different reps") }
-                    else lastReps(model.state.history, log.id, next)?.let { last ->
-                        TextButton(onClick = { send(WorkoutEvent.TapSet(index, next)) }) { Text("Log ${counted(last, "rep")}") }
-                    }
+                if (next >= 0 && rest == null && !log.timed && log.targetReps != null && !largeText()) {
+                    Icon(Icons.Check, null, Modifier.padding(end = 6.dp).size(18.dp))
                 }
-                if (previous != null) {
-                    TextButton(onClick = { edit(previous) }) {
-                        Icon(Icons.Pencil, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Edit set ${previous + 1}" + if (rest != null && model.settings.trackRir && canRate(log, previous)) " or rate effort" else "")
-                    }
-                } else TextButton(onClick = { panel = Panel.LIST }) { Text("Exercises") }
+                Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    autoSize = TextAutoSize.StepBased(12.sp, 17.sp), fontWeight = FontWeight.Bold)
             }
         }
     }
     fun close() { panel = null }
     when (panel) {
-        Panel.LIST -> ExerciseList(workout, model, ::select, ::close, onOverview, onWarmup)
+        Panel.LIST -> ExerciseList(workout, index, model, ::select, ::close, onOverview, onWarmup)
         Panel.EDIT, Panel.LOAD -> FocusEditor(log, index, if (panel == Panel.EDIT) editing else null, model, run.lastRir, ::send, ::close)
         Panel.REVIEW -> WorkoutReview(workout, ::close) {
             close()
@@ -199,74 +220,21 @@ private fun Elapsed(start: Long) {
 private fun ExerciseArt(image: String, height: Int) {
     val picture = exerciseBitmap(image) ?: return
     val filter = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1.48f, 1.48f, 1.48f, 1f) }) }
-    Box(Modifier.fillMaxWidth().height(height.dp).background(Brush.radialGradient(listOf(Color(0xff495747), Color.Transparent))), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(height.dp).background(Brush.radialGradient(listOf(Color(0xff495747), Color.Transparent))), contentAlignment = Alignment.Center) {
         Image(picture, null, Modifier.fillMaxSize().padding(4.dp), colorFilter = filter)
     }
 }
 
 @Composable
-private fun FocusSets(log: ExerciseLog, next: Int, resting: Int?, ratings: Boolean, edit: (Int) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = minOf(5, ((maxWidth.value + 8) / 56).toInt().coerceAtLeast(1))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            log.sets.indices.chunked(columns).forEach { group ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    for (i in group) {
-                        val reps = log.sets[i]
-                        val isNext = i == next
-                        val missed = reps != null && log.targetReps != null && reps < log.targetReps
-                        val label = when (i) {
-                            resting -> "Logged"
-                            next -> "Next"
-                            else -> "Set ${i + 1}"
-                        }
-                        val tint = when {
-                            missed -> EisenColors.Warn
-                            isNext -> EisenColors.Primary
-                            reps != null -> EisenColors.OnPrimary
-                            else -> EisenColors.MutedForeground
-                        }
-                        val background = when {
-                            isNext || missed -> tint.copy(alpha = .09f)
-                            reps == null -> EisenColors.Muted
-                            else -> EisenColors.Primary
-                        }
-                        val rim = when {
-                            i == resting -> EisenColors.Rest
-                            isNext || missed -> tint
-                            else -> Color.Transparent
-                        }
-                        val rir = rirOf(log, i)?.takeIf { ratings }
-                        val text = (reps ?: log.targetReps)?.let { setText(it, log.timed) } ?: "–"
-                        Column(
-                            Modifier.weight(1f, fill = false).widthIn(max = 68.dp).clip(RoundedCornerShape(12.dp))
-                                .clickable(role = Role.Button) { edit(i) }
-                                .semantics(mergeDescendants = true) { contentDescription = "${log.name} set ${i + 1}, ${setDescription(log, reps, rir)}" },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                                Box(Modifier.fillMaxSize().background(background, CircleShape).border(2.dp, rim, CircleShape), contentAlignment = Alignment.Center) {
-                                    Text(text, Modifier.padding(4.dp), color = tint, fontWeight = FontWeight.Bold, maxLines = 1,
-                                        autoSize = TextAutoSize.StepBased(10.sp, 21.sp))
-                                }
-                                if (reps != null && (!missed || rir != null)) {
-                                    Box(Modifier.align(Alignment.TopEnd).size(20.dp).background(EisenColors.Primary, CircleShape)
-                                        .border(2.dp, EisenColors.Background, CircleShape), contentAlignment = Alignment.Center) {
-                                        if (rir != null) Text(rirText(rir), color = EisenColors.OnPrimary, fontSize = 10.sp, lineHeight = 12.sp)
-                                        else Icon(Icons.Check, null, Modifier.size(13.dp), tint = EisenColors.OnPrimary)
-                                    }
-                                }
-                            }
-                            Text(label, Modifier.padding(top = 5.dp), color = when (i) {
-                                next -> EisenColors.Primary
-                                resting -> EisenColors.Rest
-                                else -> EisenColors.MutedForeground
-                            }, fontSize = 12.sp, maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 12.sp))
-                        }
-                    }
-                }
-            }
-        }
+private fun FocusAction(title: String, modifier: Modifier, pencil: Boolean = false, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick, modifier = modifier.heightIn(min = 56.dp),
+        shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+        border = BorderStroke(1.dp, EisenColors.MutedForeground.copy(alpha = .35f)),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
+    ) {
+        if (pencil && !largeText()) Icon(Icons.Pencil, null, Modifier.padding(end = 6.dp).size(16.dp))
+        Text(title, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, maxLines = 2, autoSize = TextAutoSize.StepBased(12.sp, 16.sp))
     }
 }
 
@@ -281,25 +249,24 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
         return
     }
     Eyebrow("Set ${next + 1} of ${log.sets.size}", color = EisenColors.Primary)
-    Row(
-        Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = "Change working weight", onClick = edit)
-            .semantics { contentDescription = "Working weight" }.padding(vertical = 8.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val body = log.equipment == Equipment.BODYWEIGHT
-        val metric = buildAnnotatedString {
-            if (body && log.weight == 0.0) withStyle(SpanStyle(fontSize = .56.em)) { append("BW") }
-            else {
-                if (body) append("+")
-                append(formatNumber(log.weight))
-                withStyle(SpanStyle(fontSize = .44.em)) { append(" ${unit.label}") }
-            }
-            withStyle(SpanStyle(fontSize = .64.em, color = EisenColors.MutedForeground)) { append(" × ") }
-            append(targetText(log.targetReps, log.timed))
+    val body = log.equipment == Equipment.BODYWEIGHT
+    val metric = buildAnnotatedString {
+        if (body && log.weight == 0.0) withStyle(SpanStyle(fontSize = .56.em)) { append("BW") }
+        else {
+            if (body) append("+")
+            append(formatNumber(log.weight))
+            withStyle(SpanStyle(fontSize = .44.em)) { append(" ${unit.label}") }
         }
-        Text(metric, Modifier.weight(1f, fill = false), fontWeight = FontWeight.ExtraBold, maxLines = 1,
-            autoSize = TextAutoSize.StepBased(16.sp, 58.sp))
-        Icon(Icons.Pencil, null, Modifier.size(18.dp), tint = EisenColors.MutedForeground)
+        withStyle(SpanStyle(fontSize = .64.em, color = EisenColors.MutedForeground)) { append(" × ") }
+        append(targetText(log.targetReps, log.timed))
+    }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = "Change working weight", onClick = edit)
+            .semantics { contentDescription = "Working weight" }.padding(vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(metric, fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = TextAutoSize.StepBased(16.sp, 50.sp))
     }
     Hint(when {
         log.timed -> "Tap Start hold when ready"
@@ -310,28 +277,30 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
 }
 
 @Composable
-private fun InlineClock(rest: RestState, now: Long, next: Int, log: ExerciseLog, unit: WeightUnit, dispatch: (Msg) -> Unit) {
+private fun InlineClock(rest: RestState, now: Long, next: Int, log: ExerciseLog, unit: WeightUnit, compact: Boolean, dispatch: (Msg) -> Unit) {
     val remaining = restSecondsLeft(rest, now)
-    Eyebrow(rest.set?.let { "Rest · Set ${it + 1} logged" } ?: "Rest", color = EisenColors.Rest)
-    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-        fun adjust(more: Boolean) = dispatch(if (more) Msg.Rest.Lengthen else Msg.Rest.Shorten)
-        RestAdjustment(false) { adjust(false) }
-        Text(formatClock(remaining), Modifier.weight(1f, fill = false), fontWeight = FontWeight.ExtraBold,
-            maxLines = 1, autoSize = TextAutoSize.StepBased(18.sp, 58.sp), style = LocalTextStyle.current.merge(TabularNumbers))
-        RestAdjustment(true) { adjust(true) }
+    val logged = rest.set?.let { log.sets.getOrNull(it) }
+    val missed = logged != null && log.targetReps != null && logged < log.targetReps
+    if (missed) Text(rest.note, style = MaterialTheme.typography.bodyMedium, color = EisenColors.Warn)
+    else Text("REST REMAINING", fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, color = EisenColors.Rest)
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        RestAdjustment(false) { dispatch(Msg.Rest.Shorten) }
+        Text(formatClock(remaining), Modifier.weight(1f), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+            maxLines = 1, autoSize = TextAutoSize.StepBased(18.sp, if (compact) 50.sp else 68.sp), style = TabularNumbers)
+        RestAdjustment(true) { dispatch(Msg.Rest.Lengthen) }
     }
     val total = (rest.endsAt - rest.startedAt).coerceAtLeast(1)
-    ProgressTrack((rest.endsAt - now).toFloat() / total, EisenColors.Rest, Modifier.fillMaxWidth(.7f), 4.dp)
-    Spacer(Modifier.height(10.dp))
-    Hint("${rest.note} Next · Set ${next + 1} at ${fmtLoad(log.equipment, log.weight, unit)}")
+    ProgressTrack((rest.endsAt - now).toFloat() / total, EisenColors.Rest, height = 4.dp)
+    Text("Next up · Set ${next + 1} · ${fmtLoad(log.equipment, log.weight, unit)} × ${targetText(log.targetReps, log.timed)}",
+        Modifier.padding(top = if (compact) 3.dp else 6.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
 }
 
 @Composable
 private fun RestAdjustment(more: Boolean, onClick: () -> Unit) {
-    TextButton(onClick, Modifier.size(52.dp).semantics {
+    TextButton(onClick, Modifier.size(width = 64.dp, height = 52.dp).semantics {
         contentDescription = if (more) "Rest 15 seconds more" else "Rest 15 seconds less"
-    }, contentPadding = PaddingValues(0.dp), colors = ButtonDefaults.textButtonColors(
-        containerColor = EisenColors.Rest.copy(alpha = .12f), contentColor = EisenColors.Rest,
-    )) { Text(if (more) "+15s" else "−15s", maxLines = 1, autoSize = TextAutoSize.StepBased(11.sp, 15.sp)) }
+    }, shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, EisenColors.Rest.copy(alpha = .35f)),
+        contentPadding = PaddingValues(horizontal = 5.dp), colors = ButtonDefaults.textButtonColors(
+            containerColor = EisenColors.Rest.copy(alpha = .12f), contentColor = EisenColors.Rest,
+        )) { Text(if (more) "+15s" else "−15s", fontWeight = FontWeight.Bold, maxLines = 1, autoSize = TextAutoSize.StepBased(11.sp, 17.sp)) }
 }
