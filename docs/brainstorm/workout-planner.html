@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eisen · Flexible workout planner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#202329);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:740px;margin:auto;display:grid;grid-template-columns:minmax(0,400px) minmax(190px,1fr);align-items:center;gap:clamp(16px,4vw,36px)}
+h1,h2,h3,p{margin:0;text-wrap:pretty}
+h1{font-size:31px;letter-spacing:-1.25px;line-height:1.15}
+h2{font-size:23px;line-height:1.2;letter-spacing:-.7px}
+h3{font-size:16px;letter-spacing:-.25px}
+button,input,select{font:inherit;color:inherit;border:none;background:none;min-width:0}
+button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-weight:650;padding:0 12px;border-radius:14px;touch-action:manipulation;transition:background .15s,transform .15s}
+button:hover{background:#ffffff0b}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #639df4;outline-offset:-2px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#phone{--ink:#f4f5f7;--lime:#c8f031;--dim:#a4abb7;--line:#2b2f37;--panel:#17191e;--pad:18px;position:relative;display:flex;flex-direction:column;background:#0b0c0e;color:var(--ink);height:756px;border-radius:27px;overflow:hidden;font-variant-numeric:tabular-nums;isolation:isolate;color-scheme:dark}
+#screen{flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#44474d transparent;overscroll-behavior:contain}
+.view{padding:0 var(--pad) 14px;animation:enter .2s ease-out}
+@keyframes enter{from{transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.flex,.between,header,.dates,.tabs,.bar,footer{display:flex;align-items:center;gap:10px}
+header,.between{justify-content:space-between}
+.fill{flex:1;min-width:0;overflow-wrap:anywhere}
+.muted,small,p{color:var(--dim);font-size:14px;font-weight:450}
+small{display:block;font-size:13px;line-height:1.45;margin-top:3px}
+.label{font-size:11px;letter-spacing:1.25px;font-weight:750;text-transform:uppercase}
+.lime,#phone .text{color:var(--lime)}
+header{padding-top:17px}
+.primary,.soft,.chip,.square,.step{background:#23262d;font-size:14px}
+.primary{color:#111508;background:var(--lime);font-weight:750}
+.primary:hover,.soft:hover,.chip:hover,.square:hover,.step:hover{filter:brightness(1.09);background-color:#30343b}
+.primary:hover{background-color:var(--lime)}
+.primary svg{width:18px}
+.wide{width:100%;margin-top:12px;min-height:50px;font-size:15px}
+.soft{background:#24272d}
+.square,.step{width:42px;padding:0;flex-shrink:0;border-radius:13px}
+.blank{padding:0 4px;color:var(--dim);font-size:14px}
+.mini{font-size:13px}
+.period{margin:11px 0 5px}
+.period button{width:44px;padding:0;color:var(--dim)}
+.dates{gap:4px;justify-content:space-between}
+.dates button{flex:1;min-height:78px;padding:7px 0 6px;flex-direction:column;gap:2px;border-radius:15px;font-size:17px;line-height:1.3}
+.dates button span{font-size:11px;color:var(--dim);font-weight:550}
+.dates i{display:grid;place-items:center;width:15px;height:15px;font-style:normal;color:var(--lime);margin-top:3px}
+.dates svg{width:15px;height:15px;stroke-width:2.5}
+.dates .dot:before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+.dates .free:before{content:"";width:5px;height:5px;border:1px solid #737881;border-radius:50%}
+.dates .now{box-shadow:inset 0 0 0 1px #61772b;color:var(--lime)}
+.dates .selected,.chip.selected{background:var(--lime);color:#101509}
+.dates .selected span,.dates .selected i{color:#20270e}
+.dates .selected .free:before{border-color:currentColor}
+.mode{display:flex;padding:4px;gap:4px;background:var(--panel);border-radius:16px;margin-top:16px}
+.mode button{flex:1;font-size:14px;color:var(--dim);padding:0 6px;min-height:40px}
+.mode [aria-pressed=true]{background:#34373f;color:var(--ink);border-radius:12px}
+.routineChoice{border:1px solid transparent;border-radius:16px;background:var(--panel);padding:10px 12px;width:100%;margin-bottom:7px;text-align:left;gap:12px}
+.routineChoice[aria-pressed=true]{background:#202711;border-color:#94b622}
+.choiceMark{display:grid;place-items:center;border:1px solid #585e69;border-radius:50%;width:25px;height:25px;flex-shrink:0;font-size:13px}
+.choiceMark svg{width:16px;stroke-width:3}
+[aria-pressed=true] .choiceMark{color:#111508;background:var(--lime);border-color:transparent}
+.assignment{display:flex;align-items:center;width:100%;gap:10px;text-align:left;border-radius:0;padding:0 3px;border-bottom:1px solid var(--line);font-size:14px}
+.assignment .date{width:59px;font-weight:450;color:var(--dim)}
+.assignment svg{width:17px;color:var(--dim)}
+.assignment .duration{font-size:12px;color:var(--dim);font-weight:500}
+.choiceHelp{font-size:13px;margin:10px 0 14px}
+.progress{margin:12px 0 19px;font-size:12px;color:#b9bec8}
+.bar{gap:4px}
+.bar i{height:5px;flex:1;border-radius:5px;background:#30333a}
+.bar i.done{background:var(--lime)}
+.bar i.planned{background:repeating-linear-gradient(120deg,#9aa96b 0 3px,#3e452c 3px 6px)}
+.daytitle{margin:14px 0 12px}
+.feature{background:radial-gradient(ellipse at 87% 35%,#3b4140 0,transparent 56%),#1b1e22;border:1px solid #35393c;border-radius:21px;padding:16px;position:relative;isolation:isolate;overflow:hidden}
+.feature img{position:absolute;width:43%;height:68%;object-fit:contain;right:4px;top:3%;z-index:-1;transform:rotate(-9deg);filter:drop-shadow(0 8px 8px #0005)}
+.feature .copy{width:62%;min-height:88px}
+.feature h2{margin:6px 0 4px;font-size:24px;overflow-wrap:anywhere}
+.feature .wide{min-height:45px}
+.list{width:100%;text-align:left;justify-content:flex-start;gap:12px;padding:11px 2px;min-height:59px;border-radius:10px}
+.list+.list,.item+.item{border-top:1px solid #262930}
+.list>svg:last-child{color:var(--dim);width:17px}
+.tile{display:grid;place-items:center;width:41px;height:41px;border-radius:13px;background:#23262d;flex-shrink:0;color:#d7dbe2}
+.tile img{width:100%;height:100%;object-fit:contain;padding:4px}
+.tile.photo{background:#dfe2e6}
+.section{margin:21px 0 10px}
+.stack{display:grid;gap:10px}
+.card{background:var(--panel);padding:15px;border-radius:18px}
+.info{margin:10px 0 18px;font-size:14px;line-height:1.5}
+.spacer{height:9px}
+.back{margin:9px 0 10px;padding-left:0;gap:4px}
+.back svg{width:19px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{padding:0 13px;border-radius:13px}
+.chip.selected{font-weight:720}
+input[type=text],select{width:100%;background:#21242b;border-radius:12px;padding:13px;margin:6px 0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--lime)}
+.item{padding:11px 0}
+.step{font-size:20px;width:40px}
+footer{justify-content:space-around;border-top:1px solid #24272c;padding:8px 0 10px;background:#121419}
+footer button{flex-direction:column;gap:3px;font-size:12px;color:var(--dim);padding:0;flex:1}
+footer span{padding:5px 19px;border-radius:22px;display:flex}
+footer .active{color:var(--lime)}
+footer .active span{background:#303a17}
+#toast{position:absolute;bottom:78px;left:12px;right:12px;background:#323740;z-index:5;box-shadow:0 6px 20px #0005;border-radius:14px;padding:5px 10px 5px 15px;font-size:14px}
+#toast:empty{display:none}
+.landscape{position:relative;isolation:isolate;padding:56px var(--pad) 12px;margin:0 calc(-1 * var(--pad));overflow:hidden;background:linear-gradient(0deg,#0b0c0e,transparent 98%)}
+.landscape img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.landscape:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0b0c0e,transparent 85%);z-index:-1}
+.landscape h1{margin-top:7px}
+aside{display:grid;gap:16px;color:var(--foreground,#202329)}
+aside h2{font-size:clamp(24px,4.4vw,33px);letter-spacing:-1.2px;line-height:1.1}
+aside p,aside small{color:var(--muted-foreground,#666c74);line-height:1.55}
+aside button{justify-content:flex-start;width:100%;padding:12px 9px;gap:12px;text-align:left;font-size:14px}
+aside button:hover{background:var(--secondary,#eee)}
+aside button span:first-child{color:var(--muted-foreground,#666c74);font:550 12px var(--font-mono,monospace)}
+aside .active{background:var(--secondary,#eef0f3);box-shadow:inset 3px 0 #92b221;border-radius:3px 12px 12px 3px}
+aside .reset{font-size:13px;color:var(--muted-foreground,#666c74)}
+aside .reset svg{width:17px}
+@media(max-width:610px){main{grid-template-columns:1fr;max-width:400px;gap:14px}aside h2,aside .label,aside p{display:none}aside{gap:4px}aside nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}aside button{font-size:13px;gap:7px;padding:8px}aside .reset{justify-content:center}}
+@media(max-width:370px){#phone{--pad:12px}.dates{gap:2px}.feature{padding:13px}.feature .label{font-size:10px}.feature h2{font-size:21px}.item{gap:6px}.step{width:36px}.chip{padding:0 10px}.progress{font-size:11px}aside button span:first-child{display:none}}
+</style>
+<main>
+<section id="phone" aria-label="Eisen workout planner">
+  <div id="screen"></div>
+  <div id="toast" role="status"></div>
+  <footer></footer>
+</section>
+<aside>
+  <div class="label">Eisen &nbsp; / &nbsp; Android</div>
+  <h2>Try the planner</h2>
+  <p id="guide"></p>
+  <nav aria-label="Try a scenario"></nav>
+  <button class="reset" aria-label="Reset example" onclick="demo(scenario)">↺ &nbsp; Reset example</button>
+</aside>
+</main>
+<script>
+const $ = s => document.querySelector(s)
+const copy = v => JSON.parse(JSON.stringify(v))
+const esc = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const paths = {
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',
+  home:'M3 10l9-7 9 7v11h-7v-7h-4v7H3z',
+  gym:'M4 7v10M7 5v14M17 5v14M20 7v10M7 12h10M2 12h2M20 12h2',
+  right:'M9 6l6 6-6 6',left:'M15 6l-6 6 6 6',plus:'M12 5v14M5 12h14',
+  done:'M4 12l5 5L20 6',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',
+  move:'M3 7h17l-4-4M21 17H4l4 4',history:'M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2',
+  clock:'M12 3a9 9 0 1 0 .1 0M12 7v5l3 2',book:'M5 6h14v15H5zM8 3h8M8 11h8M8 15h5',
+  edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',swap:'M3 7h17l-4-4M21 17H4l4 4',
+  play:'M7 4v16l13-8z', close:'M6 6l12 12M6 18 18 6',rope:'M3 5v8a9 9 0 0 0 18 0V5M7 5v8a5 5 0 0 0 10 0V5'
+}
+const icon = k => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const assets = {
+  sunset:'../../apps/android/app/src/main/res/drawable-nodpi/today_sunset.webp',
+  squat:'../../apps/web/src/assets/exercises/squat.webp',
+  boxing:'../../apps/web/src/assets/exercises/boxing.webp',
+  cross:'../../apps/web/src/assets/exercises/cross-trainer.webp',
+  bench:'../../apps/web/src/assets/exercises/bench-press.webp',
+  row:'../../apps/web/src/assets/exercises/barbell-row.webp',
+  press:'../../apps/web/src/assets/exercises/overhead-press.webp',
+  lunge:'../../apps/web/src/assets/exercises/walking-lunge.webp',
+  deadlift:'../../apps/web/src/assets/exercises/deadlift.webp',
+  rower:'../../apps/web/src/assets/exercises/rower.webp'
+}
+const image = key => '<img alt="" src="'+assets[key]+'">'
+const tile = key => '<span class="tile '+(assets[key]?'photo':'')+'">'+(assets[key]?image(key):icon(key))+'</span>'
+const btn = (label,fn,cls='soft',opt='') => '<button class="'+cls+'" onclick="'+fn+'" '+opt+'>'+label+'</button>'
+const cta = (label,fn,enabled=true) => btn(label,fn,'primary wide',enabled?'':'disabled')
+const back = (fn,label='Back') => btn(icon('left')+label,fn,'back blank')
+const row = (key,title,detail,fn) => btn(tile(key)+'<span class="fill">'+title+(detail?'<small>'+detail+'</small>':'')+'</span>'+icon('right'),fn,'list')
+const line = (title,action='') => '<div class="between section"><h3>'+title+'</h3>'+action+'</div>'
+const note = s => '<p class="info">'+s+'</p>'
+const chips = (names,selected,fn) => '<div class="chips">'+names.map((n,i)=>btn(n,fn+'('+i+')','chip '+(selected===i?'selected':''),'aria-pressed="'+(selected===i)+'"')).join('')+'</div>'
+const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
+const nameOf = i => days[i%7]
+const short = i => nameOf(i).slice(0,3)
+const date = i => short(i)+', Dec '+(14+i)
+const target = i => i===3?'today':nameOf(i)
+const number = (n,word) => n+' '+word+(n===1?'':'s')
+const catalog = [
+  ['Bench press','bench',3,8],['Barbell row','row',3,10],['Shoulder press','press',3,8],
+  ['Squat','squat',4,5],['Deadlift','deadlift',3,5],['Walking lunge','lunge',3,10],
+  ['Cross trainer','cross',10],['Boxing','boxing',25],['Jump rope','rope',10],['Rowing','rower',15]
+]
+const make = (name,ids,art) => ({name,art,items:ids.map(i=>copy(catalog[i]))})
+const originals = [make('Upper body',[0,1,2],'bench'),make('Lower body',[3,4,5],'squat'),make('Boxing mix',[6,7,8],'boxing'),make('Cardio duo',[6,9],'cross'),make('Full body',[3,0,1],'deadlift')]
+const rest = {rest:true}
+const minutes = w => w.items.reduce((sum,a)=>sum+(a[3]?a[2]*4:a[2]),0)
+const duration = w => (w.items.some(a=>a[3])?'~':'')+minutes(w)+' min'
+const detail = w => duration(w)+' · '+(w.items.some(a=>a[3])?number(w.items.length,'exercise'):w.items.length===1?'1 activity':w.items.length+' activities')
+const description = a => a[3]?number(a[2],'set')+' × '+a[3]+' reps':a[2]+' min'
+const range = start => Array.from({length:7},(_,i)=>start+i)
+const scenarios = [
+  ['An open Thursday','You have 20 minutes today. Move Friday’s boxing workout here and shorten it. Check Friday afterwards.'],
+  ['Build a new plan','Pick your days and time budget. Preview next week and swap any workout before saving.'],
+  ['Make a one-off','Try a short mix of rowing and boxing. It will go on Thursday without touching your routines.'],
+  ['Change a routine','Adjust a saved workout. Sessions already on the calendar keep their own settings.'],
+  ['Full body all week','Try Full body on all three days. Tap Wednesday to change just that day, or switch to Rotate to pick a sequence.']
+]
+let visits,routines,day,tab,scenario,prior,noticeTimer,edit,plan,origin
+function demo(i){
+  routines=copy(originals)
+  visits={0:copy(routines[0]),2:copy(routines[1]),4:copy(routines[2]),6:rest}
+  day=3;tab=1;scenario=i;prior=null
+  $('aside nav').innerHTML=[4,1,0,2,3].map((j,n)=>btn('<span>0'+(n+1)+'</span>'+scenarios[j][0],'demo('+j+')',i===j?'active':'')).join('')
+  $('#guide').textContent=scenarios[i][1]
+  if(i===1)builder()
+  else if(i===2)custom()
+  else if(i===3)library()
+  else if(i===4){builder();plan.goal=1;plan.budget=2;plan.single=4;review()}
+  else week()
+}
+function draw(content,nav=true,keep=false){
+  clearTimeout(noticeTimer)
+  $('#toast').innerHTML=''
+  const screen=$('#screen'),scroll=screen.scrollTop
+  screen.innerHTML='<div class="view">'+content+'</div>'
+  screen.scrollTop=keep?scroll:0
+  $('footer').style.display=nav?'flex':'none'
+  $('footer').innerHTML=['Today','Plan','Routines'].map((s,i)=>btn('<span>'+icon(['home','calendar','gym'][i])+'</span>'+s,['today()','week()','library()'][i],tab===i?'active':'',tab===i?'aria-current="page"':'')).join('')
+}
+function snapshot(){prior=copy({visits,routines,day,tab})}
+function notify(text){
+  $('#toast').innerHTML='<div class="between"><span>'+text+'</span>'+btn('Undo','undo()','blank text')+'</div>'
+  noticeTimer=setTimeout(()=>$('#toast').innerHTML='',6000)
+}
+function undo(){({visits,routines,day,tab}=prior);prior=null;home()}
+function home(){[today,week,library][tab]()}
+function selectDay(i){day=i;week()}
+function progress(start){
+  const n=range(start).filter(i=>visits[i]?.items),done=n.filter(i=>i<3||visits[i].done).length
+  return '<div class="progress between"><span>'+done+' done · '+(n.length-done)+' planned</span><div class="bar fill">'+
+    Array.from({length:Math.max(n.length,4)},(_,i)=>'<i class="'+(i<done?'done':i<n.length?'planned':'')+'"></i>').join('')+'</div><b>Goal 4</b></div>'
+}
+function week(){
+  tab=1
+  const start=day<7?0:7
+  const dates=range(start).map(i=>{
+    const v=visits[i],done=i<3||v?.done
+    const mark=v?.rest?icon('moon'):v&&done?icon('done'):''
+    const status=v?.rest?'Rest':v?(done?'Completed ':'Planned ')+esc(v.name):'Open'
+    return btn('<span>'+short(i)+'</span>'+(14+i)+'<i class="'+(mark?'':v?'dot':'free')+'">'+mark+'</i>',
+      'selectDay('+i+')',(i===day?'selected':i===3?'now':''),'aria-label="'+date(i)+', '+status+'" aria-pressed="'+(i===day)+'"')
+  }).join('')
+  draw('<header><h1>Plan</h1>'+btn(icon('plus')+'New plan','builder()','primary')+'</header>'+
+    '<div class="period between">'+btn(icon('left'),'selectDay(3)','blank','aria-label="This week" '+(!start?'disabled':''))+
+    '<b>'+(start?'Next week · Dec 21–27':'This week · Dec 14–20')+'</b>'+
+    btn(icon('right'),'selectDay(7)','blank','aria-label="Next week" '+(start?'disabled':''))+'</div>'+
+    '<div class="dates">'+dates+'</div>'+progress(start)+dayView())
+}
+function today(){
+  tab=0;day=3
+  draw('<div class="landscape">'+image('sunset')+'<div class="label">Thursday, December 17</div><h1>Good evening, Alex.</h1></div>'+
+    dayView()+line('This week',btn('Open plan '+icon('right'),'week()','blank text'))+progress(0))
+}
+function feature(w,kicker,action){
+  return '<div class="feature">'+(assets[w.art]?image(w.art):'')+'<div class="copy"><div class="label lime">'+kicker+'</div><h2>'+esc(w.name)+'</h2><p>'+detail(w)+'</p></div>'+action+'</div>'
+}
+function dayView(){
+  const v=visits[day],past=day<3||v?.done
+  const label=day===3?'Today':nameOf(day)
+  const title='<div class="daytitle between"><h2>'+label+(v||past?'':' is open')+'</h2>'+(day===3?'<span class="muted">Thu, Dec 17</span>':'')+'</div>'
+  if(past)return title+(v?.items?feature(v,'Completed',cta('Repeat on another day','chooseDate('+day+')'))+summary(v):note('No workout logged.'))
+  if(v?.items)return title+feature(v,'Planned',day===3?cta(icon('play')+'Start workout','startPreview()'):cta('Adjust workout','startEdit(day)'))+
+    (day===3?row('edit','Adjust workout','Change this session only','startEdit(day)'):'')+
+    row('move','Move to another day','Choose an open date','chooseDate(day,true)')+
+    row('swap','Swap workout','Pick a different routine','pickRoutine()')+
+    btn('Remove from '+target(day),'removeVisit()','blank wide')
+  const near=range(day<7?0:7).find(i=>i>=3&&i!==day&&visits[i]?.items&&!visits[i].done)
+  const suggestion=near===undefined?'':feature(visits[near],'Planned for '+nameOf(near),cta(icon('move')+'Move to '+target(day)+' & adjust','startEdit('+near+')'))
+  return title+(v?.rest?'<div class="card flex">'+tile('moon')+'<div class="fill"><b>Rest day</b><small>You can still plan a workout.</small></div>'+btn('Clear','removeVisit()','soft')+'</div>':suggestion)+
+    '<div class="spacer"></div>'+row('book','Choose a workout','Saved routines or recent sessions','pickRoutine()')+
+    row('plus','Build a workout','Combine exercises and activities','custom()')+
+    (v?.rest?'':row('moon','Make it a rest day','','markRest()'))
+}
+function startPreview(){
+  const w=visits[3]
+  draw(back('home()','Back to plan')+'<div class="label lime">Workout preview · Today</div><div class="spacer"></div><h1>'+esc(w.name)+'</h1>'+
+    note(detail(w))+'<div class="card">'+line('First up')+'<div class="flex">'+tile(w.items[0][1])+'<h2 class="fill">'+w.items[0][0]+'</h2><b class="lime">'+description(w.items[0])+'</b></div></div>'+
+    summary(w)+cta('Simulate completion','completePreview()')+note('This demo only updates the sample week.'),false)
+}
+function completePreview(){snapshot();visits[3].done=true;home();notify('Workout completed')}
+function markRest(){snapshot();visits[day]=rest;home();notify('Rest day saved')}
+function removeVisit(){snapshot();delete visits[day];home();notify('Day cleared')}
+function summary(w){return line('Session details')+w.items.map(a=>'<div class="item flex">'+tile(a[1])+'<b class="fill">'+a[0]+'</b><small>'+description(a)+'</small></div>').join('')}
+function chooseDate(source,move=false,fromLibrary=false){
+  const w=fromLibrary?routines[source]:visits[source]
+  origin={source,move,fromLibrary}
+  const choices=range(0).concat(range(7)).filter(i=>i>=3&&!visits[i])
+  draw(back('home()')+'<h1>'+(move?'Move workout':'Plan workout')+'</h1>'+note(esc(w.name)+' · '+duration(w))+
+    line('Open days')+(choices.map(i=>row('calendar',date(i),i===3?'Today':i>=7?'Next week':'This week','put('+i+')')).join('')||note('No open days. Clear a day in Plan first.')),false)
+}
+function put(i){
+  const {source,move,fromLibrary}=origin
+  snapshot()
+  const w=copy(fromLibrary?routines[source]:visits[source]);delete w.done
+  if(move)delete visits[source]
+  visits[i]=w;selectDay(i);notify((move?'Moved':'Added')+' to '+date(i))
+}
+function library(){
+  tab=2
+  draw('<header><h1>Routines</h1>'+btn(icon('plus')+'New','custom(true)','primary')+'</header>'+
+    note('Keep your go-to workouts here. Change any session when you plan it.')+
+    routines.map((w,i)=>row(w.art,esc(w.name),detail(w),'routine('+i+')')).join('')+
+    line('Recent sessions')+recent())
+}
+function recent(){
+  return [2,0].map(i=>row(visits[i].art,esc(visits[i].name),date(i)+' · '+duration(visits[i]),tab===2?'chooseDate('+i+')':'startEdit('+i+',true)')).join('')
+}
+function routine(i){
+  const w=routines[i]
+  draw(back('library()','Routines')+feature(w,'Saved routine',cta('Add to plan','chooseDate('+i+',false,true)'))+
+    summary(w)+btn('Edit saved routine','startEdit('+i+',false,true,true)','wide soft'),false)
+}
+function pickRoutine(){
+  draw(back('home()')+'<h1>Choose a workout</h1>'+note('For '+date(day)+'. Adjust it before saving.')+line('Saved routines')+
+    routines.map((w,i)=>row(w.art,esc(w.name),detail(w),'startEdit('+i+',false,true)')).join('')+line('Recent sessions')+recent(),false)
+}
+function custom(saveRoutine=false){
+  edit={draft:{name:'',items:[],art:'gym'},saveRoutine,custom:true,source:-1}
+  editor()
+}
+function startEdit(source,repeat=false,fromLibrary=false,saveRoutine=false){
+  const draft=copy(fromLibrary?routines[source]:visits[source])
+  delete draft.done
+  edit={source,draft,original:copy(draft),saveRoutine,moving:!fromLibrary&&!repeat&&source!==day,repeat,fromLibrary}
+  editor()
+}
+function editor(keep=false){
+  const {draft:w,custom,saveRoutine,moving,source,original,repeat,fromLibrary}=edit
+  const heading=saveRoutine?(custom?'New routine':'Edit routine'):custom?'New workout':moving?'Move workout':'Adjust workout'
+  const noteText=saveRoutine?'Existing sessions stay as planned.':moving?'From '+date(source)+' to '+date(day)+'. Your saved routine stays the same.':
+    'For '+date(day)+' only. '+(repeat?'The original session stays the same.':visits[day]?.items&&fromLibrary?'This replaces '+esc(visits[day].name)+'.':'')
+  const timed=original&&w.items.length&&w.items.every(a=>!a[3])
+  const action=saveRoutine?'Save routine':moving?'Move to '+target(day):visits[day]?.items?'Save changes':'Add to '+target(day)
+  const field=custom||saveRoutine?'<label class="muted">Name<input type="text" maxlength="35" placeholder="My workout" value="'+esc(w.name)+'" oninput="edit.draft.name=this.value"></label>':''
+  const quick=timed?line('How much time do you have?')+chips(['20 min','30 min','45 min'],[20,30,45].indexOf(minutes(w)),'fitEdit'):''
+  const items=w.items.map((a,i)=>'<div class="item flex">'+tile(a[1])+'<div class="fill"><b>'+a[0]+'</b><small>'+description(a)+'</small></div>'+
+    btn(a[2]<=(a[3]?1:5)?icon('close'):'−','change('+i+',-1)','step','aria-label="'+(a[2]<=(a[3]?1:5)?'Remove ':'Reduce ')+a[0]+'"')+
+    btn('+','change('+i+',1)','step','aria-label="Increase '+a[0]+'"')+'</div>').join('')
+  draw(back('home()','Cancel')+'<h1>'+heading+'</h1>'+note(noteText)+field+quick+
+    '<div class="between section"><h2>'+(custom||saveRoutine?'Session':esc(w.name))+'</h2><b class="lime">'+duration(w)+'</b></div>'+
+    items+btn(icon('plus')+'Add exercise or activity','addPicker()','wide soft')+
+    cta(action,'commitEdit()',!!w.items.length)+(moving?btn('Copy instead · keep '+nameOf(source),'commitEdit(true)','blank wide'):''),
+    false,keep)
+}
+function fit(w,time){
+  const next=copy(w),total=minutes(next)
+  if(next.items.every(a=>!a[3])){
+    let left=time
+    next.items.forEach((a,i)=>{
+      const reserve=next.items.length-i-1
+      const step=time>=5*next.items.length?5:1
+      a[2]=reserve?Math.max(step,Math.min(left-reserve*step,Math.round(a[2]/total*time/step)*step)):left
+      left-=a[2]
+    })
+  } else {
+    while(minutes(next)>time){
+      const most=next.items.reduce((a,b)=>a[2]>b[2]?a:b)
+      if(most[2]===1)break
+      most[2]--
+    }
+  }
+  return next
+}
+function fitEdit(i){edit.draft=fit(edit.draft,[20,30,45][i]);editor(true)}
+function change(i,s){
+  const a=edit.draft.items[i]
+  a[2]+=s*(a[3]?1:5)
+  if(a[2]<=0)edit.draft.items.splice(i,1)
+  editor(true)
+}
+function addPicker(){
+  const options=catalog.map((a,i)=>edit.draft.items.some(b=>a[0]===b[0])?'':row(a[1],a[0],description(a),'addItem('+i+')'))
+  draw(back('editor()')+'<h1>Add to session</h1>'+line('Activities')+options.slice(6).join('')+line('Strength')+options.slice(0,6).join(''),false)
+}
+function addItem(i){edit.draft.items.push(copy(catalog[i]));editor()}
+function commitEdit(duplicate=false){
+  const {draft:w,source,custom,saveRoutine,moving}=edit
+  if(!w.items.length)return
+  snapshot()
+  w.name=w.name.trim()||w.items.map(a=>a[0]).slice(0,2).join(' + ')
+  if(!w.items.some(a=>a[1]===w.art))w.art=w.items[0][1]
+  if(saveRoutine){
+    if(custom)routines.push(w)
+    else routines[source]=w
+    library();notify('Routine saved');return
+  }
+  if(moving&&!duplicate)delete visits[source]
+  visits[day]=w;home();notify((moving&&!duplicate?'Moved to ':'Saved for ')+target(day))
+}
+const goals=['Balanced','Strength','Cardio']
+const budgets=[20,30,45]
+function builder(){
+  plan={goal:0,budget:1,days:[7,9,11].filter(i=>!visits[i]),swaps:{},single:null,rotating:false,sequence:[]}
+  configure()
+}
+function setGoal(i){if(plan.goal!==i)plan.swaps={};plan.goal=i;configure()}
+function setBudget(i){plan.budget=i;configure()}
+function toggle(i){
+  plan.days=plan.days.includes(i)?plan.days.filter(j=>j!==i):plan.days.concat(i).sort((a,b)=>a-b)
+  configure()
+}
+function configure(){
+  const n=plan.days.length,booked=range(7).filter(i=>visits[i]).length
+  draw(back('home()','Cancel')+'<div class="label lime">New plan · 1 of 2</div><div class="spacer"></div><h1>Build your week</h1>'+
+    note('Dec 21–27 · Start with your available days.')+
+    line('When can you train?')+'<div class="dates">'+range(7).map(i=>btn('<span>'+short(i)+'</span>'+(14+i)+'<i>'+
+     (visits[i]?icon('calendar'):plan.days.includes(i)?icon('done'):'')+'</i>','toggle('+i+')',plan.days.includes(i)?'selected':'soft',visits[i]?'disabled':'aria-pressed="'+plan.days.includes(i)+'"')).join('')+'</div>'+
+    (booked?'<small>Days already booked stay as they are.</small>':'')+line('What’s your focus?')+chips(goals,plan.goal,'setGoal')+
+    line('Time per session')+chips(budgets.map(t=>t+' min'),plan.budget,'setBudget')+
+    '<div class="section card"><b>'+number(n,'workout')+' · up to '+n*budgets[plan.budget]+' min</b><small>'+(plan.goal===1?'Next, choose one strength workout or rotate several.':'We’ll use your saved routines. You can change each day before saving.')+'</small></div>'+
+    cta((plan.goal===1?'Choose strength workouts':'Preview my week')+' '+icon('right'),'review()',n>0),false)
+}
+function strengthRoutines(){
+  return routines.map((w,id)=>({w,id})).filter(({w})=>w.items.some(a=>a[3]))
+}
+function orderForWeek(){
+  if(plan.goal===1)return plan.rotating?plan.sequence:plan.single===null?[]:[plan.single]
+  return plan.goal===0?[0,2,1,3]:[2,3]
+}
+function proposed(i,k){
+  const order=orderForWeek()
+  const id=plan.swaps[i]??order[k%order.length]
+  return fit(routines[id],budgets[plan.budget])
+}
+function changeMode(rotate){
+  if(plan.rotating===rotate)return
+  plan.rotating=rotate
+  plan.swaps={}
+  strengthReview()
+}
+function chooseStrength(id){
+  if(plan.rotating){
+    plan.sequence=plan.sequence.includes(id)?plan.sequence.filter(j=>j!==id):plan.sequence.concat(id)
+  }else{
+    if(plan.single===id)return
+    plan.single=id
+  }
+  plan.swaps={}
+  strengthReview()
+}
+function strengthReview(){
+  const order=orderForWeek(),limit=budgets[plan.budget]
+  const ready=order.length>0
+  const choices=strengthRoutines().map(({w,id})=>{
+    const rank=order.indexOf(id),selected=rank>=0
+    const marker=selected?(plan.rotating?rank+1:icon('done')):''
+    const fitted=fit(w,limit)
+    const subtitle=minutes(w)>limit?duration(fitted)+' · Fewer sets this week':detail(w)
+    return btn(tile(w.art)+'<span class="fill">'+esc(w.name)+'<small>'+subtitle+'</small></span><span class="choiceMark">'+marker+'</span>',
+      'chooseStrength('+id+')','routineChoice','aria-pressed="'+selected+'" aria-label="'+esc(w.name)+'"')
+  }).join('')
+  const preview=!ready?[]:plan.days.map((i,k)=>{
+    const w=proposed(i,k)
+    return btn('<span class="date">'+short(i)+' '+(i+14)+'</span><span class="fill">'+esc(w.name)+'</span><span class="duration">'+duration(w)+'</span>'+icon('right'),
+      'swap('+i+')','assignment','aria-label="Change '+nameOf(i)+', '+esc(w.name)+'"')
+  })
+  const mode=['Same workout','Rotate'].map((s,k)=>btn(s,'changeMode('+!!k+')','','aria-pressed="'+(!!k===plan.rotating)+'"')).join('')
+  const prompt=plan.rotating?'Tap workouts in the order you want to repeat them.':'Choose one workout for all selected days.'
+  draw(back('configure()','Days and time')+'<div class="label lime">New plan · 2 of 2</div><div class="spacer"></div><h1>Strength workouts</h1>'+
+    '<div class="mode">'+mode+'</div><p class="choiceHelp">'+prompt+'</p>'+choices+
+    '<div class="between section"><h3>Dec 21–27</h3><span class="muted">'+number(plan.days.length,'session')+'</span></div>'+
+    (ready?preview.join(''):'<p class="choiceHelp">Select a workout to preview your week.</p>')+
+    cta('Save my week','savePlan()',ready)+
+    '<small>'+(Object.keys(plan.swaps).length?'Changing the selection resets day swaps.':'Only this week changes. Saved routines stay the same.')+'</small>',false)
+}
+function review(){
+  if(plan.goal===1)return strengthReview()
+  const total=plan.days.reduce((sum,i,k)=>sum+minutes(proposed(i,k)),0)
+  draw(back('configure()','Change preferences')+'<div class="label lime">New plan · 2 of 2</div><div class="spacer"></div><h1>Next week</h1>'+
+    note(goals[plan.goal]+' · '+number(plan.days.length,'session')+' · ~'+total+' min')+
+    plan.days.map((i,k)=>{
+      const w=proposed(i,k)
+      return '<div class="item flex">'+tile(w.art)+'<div class="fill"><div class="label muted">'+date(i)+'</div><h3>'+esc(w.name)+'</h3><small>'+detail(w)+'</small></div>'+
+      btn('Swap','swap('+i+')','soft','aria-label="Swap '+nameOf(i)+'"')+'</div>'
+    }).join('')+note('Only Dec 21–27 will change. Your routines stay as saved.')+cta('Save my week','savePlan()'),false)
+}
+function swap(i){
+  const options=plan.goal===1?strengthRoutines():routines.map((w,id)=>({w,id}))
+  draw(back('review()','Preview')+'<h1>Swap '+nameOf(i)+'</h1>'+note('Change only '+date(i)+'. The other days stay the same.')+
+    options.map(({w,id})=>row(w.art,esc(w.name),detail(fit(w,budgets[plan.budget])),'plan.swaps['+i+']='+id+';review()')).join(''),false)
+}
+function savePlan(){
+  snapshot()
+  plan.days.forEach((i,k)=>{if(!visits[i])visits[i]=proposed(i,k)})
+  selectDay(plan.days[0]);notify('Saved '+number(plan.days.length,'workout'))
+}
+demo(4)
+</script>
+</html>

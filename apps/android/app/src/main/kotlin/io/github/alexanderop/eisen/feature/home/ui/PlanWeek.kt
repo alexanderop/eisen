@@ -1,0 +1,138 @@
+package io.github.alexanderop.eisen.feature.home.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.alexanderop.eisen.app.elm.*
+import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.core.ui.*
+import io.github.alexanderop.eisen.feature.workout.*
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import java.time.LocalDate
+
+@Composable
+internal fun PlanTile(model: Model, target: PlanTarget) {
+    val first = target.lifting(model)?.slots?.firstOrNull()?.let { findExercise(model, it.exerciseId) }
+    val sports = target.activities(model)?.blocks.orEmpty().map { it.sport }
+    when {
+        first != null -> ExerciseTile(first.image, first.name)
+        sports.any { sessionPicture(it) != null } -> SessionArt(sports, Modifier.size(48.dp))
+        else -> Icon(sportIcon(sports.firstOrNull().orEmpty()), null, Modifier.size(40.dp), tint = EisenColors.Primary)
+    }
+}
+
+@Composable
+internal fun RecoveryCard(model: Model, dispatch: (Msg) -> Unit) {
+    val suggestion = remember(model.state, planningToday(model), model.zone) { recoverySuggestion(model) } ?: return
+    val visit = suggestion.missed
+    val original = visit.occurrence
+    val destination = suggestion.destination
+    val label = if (destination == planningToday(model)) "today" else planDayLabel(destination)
+    EisenCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Eyebrow("Missed · ${planDayLabel(original.entry.day)}")
+            Text(visit.option?.title.orEmpty(), style = MaterialTheme.typography.titleLarge)
+            Text("There's still room this week. Keep the rest of your plan unchanged.", color = EisenColors.MutedForeground)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    dispatch(Msg.Planning.Change(original, original.entry.copy(day = destination, minute = null)))
+                }) { Text("Move to $label") }
+                TextButton(onClick = { dispatch(Msg.Planning.Change(original, original.entry.copy(skipped = true))) }) {
+                    Text("Skip this visit")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun OpenDayFocus(model: Model, next: PlannedVisit?, dispatch: (Msg) -> Unit, showPlan: () -> Unit) {
+    RecoveryCard(model, dispatch)
+    if (next != null) {
+        Text("Today is open", style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PlanTile(model, next.occurrence.entry.target)
+            Column(Modifier.weight(1f)) {
+                Text(next.option?.title.orEmpty(), fontWeight = FontWeight.Bold)
+                Text("${planDayLabel(next.occurrence.entry.day)} · ${next.option?.detail.orEmpty()}", color = EisenColors.MutedForeground)
+            }
+        }
+    }
+    FilledTonalButton(onClick = showPlan, modifier = Modifier.fillMaxWidth()) {
+        Text(if (next == null) "Plan a workout" else "Plan or move a workout")
+    }
+}
+
+@Composable
+internal fun WeekStripDates(days: List<PlanDay>, selected: Long, choose: (Long) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        days.forEach { day ->
+            val active = day.day == selected
+            val date = LocalDate.ofEpochDay(day.day)
+            val state = when {
+                day.rest -> "Rest"
+                day.visits.any { it.pending() } -> "Planned"
+                day.visits.any { it.done } -> "Done"
+                else -> "Open"
+            }
+            Column(Modifier.weight(1f)
+                .background(if (active) EisenColors.Primary else EisenColors.Muted, MaterialTheme.shapes.medium)
+                .clickable { choose(day.day) }.semantics { contentDescription = "${day.label}, $state" }
+                .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val ink = if (active) EisenColors.OnPrimary else EisenColors.Foreground
+                Text(date.dayOfWeek.name.take(if (largeText()) 1 else 2), style = MaterialTheme.typography.labelSmall, color = ink)
+                Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = ink)
+                Text(when (state) { "Done" -> "✓"; "Planned" -> "●"; "Rest" -> "–"; else -> "○" },
+                    style = MaterialTheme.typography.labelMedium, color = if (!active && state == "Done") EisenColors.Primary else ink)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DayActions(model: Model, date: PlanDay, days: List<PlanDay>, dispatch: (Msg) -> Unit,
+                        adjust: (PlannedVisit) -> Unit, create: (Boolean) -> Unit, repeat: (PlanTarget) -> Unit) {
+    if (date.rest) {
+        TextButton(onClick = { dispatch(Msg.Planning.Rest(date.day, false)) }) { Text("Clear rest day") }
+        return
+    }
+    if (date.visits.none { it.pending() || it.done }) {
+        val near = days.filter { it.day > date.day }.flatMap { it.visits }.firstOrNull { it.pending() }
+            ?: upcoming(model, date.day)
+        if (near != null) {
+            EisenCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Eyebrow("Planned for ${planDayLabel(near.occurrence.entry.day)}")
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PlanTile(model, near.occurrence.entry.target)
+                        Text(near.option?.title.orEmpty(), style = MaterialTheme.typography.titleLarge)
+                    }
+                    Button(onClick = { adjust(near) }, modifier = Modifier.fillMaxWidth()) { Text("Move here & adjust") }
+                }
+            }
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton(onClick = { create(true) }) { Text("Build strength workout") }
+        FilledTonalButton(onClick = { create(false) }) { Text("Build activity session") }
+        if (date.visits.none { !it.occurrence.entry.skipped }) {
+            TextButton(onClick = { dispatch(Msg.Planning.Rest(date.day, true)) }) { Text("Make it a rest day") }
+        }
+    }
+    val recent = remember(model.state) { recentPlans(model) }
+    if (recent.isNotEmpty()) {
+        Eyebrow("Repeat a recent session")
+        recent.forEach { target ->
+            TextButton(onClick = { repeat(target) }) { Text("Repeat ${target.option(model)?.title.orEmpty()}") }
+        }
+    }
+}

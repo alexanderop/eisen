@@ -16,6 +16,7 @@ import io.github.alexanderop.eisen.feature.workout.MAX_RIR
 import io.github.alexanderop.eisen.feature.workout.Outcome
 import io.github.alexanderop.eisen.feature.workout.Progress
 import io.github.alexanderop.eisen.feature.workout.Workout
+import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.feature.workout.applyProgression
 import io.github.alexanderop.eisen.feature.workout.canRate
 import io.github.alexanderop.eisen.feature.workout.createLog
@@ -270,9 +271,11 @@ data class Transition(val session: Session, val state: AppState, val effects: Li
  */
 class Env(val now: Long, val newSeed: () -> Int = { (now xor (now ushr 29)).toInt() and Int.MAX_VALUE }, val zone: java.time.ZoneId = java.time.ZoneOffset.UTC, val newId: () -> String)
 
-fun transition(session: Session, state: AppState, event: WorkoutEvent, env: Env): Transition {
+fun transition(session: Session, state: AppState, event: WorkoutEvent, env: Env, planned: Routine? = null): Transition {
     val next = when {
         event is WorkoutEvent.SetWorkingWeight -> setWorkingWeight(session, state, event)
+        event == WorkoutEvent.Start && planned != null && (session is Session.Idle || session is Session.Discarded) ->
+            start(state, env, planned)
         // Adding a state is a compile error here until it says which events it takes.
         else -> when (session) {
             Session.Idle -> idle(state, event, env)
@@ -400,8 +403,8 @@ private fun discarded(session: Session.Discarded, state: AppState, event: Workou
         -> null
     }
 
-private fun start(state: AppState, env: Env): Transition? {
-    val routine = state.routines.firstOrNull { it.id == state.nextRoutineId } ?: state.routines.firstOrNull() ?: return null
+private fun start(state: AppState, env: Env, planned: Routine? = null): Transition? {
+    val routine = planned ?: state.routines.firstOrNull { it.id == state.nextRoutineId } ?: state.routines.firstOrNull() ?: return null
     val ready = routine.slots.fold(state) { current, slot -> current.ensureProgress(slot.exerciseId) }
     val workout = createWorkout(routine, ready::findExercise, ready.progress, ready.settings.unit, env.now, env.newId())
     // A routine whose exercises were all deleted has nothing to do.

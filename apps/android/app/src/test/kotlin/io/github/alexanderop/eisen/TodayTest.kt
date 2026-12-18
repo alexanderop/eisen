@@ -53,13 +53,13 @@ class TodayTest {
         assertEquals("late", todayView(two.model.copy(now = now + 10 * 3_600_000)).visit?.occurrence?.planId)
     }
 
-    @Test fun restUsesAnActualUpcomingVisitAndAccountsForExceptions() {
+    @Test fun openDayShowsTheNextVisitAndAccountsForExceptions() {
         assertEquals(TodayMoment.PLAN, todayView(initial).moment)
         val scheduled = Step(initial).send(Msg.Planning.Schedule(day + 1, target, 2, 960), now)
         val tomorrow = requireNotNull(todayView(scheduled.model).next).occurrence
         val skip = scheduled.send(Msg.Planning.Change(tomorrow, tomorrow.entry.copy(skipped = true)), now)
         assertEquals(day + 15, todayView(skip.model).next?.occurrence?.entry?.day)
-        assertEquals(TodayMoment.REST, todayView(skip.model).moment)
+        assertEquals(TodayMoment.PLAN, todayView(skip.model).moment)
         val moved = scheduled.send(Msg.Planning.Change(tomorrow, tomorrow.entry.copy(day = day + 3)), now)
         assertEquals(day + 3, todayView(moved.model).next?.occurrence?.entry?.day)
         val forgotten = moved.send(Msg.Activities.Forget(routine.name), now)

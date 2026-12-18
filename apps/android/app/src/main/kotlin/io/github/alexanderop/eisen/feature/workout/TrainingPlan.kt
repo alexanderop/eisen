@@ -5,7 +5,25 @@ import java.time.LocalDate
 
 /** Strength routines have stable ids. Activity routines are uniquely named. */
 @Serializable
-data class PlanTarget(val key: String, val strength: Boolean, val unavailable: Boolean = false)
+data class PlanTarget(
+    val key: String,
+    val strength: Boolean,
+    val unavailable: Boolean = false,
+    // Optional snapshots keep planned sessions independent of later edits to the library.
+    val lift: Routine? = null,
+    val activity: ActivityRoutine? = null,
+    val rest: Boolean = false,
+) {
+    fun valid(): Boolean = when {
+        key.isBlank() -> false
+        rest -> !strength && lift == null && activity == null
+        lift != null -> strength && activity == null && lift.id == key && lift.name.isNotBlank() &&
+            lift.slots.isNotEmpty() && lift.slots.distinctBy { it.exerciseId }.size == lift.slots.size &&
+            lift.slots.all { it.exerciseId.isNotBlank() && it.sets in 1..MAX_SETS && (it.reps == null || it.reps in 1..MAX_HOLD_SECONDS) }
+        activity != null -> !strength && validActivityName(key) && activity.valid()
+        else -> true
+    }
+}
 
 /** One exception to a recurring plan, keyed by its original local date. */
 @Serializable
@@ -21,6 +39,9 @@ data class TrainingPlan(
     val changes: Map<Long, PlanChange> = emptyMap(),
     /** Local wall time. Older visits and flexible plans have no time. */
     val minute: Int? = null,
+    /** Inclusive end for the regular dates. A moved occurrence can still land after it. */
+    val lastDay: Long? = null,
+    val group: String? = null,
 )
 
 data class Occurrence(val planId: String, val originalDay: Long, val entry: PlanChange)
@@ -28,13 +49,15 @@ data class Occurrence(val planId: String, val originalDay: Long, val entry: Plan
 private val planDays = LocalDate.of(1, 1, 1).toEpochDay()..LocalDate.of(9999, 12, 31).toEpochDay()
 
 fun TrainingPlan.due(day: Long): Boolean =
-    day in planDays && firstDay in planDays && day >= firstDay &&
+    day in planDays && firstDay in planDays && day >= firstDay && (lastDay == null || day <= lastDay) &&
         (day == firstDay || (everyWeeks in 1..2 && (day - firstDay) % (7 * everyWeeks) == 0L))
 
 fun TrainingPlan.withinLimits(): TrainingPlan? {
-    if (id.isBlank() || firstDay !in planDays || target.key.isBlank() || everyWeeks !in 0..2) return null
+    if (id.isBlank() || firstDay !in planDays || !target.valid() || everyWeeks !in 0..2 ||
+        (lastDay != null && (lastDay !in planDays || lastDay < firstDay)) ||
+        (target.rest && (everyWeeks != 0 || changes.isNotEmpty()))) return null
     return copy(minute = minute?.takeIf { it in 0..1439 }, changes = changes.filter { (original, change) ->
-        due(original) && change.day in planDays && change.target.key.isNotBlank()
+        due(original) && change.day in planDays && change.target.valid() && !change.target.rest
     }.mapValues { (_, change) -> change.copy(minute = change.minute?.takeIf { it in 0..1439 }) })
 }
 

@@ -9,7 +9,7 @@ import java.time.LocalDate
 
 data class PlanOption(val target: PlanTarget, val title: String, val detail: String)
 data class PlannedVisit(val occurrence: Occurrence, val option: PlanOption?, val everyWeeks: Int, val done: Boolean)
-data class PlanDay(val day: Long, val label: String, val visits: List<PlannedVisit>)
+data class PlanDay(val day: Long, val label: String, val visits: List<PlannedVisit>, val rest: Boolean = false)
 
 fun planOptions(model: Model): List<PlanOption> {
     val strength = model.state.routines.filter { routine -> routine.slots.any { findExercise(model, it.exerciseId) != null } }
@@ -17,7 +17,30 @@ fun planOptions(model: Model): List<PlanOption> {
         model.state.activityRoutines.map { PlanOption(PlanTarget(it.name, strength = false), it.name, "${it.minutes} min") }
 }
 
-private fun Model.epochDay(at: Long): Long = Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toEpochDay()
+fun PlanTarget.lifting(model: Model): Routine? =
+    if (!strength) null else lift ?: model.state.routines.find { it.id == key }
+
+fun PlanTarget.activities(model: Model): ActivityRoutine? =
+    if (strength) null else activity ?: model.state.activityRoutines.find { it.name == key }?.forRepeat()
+
+fun PlanTarget.snapshot(model: Model): PlanTarget = copy(lift = lifting(model), activity = activities(model))
+
+fun PlanTarget.option(model: Model): PlanOption? {
+    if (!valid() || unavailable || rest) return null
+    if (strength) {
+        val routine = lifting(model) ?: return null
+        if (routine.slots.none { findExercise(model, it.exerciseId) != null }) return null
+        if (lift != null && routine.slots.any { slot ->
+            val exercise = findExercise(model, slot.exerciseId)
+            exercise == null || slot != slotWithin(slot, exercise.timed)
+        }) return null
+        return PlanOption(this, routine.name, "Strength")
+    }
+    val session = activities(model) ?: return null
+    return PlanOption(this, session.name, "${session.minutes} min")
+}
+
+internal fun Model.epochDay(at: Long): Long = Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toEpochDay()
 
 fun planningToday(model: Model): Long = model.epochDay(model.now)
 
@@ -34,7 +57,6 @@ fun plannedWeek(model: Model, first: Long): List<PlanDay> {
     val scheduled = model.state.plan.flatMap { plan ->
         occurrences(plan, days).map { occurrence -> occurrence to plan.everyWeeks }
     }.groupBy { it.first.entry.day }
-    val options = planOptions(model).associateBy { it.target }
     val finished = mutableMapOf<Pair<Long, PlanTarget>, Int>()
     fun record(at: Long, target: PlanTarget) {
         val day = model.epochDay(at)
@@ -50,15 +72,16 @@ fun plannedWeek(model: Model, first: Long): List<PlanDay> {
         }
     }
     return days.map { day ->
-        val visits = scheduled[day].orEmpty().sortedBy { it.first.entry.minute ?: 1440 }.map { (occurrence, interval) ->
+        val entries = scheduled[day].orEmpty()
+        val visits = entries.filterNot { it.first.entry.target.rest }.sortedBy { it.first.entry.minute ?: 1440 }.map { (occurrence, interval) ->
             val target = occurrence.entry.target
-            val key = day to target
+            val key = day to PlanTarget(target.key, target.strength)
             val remaining = finished[key] ?: 0
             val done = !occurrence.entry.skipped && remaining > 0
             if (done) finished[key] = remaining - 1
-            PlannedVisit(occurrence, options[target], interval, done)
+            PlannedVisit(occurrence, target.option(model), interval, done)
         }
-        PlanDay(day, planDayLabel(day), visits)
+        PlanDay(day, planDayLabel(day), visits, entries.any { it.first.entry.target.rest } && visits.none { !it.occurrence.entry.skipped })
     }
 }
 
@@ -74,17 +97,66 @@ fun AppState.forgetPlannedActivity(name: String): AppState {
     })
 }
 
+/** A second recurring slot on this weekday must be intentional (use Add on the day). */
+fun repeatingConflict(model: Model, day: Long, weeks: Int?): Boolean {
+    if (weeks == 1) return false
+    val through = weeks?.let { day + 7L * (it - 1) }
+    return model.state.plan.any { other ->
+        if (other.everyWeeks == 0 || (day - other.firstDay) % 7 != 0L) return@any false
+        val step = 7L * other.everyWeeks
+        var date = other.firstDay
+        if (date < day) date += (day - date + step - 1) / step * step
+        while (date in other.changes) date += step
+        (through == null || date <= through) && other.due(date)
+    }
+}
+
 internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
     val plans = model.state.plan
-    fun save(items: List<TrainingPlan>): Next = model.withState { it.copy(plan = items) }.only()
-    fun known(target: PlanTarget) = planOptions(model).any { it.target == target }
+    fun save(items: List<TrainingPlan>): Next = if (items == plans) model.only() else model.withState { it.copy(plan = items) }.only()
+    fun known(target: PlanTarget) = target.option(model) != null
+    fun occupied(day: Long) = plans.any { plan ->
+        occurrences(plan, day..day).any { !it.entry.skipped }
+    }
+    fun clearRest(day: Long) = plans.filterNot { it.target.rest && it.firstDay == day }
 
     return when (msg) {
+        is Msg.Planning.Rest -> {
+            if (msg.day < planningToday(model)) return model.only()
+            if (!msg.enabled) return save(clearRest(msg.day))
+            if (occupied(msg.day)) return model.only()
+            val rest = TrainingPlan(env.newId(), msg.day, PlanTarget("Rest", false, rest = true), 0)
+            if (rest.withinLimits() == null || plans.any { it.id == rest.id }) model.only() else save(plans + rest)
+        }
+        is Msg.Planning.Build -> {
+            val weeks = msg.weeks
+            if (weeks != null && weeks !in 1..MAX_PLAN_WEEKS || msg.entries.isEmpty()) return model.only()
+            val group = env.newId()
+            if (group.isBlank() || plans.any { it.group == group }) return model.only()
+            val reserved = plans.flatMap { other ->
+                listOf(other.firstDay) + other.changes.values.filterNot { it.skipped }.map { it.day }
+            }.distinct()
+            val additions = msg.entries.mapIndexed { index, entry ->
+                val day = entry.day
+                if (day < planningToday(model) || entry.skipped || !known(entry.target) || occupied(day) ||
+                    repeatingConflict(model, day, weeks)) return model.only()
+                val target = entry.target.snapshot(model).identified("$group:$index")
+                val item = TrainingPlan("$group:$index", day, target, if (weeks == 1) 0 else 1,
+                    minute = entry.minute, lastDay = weeks?.let { day + 7L * (it - 1) }, group = group)
+                if (item.withinLimits() != item || plans.any { it.id == item.id }) return model.only()
+                // Explicit rest and existing bookings win over a newly generated weekly pattern.
+                val exceptions = reserved.filter { it > day && item.due(it) && occupied(it) }
+                item.copy(changes = exceptions.associateWith { PlanChange(it, target, skipped = true) })
+            }
+            save(plans + additions)
+        }
+        is Msg.Planning.RemoveGroup -> save(plans.filterNot { it.group == msg.group })
         is Msg.Planning.Schedule -> {
             if (!known(msg.target)) return model.only()
-            val plan = TrainingPlan(env.newId(), msg.day, msg.target, msg.everyWeeks, minute = msg.minute).withinLimits() ?: return model.only()
+            val id = env.newId()
+            val plan = TrainingPlan(id, msg.day, msg.target.identified(id), msg.everyWeeks, minute = msg.minute).withinLimits() ?: return model.only()
             if (plans.any { it.id == plan.id }) return model.only()
-            save(plans + plan)
+            save(clearRest(msg.day) + plan)
         }
         is Msg.Planning.Remove -> if (plans.none { it.id == msg.planId }) model.only()
             else save(plans.filterNot { it.id == msg.planId })
@@ -93,11 +165,12 @@ internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
             val plan = plans.find { it.id == id } ?: return model.only()
             if (!plan.due(original) || (plan.changes[original] ?: PlanChange(original, plan.target, minute = plan.minute)) != old) return model.only()
             if (msg.entry.target != old.target && !known(msg.entry.target)) return model.only()
-            val changes = if (msg.entry == PlanChange(original, plan.target, minute = plan.minute)) plan.changes - original
-                else plan.changes + (original to msg.entry)
+            val updated = msg.entry.copy(target = msg.entry.target.identified(id))
+            val changes = if (updated == PlanChange(original, plan.target, minute = plan.minute)) plan.changes - original
+                else plan.changes + (original to updated)
             val changed = plan.copy(changes = changes)
             if (changed.withinLimits() != changed || changed == plan) return model.only()
-            save(plans.map { if (it.id == id) changed else it })
+            save(clearRest(msg.entry.day).map { if (it.id == id) changed else it })
         }
         is Msg.Planning.Start -> {
             val today = model.epochDay(env.now)
@@ -108,11 +181,14 @@ internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
             val target = visit.option.target
             if (target.strength) {
                 if (model.state.active != null) return model.only()
-                workout(WorkoutEvent.Start, model.withState { it.copy(nextRoutineId = target.key) }, env)
+                val selected = if (model.state.routines.any { it.id == target.key }) {
+                    model.withState { it.copy(nextRoutineId = target.key) }
+                } else model
+                workout(WorkoutEvent.Start, selected, env, target.lift)
             } else {
-                val routine = model.state.activityRoutines.find { it.name == target.key } ?: return model.only()
+                val routine = target.activities(model) ?: return model.only()
                 val prepared = model.copy(activityDraft = ActivityDraft(routine.forRepeat().blocks, routine.name,
-                    routineSource = routine.name, planning = visit.occurrence.entry.minute != null), now = env.now)
+                    routineSource = target.key, planning = visit.occurrence.entry.minute != null), now = env.now)
                 if (msg.directly) liveUpdate(Msg.Live.Start, prepared, env) else prepared.only()
             }
         }

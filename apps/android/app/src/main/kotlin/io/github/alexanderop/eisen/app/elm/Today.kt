@@ -75,11 +75,10 @@ internal fun activityRecap(model: Model, session: ActivitySession, short: Boolea
 
 // Include moved dates even when the original series is over, and skip only the edited occurrences.
 internal fun upcoming(model: Model, today: Long): PlannedVisit? {
-    val options = planOptions(model).associateBy { it.target }
     val visits = buildList {
         for (plan in model.state.plan) {
             fun addDate(original: Long, entry: PlanChange) {
-                val option = options[entry.target] ?: return
+                val option = entry.target.option(model) ?: return
                 if (!entry.skipped && entry.day > today) add(PlannedVisit(Occurrence(plan.id, original, entry), option, plan.everyWeeks, false))
             }
             plan.changes.forEach { (original, change) -> addDate(original, change) }
@@ -103,7 +102,8 @@ fun todayView(model: Model): TodayView {
     val state = model.state
     if (state.active != null || state.liveTraining?.reviewing == false) return TodayView(TodayMoment.ACTIVE)
     val today = planningToday(model)
-    val remaining = if (state.plan.isEmpty()) emptyList() else plannedWeek(model, today).first().visits
+    val schedule = if (state.plan.isEmpty()) null else plannedWeek(model, today).first()
+    val remaining = schedule?.visits.orEmpty()
         .filter { !it.done && it.option != null && !it.occurrence.entry.skipped }
     // A missed morning visit should not cover an evening visit when its turn arrives.
     val ready = remaining.lastOrNull { visit ->
@@ -115,8 +115,8 @@ fun todayView(model: Model): TodayView {
     if (last != null) return TodayView(TodayMoment.FINISHED, visit, last)
     if (visit != null) return TodayView(TodayMoment.PLAN, visit)
     val next = if (state.plan.isEmpty()) null else upcoming(model, today)
-    if (next != null) return TodayView(TodayMoment.REST, next = next, yesterday = latestVisit(model, today - 1))
-    return TodayView(TodayMoment.PLAN)
+    if (schedule?.rest == true) return TodayView(TodayMoment.REST, next = next, yesterday = latestVisit(model, today - 1))
+    return TodayView(TodayMoment.PLAN, next = next)
 }
 
 /** Refresh a stationary Today screen only when its greeting, date or start action can change. */

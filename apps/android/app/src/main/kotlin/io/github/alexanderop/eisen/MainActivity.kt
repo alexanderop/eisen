@@ -83,6 +83,7 @@ import io.github.alexanderop.eisen.feature.home.ui.TodayBar
 import io.github.alexanderop.eisen.feature.workout.ui.LiveToday
 import io.github.alexanderop.eisen.feature.home.ui.FinishScreen
 import io.github.alexanderop.eisen.feature.home.ui.HomeScreen
+import io.github.alexanderop.eisen.feature.home.ui.Planner
 import io.github.alexanderop.eisen.feature.timer.ui.TimerOverlay
 import io.github.alexanderop.eisen.feature.timer.ui.TimerScreen
 import io.github.alexanderop.eisen.core.ui.rememberHaptics
@@ -277,7 +278,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
                     Tab.HOME -> if (live != null && model.liveMinimised) {
                         LiveToday(model, live, dispatch) { TodayBar(model, dispatch) }
                     } else HomeScreen(model, dispatch, selectedExercise)
-                    Tab.WORKOUTS -> WorkoutsScreen(model, dispatch)
+                    Tab.WORKOUTS -> WorkoutsScreen(model, dispatch) { Planner(model, dispatch, null) }
                     Tab.TIMER -> TimerScreen(model, dispatch)
                     Tab.FOOD -> FoodScreen(model, dispatch)
                     Tab.HISTORY -> HistoryScreen(model, dispatch)

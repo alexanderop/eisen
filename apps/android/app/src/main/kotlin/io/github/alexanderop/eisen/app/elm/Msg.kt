@@ -49,6 +49,10 @@ sealed interface Msg {
     }
 
     sealed interface Planning : Msg {
+        /** A null duration repeats indefinitely. One week creates individual visits. */
+        data class Build(val entries: List<PlanChange>, val weeks: Int?) : Planning
+        data class Rest(val day: Long, val enabled: Boolean) : Planning
+        data class RemoveGroup(val group: String) : Planning
         data class Schedule(val day: Long, val target: PlanTarget, val everyWeeks: Int, val minute: Int? = null) : Planning
         data class Change(val occurrence: Occurrence, val entry: PlanChange) : Planning
         data class Remove(val planId: String) : Planning

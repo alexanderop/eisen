@@ -189,9 +189,9 @@ internal fun healthFollows(before: AppState, after: AppState, food: Boolean = fa
 
 // The workout
 
-internal fun workout(event: WorkoutEvent, model: Model, env: Env): Next {
+internal fun workout(event: WorkoutEvent, model: Model, env: Env, planned: io.github.alexanderop.eisen.feature.workout.Routine? = null): Next {
     if (model.state.liveTraining != null && (event == WorkoutEvent.Start || event == WorkoutEvent.Undo)) return model.only()
-    val result = transition(model.session, model.state, event, env)
+    val result = transition(model.session, model.state, event, env, planned)
     if (result.effects.isEmpty() && result.session == model.session && result.state == model.state) return model.only()
     var next = model.copy(session = result.session, state = result.state)
     // Another stage of the workout shows something else (the discard question with its "N min", the home

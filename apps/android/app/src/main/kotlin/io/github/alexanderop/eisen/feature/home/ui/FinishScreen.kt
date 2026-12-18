@@ -178,7 +178,7 @@ private fun NextVisitRow(model: Model, next: PlannedVisit?, open: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 66.dp).padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (target != null && !target.strength) {
-            val sports = model.state.activityRoutines.find { it.name == target.key }?.blocks.orEmpty().map { it.sport }
+            val sports = target.activities(model)?.blocks.orEmpty().map { it.sport }
             if (sports.any { sessionPicture(it) != null }) SessionArt(sports, Modifier.size(44.dp))
             else Icon(sportIcon(sports.firstOrNull().orEmpty()), null, Modifier.size(36.dp))
         } else Icon(if (next == null) Icons.Plus else Icons.Workouts, null, Modifier.size(36.dp), tint = EisenColors.MutedForeground)

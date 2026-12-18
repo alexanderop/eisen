@@ -138,9 +138,12 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?)
                     when {
                         moment == TodayMoment.ACTIVE -> NextCard(model, dispatch, selectedExercise)
                         recap != null -> RecapFocus(model, recap, dispatch)
-                        view.next != null -> RestFocus(model, view.next, dispatch) { planner = true }
+                        moment == TodayMoment.REST -> RestFocus(model, view.next, dispatch) { planner = true }
                         view.visit != null -> VisitFocus(model, view.visit, moment == TodayMoment.READY, dispatch)
-                        else -> NextCard(model, dispatch)
+                        else -> {
+                            OpenDayFocus(model, view.next, dispatch) { planner = true }
+                            NextCard(model, dispatch)
+                        }
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),

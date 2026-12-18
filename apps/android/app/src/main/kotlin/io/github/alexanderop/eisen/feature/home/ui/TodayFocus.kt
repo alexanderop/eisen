@@ -56,8 +56,8 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
     val occurrence = visit.occurrence
     val time = occurrence.entry.minute
     val target = option.target
-    val routine = if (target.strength) null else model.state.activityRoutines.find { it.name == target.key }?.forRepeat()
-    val strength = model.state.routines.firstOrNull { it.id == target.key && target.strength }
+    val routine = target.activities(model)
+    val strength = target.lifting(model)
     val start = { dispatch(Msg.Planning.Start(occurrence, directly = ready)) }
     var change by rememberSaveable(visit.occurrence.planId, visit.occurrence.originalDay) { mutableStateOf(false) }
     if (change) {
@@ -149,8 +149,7 @@ internal fun MorningWeight(model: Model, dispatch: (Msg) -> Unit) {
 }
 
 @Composable
-internal fun RestFocus(model: Model, next: PlannedVisit, dispatch: (Msg) -> Unit, showPlan: () -> Unit) {
-    val entry = next.occurrence.entry
+internal fun RestFocus(model: Model, next: PlannedVisit?, dispatch: (Msg) -> Unit, showPlan: () -> Unit) {
     val protein = todayProtein(model)
     Eyebrow("Recovery", color = EisenColors.Rest)
     Text("Take today off or go for an easy walk.")
@@ -163,6 +162,8 @@ internal fun RestFocus(model: Model, next: PlannedVisit, dispatch: (Msg) -> Unit
     FilledTonalButton(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text("Log food")
     }
+    TextButton(onClick = showPlan) { Text("Change rest day") }
+    val entry = next?.occurrence?.entry ?: return
     Row(Modifier.fillMaxWidth().clickable(onClick = showPlan).heightIn(min = 72.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.Workouts, null)

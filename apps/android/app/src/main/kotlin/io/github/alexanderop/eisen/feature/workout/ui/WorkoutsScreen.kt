@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -133,7 +134,8 @@ private val OnDestructive = Color(0xFF2B0A0A)
  * exercise comes from `update` and shows in the app's one SnackbarHost.
  */
 @Composable
-fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit) {
+fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit, planner: @Composable () -> Unit) {
+    var planning by rememberSaveable { mutableStateOf(false) }
     val library = model.nav.exerciseLibrary
     val editing = openRoutine(model)
     Box(Modifier.fillMaxSize()) {
@@ -157,8 +159,14 @@ fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit) {
                         Text("Timer", Modifier.padding(start = 8.dp))
                     }
                 }
-                SectionTabs(listOf(false to "Routines", true to "Exercises"), library) { dispatch(Msg.Nav.ShowTrain(exerciseLibrary = it)) }
-                if (library) {
+                SectionTabs(listOf("Plan", "Routines", "Exercises").map { it to it },
+                    when { library -> "Exercises"; planning -> "Plan"; else -> "Routines" },
+                ) {
+                    planning = it == "Plan"
+                    dispatch(Msg.Nav.ShowTrain(exerciseLibrary = it == "Exercises"))
+                }
+                if (planning && !library) planner()
+                else if (library) {
                     ExerciseLibrary(
                         exercises = exercises(model),
                         onCreate = { name, equipment, timed -> dispatch(Msg.Exercises.AddCustom(name, equipment, timed = timed)) },
