@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
@@ -144,6 +145,15 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                 report.days.forEach { day ->
                     Reading(day.label, day.weight, day.change) { dispatch(Msg.Weight.Open(day.date.toString())) }
                 }
+            }
+        }
+        Section {
+            SectionHead("Nutrition", report.range.period.label)
+            Text(report.food ?: "No food logged for this period.")
+            if (report.range.period == RecapPeriod.WEEK) {
+                var expanded by rememberSaveable(report.range) { mutableStateOf(false) }
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide food log" else "View food log") }
+                if (expanded) FoodDays(report, dispatch)
             }
         }
         if (chart != null) Section {

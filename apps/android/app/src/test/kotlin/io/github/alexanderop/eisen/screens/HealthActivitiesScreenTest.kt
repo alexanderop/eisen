@@ -33,6 +33,7 @@ class HealthActivitiesScreenTest {
         await("Backup restored.")
         app.restart()
         tab("Progress")
+        tap("History")
         has("Park run", "Health Connect · watch", "Running · 25 min", "143 bpm")
         tap("Delete")
         tap("Confirm delete")

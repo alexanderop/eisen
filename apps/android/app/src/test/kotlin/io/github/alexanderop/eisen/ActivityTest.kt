@@ -223,7 +223,7 @@ class ActivityTest {
     // The sheet in the history
 
     private fun log(state: AppState = freshState().copy(timerSessions = listOf(session("t1"), session("w1", wodId = "fran")))): Step =
-        stepOf(state).send(Msg.Nav.SelectTab(Tab.HISTORY))
+        stepOf(state).send(Msg.Nav.OpenTrainingLog)
 
     @Test fun `a tap on a finished timer of the log opens its sheet, and a chip in it keeps it open`() {
         val open = log().send(Msg.History.OpenActivity("t1"))
@@ -257,7 +257,7 @@ class ActivityTest {
 
     @Test fun `the sheet over a running rest puts the rest screen away, and the bar is back when it closes`() {
         val resting = stepOf(freshState().copy(timerSessions = listOf(session("t1")))).send(Msg.Workout(WorkoutEvent.Start), now = STARTED_AT, id = "w1")
-            .send(WorkoutEvent.TapSet(1, 0)).send(Msg.Nav.CloseWorkout).send(Msg.Nav.SelectTab(Tab.HISTORY))
+            .send(WorkoutEvent.TapSet(1, 0)).send(Msg.Nav.CloseWorkout).send(Msg.Nav.OpenTrainingLog)
         assertTrue(resting.model.restScreen is RestScreen)
         val open = resting.send(Msg.History.OpenActivity("t1"))
         assertEquals(ActivitySheet("t1"), open.model.overlay)

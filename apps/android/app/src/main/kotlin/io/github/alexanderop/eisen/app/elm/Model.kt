@@ -382,11 +382,11 @@ enum class Tab { HOME, WORKOUTS, TIMER, FOOD, HISTORY, SETTINGS }
 val BAR_TABS: List<Tab> = listOf(Tab.HOME, Tab.WORKOUTS, Tab.FOOD, Tab.HISTORY)
 
 /** The sections of Progress. Android saves their names on recreation. */
-enum class HistoryView { LOG, PROGRESS, STRENGTH, WEIGHT, MEDALS }
+enum class HistoryView { OVERVIEW, STRENGTH, ACTIVITIES, WEIGHT, LOG, PROGRESS, MEDALS }
 
 data class Navigation(
     val tab: Tab = Tab.HOME,
-    val history: HistoryView = HistoryView.LOG,
+    val history: HistoryView = HistoryView.OVERVIEW,
     /** The lifter wants to see the workout. It only shows while there is one, see [showsWorkout]. */
     val workoutOpen: Boolean = false,
     /** The routine open in the editor of the Train tab. */

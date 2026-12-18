@@ -670,9 +670,9 @@ $(echo "$ignored" | cut -c1-160)"
     go tap "Close" && go wait "Search foods" && go tap "Back" && go wait "More" && go tap "More" && go wait "Food data" && go back
     # Settings behind the gear on Home, History and its Progress.
     go tab Today && go wait "Start workout" && go tap "Settings" && go wait "Weights" && go shot 09-settings && go back && go wait "Start workout"
-    go tab Progress && go tap "Summary" && go wait "Finish your first workout and your progress shows up here." && go shot 10-progress && seen
-    # The Body weight tab starts the trend from the first measurement.
-    go tap "Body weight" && go wait "Log weight"
+    go tab Progress && go tap "History" && go tap "Summary" && go wait "Finish your first workout and your progress shows up here." && go shot 10-progress && seen
+    # The Body tab starts the trend from the first measurement.
+    go tap "Body" && go wait "Log weight"
     go tap "Log weight" && go wait "Save 80 kg" && go tap "Save 80 kg" && go wait "Weight over time, 1 weight, trend 80 kg.*" && go shot 11-weight && seen
     "$ADB" logcat -d -v threadtime > "$run/logcat.txt"
     # What breaks under R8: a crash, an ANR, a class or a method it took away, ML Kit's components not found, a native

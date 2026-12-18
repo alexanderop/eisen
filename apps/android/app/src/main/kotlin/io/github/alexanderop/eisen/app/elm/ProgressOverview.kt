@@ -9,6 +9,7 @@ import io.github.alexanderop.eisen.core.holdText
 import io.github.alexanderop.eisen.feature.workout.longestHold
 import io.github.alexanderop.eisen.feature.workout.recordEvents
 import io.github.alexanderop.eisen.feature.workout.totalReps
+import io.github.alexanderop.eisen.feature.timer.wod.bestText
 import java.time.Instant
 import java.time.LocalDate
 
@@ -31,9 +32,8 @@ data class ProgressOverview(
     val goals: List<GoalProgress>,
 )
 
-fun progressOverview(model: Model, range: RecapRange): ProgressOverview {
+internal fun personalBests(model: Model, range: RecapRange): List<PersonalBest> {
     val unit = model.state.settings.unit
-    val currentWeek = recapRange(LocalDate.parse(today(model)), RecapPeriod.WEEK, 0)
     // A personal best must beat the lifter's entire earlier history, even outside the selected period.
     val records = recordEvents(model.state.history).asReversed().mapNotNull { event ->
         val workout = event.workout
@@ -47,9 +47,20 @@ fun progressOverview(model: Model, range: RecapRange): ProgressOverview {
         }
         PersonalBest(log.name, shortDay(day.toString(), today(model)), value)
     }
+    val wodRecords = model.state.timerSessions.mapNotNull { session ->
+        if (session.wodId == null || session.startedAt > model.now) return@mapNotNull null
+        val day = Instant.ofEpochMilli(session.startedAt).atZone(model.zone).toLocalDate()
+        if (day !in range.start..range.end || !wasWodRecord(model.state.timerSessions, session)) return@mapNotNull null
+        PersonalBest(session.name, shortDay(day.toString(), today(model)), bestText(session))
+    }
+    return records + wodRecords
+}
+
+fun progressOverview(model: Model, range: RecapRange): ProgressOverview {
+    val currentWeek = recapRange(LocalDate.parse(today(model)), RecapPeriod.WEEK, 0)
     return ProgressOverview(
         previous = recap(model, comparisonRange(range)),
-        records = records,
+        records = personalBests(model, range),
         goals = if (range == currentWeek) weekProgress(model) else emptyList(),
     )
 }

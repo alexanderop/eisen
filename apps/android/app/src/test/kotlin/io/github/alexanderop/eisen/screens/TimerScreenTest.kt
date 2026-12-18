@@ -126,6 +126,7 @@ class TimerScreenTest {
         screen.has("Back to the timers")
         assertEquals(2, sessionCount())
         screen.tab("Progress")
+        screen.tap("History")
         screen.has("History", "Stopped early")
     }
 
@@ -143,6 +144,7 @@ class TimerScreenTest {
         screen.has("Saved timers")
 
         screen.tab("Progress")
+        screen.tap("History")
         screen.has("History")
         screen.has(Regex("Jump rope · .* · 2 rounds · 25s"))
         screen.tap("Summary")

@@ -112,6 +112,7 @@ class BoxingScreenTest {
         screen.later(1)
         screen.tap("Done")
         screen.tab("Progress")
+        screen.tap("History")
         screen.has("Boxing 3:00 calls")
         screen.has(Regex(".* · about [0-9]+ punch(es)?"))
     }

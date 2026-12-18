@@ -95,7 +95,15 @@ import io.github.alexanderop.eisen.app.elm.HistoryView
 import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.feature.progress.ui.ProgressScreen
 import io.github.alexanderop.eisen.feature.progress.ui.WeightScreen
-import io.github.alexanderop.eisen.feature.progress.ui.StrengthScreen
+import io.github.alexanderop.eisen.feature.progress.ui.WeeklyProgress
+import io.github.alexanderop.eisen.app.elm.progressWeek
+import androidx.compose.foundation.horizontalScroll
+import io.github.alexanderop.eisen.core.ui.scrollFade
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.FlowRow
+import io.github.alexanderop.eisen.core.ui.largeText
+import io.github.alexanderop.eisen.app.elm.epochDay
+import io.github.alexanderop.eisen.app.elm.firstOfWeek
 import io.github.alexanderop.eisen.feature.share.ui.ShareRecapSheet
 import io.github.alexanderop.eisen.app.elm.RecapPeriod
 import io.github.alexanderop.eisen.app.elm.recap
@@ -117,7 +125,7 @@ import io.github.alexanderop.eisen.feature.workout.rirOf
 import io.github.alexanderop.eisen.feature.workout.rirText
 import io.github.alexanderop.eisen.feature.workout.withReps
 import io.github.alexanderop.eisen.feature.workout.setText
-import io.github.alexanderop.eisen.feature.workout.recordIds
+import io.github.alexanderop.eisen.feature.workout.recordEvents
 import io.github.alexanderop.eisen.core.stepFor
 import io.github.alexanderop.eisen.core.typedWeightSnap
 import io.github.alexanderop.eisen.core.ui.AddedWeightStepper
@@ -163,6 +171,7 @@ private val DraftSaver = Saver<Workout?, String>(
 
 private fun duration(workout: Workout): String = durationMinutes(workout)?.let { "$it min" } ?: ""
 
+private val MedalIcon = pathIcon("Medal", "M4 3h6l4 7M20 3h-6l-4 7", "M6 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0", "m10 15 1.5 1.5L14 14")
 private val PreviousIcon = pathIcon("Previous", "m15 18-6-6 6-6")
 
 @Composable
@@ -170,21 +179,27 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
     var sharing by rememberSaveable { mutableStateOf(false) }
     var period by rememberSaveable { mutableStateOf(RecapPeriod.WEEK) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
-    // The weight log and the share sheet always refer to the same calendar selection.
-    val report = if (sharing || model.nav.history == HistoryView.WEIGHT || model.nav.history == HistoryView.PROGRESS) {
-        remember(model.state, today(model), model.zone, period, offset) { recap(model, period, offset) }
-    } else null
+    var weekOffset by rememberSaveable { mutableIntStateOf(0) }
+    val weekly = model.nav.history in listOf(HistoryView.OVERVIEW, HistoryView.ACTIVITIES, HistoryView.STRENGTH)
+    val selectedPeriod = if (weekly && !sharing) RecapPeriod.WEEK else period
+    val selectedOffset = if (selectedPeriod == RecapPeriod.WEEK) weekOffset else offset
+    val report = remember(model.state, today(model), model.zone, selectedPeriod, selectedOffset) {
+        recap(model, selectedPeriod, selectedOffset)
+    }
+    fun shift(delta: Int) {
+        if (period == RecapPeriod.WEEK) weekOffset += delta else offset += delta
+    }
     val picker: @Composable () -> Unit = {
         ChoiceGroup(RecapPeriod.entries, period, { it.label }, {
             period = it
             offset = 0
         })
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { offset-- }) {
+            IconButton(onClick = { shift(-1) }) {
                 Icon(PreviousIcon, "Previous ${period.label.lowercase()}")
             }
-            Text(report?.range?.title.orEmpty(), Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
-            IconButton(onClick = { offset++ }, enabled = offset < 0) {
+            Text(report.range.title, Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+            IconButton(onClick = { shift(1) }, enabled = selectedOffset < 0) {
                 Icon(Icons.ChevronRight, "Next ${period.label.lowercase()}")
             }
         }
@@ -195,34 +210,53 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ScreenTitle("Progress", Modifier.weight(1f))
-            TextButton(onClick = { sharing = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Icon(ShareIcon, null, Modifier.size(19.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Share recap")
+            IconButton(onClick = { dispatch(Msg.Nav.OpenMedals) }) {
+                Icon(MedalIcon, "Medals", tint = if (model.nav.history == HistoryView.MEDALS) EisenColors.Primary else EisenColors.Foreground)
             }
+            IconButton(onClick = {
+                if (weekly) period = RecapPeriod.WEEK
+                sharing = true
+            }) { Icon(ShareIcon, "Share recap") }
         }
         ViewSwitch(model.nav.history) { dispatch(Msg.Nav.ShowHistory(it)) }
         when (model.nav.history) {
-            HistoryView.LOG -> HistoryLog(model, dispatch)
-            HistoryView.PROGRESS -> if (report != null) ProgressScreen(model, dispatch, report, picker)
-            HistoryView.STRENGTH -> StrengthScreen(model, dispatch)
-            HistoryView.WEIGHT -> if (report != null) WeightScreen(model, dispatch, report, picker)
+            HistoryView.LOG -> HistoryLog(model, dispatch, weekOffset)
+            HistoryView.PROGRESS -> ProgressScreen(model, dispatch, report, picker)
+            HistoryView.STRENGTH, HistoryView.ACTIVITIES, HistoryView.OVERVIEW -> {
+                val week = remember(model.state, today(model), model.zone, weekOffset) {
+                    progressWeek(model, if (selectedPeriod == RecapPeriod.WEEK) report else recap(model, RecapPeriod.WEEK, weekOffset))
+                }
+                WeeklyProgress(model, dispatch, week, weekOffset) { weekOffset = it }
+            }
+            HistoryView.WEIGHT -> WeightScreen(model, dispatch, report, picker)
             HistoryView.MEDALS -> MedalsView(model)
         }
     }
-    if (sharing && report != null) ShareRecapSheet(report, picker) { sharing = false }
+    if (sharing) ShareRecapSheet(report, picker) { sharing = false }
 }
 
 @Composable
 private fun ViewSwitch(view: HistoryView, onChange: (HistoryView) -> Unit) {
     val views = listOf(
-        HistoryView.LOG to "History",
+        HistoryView.OVERVIEW to "Overview",
         HistoryView.STRENGTH to "Strength",
-        HistoryView.WEIGHT to "Body weight",
-        HistoryView.MEDALS to "Medals",
+        HistoryView.ACTIVITIES to "Activities",
+        HistoryView.WEIGHT to "Body",
+        HistoryView.LOG to "History",
     )
     val tab = if (view == HistoryView.PROGRESS) HistoryView.LOG else view
-    SectionTabs(views, tab, onChange)
+    if (tab == HistoryView.MEDALS) {
+        TextButton(onClick = { onChange(HistoryView.OVERVIEW) }) {
+            Icon(PreviousIcon, null)
+            Text("Overview")
+        }
+    } else if (largeText()) {
+        FlowRow(Modifier.padding(horizontal = ScreenInset), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((value, label) in views) {
+                FilterChip(selected = value == tab, onClick = { onChange(value) }, label = { Text(label) })
+            }
+        }
+    } else SectionTabs(views, tab, onChange)
     if (tab == HistoryView.LOG) {
         ChoiceGroup(
             listOf(HistoryView.LOG, HistoryView.PROGRESS), view,
@@ -259,16 +293,32 @@ private sealed interface LogItem {
  * corrections typed into the edit sheet before "Save changes" stay here: nothing else depends on them.
  */
 @Composable
-private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit) {
+private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int) {
     val history = model.state.history
     val timers = model.state.timerSessions
     // Per workout, the exercises that set a record on that day.
-    val records = remember(history) { history.indices.map { recordIds(history, it) } }
+    val records = remember(history) { recordEvents(history).groupBy({ it.workout.id }, { it.log.id }) }
     val activities = model.state.activitySessions
     val items = remember(history, records, timers, activities) {
-        val lifts = history.mapIndexed { index, workout -> LogItem.Lift(workout, records[index]) }
+        val lifts = history.map { workout -> LogItem.Lift(workout, records[workout.id].orEmpty().toSet()) }
         val intervals = timers.map { LogItem.Interval(it, wasWodRecord(timers, it)) }
         (lifts + intervals + activities.map { LogItem.Manual(it) }).sortedByDescending { it.startedAt }
+    }
+    fun LogItem.sports() = when (this) {
+        is LogItem.Lift -> listOf("Strength")
+        is LogItem.Interval -> listOf(session.activity?.label ?: "Intervals")
+        is LogItem.Manual -> session.routine.blocks.map { it.sport }
+    }
+    val sports = remember(items) { items.flatMap { it.sports() }.distinctBy { it.lowercase() } }
+    var filter by rememberSaveable { mutableStateOf<String?>(null) }
+    val chosen = filter?.takeIf { it in sports && sports.size > 1 }
+    val first = firstOfWeek(model) + 7L * weekOffset
+    var limitWeek by rememberSaveable(first) { mutableStateOf(weekOffset != 0) }
+    val visible = remember(items, chosen, limitWeek, first, model.zone) {
+        items.filter { item ->
+            (!limitWeek || model.epochDay(item.startedAt) in first..first + 6) &&
+                (chosen == null || item.sports().any { it.equals(chosen, true) })
+        }
     }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -295,7 +345,25 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit) {
                 }
             }
         }
-        items(items, key = { it.key }) { item ->
+        if (items.isNotEmpty()) item(key = "filters") {
+            val scroll = rememberScrollState()
+            Row(Modifier.scrollFade(scroll).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val label = when (weekOffset) {
+                    0 -> "This week"
+                    -1 -> "Last week"
+                    else -> "Week of " + java.time.LocalDate.ofEpochDay(first)
+                }
+                FilterChip(selected = limitWeek, onClick = { limitWeek = !limitWeek }, label = { Text(label) })
+                if (sports.size > 1) for (sport in listOf(null) + sports) {
+                    FilterChip(selected = chosen == sport, onClick = { filter = sport }, label = { Text(sport ?: "All") })
+                }
+            }
+        }
+        if (items.isNotEmpty() && visible.isEmpty()) item(key = "no-matches") {
+            Text("No sessions match these filters.", color = EisenColors.MutedForeground)
+            TextButton(onClick = { limitWeek = false; filter = null }) { Text("Show all sessions") }
+        }
+        items(visible, key = { it.key }) { item ->
             when (item) {
                 is LogItem.Manual -> {
                     val session = item.session

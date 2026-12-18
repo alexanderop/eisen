@@ -44,7 +44,7 @@ class PlanningScreenTest {
         tap("Save as routine")
         type("Run mix")
         tap("Save routine only")
-        has("0 of 3 workouts in the last 7 days. Opens Progress.")
+        has("0 of 3 workouts this week. Opens Progress.")
         tap("Week planner")
         tap("Plan today")
         tap("Run mix · 60 min")
@@ -59,7 +59,7 @@ class PlanningScreenTest {
         tap("Review session")
         tap("Save session")
         app.restart()
-        has("1 of 3 workouts in the last 7 days. Opens Progress.")
+        has("1 of 3 workouts this week. Opens Progress.")
         gone("Open planned session")
         tap("Week planner")
         has("Run mix · Done")
@@ -80,6 +80,6 @@ class PlanningScreenTest {
         tap("Increase Sessions per week")
         tap("Save weekly goals")
         app.restart()
-        has("0 of 4 workouts in the last 7 days. Opens Progress.", "Active days", "Protein goal met", "Boxing", "0 / 2 sessions", "0 / 5 min")
+        has("0 of 4 workouts this week. Opens Progress.", "Active days", "Protein goal met", "Boxing", "0 / 2 sessions", "0 / 5 min")
     }
 }

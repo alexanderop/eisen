@@ -1705,7 +1705,9 @@ class UpdateTest {
         return when {
             shown != null && side.nextInt(3) == 0 -> Msg.Timer.SetActivity(if (side.nextInt(5) == 0) any else shown.id, activity)
             model.nav.tab == Tab.HISTORY && side.nextInt(3) == 0 -> when (side.nextInt(4)) {
-                0, 1 -> Msg.History.OpenActivity(any)
+                // Progress opens on Overview. A timer can only be classified from the training log.
+                0 -> if (model.nav.history == HistoryView.LOG) Msg.History.OpenActivity(any) else Msg.Nav.OpenTrainingLog
+                1 -> Msg.History.OpenActivity(any)
                 2 -> Msg.History.CloseActivity
                 else -> Msg.Timer.SetActivity(any, activity)
             }

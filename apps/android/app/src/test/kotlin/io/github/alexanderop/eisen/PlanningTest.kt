@@ -93,7 +93,7 @@ class PlanningTest {
             "Workouts" to 2L, "Active days" to 1L, "Running" to 2L, "Boxing" to 20L,
             "Cardio" to 2L, "Protein goal met" to 1L,
         ), weekProgress(model).associate { it.label to it.done })
-        assertEquals("3 / 4", todayRings(model).week.value)
+        assertEquals("2 / 4", todayRings(model).week.value)
     }
 
     @Test fun `invalid plan dates, intervals and goal values cannot enter through messages or backups`() {

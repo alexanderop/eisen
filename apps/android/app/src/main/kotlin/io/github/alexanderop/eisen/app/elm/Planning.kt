@@ -60,7 +60,7 @@ fun plannedWeek(model: Model, first: Long): List<PlanDay> {
     val finished = mutableMapOf<Pair<Long, PlanTarget>, Int>()
     fun record(at: Long, target: PlanTarget) {
         val day = model.epochDay(at)
-        if (day in days) {
+        if (day in days && at <= model.now) {
             val key = day to target
             finished[key] = (finished[key] ?: 0) + 1
         }

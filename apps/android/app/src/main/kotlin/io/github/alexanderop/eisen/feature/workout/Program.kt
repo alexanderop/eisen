@@ -277,6 +277,11 @@ fun totalReps(log: ExerciseLog): Int = log.sets.sumOf { it ?: 0 }
 /** The longest single hold of a timed exercise in seconds, 0 when none is logged. */
 fun longestHold(log: ExerciseLog): Int = log.sets.maxOfOrNull { it ?: 0 } ?: 0
 
+fun deloadWeight(weight: Double, equipment: Equipment, unit: WeightUnit, bar: Double): Double {
+    val step = stepFor(equipment, unit)
+    return maxOf(step, emptyWeight(equipment, bar), roundTo(weight * DELOAD_FACTOR, step))
+}
+
 class Progression(val progress: Progress, val changes: List<Change>)
 
 /**
@@ -313,9 +318,7 @@ fun applyProgression(progress: Progress, workout: Workout, bar: Double, trackRir
 
         val fails = entry.fails + 1
         if (fails >= DELOAD_AFTER_FAILS) {
-            val step = stepFor(log.equipment, workout.unit)
-            val floor = max(step, emptyWeight(log.equipment, bar))
-            val to = max(floor, roundTo(log.weight * DELOAD_FACTOR, step))
+            val to = deloadWeight(log.weight, log.equipment, workout.unit, bar)
             next[log.id] = entry.copy(weight = to, fails = 0)
             changes += Change(log.id, log.name, ChangeKind.DELOAD, log.weight, to)
         } else {

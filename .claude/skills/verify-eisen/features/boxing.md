@@ -95,7 +95,7 @@ round call waits for the bell's long beep): the time left in the round, never in
 **History.** The first row reads `Boxing 3:00 calls` and `... · about <m> punches`.
 
 ```sh
-sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl wait "Boxing 3:00 calls" && eisenctl shot 11-history
+sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "Boxing 3:00 calls" && eisenctl shot 11-history
 eisenctl doctor && eisenctl cleanup
 ```
 

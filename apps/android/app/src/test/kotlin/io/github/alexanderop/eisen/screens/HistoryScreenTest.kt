@@ -21,8 +21,36 @@ class HistoryScreenTest {
     @get:Rule val app = EisenApp("lifter")
     private val screen get() = app.screen
 
+    @Test fun `Overview opens the same week across sports and lets me inspect a day`() = with(screen) {
+        tab("Progress")
+        has("Overview", "Activities", "WEEKLY GOAL", "No sessions yet")
+        tap("Previous week")
+        has("WEEK IN REVIEW", "Highlights", "Hack Squat", "Cindy")
+        tap("Hack Squat")
+        has("Recent results", "140 kg")
+        tap("Close")
+        tap("Activities")
+        has("Time by sport", "Sessions")
+        tap("History")
+        tap("Strength", 1)
+        gone("Cindy")
+        tap("All")
+        has("Cindy")
+        tap("Overview")
+        tap("Plan and attendance")
+        has("Each workout, timer or activity counts once, even with multiple sports.")
+        tap("Sun, Nov 22")
+        tap("Cindy", 1)
+        has("All sessions that day")
+        tap("Close")
+        tap("Choose week")
+        tap("This week")
+        has("WEEKLY GOAL", "No sessions yet")
+    }
+
     @Test fun `the log lists the sessions and workouts, newest first`() {
         screen.tab("Progress")
+        screen.tap("History")
         screen.has("History", "Cindy", "AMRAP", "Stopped early", "Workout B", "Sets: 5, 5, 5, 5, 5")
         screen.has(Regex(".* · 14 rounds · 20:00"))
         assertEquals(json("""["Cindy", 14, 1200]"""), json(listOf("name", "rounds", "seconds").map { saved("timerSessions.0.$it") }.toString()))
@@ -40,7 +68,7 @@ class HistoryScreenTest {
 
     @Test fun `Strength shows the bench press change and opens its set history`() = with(screen) {
         tab("Progress")
-        has("History", "Strength", "Body weight", "Medals")
+        has("History", "Strength", "Body", "Medals")
         tap("Strength")
         has("Bench Press", "80 kg → 90 kg", "+10 kg", "All lifts")
         tap("Bench Press")
@@ -97,8 +125,13 @@ class HistoryScreenTest {
 
     @Test @Fixture("food-weight") fun `scale readings are distinct from trend and dates reopen the right entry`() = with(screen) {
         tab("Progress")
-        has("History", "Strength", "Body weight", "Medals", "Share recap")
-        tap("Body weight")
+        has("History", "Strength", "Body", "Medals", "Share recap")
+        tap("Previous week")
+        tap("Weight trend")
+        has("Recent results", "View body weight and goal")
+        tap("Close")
+        tap("Next week")
+        tap("Body")
         has("Latest · Nov 22", "82.4 kg", "Trend", "83.3 kg", "Nov 23 – Nov 25, 2026")
         tap("Previous week")
         has("Nov 16 – Nov 22, 2026", "−0.8 kg", "−0.4 kg", "+0.1 kg")
@@ -160,7 +193,7 @@ class HistoryScreenTest {
         tap("Show fewer records")
         tap("Month")
         has("November 2026", "Show breakdown")
-        tap("Body weight")
+        tap("Body")
         has("November 2026")
         tap("Share recap")
         has("Share Markdown", "Share image")

@@ -77,6 +77,7 @@ import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.ui.formatDate
 import io.github.alexanderop.eisen.core.ui.formatShortDate
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
+import io.github.alexanderop.eisen.feature.workout.weightAt
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.feature.workout.recordOf
 import io.github.alexanderop.eisen.feature.workout.setText
@@ -96,7 +97,9 @@ private val SERIES_COLORS = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StrengthScreen(model: Model, dispatch: (Msg) -> Unit) {
+internal fun StrengthScreen(
+    model: Model, dispatch: (Msg) -> Unit, hasWeeklyLifts: Boolean, header: @Composable () -> Unit,
+) {
     val state = model.state
     val unit = state.settings.unit
     val now = remember(state.history, today(model), model.zone) { model.now }
@@ -115,6 +118,8 @@ fun StrengthScreen(model: Model, dispatch: (Msg) -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        header()
+        if (history.isEmpty() && hasWeeklyLifts) return@Column
         if (history.isEmpty() || (range == Range.ALL && entries.isEmpty())) {
             Column(Gutter) {
                 EmptyPanel("No lifts yet", "Log sets in a workout to see how each exercise changes over time.") {
@@ -353,11 +358,17 @@ private fun ExerciseCard(
             listOf(formatDate(shown.time)) + listOfNotNull(
                 if (shown.best) "Best ever" else if (shown.record) "Record that day" else null,
                 if (shown.missed) (if (shown.log.timed) "Hold cut short" else "Missed reps") else null,
-                if (shown.deload) "Deload" else null,
+                if (shown.deload) "Lower load" else null,
             )
             ).joinToString(" · "),
     )
 
+    if (shown.log.setWeights.isNotEmpty()) {
+        val loads = shown.log.sets.indices.filter { shown.log.sets[it] != null }.map { shown.log.weightAt(it) }
+        val original = entries.first { it.log === shown.log }.unit
+        Text("Top set ${fmt(loads.max(), original)} · " + loads.joinToString(" / ") { fmt(it, original) },
+            style = MaterialTheme.typography.bodyMedium)
+    }
     val primary = EisenColors.Primary
     val series = remember(selected, points, primary) {
         listOf(
@@ -437,7 +448,7 @@ private fun Marks(bodyweight: Boolean, holds: Boolean) {
     ) {
         Mark(if (holds) "Held" else "All reps", MarkKind.DONE)
         if (!bodyweight) Mark("Missed reps", MarkKind.MISSED)
-        if (!bodyweight) Mark("Deload", MarkKind.DELOAD)
+        if (!bodyweight) Mark("Lower load", MarkKind.DELOAD)
         Mark("Best ever", MarkKind.BEST)
     }
 }

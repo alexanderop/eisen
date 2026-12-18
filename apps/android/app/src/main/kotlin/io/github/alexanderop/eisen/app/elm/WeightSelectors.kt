@@ -76,11 +76,17 @@ data class WeightCard(
     val goal: String? = null,
 )
 
+private fun measuredWeek(trend: List<TrendDay>, now: String): Double? {
+    val from = plusDays(now, -7)
+    if (trend.none { it.day > from && it.weight != null }) return null
+    return trendChange(trend, now)
+}
+
 fun weightCard(model: Model): WeightCard? {
     val trend = trendToday(model)
     val now = trend.lastOrNull()?.trend ?: return null
     val unit = model.state.settings.unit
-    val change = trendChange(trend, today(model))
+    val change = measuredWeek(trend, today(model))
     val direction = change?.let { directionOf(it) }
     val total = totalChange(trend)?.let { "${changeText(it, unit)} since ${shortDay(trend.first().day, today(model))}" }
     val goal = targetCard(model)?.let { "Goal ${it.title}" + (it.percent?.let { percent -> " · $percent" } ?: "") }
@@ -115,6 +121,7 @@ fun weekRows(model: Model): List<WeekRow> {
         }
         val weights = if (week.weighIns == 0) "no weights" else io.github.alexanderop.eisen.core.counted(week.weighIns, "weight")
         val note = if (week.partial) "so far, $weights" else weights
+        if (week.weighIns == 0) return@map WeekRow(title, "—", note, "$title: $note")
         val change = changeText(week.kg, unit)
         WeekRow(title, change, note, "$title: ${changeWords(week.kg, unit, perWeek = false)}, $note")
     }
@@ -218,9 +225,9 @@ fun weightChart(model: Model, days: Long?): WeightChart? {
     fun noon(day: String): Long = runCatching { java.time.LocalDate.parse(day).atTime(12, 0).atZone(model.zone).toInstant().toEpochMilli() }.getOrDefault(0L)
     val shown = trend.filter { it.day >= from }
     val weights = shown.mapNotNull { day -> day.weight?.let { noon(day.day) to bodyIn(it, unit) } }
-    val line = shown.map { noon(it.day) to bodyIn(it.trend, unit) }
+    val line = shown.filter { it.weight != null }.map { noon(it.day) to bodyIn(it.trend, unit) }
     val trendNow = trendAt(trend, now)
-    val change = trendChange(trend, now)
+    val change = measuredWeek(trend, now)
     val burn = burnNow(model)
     val summary = listOfNotNull(
         "Weight over time, ${io.github.alexanderop.eisen.core.counted(weights.size, "weight")}",

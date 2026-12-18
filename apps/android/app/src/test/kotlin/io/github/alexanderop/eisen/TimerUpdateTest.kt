@@ -458,7 +458,7 @@ class TimerUpdateTest {
     @Test fun `the bar holds four tabs, Timer belongs to Train, and the charts are a switch in Progress`() {
         assertEquals(listOf(Tab.HOME, Tab.WORKOUTS, Tab.FOOD, Tab.HISTORY), io.github.alexanderop.eisen.app.elm.BAR_TABS)
         val history = stepOf().send(Msg.Nav.SelectTab(Tab.HISTORY))
-        assertEquals(HistoryView.LOG, history.model.nav.history)
+        assertEquals(HistoryView.OVERVIEW, history.model.nav.history)
         val progress = history.send(Msg.Nav.ShowHistory(HistoryView.PROGRESS), now = 8_000)
         assertEquals(HistoryView.PROGRESS, progress.model.nav.history)
         assertEquals(8_000, progress.model.now)

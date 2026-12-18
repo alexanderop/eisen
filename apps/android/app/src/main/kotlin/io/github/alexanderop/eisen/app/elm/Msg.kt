@@ -131,7 +131,7 @@ sealed interface Msg {
          * What the activity saved before Android ended the process. [food]: the Food screen showed, as build 24 saved
          * it when food was a screen over Home; it comes back as the Food tab.
          */
-        data class Restore(val tab: Tab, val workoutOpen: Boolean, val routine: String?, val history: HistoryView = HistoryView.LOG, val food: Boolean = false, val exerciseLibrary: Boolean = false) : Nav
+        data class Restore(val tab: Tab, val workoutOpen: Boolean, val routine: String?, val history: HistoryView = HistoryView.OVERVIEW, val food: Boolean = false, val exerciseLibrary: Boolean = false) : Nav
     }
 
     sealed interface Home : Msg {

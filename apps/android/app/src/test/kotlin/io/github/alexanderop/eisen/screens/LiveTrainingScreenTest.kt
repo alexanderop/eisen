@@ -44,7 +44,7 @@ class LiveTrainingScreenTest {
         tap("Save session")
         has("Workout saved", "You made time for yourself today.")
         tap("Done")
-        has("1 of 3 workouts in the last 7 days. Opens Progress.")
+        has("1 of 3 workouts this week. Opens Progress.")
         assertEquals(json("\"Running\""), saved("activitySessions.0.routine.blocks.1.sport"))
         assertEquals(json("[]"), saved("timerSessions"))
     }
@@ -70,6 +70,7 @@ class LiveTrainingScreenTest {
         tap("Save session")
         app.restart()
         tab("Progress")
+        tap("History")
         has("Squat · 8 × bodyweight")
     }
 
@@ -89,6 +90,7 @@ class LiveTrainingScreenTest {
         tap("Save session")
         app.restart()
         tab("Progress")
+        tap("History")
         has("Squat · 8 × bodyweight")
     }
 }

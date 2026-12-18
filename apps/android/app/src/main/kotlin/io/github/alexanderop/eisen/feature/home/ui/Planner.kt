@@ -92,7 +92,9 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                     WeekNavigation(week) { week += it }
                     WeekStripDates(days, selected) { selected = it }
                     val visits = days.flatMap { it.visits }
-                    val done = if (week == 0) weekProgress(model).first().done else visits.count { it.done }.toLong()
+                    val done = trainingTimes(model.state).count { at ->
+                        at <= model.now && model.epochDay(at) in days.first().day..days.last().day
+                    }
                     val pending = visits.count { it.pending() && it.occurrence.entry.day >= today }
                     val goal = model.state.weeklyGoals.workouts
                     Text("$done done · $pending planned · Goal $goal", color = EisenColors.MutedForeground)

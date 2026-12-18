@@ -81,6 +81,8 @@ data class Recap(
     val lifting: String?,
     val distance: String?,
     val reps: Long,
+    val sets: Int = 0,
+    val volume: Long = 0,
 ) {
     val sessions = days.sumOf { it.sessions }
     val workouts = days.sumOf { it.workouts }
@@ -182,7 +184,7 @@ internal fun recap(model: Model, range: RecapRange): Recap {
     }.toList()
     val lifting = if (sets == 0) null else counted(sets, "set") +
         if (volume > 0) " · ${String.format(Locale.US, "%,d", volume.roundToLong())} ${unit.label} lifted" else ""
-    return Recap(range, days, unit, lifting, if (meters > 0) "${formatNumber(meters / 1000.0)} km" else null, reps)
+    return Recap(range, days, unit, lifting, if (meters > 0) "${formatNumber(meters / 1000.0)} km" else null, reps, sets, volume.roundToLong())
 }
 
 /** Remove private values before either renderer sees them, including changes based on earlier readings. */

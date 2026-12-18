@@ -138,7 +138,7 @@ jq -e '.timerSessions | length == 6 and (.[0] | .name == "Tabata" and (.complete
 sleep 1 && eisenctl tap "Again" && eisenctl wait "WORK" 15
 eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisenctl wait "Back to the timers" && eisenctl shot 23-discarded
 jq -e '.timerSessions | length == 6' "$(eisenctl state 24-after-discard)"
-eisenctl tab Progress && eisenctl wait "History" && eisenctl has "Stopped early" && eisenctl shot 25-history
+eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl has "Stopped early" && eisenctl shot 25-history
 eisenctl doctor && eisenctl cleanup
 ```
 
@@ -159,7 +159,7 @@ jq -e '.timerSessions[0] | .name == "Quick Tabata" and (has("activity") | not)' 
 sleep 1 && eisenctl tap "Jump rope" && eisenctl shot 33-jump-rope
 jq -e '.timerSessions[0] | .name == "Quick Tabata" and .activity == "jumpRope"' "$(eisenctl state 34-jump-rope)"
 eisenctl tap "Done" && eisenctl wait "Saved timers"
-eisenctl tab Progress && eisenctl wait "History" && eisenctl has "Jump rope · .* · 2 rounds · 25s" && eisenctl shot 35-history-row
+eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl has "Jump rope · .* · 2 rounds · 25s" && eisenctl shot 35-history-row
 eisenctl tap "Summary" && eisenctl wait "Weekly goals"
 for i in 1 2 3; do eisenctl visible ".*: Quick Tabata \(Jump rope\), 25s" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap ".*: Quick Tabata \(Jump rope\), 25s" && eisenctl wait "Quick Tabata \(Jump rope\), 25s" && eisenctl shot 36-calendar-day

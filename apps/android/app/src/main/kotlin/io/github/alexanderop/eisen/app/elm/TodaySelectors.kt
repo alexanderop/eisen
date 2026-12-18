@@ -2,24 +2,23 @@ package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.feature.food.kcalText
-import java.time.Instant
 import java.time.LocalDate
 
 /** A count of Today against its goal: how full it is (0 to 1, more is over), its number, the words that go with it, and what TalkBack says. */
 data class TodayRing(val fraction: Float, val value: String, val label: String, val over: Boolean, val description: String)
 
-/** The two counts of Today: the workouts of the last 7 days (an interval timer counts too), which the week strip shows, and today's calories, the ring of the food card. */
+/** The two counts of Today: the workouts this calendar week (an interval timer counts too), which the week strip shows, and today's calories, the ring of the food card. */
 data class TodayRings(val week: TodayRing, val kcal: TodayRing)
 
 fun todayRings(model: Model): TodayRings {
     val target = model.state.weeklyGoals.workouts
-    val done = trainingStats(model.state, model.now)?.lastWeek ?: 0
+    val done = weekProgress(model).first().done.toInt()
     val week = TodayRing(
         fraction = done / target.toFloat(),
         value = "$done / $target",
-        label = "workouts, 7 days",
+        label = "workouts this week",
         over = false,
-        description = "$done of ${counted(target, "workout")} in the last 7 days. Opens Progress.",
+        description = "$done of ${counted(target, "workout")} this week. Opens Progress.",
     )
     val day = foodToday(model)
     val eaten = day.totals.kcal
@@ -42,24 +41,12 @@ fun todayRings(model: Model): TodayRings {
 /** A day of the week strip of Today: its [letter] ("M"), whether something was [trained] on it, and whether it is today. */
 data class TrainingDay(val letter: String, val trained: Boolean, val today: Boolean)
 
-/**
- * The seven days up to today, oldest first, for the strip at the top of Today: which of them had a workout or a
- * finished interval timer. It marks what the week's count counts ([TrainingStats.lastWeek]), which looks back 7 × 24
- * hours: a training of the evening a week ago, the day before the first one shown, can still be in it, and then marks the oldest day, so a count above
- * zero never stands over seven empty days.
- */
+/** Monday to Sunday, matching the planner and the weekly target. */
 fun trainingDays(model: Model): List<TrainingDay> {
-    fun dayOf(at: Long): LocalDate = Instant.ofEpochMilli(at).atZone(model.zone).toLocalDate()
-    val today = dayOf(model.now)
-    val first = today.minusDays(DAYS_SHOWN - 1L)
-    val trained = trainingTimes(model.state)
-        .filter { model.now - it < WEEK_MILLIS }
-        .map { at -> dayOf(at).let { if (it.isBefore(first)) first else if (it.isAfter(today)) today else it } }
-        .toSet()
-    return (0 until DAYS_SHOWN).map { index ->
-        val day = first.plusDays(index.toLong())
-        TrainingDay(day.dayOfWeek.name.take(1), day in trained, day == today)
+    val first = firstOfWeek(model)
+    val today = planningToday(model)
+    val trained = trainingTimes(model.state).filter { it <= model.now }.map { model.epochDay(it) }.toSet()
+    return (first..first + 6).map { day ->
+        TrainingDay(LocalDate.ofEpochDay(day).dayOfWeek.name.take(1), day in trained, day == today)
     }
 }
-
-private const val DAYS_SHOWN = 7

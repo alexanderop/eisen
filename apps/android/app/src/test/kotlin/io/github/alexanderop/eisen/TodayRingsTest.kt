@@ -45,24 +45,20 @@ class TodayRingsTest {
         return Model(freshState(WeightUnit.KG).copy(history = history), now = wednesday, zone = berlin)
     }
 
-    @Test fun `the strip shows the seven days up to today and fills the ones trained on`() {
+    @Test fun `the strip shows Monday through Sunday and fills the ones trained on`() {
         val days = trainingDays(trained(at(23, 18), at(20, 7), at(20, 19)))
-        assertEquals("TFSSMTW", days.joinToString("") { it.letter })
-        assertEquals(listOf(false, true, false, false, true, false, false), days.map { it.trained })
-        assertEquals(listOf(false, false, false, false, false, false, true), days.map { it.today })
+        assertEquals("MTWTFSS", days.joinToString("") { it.letter })
+        assertEquals(listOf(true, false, false, false, false, false, false), days.map { it.trained })
+        assertEquals(listOf(false, false, true, false, false, false, false), days.map { it.today })
     }
 
     @Test fun `before the first workout no day is filled`() {
         assertEquals(0, trainingDays(trained()).count { it.trained })
     }
 
-    @Test fun `a workout the count still counts fills a day, one it no longer counts does not`() {
-        // The Wednesday before, a day the strip no longer shows, but less than 7 × 24 hours ago: counted, so the oldest day is filled.
-        val counted = trained(at(18, 23))
-        assertEquals("1 / 3", todayRings(counted).week.value)
-        assertEquals(listOf(true, false, false, false, false, false, false), trainingDays(counted).map { it.trained })
-        val past = trained(at(18, 9))
-        assertEquals("0 / 3", todayRings(past).week.value)
-        assertEquals(0, trainingDays(past).count { it.trained })
+    @Test fun `Sunday no longer counts on Monday and future sessions stay hidden`() {
+        val outside = trained(at(22, 23), at(25, 11), at(26, 9))
+        assertEquals("0 / 3", todayRings(outside).week.value)
+        assertEquals(0, trainingDays(outside).count { it.trained })
     }
 }

@@ -35,7 +35,7 @@ import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.TabularNumbers
 
 /**
- * Today: the last seven days as dots, filled where something was trained, and how many of the targeted
+ * Today: Monday to Sunday as dots, filled where something was trained, and how many of the targeted
  * workouts are done. A tap opens training history.
  */
 @Composable
@@ -50,7 +50,7 @@ fun WeekStrip(model: Model, dispatch: (Msg) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Last 7 days", Modifier.padding(end = 8.dp))
+                Eyebrow("This week", Modifier.padding(end = 8.dp))
                 if (started) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(

@@ -8,7 +8,7 @@ The bottom bar stays visible while browsing. It has five destinations.
 | Train | Manage the routine rotation, start a specific routine, browse exercises and create custom ones. |
 | Timer | Pick a WOD, configure a timer or boxing session, start a saved preset. |
 | Food | Read a day, log food, manage meals, daily foods and goals. |
-| Progress | History contains the training log and period summary. Strength compares each exercise and opens its chart. Body weight contains weigh-ins and trends. Medals shows achievements. Share recap is available from all four tabs. |
+| Progress | Overview shows the Monday–Sunday goal, planned and completed sessions, highlights and the next lift. Strength and Activities share the week picker. Strength also keeps long-term charts and goals. Body shows weigh-ins, trends and nutrition. History filters the editable training log by sport and opens the period summary. Medals and Share recap are in the header. |
 
 A shortcut opens the information it names. For instance, the week on Today goes to History even after a visit to Medals. Direct tab selection can retain a section. Keep creation local and label it with the object being created. Active workouts and timers take over the screen. Back from a workout leaves it running.
 

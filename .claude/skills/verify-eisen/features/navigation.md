@@ -14,8 +14,8 @@ eisenctl tap "Hack Squat" && eisenctl wait Close && eisenctl shot detail && eise
 eisenctl tab Food && eisenctl wait Goals && eisenctl has Meals "Daily foods" && eisenctl shot food
 eisenctl tab Progress && eisenctl wait History && eisenctl shot progress
 eisenctl tap Medals && eisenctl tab Today
-for i in 1 2 3 4; do eisenctl visible ".* workouts in the last 7 days.*" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap ".* workouts in the last 7 days\. Opens Progress\." && eisenctl wait "Nothing logged yet"
+for i in 1 2 3 4; do eisenctl visible ".* workouts this week.*" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap ".* workouts this week\. Opens Progress\." && eisenctl wait "Nothing logged yet"
 eisenctl tap "View routines" && eisenctl wait "New routine" && eisenctl tap "New routine" && eisenctl wait "Edit routine" && eisenctl gone Progress && eisenctl shot editor && eisenctl back
 eisenctl tap "Start workout" 2 && eisenctl wait Finish && eisenctl has "Workout B" && eisenctl shot workout-b && eisenctl back
 eisenctl wait "Resume workout" && eisenctl tab Today && eisenctl wait "Resume workout"

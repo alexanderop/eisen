@@ -14,7 +14,7 @@ class NavigationScreenTest {
     private val screen get() = app.screen
 
     @Test fun `Today shows the week, the next workout and the food card`() {
-        screen.has("Settings", "Today", "Train", "Quick actions", "Food", "Progress", "0 of 3 workouts in the last 7 days. Opens Progress.")
+        screen.has("Settings", "Today", "Train", "Quick actions", "Food", "Progress", "0 of 3 workouts this week. Opens Progress.")
         // The workout leads the page: what it is and how much of it, above its button.
         screen.has("NEXT UP", "Workout A", "4 exercises · 18 sets", "Start workout")
         screen.find("FOOD TODAY")
@@ -117,11 +117,11 @@ class NavigationScreenTest {
         screen.tap("FOOD TODAY")
         screen.has("Goals")
         screen.tab("Today")
-        screen.tap("0 of 3 workouts in the last 7 days. Opens Progress.")
+        screen.tap("0 of 3 workouts this week. Opens Progress.")
         screen.has("History", "Strength")
         screen.tap("Summary")
         // The food fixture has no workout yet.
-        screen.has("Finish your first workout and your progress shows up here.", "Body weight")
+        screen.has("Finish your first workout and your progress shows up here.", "Body")
         screen.tap("Strength")
         screen.has("No lifts yet", "View routines")
     }
@@ -135,7 +135,7 @@ class NavigationScreenTest {
         screen.tab("Progress")
         screen.tap("Medals")
         screen.tab("Today")
-        screen.tap("0 of 3 workouts in the last 7 days. Opens Progress.")
+        screen.tap("0 of 3 workouts this week. Opens Progress.")
         screen.has("Nothing logged yet")
     }
 

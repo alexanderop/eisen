@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
         // After the process ended, the model starts over; the tab and the open workout come back from here.
         savedInstanceState?.let { saved ->
             val tab = saved.getString(SAVED_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: Tab.HOME
-            val history = saved.getString(SAVED_HISTORY)?.let { name -> HistoryView.entries.firstOrNull { it.name == name } } ?: HistoryView.LOG
+            val history = saved.getString(SAVED_HISTORY)?.let { name -> HistoryView.entries.firstOrNull { it.name == name } } ?: HistoryView.OVERVIEW
             Eisen.dispatch(
                 Msg.Nav.Restore(
                     tab, saved.getBoolean(SAVED_WORKOUT_OPEN), saved.getString(SAVED_ROUTINE), history,
