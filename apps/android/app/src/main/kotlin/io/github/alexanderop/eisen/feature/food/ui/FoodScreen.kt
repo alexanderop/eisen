@@ -1,5 +1,10 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.app.elm.mealLook
+import io.github.alexanderop.eisen.app.elm.MealLook
+import io.github.alexanderop.eisen.app.elm.proteinStatus
+import io.github.alexanderop.eisen.feature.food.mealItemOf
+import io.github.alexanderop.eisen.feature.food.MEAL_ICON
 import androidx.compose.foundation.layout.widthIn
 import io.github.alexanderop.eisen.core.ui.ChipLabelMax
 import io.github.alexanderop.eisen.core.ui.scrollFade
@@ -19,9 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.selected
@@ -78,6 +81,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,7 +115,6 @@ import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.feature.food.Daily
 import io.github.alexanderop.eisen.feature.food.MAX_DAILIES
 import io.github.alexanderop.eisen.feature.food.dailyTotals
-import io.github.alexanderop.eisen.feature.food.entryOfItem
 import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.iconOf
 import io.github.alexanderop.eisen.app.elm.canSaveMeal
@@ -148,10 +152,12 @@ private val OnDestructive = Color(0xFF2B0A0A)
 fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     val day = openFoodDay(model) ?: return
     val suggestions = remember(model.state, model.food.day, model.now / 60_000L, model.zone, model.plainFoods) { suggestedMeals(model) }
-    val again = if (suggestions.isEmpty()) againItems(model) else emptyList()
+    val again = remember(model.state.foodLog, model.state.foods, model.plainFoods, model.now / 60_000L) { againItems(model) }
     var calendar by rememberSaveable { mutableStateOf(false) }
     val meals = model.state.meals
     val copy = copyOffer(model)
+    val firstDay = day.day == today(model) && model.state.foodLog.isEmpty()
+    val firstVisit = firstDay && day.goal == FoodGoal() && meals.isEmpty() && model.state.dailies.isEmpty()
     // Under an open sheet the screen is out of reach, for TalkBack too.
     val covered = model.food.sheet != null
     // Which groups of the timeline are open: presentation only, by the id of their first entry.
@@ -217,22 +223,34 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         ) {
             strip?.let { item(key = "week") { WeekStripRow(it, dispatch) } }
             (checkIn(model) as? CheckIn.Shown)?.let { shown -> item(key = "check-in") { CheckInCard(shown, model.state.settings.unit, dispatch) } }
-            item(key = "summary") { DaySummary(day, streak = if (day.day == today(model)) foodStreakText(model) else null, onGoal = { dispatch(Msg.Food.OpenGoal) }) }
+            item(key = "summary") { DaySummary(day, firstVisit, streak = if (day.day == today(model)) foodStreakText(model) else null, onGoal = { dispatch(Msg.Food.OpenGoal) }) }
             if (suggestions.isNotEmpty() && !picking) {
                 item(key = "usual") { UsualMeals(model, suggestions, dispatch) }
             }
-            item(key = "diary") {
+            if (!picking && (meals.isNotEmpty() || again.isNotEmpty())) {
+                item(key = "again") {
+                    LogAgain(model, meals, again, onMeal = { dispatch(Msg.Food.AddMeal(it.id)) }) {
+                        dispatch(Msg.Food.AddAgain(it.food.id, it.amount))
+                    }
+                }
+            }
+            if (!firstVisit) item(key = "diary") {
                 Text("Food diary", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = EisenColors.Foreground, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
             }
             if (day.entries.isEmpty()) {
                 item(key = "empty") {
                     Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Nothing logged on this day yet.", color = EisenColors.MutedForeground)
-                        if (model.state.foodLog.isEmpty() && day.day == today(model)) {
-                            Text("Log a meal with + Add. When you repeat it around the same time, it will appear here.", color = EisenColors.MutedForeground,
-                                style = MaterialTheme.typography.bodyMedium)
-                        }
+                        if (firstDay) {
+                            Column(Modifier.fillMaxWidth().clip(RowShape).background(EisenColors.Card).padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FoodIconImage(MEAL_ICON, size = 56.dp)
+                                Text("Log your first meal", fontWeight = FontWeight.Bold)
+                                Text("Tap Add food to search, or scan a barcode. Your usual meals will appear here.",
+                                    style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground, textAlign = TextAlign.Center)
+                                if (firstVisit) TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text("Set a goal") }
+                            }
+                        } else Text("Nothing logged on this day yet.", color = EisenColors.MutedForeground)
                     }
                 }
                 if (suggestions.isEmpty()) copy?.let { offer -> item(key = "copy") { CopyButton(offer) { dispatch(Msg.Food.CopyDayBefore) } } }
@@ -246,7 +264,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     item(key = "planned-${daily.id}") {
                         PlannedRow(
                             daily,
-                            entryIcon(model, entryOfItem(daily.items.first(), "", 0, "")),
+                            mealLook(model, daily.items),
                             Modifier.animateItem(),
                             onLog = { dispatch(Msg.Food.LogDaily(daily.id)) },
                             onSkip = { dispatch(Msg.Food.SkipDaily(daily.id)) },
@@ -269,7 +287,8 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     item(key = "group-$key") {
                         GroupRow(
                             group,
-                            group.entries.map { entryIcon(model, it) }.distinct(),
+                            if (group.minute == null) MealLook(counted(group.entries.size, "food"), null, MEAL_ICON)
+                            else mealLook(model, group.entries.map(::mealItemOf)),
                             shown,
                             Modifier.animateItem(),
                             // A long press picks the whole group and opens it, so single foods can be taken out again.
@@ -300,12 +319,12 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                 }
             }
             plannedUntil(null)
-            if (suggestions.isEmpty() && !picking && (meals.isNotEmpty() || again.isNotEmpty())) {
-                item(key = "again") {
-                    LogAgain(meals, again, onMeal = { dispatch(Msg.Food.AddMeal(it.id)) }) { dispatch(Msg.Food.AddAgain(it.food.id, it.amount)) }
+            if (firstVisit) item(key = "manage") {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    TextButton(onClick = { dispatch(Msg.Food.OpenMeals) }) { Text("Meals") }
+                    TextButton(onClick = { dispatch(Msg.Food.OpenDailies) }) { Text("Daily foods") }
                 }
-            }
-            item(key = "diary-tools") {
+            } else item(key = "diary-tools") {
                 val dailies = model.state.dailies
                 DiaryTools(
                     listOf(
@@ -316,7 +335,12 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                 )
             }
             // Under the day's timeline, which keeps the first screen: the weight is one tap a morning, food many.
-            item(key = "weight") { WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) } }
+            item(key = "weight") {
+                val weight = weightCard(model)
+                if (firstVisit && weight == null) {
+                    TextButton(onClick = { dispatch(Msg.Weight.Open()) }, modifier = Modifier.fillMaxWidth()) { Text("Log weight") }
+                } else WeightCardRow(weight) { dispatch(Msg.Weight.Open()) }
+            }
         }
         if (model.food.plate.isNotEmpty()) PlateWaiting(plateTotals(model.food.plate), model.food.plate.size) { dispatch(Msg.Food.OpenAdd) }
         if (picking) {
@@ -397,7 +421,7 @@ private val StripCellWidth = 48.dp
 
 /** The two daily numbers first. The remaining macros are one tap away. */
 @Composable
-private fun DaySummary(day: FoodDay, streak: String?, onGoal: () -> Unit) {
+private fun DaySummary(day: FoodDay, firstVisit: Boolean, streak: String?, onGoal: () -> Unit) {
     var detailed by rememberSaveable { mutableStateOf(false) }
     val goal = day.goal
     val totals = day.totals
@@ -410,14 +434,17 @@ private fun DaySummary(day: FoodDay, streak: String?, onGoal: () -> Unit) {
                 Icon(if (detailed) Icons.ChevronUp else Icons.ChevronDown, null, modifier = Modifier.size(18.dp))
             }
         }
-        Bar("Calories", totals.kcal.toDouble(), goal.kcal?.toDouble(), kcalLine(totals.kcal, goal.kcal))
-        Bar("Protein", totals.protein, goal.protein?.toDouble(), macroText(totals.protein, goal.protein))
+        if (goal.kcal != null || detailed) Bar("Calories", totals.kcal.toDouble(), goal.kcal?.toDouble(), kcalLine(totals.kcal, goal.kcal))
+        if (goal.protein != null || totals.protein > 0 || detailed) {
+            Bar("Protein", totals.protein, goal.protein?.toDouble(), macroText(totals.protein, goal.protein),
+                goal.protein?.let { proteinStatus(totals.protein, it) } ?: "Protein")
+        }
         if (detailed) {
             Bar("Carbs", totals.carbs, goal.carbs?.toDouble(), macroText(totals.carbs, goal.carbs))
             Bar("Fat", totals.fat, goal.fat?.toDouble(), macroText(totals.fat, goal.fat))
         }
         streak?.let { StreakLine(it) }
-        if (goal == FoodGoal() || detailed) {
+        if (!firstVisit && (goal == FoodGoal() || detailed)) {
             TextButton(onClick = onGoal, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(if (goal == FoodGoal()) "Set a goal" else "Change goal")
             }
@@ -427,7 +454,7 @@ private fun DaySummary(day: FoodDay, streak: String?, onGoal: () -> Unit) {
 
 /** A labelled bar: what was eaten against the goal, full at the goal and past it. Without a goal only the number. */
 @Composable
-private fun Bar(label: String, value: Double, goal: Double?, text: String) {
+private fun Bar(label: String, value: Double, goal: Double?, text: String, display: String = label) {
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
             contentDescription = "$label $text"
@@ -436,7 +463,7 @@ private fun Bar(label: String, value: Double, goal: Double?, text: String) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = EisenColors.MutedForeground, modifier = Modifier.padding(end = 8.dp))
+            Text(display, color = EisenColors.MutedForeground, modifier = Modifier.padding(end = 8.dp))
             Text(text, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, color = EisenColors.Foreground)
         }
         if (goal != null && goal > 0) {
@@ -449,14 +476,14 @@ private fun Bar(label: String, value: Double, goal: Double?, text: String) {
 }
 
 /**
- * A group of the timeline: the pictures of its foods, their names, its time and what they add up to. A tap opens it to
- * its entries, and closes it.
+ * A tap on the meal reveals the original foods and portions.
  * The group without a time holds what was filled in later for this day.
  */
 @Composable
-private fun GroupRow(group: TimeGroup, icons: List<FoodIcon>, open: Boolean, modifier: Modifier, onPickAll: () -> Unit, onToggle: () -> Unit) {
+private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, modifier: Modifier, onPickAll: () -> Unit, onToggle: () -> Unit) {
     val time = group.minute?.let(::clockText) ?: "No time"
-    val names = group.entries.joinToString(", ") { it.name }
+    val count = counted(group.entries.size, "food")
+    val stacked = largeText()
     Row(
         modifier
             .fillMaxWidth()
@@ -465,36 +492,27 @@ private fun GroupRow(group: TimeGroup, icons: List<FoodIcon>, open: Boolean, mod
             .background(EisenColors.Card)
             .combinedClickable(role = Role.Button, onClickLabel = if (open) "Hide its foods" else "Show its foods", onLongClickLabel = "Pick its foods for a meal", onLongClick = onPickAll) { onToggle() }
             .semantics(mergeDescendants = true) {
-                contentDescription = "$time, ${counted(group.entries.size, "food")}, ${kcalText(group.totals.kcal)} kcal"
+                contentDescription = "$time, $count, ${kcalText(group.totals.kcal)} kcal"
                 stateDescription = if (open) "Open" else "Closed"
             }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconStack(icons)
+        MealPicture(look)
         Column(Modifier.weight(1f)) {
-            Text(names, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("$time · ${counted(group.entries.size, "food")}", color = EisenColors.MutedForeground, fontSize = 14.sp)
+            Text(look.title, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("$time · ${gramsText(group.totals.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)
+            if (stacked) {
+                DiaryCalories(group.totals.kcal)
+                Text(count, color = EisenColors.MutedForeground, fontSize = 13.sp)
+            }
         }
-        Text(kcalText(group.totals.kcal), fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+        if (!stacked) Column(horizontalAlignment = Alignment.End) {
+            DiaryCalories(group.totals.kcal)
+            Text(count, color = EisenColors.MutedForeground, fontSize = 13.sp)
+        }
         Icon(if (open) Icons.ChevronUp else Icons.ChevronDown, contentDescription = null, tint = EisenColors.MutedForeground)
-    }
-}
-
-/**
- * The pictures of a group, up to three, each a little over the one before. One picture, or a large font, shows the first
- * alone at the size of a row's; a screen too narrow for the font shows none, as [RowIcon].
- */
-@Composable
-private fun IconStack(icons: List<FoodIcon>) {
-    val size = rowIconSize() ?: return
-    if (icons.size < 2 || size < RowIconSize) {
-        icons.firstOrNull()?.let { FoodIconImage(it, size = size) }
-        return
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
-        for (icon in icons.take(3)) FoodIconImage(icon, size = 32.dp)
     }
 }
 
@@ -532,12 +550,19 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: B
         Column(Modifier.weight(1f)) {
             Text(entry.name, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
             val line = listOfNotNull(time, "Daily".takeIf { entry.daily != null }, amount).joinToString(" · ")
-            if (line.isNotEmpty()) Text(line, color = EisenColors.MutedForeground, fontSize = 14.sp)
+            val detail = if (time == null) line else listOf(line, "${gramsText(entry.protein)} protein").joinToString(" · ")
+            if (detail.isNotEmpty()) Text(detail, color = EisenColors.MutedForeground, fontSize = 13.sp)
+            if (largeText()) DiaryCalories(entry.kcal)
         }
-        Text(kcalText(entry.kcal), fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+        if (!largeText()) DiaryCalories(entry.kcal)
         // Says the row opens, as the arrow of a group says it unfolds.
         if (!picking) Icon(Icons.ChevronRight, contentDescription = null, tint = EisenColors.MutedForeground, modifier = Modifier.size(20.dp))
     }
+}
+
+@Composable
+private fun DiaryCalories(kcal: Int) {
+    Text("${kcalText(kcal)} kcal", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
 }
 
 /** The round mark of a row while foods are picked: filled with a tick when it is picked, an empty ring when not. */
@@ -580,7 +605,7 @@ private fun PickBar(chosen: List<FoodEntry>, canSave: Boolean, onClear: () -> Un
  * The tick logs it now; "Skip" leaves it out today, with Undo. One that logs itself does so at its time.
  */
 @Composable
-private fun PlannedRow(daily: Daily, icon: FoodIcon, modifier: Modifier, onLog: () -> Unit, onSkip: () -> Unit) {
+private fun PlannedRow(daily: Daily, look: MealLook, modifier: Modifier, onLog: () -> Unit, onSkip: () -> Unit) {
     val totals = dailyTotals(daily)
     val when_ = if (daily.auto) "Planned ${clockText(daily.minute)}" else "To tick · ${clockText(daily.minute)}"
     Row(
@@ -593,7 +618,7 @@ private fun PlannedRow(daily: Daily, icon: FoodIcon, modifier: Modifier, onLog: 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.alpha(0.5f)) { RowIcon(icon) }
+        Box(Modifier.alpha(0.5f)) { MealPicture(look) }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${daily.name}, $when_, ${kcalText(totals.kcal)} kcal, not counted yet" }) {
             Text(daily.name, fontWeight = FontWeight.SemiBold, color = EisenColors.MutedForeground)
             Text("$when_ · ${kcalText(totals.kcal)} kcal", color = EisenColors.MutedForeground, fontSize = 14.sp)
@@ -631,7 +656,7 @@ private val ChipIconSize = 24.dp
  * A meal has the colour of the app around it and says its calories; a food has its picture.
  */
 @Composable
-private fun LogAgain(meals: List<Meal>, items: List<AgainItem>, onMeal: (Meal) -> Unit, onAdd: (AgainItem) -> Unit) {
+private fun LogAgain(model: Model, meals: List<Meal>, items: List<AgainItem>, onMeal: (Meal) -> Unit, onAdd: (AgainItem) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Eyebrow("Log again · one tap")
         val scroll = rememberScrollState()
@@ -641,6 +666,7 @@ private fun LogAgain(meals: List<Meal>, items: List<AgainItem>, onMeal: (Meal) -
                 SuggestionChip(
                     onClick = { onMeal(meal) },
                     label = { ChipLabel("${meal.name} · $kcal kcal") },
+                    icon = { MealPicture(mealLook(model, meal.items, meal), ChipIconSize) },
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Add meal ${meal.name}, $kcal kcal" },
                     colors = SuggestionChipDefaults.suggestionChipColors(containerColor = EisenColors.Primary.copy(alpha = 0.08f), labelColor = EisenColors.Foreground),
                     border = BorderStroke(1.dp, EisenColors.Primary.copy(alpha = 0.45f)),
@@ -742,16 +768,18 @@ private fun BottomActions(dispatch: (Msg) -> Unit) {
             Icon(ScanIcon, contentDescription = "Scan", modifier = Modifier.size(22.dp))
         }
         Button(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = Modifier.weight(1f).height(52.dp), shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-            ButtonLabel("+ Add")
+            ButtonLabel("+ Add food")
         }
         FilledTonalButton(
             onClick = { dispatch(Msg.Food.OpenQuick) },
-            modifier = Modifier.width(76.dp).height(52.dp).semantics { contentDescription = "Quick kcal" },
+            modifier = Modifier.width(98.dp).height(52.dp),
             shapes = pressShapes(14.dp),
             colors = tonal,
             contentPadding = PaddingValues(horizontal = 8.dp),
         ) {
-            ButtonLabel("+ kcal")
+            if (largeText()) Text("+ kcal", Modifier.semantics { contentDescription = "Quick kcal" }, maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp))
+            else ButtonLabel("Quick kcal")
         }
     }
 }

@@ -102,7 +102,7 @@ fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Mo
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shapes = pressShapes(14.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp),
-                ) { ButtonLabel("+ Add") }
+                ) { ButtonLabel("+ Add food") }
             }
         }
     }
@@ -120,10 +120,7 @@ private fun MacroRow(label: String, eaten: Double, goal: Int?) {
     }
 }
 
-/**
- * The calorie streak in one line, in the colour of the app: the days in a row on goal, or the nudge to start one. Shown
- * under today's calories on Home and on the Food tab.
- */
+/** A running streak on Home and the Food tab. */
 @Composable
 internal fun StreakLine(text: String) {
     // Not in the colour of the app: coloured text is something to tap.

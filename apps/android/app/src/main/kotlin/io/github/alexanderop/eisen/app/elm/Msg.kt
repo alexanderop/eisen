@@ -757,7 +757,7 @@ sealed interface Msg {
         data class TogglePick(val entryId: String) : Food
 
         /** Saves the new meal of the picked entries as [name]. A blank name or nothing picked: nothing. */
-        data class SaveNewMeal(val name: String) : Food
+        data class SaveNewMeal(val name: String, val picture: String? = null) : Food
 
         /** A meal in the list: its sheet to change it opens. */
         data class EditMeal(val id: String) : Food
@@ -769,7 +769,7 @@ sealed interface Msg {
         data class RemoveMealItem(val index: Int) : Food
 
         /** Saves the meal being changed as [name]. Entries already logged of it keep their numbers. */
-        data class SaveMeal(val name: String) : Food
+        data class SaveMeal(val name: String, val picture: String? = null) : Food
 
         /** Deletes a meal. Entries already logged of it keep their numbers. */
         data class DeleteMeal(val id: String) : Food
@@ -782,7 +782,7 @@ sealed interface Msg {
         data object RestoreSuggestions : Food
         data object LogAdjusted : Food
         data object RememberPortions : Food
-        data class SaveUsual(val name: String) : Food
+        data class SaveUsual(val name: String, val picture: String? = null) : Food
 
         /** "Copy yesterday" on an empty day: what was eaten the day before, logged on this one, with Undo. */
         data object CopyDayBefore : Food

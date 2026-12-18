@@ -36,17 +36,36 @@ class FoodScreenTest {
         screen.tap("Look up")
     }
 
+    @Test fun `a four ingredient porridge stays one row until opened`() = with(screen) {
+        tab("Food")
+        tap("+ Add food")
+        tap("Search foods")
+        type("oats")
+        tap("Put Oats, rolled on the plate")
+        for (food in listOf("Milk, whole", "Peanut butter", "Blueberries")) {
+            tap("Clear search")
+            type(food.substringBefore(','))
+            tap("Put $food on the plate")
+        }
+        has("PEANUT BUTTER OATS", "Plate, 4 foods · 731 kcal")
+        tap("Log 731 kcal")
+        has("Peanut butter oats", "4 foods", "10:00, 4 foods, 731 kcal")
+        tap("Peanut butter oats")
+        has("Oats, rolled, 80 g, 303 kcal", "Milk, whole, 250 ml, 153 kcal",
+            "Peanut butter, 32 g, 189 kcal", "Blueberries, 150 g, 86 kcal")
+    }
+
     @Test fun `one food in two taps, and a typed barcode the phone knows onto the plate`() {
         screen.has("Settings")
-        screen.has("FOOD TODAY", "2,400 kcal left", "0 / 2,400 kcal", "Protein 0 / 160 g, carbs 0 g, fat 0 g", "Scan", "+ Add")
-        screen.tap("+ Add")
+        screen.has("FOOD TODAY", "2,400 kcal left", "0 / 2,400 kcal", "Protein 0 / 160 g, carbs 0 g, fat 0 g", "Scan", "+ Add food")
+        screen.tap("+ Add food")
         screen.has("COMMON FOODS", "Add food", "Search foods", "Scan", "Banana")
         screen.tap("Put Banana on the plate")
         screen.has("Log 105 kcal", "Take Banana off the plate")
         screen.tap("Log 105 kcal")
         screen.has("Logged 1 food", "2,295 kcal left", "Banana, 118 g, 105 kcal")
 
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Type a barcode")
         barcode("4056489000006")
         screen.has("Skyr Natur is on the plate, 1 food now. Type the next barcode, or close this.")
@@ -69,7 +88,7 @@ class FoodScreenTest {
         app.answers("product/4260999999990", "product/3017620422003")
         screen.tab("Food")
         screen.has("2,400 kcal left")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Type a barcode")
         barcode("4056489000006")
         screen.has(Regex("Skyr Natur is on the plate, 1 food now.*"))
@@ -110,7 +129,7 @@ class FoodScreenTest {
 
     @Test fun `the plate is kept when the add screen is left, and across a restart`() {
         screen.tab("Food")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Put Banana on the plate")
         screen.has("Log 105 kcal")
         screen.tap("Back")
@@ -170,9 +189,9 @@ class FoodScreenTest {
     }
 
     @Test fun `the calorie streak counts the days in a row on goal, today only once it lands`() {
-        screen.has("Land on your goal today to start a streak")
+        screen.gone("Land on your goal today to start a streak")
         screen.tab("Food")
-        screen.has("Land on your goal today to start a streak")
+        screen.gone("Land on your goal today to start a streak")
         screen.tap("Show week")
         screen.tap("Tue 24")
         screen.tap("Quick kcal")
@@ -199,7 +218,7 @@ class FoodScreenTest {
     @Test fun `search, a hit looked up by its barcode, Again with Undo, an entry changed and deleted with Undo`() {
         app.answers("search/skyr", "product/4337185761638")
         screen.tab("Food")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Search foods")
         screen.type("skyr")
         screen.has("Skyr Natur")
@@ -227,7 +246,7 @@ class FoodScreenTest {
         screen.tap("½ = 225 g")
         screen.tap("Save 135 kcal")
         screen.swipeAway("Skyr Natur, 225 g, 135 kcal")
-        screen.has("Deleted Skyr Natur", "Nothing logged on this day yet.")
+        screen.has("Deleted Skyr Natur", "Log your first meal")
         screen.tap("Undo")
         screen.has("Skyr Natur, 225 g, 135 kcal")
         assertEquals(json("[[225, 135]]"), savedRows("foodLog", "amount", "kcal"))
@@ -238,7 +257,7 @@ class FoodScreenTest {
         screen.tap("Show week")
         screen.tap("Tue 24")
         screen.has("Yesterday")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Type a barcode")
         barcode("4056489000006")
         screen.has(Regex("Skyr Natur is on the plate.*"))
@@ -301,7 +320,7 @@ class FoodScreenTest {
 
     @Test fun `two foods eaten apart become a meal - a long press, a tap, Save as meal`() {
         screen.tab("Food")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 105 kcal")
         // The banana was eaten at 7, on its own: a group of the timeline of one.
@@ -310,7 +329,7 @@ class FoodScreenTest {
         screen.type("7")
         screen.done()
         screen.tap("Save 105 kcal")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Type a barcode")
         barcode("4056489000006")
         screen.tap("Close")
@@ -318,7 +337,7 @@ class FoodScreenTest {
         screen.type("oats")
         screen.tap("Put Oats, rolled on the plate")
         screen.tap("Log 573 kcal")
-        screen.has("07:00 · 118 g", "10:00, 2 foods, 573 kcal", "10:00 · 2 foods")
+        screen.has("07:00 · 118 g · 1 g protein", "10:00, 2 foods, 573 kcal", "10:00 · 60 g protein", "2 foods")
         screen.later(10)
 
         // A long press starts picking: the bar at the bottom takes the place of Scan and Add.
@@ -327,7 +346,7 @@ class FoodScreenTest {
         screen.gone("Scan", "Save these as a meal")
         // Back ends picking, and stays on the day.
         screen.back()
-        screen.has("Scan", "+ Add")
+        screen.has("Scan", "+ Add food")
         screen.gone("1 picked")
 
         // A tap picks across the groups of the timeline: the banana of 7 and the skyr of 10.
@@ -410,7 +429,7 @@ class FoodScreenTest {
     @Test fun `pictures - a category's, a name's, and one chosen that stays after a restart`() {
         app.answers("product/4311501065525")
         screen.tab("Food")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Type a barcode")
         barcode("4311501065525")
         screen.await(Regex("Milch is on the plate, 1 food now.*"))
@@ -466,7 +485,7 @@ class FoodScreenTest {
     @Test fun `the photo of a label - its way in from the add screen and a new food, and the credit`() {
         // The photo itself (the picker, ML Kit reading it) is the journey's: Robolectric has neither.
         screen.tab("Food")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.has("Type a barcode", "Label", "New food")
         screen.tap("Label")
         screen.has("Photo of the label", "Take a photo", "Choose a photo", "Close")
@@ -491,7 +510,7 @@ class FoodScreenTest {
         screen.tap("More")
         screen.tap("Copy day as Markdown")
         screen.has("Nothing is logged on this day.")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Put Oats, rolled on the plate")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 408 kcal")
@@ -518,7 +537,7 @@ class FoodScreenTest {
     @Test @Fixture("food-history") fun `usual at this time, a breakfast of usual foods in five taps, the timeline and an entry's time`() {
         screen.tab("Food")
         screen.has("2,400 kcal left")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.has("USUAL AT THIS TIME", "RECENT")
         // At 10:00 the food nearest the time of day is the Skyr of 10:30.
         val shown = screen.texts()

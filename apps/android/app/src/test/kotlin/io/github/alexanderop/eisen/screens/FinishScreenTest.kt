@@ -24,9 +24,9 @@ class FinishScreenTest {
         tap("Finish")
         tap("Finish early")
         tap("Finish workout")
-        has("Workout saved", "1 of 18 sets", "Skyr Natur + Banana", "Done")
+        has("Workout saved", "1 of 18 sets", "Skyr bowl", "Done")
         // This screen sits outside the tabs' Scaffold and needs its own dark-theme foreground.
-        for (label in listOf("Workout saved", "min", "This week", "Skyr Natur + Banana")) {
+        for (label in listOf("Workout saved", "min", "This week", "Skyr bowl")) {
             val layouts = mutableListOf<TextLayoutResult>()
             find(label).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertEquals(label, EisenColors.Foreground, layouts.single().layoutInput.style.color)
@@ -39,7 +39,7 @@ class FinishScreenTest {
         tap("Smaller portion")
         has("0.5 × usual")
         tap("Log meal")
-        has("Logged · Skyr Natur + Banana")
+        has("Logged · Skyr bowl")
         assertEquals(json("225"), saved("foodLog.10.amount"))
         tap("Undo")
         assertEquals(original, saved("foodLog"))
@@ -50,7 +50,7 @@ class FinishScreenTest {
         app.restart()
         tap("View session recap")
         has("Workout saved", "Done")
-        gone("Skyr Natur + Banana")
+        gone("Skyr bowl")
         tap("Done")
         assertEquals(1, (saved("history") as JsonArray).size)
         assertEquals(12, (saved("foodLog") as JsonArray).size)

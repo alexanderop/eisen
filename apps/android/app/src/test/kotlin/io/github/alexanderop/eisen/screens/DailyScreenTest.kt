@@ -26,7 +26,7 @@ class DailyScreenTest {
 
     @Test fun `a food eaten every day logs itself at its time, and is ticked or skipped before it`() {
         screen.tab("Food")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 105 kcal")
         screen.tap("Banana, 118 g, 105 kcal")
@@ -49,7 +49,7 @@ class DailyScreenTest {
         screen.has("Banana, Planned 10:00, 105 kcal, not counted yet", "Log Banana now", "Skip Banana today")
         screen.later(150)
         screen.gone("Log Banana now")
-        screen.has("10:00 · Daily · 118 g")
+        screen.has("10:00 · Daily · 118 g · 1 g protein")
         assertEquals(json("""[["Banana", "2026-11-25"], ["Banana", "2026-11-26"]]"""), bananas())
         // Dated at its time, 10:00, and marked as the daily's.
         assertEquals(json("${NOW + day}"), saved("foodLog.1.at"))
@@ -74,7 +74,7 @@ class DailyScreenTest {
 
     @Test fun `a daily switched off logs nothing, and one that asks first waits to be ticked`() {
         screen.tab("Food")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 105 kcal")
         screen.tap("Banana, 118 g, 105 kcal")
@@ -98,7 +98,7 @@ class DailyScreenTest {
 
     @Test fun `the days are round toggles in one row, and the time opens a clock`() {
         screen.tab("Food")
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 105 kcal")
         screen.tap("Banana, 118 g, 105 kcal")

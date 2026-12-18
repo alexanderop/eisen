@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.app.elm.mealLook
+import io.github.alexanderop.eisen.app.elm.afterMeal
+import io.github.alexanderop.eisen.feature.food.mealItemOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -12,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.zIndex
 import io.github.alexanderop.eisen.app.elm.entryIcon
 import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.food.FoodIcon
@@ -34,8 +36,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,9 +67,7 @@ import io.github.alexanderop.eisen.feature.food.Meal
 import io.github.alexanderop.eisen.feature.food.amountText
 import io.github.alexanderop.eisen.feature.food.gramsText
 import io.github.alexanderop.eisen.app.elm.items
-import io.github.alexanderop.eisen.app.elm.kcalHeadline
 import io.github.alexanderop.eisen.feature.food.MAX_MEALS
-import io.github.alexanderop.eisen.feature.food.macroText
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.mealTotals
 import io.github.alexanderop.eisen.feature.food.totalsOf
@@ -77,7 +77,7 @@ import io.github.alexanderop.eisen.feature.food.totalsOf
 internal fun MealSheets(model: Model, sheet: MealSheet, dispatch: (Msg) -> Unit, close: () -> Unit) {
     when (sheet) {
         is MealSheet.Pick -> PickSheet(model, sheet, dispatch, close)
-        MealSheet.All -> AllMealsSheet(model.state.meals, dispatch, close)
+        MealSheet.All -> AllMealsSheet(model, dispatch, close)
         is MealSheet.Edit -> (sheet.usual?.meal ?: model.state.meals.firstOrNull { it.id == sheet.id })?.let {
             EditMealSheet(model, it, sheet, dispatch, close)
         }
@@ -97,20 +97,21 @@ private fun NameField(name: String, onName: (String) -> Unit) {
 }
 
 /**
- * A new meal from the day: a preview of the meal it makes (the pictures of its foods, its name, its calories and the
- * share of each macro), the foods in it, each to take out, and the other foods of the day to add. The name follows the
- * time the foods were eaten.
+ * A new meal from the day: a preview of the meal it makes (its picture, its name, its calories and the
+ * share of each macro), the foods in it, each to take out, and the other foods of the day to add. The default name follows the recognized dish or the time of day.
  */
 @Composable
 private fun PickSheet(model: Model, sheet: MealSheet.Pick, dispatch: (Msg) -> Unit, close: () -> Unit) {
     val entries = openFoodDay(model)?.entries.orEmpty()
     val picked = entries.filter { it.id in sheet.picked }
     val others = entries.filter { it.id !in sheet.picked }
-    var name by rememberSaveable { mutableStateOf(suggestedMealName(model, picked)) }
+    var typedName by rememberSaveable { mutableStateOf<String?>(null) }
+    val name = typedName ?: suggestedMealName(model, picked)
+    var picture by rememberSaveable { mutableStateOf<String?>(null) }
     val totals = totalsOf(picked)
     FoodSheet("New meal", close) {
-        PictureStack(picked.map { entryIcon(model, it) }, Modifier.align(Alignment.CenterHorizontally))
-        NameField(name) { name = it }
+        ChooseMealPicture(mealLook(model, picked.map(::mealItemOf), null), picture) { picture = it }
+        NameField(name) { typedName = it }
         MealTotals(totals, "${counted(picked.size, "food")} · ${kcalText(totals.kcal)} kcal · ${gramsText(totals.protein)} protein")
         if (picked.isEmpty()) {
             Text("Nothing in this meal yet. Add a food of this day below.", color = EisenColors.MutedForeground)
@@ -130,34 +131,9 @@ private fun PickSheet(model: Model, sheet: MealSheet.Pick, dispatch: (Msg) -> Un
                 }
             }
         }
-        PrimaryButton("Save meal", enabled = name.isNotBlank() && picked.isNotEmpty()) { dispatch(Msg.Food.SaveNewMeal(name)) }
+        PrimaryButton("Save meal", enabled = name.isNotBlank() && picked.isNotEmpty()) { dispatch(Msg.Food.SaveNewMeal(name, picture)) }
     }
 }
-
-/** The pictures of a meal's foods, overlapping like plates on a table: at most [MAX_STACK], then "+2". Decoration. */
-@Composable
-private fun PictureStack(icons: List<FoodIcon>, modifier: Modifier = Modifier) {
-    if (icons.isEmpty()) return
-    val shown = icons.take(MAX_STACK)
-    val more = icons.size - shown.size
-    Row(modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy((-14).dp), verticalAlignment = Alignment.CenterVertically) {
-        shown.forEachIndexed { index, icon ->
-            Box(
-                Modifier.zIndex((shown.size - index).toFloat()).size(64.dp).clip(CircleShape).background(EisenColors.Muted).border(3.dp, EisenColors.Card, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                FoodIconImage(icon, size = 44.dp)
-            }
-        }
-        if (more > 0) {
-            Box(Modifier.size(64.dp).clip(CircleShape).background(EisenColors.Muted).border(3.dp, EisenColors.Card, CircleShape), contentAlignment = Alignment.Center) {
-                Text("+$more", fontWeight = FontWeight.Bold, color = EisenColors.MutedForeground)
-            }
-        }
-    }
-}
-
-private const val MAX_STACK = 4
 
 /**
  * What a meal adds up to: its calories large, one bar split by where they come from (protein, carbs, fat), and the grams
@@ -222,18 +198,23 @@ private fun PickRow(entry: FoodEntry, icon: FoodIcon, glyph: ImageVector, action
 
 /** Every meal, each to change or delete. */
 @Composable
-private fun AllMealsSheet(meals: List<Meal>, dispatch: (Msg) -> Unit, close: () -> Unit) {
+private fun AllMealsSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    val meals = model.state.meals
     FoodSheet("Meals", close) {
         if (meals.isEmpty()) Text("No meals yet. Log what you eat together, then \"Save as meal\" under it.", color = EisenColors.MutedForeground)
         Column {
             meals.forEachIndexed { index, meal ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                Column(
+                Row(
                     Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClickLabel = "Change") { dispatch(Msg.Food.EditMeal(meal.id)) }.padding(vertical = 8.dp),
-                    verticalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(meal.name, fontWeight = FontWeight.SemiBold)
-                    Text("${counted(meal.items.size, "food")} · ${kcalText(mealTotals(meal).kcal)} kcal", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                    MealPicture(mealLook(model, meal.items, meal))
+                    Column(Modifier.weight(1f)) {
+                        Text(meal.name, fontWeight = FontWeight.SemiBold)
+                        Text("${counted(meal.items.size, "food")} · ${kcalText(mealTotals(meal).kcal)} kcal", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                    }
+                    Icon(Icons.ChevronRight, null)
                 }
             }
         }
@@ -247,7 +228,9 @@ private fun EditMealSheet(model: Model, meal: Meal, sheet: MealSheet.Edit, dispa
     var name by rememberSaveable(meal.id) { mutableStateOf(meal.name.take(MAX_MEAL_NAME)) }
     var naming by rememberSaveable { mutableStateOf(false) }
     val items = sheet.items()
+    var picture by rememberSaveable(meal.id) { mutableStateOf(meal.picture) }
     FoodSheet(if (usual == null) "Change meal" else "Adjust meal", close) {
+        if (usual == null || naming) ChooseMealPicture(mealLook(model, items, null), picture) { picture = it }
         if (usual == null) NameField(name) { name = it }
         else Text("Adjust today's meal. Your saved meals stay the same.", color = EisenColors.MutedForeground)
         sheet.rows.forEachIndexed { index, row ->
@@ -282,20 +265,19 @@ private fun EditMealSheet(model: Model, meal: Meal, sheet: MealSheet.Edit, dispa
         Text("${counted(items.size, "food")} · ${kcalText(total.kcal)} kcal · ${gramsText(total.protein)} protein", color = EisenColors.MutedForeground)
         if (usual != null) {
             val day = openFoodDay(model) ?: return@FoodSheet
-            val after = day.totals.copy(kcal = day.totals.kcal + total.kcal, protein = day.totals.protein + total.protein)
             Eyebrow("After this meal")
-            Text("${kcalHeadline(day.copy(totals = after))} · Protein ${macroText(after.protein, day.goal.protein)}", fontWeight = FontWeight.Bold)
+            Text(afterMeal(day, total), fontWeight = FontWeight.Bold)
             PrimaryButton("Log ${kcalText(total.kcal)} kcal", enabled = items.isNotEmpty()) { dispatch(Msg.Food.LogAdjusted) }
             if (items.size == meal.items.size) SecondaryButton("Use these portions next time") { dispatch(Msg.Food.RememberPortions) }
             if (model.state.meals.size < MAX_MEALS && items.isNotEmpty()) {
                 if (naming) {
                     NameField(name) { name = it }
-                    PrimaryButton("Save meal", enabled = name.isNotBlank()) { dispatch(Msg.Food.SaveUsual(name)) }
+                    PrimaryButton("Save meal", enabled = name.isNotBlank()) { dispatch(Msg.Food.SaveUsual(name, picture)) }
                 } else SecondaryButton("Save as meal") { naming = true }
             }
             return@FoodSheet
         }
-        PrimaryButton("Save meal", enabled = name.isNotBlank() && sheet.rows.isNotEmpty()) { dispatch(Msg.Food.SaveMeal(name)) }
+        PrimaryButton("Save meal", enabled = name.isNotBlank() && sheet.rows.isNotEmpty()) { dispatch(Msg.Food.SaveMeal(name, picture)) }
         ConfirmButton("Delete meal", "Tap again to delete", onConfirm = { dispatch(Msg.Food.DeleteMeal(meal.id)) }, modifier = Modifier.fillMaxWidth())
         Text("What you logged of it keeps its numbers.", color = EisenColors.MutedForeground, fontSize = 13.sp)
     }

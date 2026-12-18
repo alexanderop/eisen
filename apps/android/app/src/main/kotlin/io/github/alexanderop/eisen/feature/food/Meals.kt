@@ -25,7 +25,7 @@ data class MealItem(
 )
 
 @Serializable
-data class Meal(val id: String, val name: String, val items: List<MealItem>)
+data class Meal(val id: String, val name: String, val items: List<MealItem>, val picture: String? = null)
 
 /** The most meals the lifter keeps. */
 const val MAX_MEALS = 30
@@ -50,7 +50,7 @@ fun itemWithin(item: MealItem): MealItem {
 fun mealWithin(meal: Meal): Meal? {
     val items = meal.items.take(MAX_MEAL_ITEMS).map(::itemWithin)
     if (items.isEmpty()) return null
-    return meal.copy(name = meal.name.trim().take(MAX_MEAL_NAME).ifEmpty { "Meal" }, items = items)
+    return meal.copy(picture = mealArt(meal.picture)?.key, name = meal.name.trim().take(MAX_MEAL_NAME).ifEmpty { "Meal" }, items = items)
 }
 
 /**

@@ -20,7 +20,7 @@ class AddFoodScreenTest {
     private val screen get() = app.screen
 
     @Test fun `Scan and Label sit under the search, Dish only on a phone with Gemini Nano`() {
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.has("Add food", "Search foods", "Scan", "Label", "COMMON FOODS")
         // Robolectric has no AICore: the model is missing, as on a phone without it.
         screen.gone("Dish")
@@ -37,7 +37,7 @@ class AddFoodScreenTest {
 
     @Config(shadows = [SkyrScanner::class])
     @Test fun `a scan waits for a portion and a repeat can be dismissed without adding twice`() = with(screen) {
-        tap("+ Add")
+        tap("+ Add food")
         tap("Scan")
         has("Skyr Natur", "Milbona", "60 kcal · 11 g protein", "Add 270 kcal to the plate")
         gone("Log 270 kcal", "Already on your plate. Add another portion?")
@@ -54,7 +54,7 @@ class AddFoodScreenTest {
     }
 
     @Test fun `a food goes onto the plate and is logged in two taps`() {
-        screen.tap("+ Add")
+        screen.tap("+ Add food")
         screen.tap("Put Banana on the plate")
         screen.has("Take Banana off the plate", "Log 105 kcal")
         screen.tap("Log 105 kcal")

@@ -139,7 +139,7 @@ internal fun IconPickerSheet(selected: FoodIcon, onPick: (FoodIcon) -> Unit, onC
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FoodIcon.entries.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { icon -> IconCell(icon, icon == selected, Modifier.weight(1f)) { onPick(icon) } }
+                        row.forEach { icon -> PictureCell(icon.label, drawableOf(icon), icon == selected, Modifier.weight(1f)) { onPick(icon) } }
                         repeat(columns - row.size) { Box(Modifier.weight(1f)) }
                     }
                 }
@@ -154,7 +154,7 @@ private const val MAX_COLUMNS = 6
 private val CellShape = RoundedCornerShape(14.dp)
 
 @Composable
-private fun IconCell(icon: FoodIcon, selected: Boolean, modifier: Modifier, onPick: () -> Unit) {
+internal fun PictureCell(label: String, @DrawableRes resource: Int, selected: Boolean, modifier: Modifier, onPick: () -> Unit) {
     Column(
         modifier
             .heightIn(min = 48.dp)
@@ -162,7 +162,7 @@ private fun IconCell(icon: FoodIcon, selected: Boolean, modifier: Modifier, onPi
             .then(if (selected) Modifier.border(BorderStroke(2.dp, EisenColors.Primary), CellShape) else Modifier)
             .clickable(role = Role.Button, onClickLabel = "Choose") { onPick() }
             .semantics(mergeDescendants = true) {
-                contentDescription = icon.label
+                contentDescription = label
                 this.selected = selected
                 stateDescription = if (selected) "Selected" else "Not selected"
             }
@@ -170,7 +170,7 @@ private fun IconCell(icon: FoodIcon, selected: Boolean, modifier: Modifier, onPi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        FoodIconImage(icon, size = 44.dp)
-        Text(icon.label, fontSize = 11.sp, lineHeight = 13.sp, textAlign = TextAlign.Center, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = EisenColors.Foreground, modifier = Modifier.fillMaxWidth())
+        Image(painterResource(resource), null, Modifier.size(44.dp))
+        Text(label, fontSize = 11.sp, lineHeight = 13.sp, textAlign = TextAlign.Center, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = EisenColors.Foreground, modifier = Modifier.fillMaxWidth())
     }
 }

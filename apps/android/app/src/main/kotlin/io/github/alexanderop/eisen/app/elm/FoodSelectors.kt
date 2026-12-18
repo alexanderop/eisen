@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.food.mealItemOf
 import io.github.alexanderop.eisen.feature.food.AgainItem
 import io.github.alexanderop.eisen.feature.food.AGAIN_SIZE
 import io.github.alexanderop.eisen.feature.food.AGAIN_DAYS
@@ -110,7 +111,10 @@ internal fun usualMealsToday(model: Model): List<UsualMeal> {
     val ends = state.history.mapNotNull { it.finishedAt } + state.activitySessions.mapNotNull { it.finishedAt } +
         state.timerSessions.map { it.finishedAt }
     return usualMeals(state.foodLog, model.now, model.zone, { knownFood(model, it) }, ends,
-        state.mealPreferences, state.meals, plannedToday(model), state.foodGoal)
+        state.mealPreferences, state.meals, plannedToday(model), state.foodGoal).map { usual ->
+        val look = mealLook(model, usual.meal.items)
+        if (look.art == null) usual else usual.copy(meal = usual.meal.copy(name = look.title))
+    }
 }
 
 /** What the search of the add screen finds on the phone for what is typed, best first. */
@@ -151,7 +155,7 @@ fun foodStreak(model: Model): Streak =
     kcalStreak(model.state.foodLog, model.state.foodGoal.kcal, model.state.weightGoal.direction, today(model))
 
 /** The streak line under the calories, or null without a calorie goal. */
-fun foodStreakText(model: Model): String? = streakText(foodStreak(model), model.state.foodGoal.kcal)
+fun foodStreakText(model: Model): String? = foodStreak(model).takeIf { it.days > 0 }?.let { streakText(it, model.state.foodGoal.kcal) }
 
 /** "Copy yesterday" on an empty day: what the day before holds. [label] is the button's text. */
 data class CopyOffer(val label: String, val foods: Int, val kcal: Int)
@@ -170,10 +174,14 @@ fun copyOffer(model: Model): CopyOffer? {
 fun canSaveMeal(model: Model): Boolean = openFoodDay(model)?.entries?.isNotEmpty() == true && model.state.meals.size < MAX_MEALS
 
 /**
- * The name a new meal of [entries] starts with, see [mealName]: by the hour the first of them was eaten, so the breakfast
+ * The name a new meal of [entries] starts with, see [mealName]: by the dish when known, else by the hour, so a breakfast
  * saved in the evening is still a Breakfast. Without one that has a time of its own, by the hour it is made at.
  */
 fun suggestedMealName(model: Model, entries: List<FoodEntry> = emptyList()): String {
+    if (entries.size > 1 && timeline(entries, model.zone).singleOrNull()?.minute != null) {
+        val look = mealLook(model, entries.map(::mealItemOf), null)
+        if (look.art != null && model.state.meals.none { it.name.equals(look.title, ignoreCase = true) }) return look.title
+    }
     val minute = entries.mapNotNull { entryMinute(it, model.zone) }.minOrNull()
     val hour = minute?.let { it / 60 } ?: java.time.Instant.ofEpochMilli(model.now).atZone(model.zone).hour
     return mealName(hour, model.state.meals.map { it.name })

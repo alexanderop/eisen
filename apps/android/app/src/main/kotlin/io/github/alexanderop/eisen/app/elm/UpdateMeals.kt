@@ -78,7 +78,7 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
                 }
                 is Msg.Food.SaveUsual -> {
                     if (msg.name.isBlank() || meals.size >= MAX_MEALS) return model.only()
-                    val saved = mealWithin(meal.copy(id = "meal:${env.newId()}", name = msg.name)) ?: return model.only()
+                    val saved = mealWithin(meal.copy(id = "meal:${env.newId()}", name = msg.name, picture = msg.picture)) ?: return model.only()
                     sheet(null).withState { it.copy(meals = meals + saved) } and Cmd.Ui(UiEvent.Snackbar("Saved ${saved.name}", tag = FOOD_SNACKBAR))
                 }
                 else -> model.only()
@@ -105,7 +105,7 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
             val pick = current as? MealSheet.Pick ?: return model.only()
             val entries = entriesOf(model.state.foodLog, day).filter { it.id in pick.picked }
             if (msg.name.isBlank() || entries.isEmpty() || meals.size >= MAX_MEALS) return model.only()
-            val meal = mealWithin(Meal("meal:${env.newId()}", msg.name, entries.map(::mealItemOf))) ?: return model.only()
+            val meal = mealWithin(Meal("meal:${env.newId()}", msg.name, entries.map(::mealItemOf), msg.picture)) ?: return model.only()
             // Said where it went: the chips of the meals, which log it again with one tap.
             sheet(null).withState { it.copy(meals = it.meals + meal) } and
                 Cmd.Ui(UiEvent.Snackbar("Saved ${meal.name}. One tap under Log again adds it.", tag = FOOD_SNACKBAR))
@@ -132,7 +132,7 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
             val old = meals.firstOrNull { it.id == edit.id } ?: return sheet(null).only()
             if (msg.name.isBlank() || edit.rows.isEmpty()) return model.only()
             val items = edit.items()
-            val meal = mealWithin(old.copy(name = msg.name, items = items)) ?: return model.only()
+            val meal = mealWithin(old.copy(name = msg.name, picture = msg.picture, items = items)) ?: return model.only()
             sheet(MealSheet.All).withState { state -> state.copy(meals = state.meals.map { if (it.id == meal.id) meal else it }) }.only()
         }
         is Msg.Food.DeleteMeal -> {

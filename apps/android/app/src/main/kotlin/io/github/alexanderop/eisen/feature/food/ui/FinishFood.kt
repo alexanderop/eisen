@@ -20,11 +20,12 @@ import io.github.alexanderop.eisen.feature.food.*
 internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
     val usual = remember(model.state, model.now, model.zone) { finishSuggestion(model) }
     val logged = finish.mealName
+    val shake = usual != null && logged == null && recognizeMeal(usual.meal.items) in shakePictures
     var editing by rememberSaveable(usual?.preference?.ids) { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().heightIn(min = 70.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (usual != null && logged == null) {
-            FoodIconImage(entryIcon(model, entryOfItem(usual.meal.items.first(), "", 0, "")))
+            MealPicture(mealLook(model, usual.meal.items, usual.meal))
         } else Icon(Icons.Food, null, Modifier.size(36.dp), tint = EisenColors.MutedForeground)
         Column(Modifier.weight(1f)) {
             Text(logged?.let { "Logged · $it" } ?: usual?.meal?.name ?: "Protein today", fontWeight = FontWeight.Bold)
@@ -33,16 +34,21 @@ internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Un
                 "$reason · ${gramsText(mealTotals(usual.meal).protein)} protein"
             }
             Text(label, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+            if (shake) TextButton(onClick = { editing = true }, contentPadding = PaddingValues(0.dp)) {
+                Text("Adjust")
+            }
         }
         FilledTonalButton(
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Primary.copy(.1f), contentColor = EisenColors.Primary),
             contentPadding = PaddingValues(horizontal = 12.dp), onClick = {
-            when {
-                logged != null -> dispatch(Msg.Home.UndoFinishMeal)
-                usual != null -> editing = true
-                else -> dispatch(Msg.Food.OpenAdd)
-            }
-        }) { Text(if (logged != null) "Undo" else "Log food") }
+                when {
+                    logged != null -> dispatch(Msg.Home.UndoFinishMeal)
+                    shake && usual != null -> dispatch(Msg.Home.LogFinishMeal(usual.preference.ids, 2))
+                    usual != null -> editing = true
+                    else -> dispatch(Msg.Food.OpenAdd)
+                }
+            },
+        ) { Text(if (logged != null) "Undo" else if (shake) "Log shake" else "Log food") }
     }
     if (!editing || usual == null || logged != null) return
     var halves by rememberSaveable(usual.preference.ids) { mutableIntStateOf(2) }
@@ -61,6 +67,7 @@ internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Un
                 IconButton(onClick = { halves++ }, enabled = finishPortion(usual, halves + 1) != null) { Icon(Icons.Plus, "Larger portion") }
             }
             Text("${kcalText(totals.kcal)} kcal · ${gramsText(totals.protein)} protein")
+            Text(afterMeal(foodToday(model), totals), color = EisenColors.MutedForeground)
             Button(onClick = {
                 editing = false
                 dispatch(Msg.Home.LogFinishMeal(usual.preference.ids, halves))

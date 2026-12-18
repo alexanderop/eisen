@@ -12,9 +12,22 @@ import org.robolectric.annotation.Config
 class UsualMealsScreenTest {
     @get:Rule val app = EisenApp("food-routine")
 
+    @Test fun diaryKeepsShortcutsAndShowsTheImpactOfTheWholePlate() = with(app.screen) {
+        tab("Food")
+        has("LOG AGAIN · ONE TAP", "160 g protein left")
+        tap("+ Add food")
+        tap("Put Skyr Natur on the plate")
+        tap("Add Banana")
+        has("2,025 kcal left · 109 g protein left")
+        tap("Log 375 kcal")
+        has("Skyr bowl", "10:00 · 51 g protein", "2 foods", "109 g protein left")
+        tap("Skyr bowl")
+        has("Skyr Natur, 450 g, 270 kcal", "Banana, 118 g, 105 kcal")
+    }
+
     @Test fun oneTapLogsTheWholeMealAndUndoRestoresTheOffer() = with(app.screen) {
         tab("Food")
-        has("USUALLY AROUND NOW", "Skyr Natur + Banana", "5 weekdays around 10:00", "375 kcal · 51 g protein")
+        has("USUALLY AROUND NOW", "Skyr bowl", "450 g Skyr Natur · 118 g Banana", "375 kcal · 51 g protein")
         tap("Log meal")
         has("10:00, 2 foods, 375 kcal", "2,025 kcal left")
         gone("USUALLY AROUND NOW")
@@ -31,7 +44,7 @@ class UsualMealsScreenTest {
         tap("Adjust")
         has("Adjust meal", "AFTER THIS MEAL", "Log 375 kcal")
         tap("Remove Banana")
-        has("2,130 kcal left · Protein 50 / 160 g")
+        has("2,130 kcal left · 110 g protein left")
         tap("Log 270 kcal")
         has("Skyr Natur, 450 g, 270 kcal", "2,130 kcal left")
         assertEquals(json("450"), saved("foodLog.0.amount"))
@@ -40,11 +53,11 @@ class UsualMealsScreenTest {
 
     @Test fun preferencesSurviveRestartAndCanBeReversed() = with(app.screen) {
         tab("Food")
-        tap("Options for Skyr Natur + Banana")
+        tap("Options for Skyr bowl")
         tap("Why this meal?")
         has(Regex("You logged this or a similar meal.*"))
         tap("Got it")
-        tap("Options for Skyr Natur + Banana")
+        tap("Options for Skyr bowl")
         tap("Don't suggest again")
         gone("USUALLY AROUND NOW")
         app.restart()
@@ -57,7 +70,7 @@ class UsualMealsScreenTest {
 
     @Test fun addCompletesAnExistingPlateWithoutDoublingTheFirstFood() = with(app.screen) {
         tab("Food")
-        tap("+ Add")
+        tap("+ Add food")
         tap("Put Skyr Natur on the plate")
         has("USUALLY TOGETHER")
         tap("Add Banana")
@@ -87,6 +100,6 @@ class UsualMealsScreenTest {
         tap("Save as meal")
         tap("Save meal")
         has("2,400 kcal left", "Meals · 1 saved")
-        assertEquals(json("\"Skyr Natur + Banana\""), saved("meals.0.name"))
+        assertEquals(json("\"Skyr bowl\""), saved("meals.0.name"))
     }
 }

@@ -131,10 +131,10 @@ fun usualMeals(
             val amount = preference.amounts[id] ?: if (amounts.size < 3) (amounts.firstOrNull() ?: return@mapNotNull null) else amounts.sorted()[amounts.size / 2]
             mealItemOf(entryOf(food, amount, "", 0, ""))
         }
-        val saved = meals.firstOrNull { m -> m.items.size == ids.size && m.items.mapNotNull { it.foodId }.sorted() == ids }
+        val saved = matchingMeal(items, meals)
         val extra = if (items.size > 3) " + ${items.size - 3} more" else ""
         val name = saved?.name ?: (items.take(3).joinToString(" + ") { it.name.substringBefore(',') } + extra)
-        val meal = Meal("", name, items)
+        val meal = Meal("", name, items, saved?.picture)
         val nutrition = mealTotals(meal)
         val fits = goal.kcal?.let { totals.kcal + nutrition.kcal <= it } == true
         val protein = goal.protein?.let { (it - totals.protein).coerceAtLeast(0.0) } ?: 0.0
