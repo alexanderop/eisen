@@ -18,8 +18,8 @@ internal fun TodayPage(model: Model, dispatch: (Msg) -> Unit, selectedExercise: 
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val edit: (String) -> Unit = { editing = it }
-    val pins = if (layout == null) todayCardItems(model, cards, dispatch, edit) else null
-    HomeScreen(model, dispatch, selectedExercise, cards, layout, edit, pins ?: {}) { card, columns, index ->
+    val header = if (layout == null) todayProgressHeader(cards, dispatch, edit) else null
+    HomeScreen(model, dispatch, selectedExercise, cards, layout, edit, header ?: {}) { card, columns, index ->
         EisenCard(if (columns == 1) Modifier.fillMaxWidth() else Modifier.fillMaxSize(), onClick = { selected = index }) {
             TodayStat(card, columns)
         }

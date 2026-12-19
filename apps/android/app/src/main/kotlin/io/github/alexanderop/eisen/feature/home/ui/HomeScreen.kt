@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import io.github.alexanderop.eisen.app.state.TodayLayout
-import io.github.alexanderop.eisen.core.ui.editOnHold
 import io.github.alexanderop.eisen.core.ui.ProgressTrack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -21,7 +20,6 @@ import io.github.alexanderop.eisen.core.ui.ChipLabelMax
 import io.github.alexanderop.eisen.core.ui.ChipRow
 import io.github.alexanderop.eisen.feature.workout.minutes
 import io.github.alexanderop.eisen.core.ui.largeText
-import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,14 +27,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -118,7 +114,7 @@ private fun rows(model: Model): List<ExerciseRow> {
 @Composable
 fun HomeScreen(
     model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?, cards: ProgressCards,
-    layout: TodayLayout?, edit: ((String) -> Unit)?, progress: LazyListScope.() -> Unit,
+    layout: TodayLayout?, edit: ((String) -> Unit)?, progressHeader: LazyListScope.() -> Unit,
     stat: @Composable (ProgressCard, Int, Int) -> Unit,
 ) {
     val view = remember(model.state, model.now, model.zone) { todayView(model) }
@@ -131,34 +127,44 @@ fun HomeScreen(
     val artwork = layout?.artwork ?: true
     val active = moment == TodayMoment.ACTIVE
     val morning = localMinute(model) < 720 && moment == TodayMoment.PLAN
-    val defaultRows = originalToday(emptyList(), model.state.morningWeighIn).rows
-    val source = layout?.rows ?: defaultRows.toMutableList().apply {
-        add(2, listOf("@pins"))
-        if (!morning && remove(listOf("@weigh"))) add(indexOf(listOf("@last")), listOf("@weigh"))
-    }
-    val header = source.firstOrNull() == listOf("@greeting")
+    val source = layout ?: originalToday(model.state.todayCards.orEmpty(), model.state.morningWeighIn, morning)
+    val header = source.rows.firstOrNull() == listOf("@greeting")
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val columns = when {
         largeText() || width < 268.dp -> 1
         width < 344.dp -> 2
         else -> 3
     }
-    val rows = source.drop(if (header) 1 else 0).flatMap { row ->
-        row.filter { key ->
+    // Keep saved coordinates through filtering and wrapping. Two copies of a stat can move independently.
+    val rows = source.rows.flatMapIndexed { r, row ->
+        if (header && r == 0) return@flatMapIndexed emptyList()
+        row.indices.filter { c ->
+            val key = row[c]
             when (TodaySection.of(key)) {
                 TodaySection.OPEN -> moment == TodayMoment.PLAN && view.visit == null
                 TodaySection.RECOVERY -> moment == TodayMoment.FINISHED
                 TodaySection.LAST -> !active && model.state.activitySessions.isNotEmpty()
                 TodaySection.WORKOUT -> !active
-                null -> (layout == null && key == "@pins") || key in cards.byKey
+                null -> key in cards.byKey
                 else -> true
             }
-        }.chunked(columns)
+        }.map { TodaySlot(r, it) }.chunked(columns)
     }
-    val scroll = key(layout, cards.keys, moment, view.visit?.occurrence?.planId) { rememberLazyListState() }
-    LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(bottom = ScreenBottom)) {
+    // A swap preserves the row sizes and the current scroll position. A new grid starts at the top.
+    val scroll = key(source.rows.map { it.size }, moment, view.visit?.occurrence?.planId) { rememberLazyListState() }
+    // On the adaptive page the shortcut to customize pins sits just after the workout, even with no pins.
+    val progressStart = if (layout == null) rows.indexOfFirst { it.first().row >= 2 } else -1
+    TodayList(scroll, source, cards, edit, onSwap = { from, to ->
+        val next = source.swap(from, to)
+        // Moving only pins keeps the adaptive dashboard and its Customize shortcut.
+        when {
+            next == source -> Unit
+            layout == null && source[from] in cards.byKey && source[to] in cards.byKey -> dispatch(Msg.Home.SetCards(next.pins))
+            else -> dispatch(Msg.Home.SetLayout(next))
+        }
+    }) { drag ->
         item("header") {
-            if (header) Box(Modifier.editOnHold("@greeting", edit)) {
+            if (header) Box(Modifier.todaySlot(drag, TodaySlot(0, 0))) {
                 TodayHeader(model, view, dispatch, artwork, level, top = true, edit = editPage)
             } else Box(Modifier.padding(start = 16.dp, end = 8.dp)) { TodayBar(model, dispatch, level, editPage) }
         }
@@ -167,29 +173,29 @@ fun HomeScreen(
             Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { NextCard(model, dispatch, selectedExercise) }
         }
         var pin = 0
-        for ((index, row) in rows.withIndex()) {
-            if (row == listOf("@pins")) {
-                progress()
-                continue
-            }
+        for ((index, slots) in rows.withIndex()) {
+            if (index == progressStart) progressHeader()
+            val row = slots.map { source[it] }
             val first = pin
             pin += row.count { it in cards.byKey }
             item("today-$index-${row.joinToString()}") {
                 val greeting = row == listOf("@greeting")
                 val inset = if (greeting) 0.dp else 16.dp
                 val padding = if (row == listOf("@workout")) 6.dp else 10.dp
-                Row(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = padding)
+                val pinRow = layout == null && row.first() in cards.byKey
+                Row(Modifier.fillMaxWidth().padding(horizontal = inset).padding(top = padding, bottom = if (pinRow) 0.dp else padding)
                     .then(if (row.size == 1) Modifier else Modifier.height(IntrinsicSize.Min)),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    horizontalArrangement = Arrangement.spacedBy(if (pinRow) 10.dp else 8.dp)) {
                     var position = first
-                    for (key in row) {
+                    for (slot in slots) {
+                        val key = source[slot]
                         val section = TodaySection.of(key)
                         val modifier = Modifier.weight(1f).then(if (row.size == 1) Modifier else Modifier.fillMaxHeight())
-                            .editOnHold(key, edit)
+                            .todaySlot(drag, slot)
                         if (section == null) {
                             val card = cards.byKey[key] ?: continue
                             val cardIndex = position++
-                            Box(modifier) { stat(card, row.size, cardIndex) }
+                            Box(modifier) { stat(card, if (pinRow && cardIndex > 0) 2 else row.size, cardIndex) }
                         } else if (row.size == 1) {
                             Box(modifier) { HomeSection(section, model, view, dispatch, artwork, morning, openPlanner) }
                         } else {

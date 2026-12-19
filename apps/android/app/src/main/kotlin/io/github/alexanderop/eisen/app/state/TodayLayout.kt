@@ -9,6 +9,7 @@ data class TodayLayout(
     val artwork: Boolean = true,
     val level: Boolean = true,
 ) {
+    val pins: List<String> get() = rows.flatten().filterNot { it.startsWith("@") }
     val hasWeighIn: Boolean get() = rows.any { "@weigh" in it }
 
     fun withWeighIn(show: Boolean): TodayLayout = when {
@@ -22,4 +23,4 @@ data class TodayLayout(
 }
 
 val AppState.pinnedToday: List<String>
-    get() = todayLayout?.rows?.flatten()?.filterNot { it.startsWith("@") } ?: todayCards.orEmpty()
+    get() = todayLayout?.pins ?: todayCards.orEmpty()

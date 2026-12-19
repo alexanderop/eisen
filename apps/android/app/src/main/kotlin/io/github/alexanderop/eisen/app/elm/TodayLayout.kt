@@ -39,20 +39,23 @@ enum class TodayPreset(val label: String) {
 }
 
 /** A first edit starts with the person's existing progress cards, including repeats. */
-fun originalToday(cards: List<String>, weigh: Boolean): TodayLayout = TodayLayout(buildList {
+fun originalToday(cards: List<String>, weigh: Boolean, morning: Boolean = true): TodayLayout = TodayLayout(buildList {
     add(listOf("@greeting"))
     add(listOf("@workout"))
-    if (cards.isNotEmpty()) {
-        add(cards.take(1))
-        addAll(cards.drop(1).chunked(2))
+    // A legacy pin list can come from an imported backup. Only the dashboard creates section keys.
+    val pins = cards.filterNot { it.startsWith("@") }
+    if (pins.isNotEmpty()) {
+        add(pins.take(1))
+        addAll(pins.drop(1).chunked(2))
         add(listOf("@progress"))
     }
-    if (weigh) add(listOf("@weigh"))
+    if (weigh && morning) add(listOf("@weigh"))
     add(listOf("@recovery"))
     add(listOf("@open"))
     add(listOf("@planner"))
     add(listOf("@week"))
     add(listOf("@food"))
+    if (weigh && !morning) add(listOf("@weigh"))
     add(listOf("@last"))
 })
 
@@ -67,6 +70,8 @@ fun TodayLayout.resizeRow(row: Int, size: Int): TodayLayout {
 }
 
 data class TodaySlot(val row: Int, val column: Int)
+
+operator fun TodayLayout.get(slot: TodaySlot) = rows[slot.row][slot.column]
 
 fun TodayLayout.place(slot: TodaySlot, key: String): TodayLayout {
     val row = rows.getOrNull(slot.row) ?: return this

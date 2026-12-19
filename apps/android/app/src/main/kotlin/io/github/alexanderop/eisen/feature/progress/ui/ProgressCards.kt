@@ -114,16 +114,9 @@ internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Uni
 }
 
 @Composable
-fun todayCardItems(model: Model, cards: ProgressCards, dispatch: (Msg) -> Unit, editPage: (String) -> Unit): LazyListScope.() -> Unit {
+internal fun todayProgressHeader(cards: ProgressCards, dispatch: (Msg) -> Unit, editPage: (String) -> Unit): LazyListScope.() -> Unit {
     var editing by rememberSaveable { mutableStateOf(false) }
-    var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     if (editing) EditCards(cards, dispatch, editPage = { editing = false; editPage("") }) { editing = false }
-    selected?.let { index ->
-        cards.pinned.getOrNull(index)?.let { card ->
-            CardDetail(model, card, cards, dispatch, index) { selected = null }
-        }
-    }
-    val columns = if (largeText()) 1 else 2
     return {
         item("progressHeader") {
             if (cards.keys.isEmpty()) {
@@ -143,22 +136,13 @@ fun todayCardItems(model: Model, cards: ProgressCards, dispatch: (Msg) -> Unit, 
                 }
             }
         }
-        if (cards.keys.isNotEmpty()) {
-            progressRows(cards.pinned, columns, editPage = editPage) { selected = it }
-            item("allProgress") {
-                TextButton(onClick = { dispatch(Msg.Nav.OpenProgress) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Text("All progress")
-                    Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
-                }
-            }
-        }
     }
 }
 
 internal fun cardRow(index: Int, columns: Int) = if (index == 0) 0 else 1 + (index - 1) / columns
 
 /** Today and its editor lay out the same rows, composing only the ones near the viewport. */
-internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int, selection: Int? = null, editPage: ((String) -> Unit)? = null, select: (Int) -> Unit) {
+internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int, selection: Int, select: (Int) -> Unit) {
     if (cards.isEmpty()) return
     items(cardRow(cards.lastIndex, columns) + 1) { row ->
         val start = if (row == 0) 0 else 1 + (row - 1) * columns
@@ -169,11 +153,11 @@ internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int,
                 val card = cards[index]
                 val outline = if (selection == index) Modifier.border(2.dp, EisenColors.Primary, MaterialTheme.shapes.large)
                     else Modifier
-                val edit = if (selection == null) Modifier else Modifier.semantics {
+                val edit = Modifier.semantics {
                     selected = selection == index
                     contentDescription = "Select ${card.title}, card ${index + 1}"
                 }
-                EisenCard(Modifier.weight(1f).fillMaxHeight().then(outline).then(edit).editOnHold(card.key, editPage), onClick = { select(index) }) {
+                EisenCard(Modifier.weight(1f).fillMaxHeight().then(outline).then(edit), onClick = { select(index) }) {
                     TodayStat(card, if (index == 0) 1 else 2)
                 }
             }

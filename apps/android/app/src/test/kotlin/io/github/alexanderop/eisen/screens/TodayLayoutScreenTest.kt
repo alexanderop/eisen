@@ -1,6 +1,9 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.*
 import org.junit.Rule
@@ -62,6 +65,94 @@ class TodayLayoutScreenTest {
         val weigh = onNode(hasText("Weigh in")).fetchSemanticsNode().boundsInRoot
         assertTrue("Steps $steps should be above Weigh in $weigh", steps.bottom <= weigh.top)
         assertEquals(listOf("@bonus", "steps", "@weigh"), persistedState().todayLayout?.rows?.first())
+    }
+
+    @Test fun dragOnTodaySwapsSectionsWithoutStartingAWorkoutOrOpeningTheEditor() = with(app.screen) {
+        inView("Start workout", "Weigh in")
+        slide("Start workout", 0, "Weigh in")
+        gone("Save layout", "Log 5 reps")
+        app.restart()
+        val rows = persistedState().todayLayout?.rows
+        assertEquals(listOf(listOf("@greeting"), listOf("@weigh"), listOf("@workout")), rows?.take(3))
+        assertTrue(rows.orEmpty().contains(listOf("@recovery")))
+        inView("Weigh in", "Start workout")
+        assertTrue(onNode(hasText("Weigh in")).fetchSemanticsNode().boundsInRoot.bottom <
+            onNode(hasText("Start workout")).fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Config(qualifiers = "w320dp-h710dp-xhdpi")
+    @Test fun dropAcrossWrappedRowsOnlySwapsTheTwoSavedSlots() = with(app.screen) {
+        tap("Edit Today")
+        tap("Nutrition")
+        tap("Move row 3 up")
+        tap("Move row 2 up")
+        tap("Save layout")
+        val before = requireNotNull(persistedState().todayLayout)
+        slide("Steps", 0, "Weigh in")
+        val after = requireNotNull(persistedState().todayLayout)
+        assertEquals(before.copy(rows = listOf(listOf("@bonus", "@weigh", "steps")) + before.rows.drop(1)), after)
+        tap("Steps")
+        has("Log steps")
+    }
+
+    @Test fun droppingOnAControlOutsideTheCardsDoesNothing() = with(app.screen) {
+        slide("Start workout", 0, "Choose progress cards")
+        gone("Save layout", "Log 5 reps", "Add card")
+        assertNull(persistedState().todayLayout)
+        hold("Start workout")
+        has("Edit Workout in row 2, position 1")
+    }
+
+    @Config(qualifiers = "w360dp-h610dp-xhdpi")
+    @Test fun holdingAtTheEdgeReachesCardsBelowTheFold() = with(app.screen) {
+        val start = find("Start workout").fetchSemanticsNode().boundsInRoot.center
+        val list = onAllNodes(hasScrollToNodeAction())[0].fetchSemanticsNode().boundsInRoot
+        val edge = Offset(list.center.x, list.bottom - 8f)
+        mainClock.autoAdvance = false
+        try {
+            onRoot().performTouchInput { down(start) }
+            mainClock.advanceTimeBy(1_000)
+            onRoot().performTouchInput { moveTo(edge) }
+            mainClock.advanceTimeBy(2_000)
+            val food = onNode(hasText("FOOD TODAY")).fetchSemanticsNode().boundsInRoot.center
+            onRoot().performTouchInput {
+                moveTo(food)
+                up()
+            }
+        } finally {
+            mainClock.autoAdvance = true
+        }
+        waitForIdle()
+        assertEquals(listOf("@food"), persistedState().todayLayout?.rows?.get(1))
+        inView("Start workout")
+    }
+
+    @Test fun draggingPinsKeepsTheAdaptiveDashboard() = with(app.screen) {
+        tap("Choose progress cards")
+        for (name in listOf("Protein", "Steps", "Body weight")) {
+            tap("Add card")
+            tap("Add $name")
+        }
+        tap("Save layout")
+        find("Body weight")
+        slide("Steps", 0, "Body weight")
+        app.restart()
+        assertNull(persistedState().todayLayout)
+        assertEquals(listOf("protein", "weight", "steps"), persistedState().todayCards)
+        has("Customize", "All progress")
+    }
+
+    @Test fun aPinCanSwapWithASectionAndMoveAgainWithoutReloading() = with(app.screen) {
+        tap("Choose progress cards")
+        tap("Add card")
+        tap("Add Steps")
+        tap("Save layout")
+        slide("Steps", 0, "Start workout")
+        assertEquals(listOf("steps"), persistedState().todayLayout?.rows?.get(1))
+        slide("Steps", 0, "Start workout")
+        assertEquals(listOf("steps"), persistedState().todayLayout?.rows?.get(2))
+        tap("Steps")
+        has("Log steps")
     }
 
     @Test fun dragCardsAndReplaceOneFromTheGallery() = with(app.screen) {
