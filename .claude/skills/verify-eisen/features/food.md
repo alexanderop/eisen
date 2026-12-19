@@ -380,7 +380,7 @@ off: the card goes and nothing of the goal changes. Switched on again the card i
 eisenctl launch --state food-weight
 eisenctl tab Food && eisenctl wait "WEEKLY CHECK-IN"
 eisenctl adb shell am force-stop io.github.alexanderop.eisen && eisenctl adb shell am start -n io.github.alexanderop.eisen/.MainActivity > /dev/null && eisenctl wait "Start workout"
-eisenctl tab Food && eisenctl wait "WEEKLY CHECK-IN" && eisenctl has "New target: 2,200 kcal \(was 2,400\)"
+eisenctl tab Food && eisenctl wait "WEEKLY CHECK-IN" && eisenctl has "To lose 0.5 kg a week" "Take 2,200 kcal"
 eisenctl tap "Macros"
 for i in 1 2 3; do eisenctl visible "Change goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Change goal" && eisenctl wait "Goal per day" && eisenctl has "Protein from your weight: 167 g"
@@ -392,7 +392,7 @@ eisenctl shot 55-switch-off
 jq -e '(.weightGoal == {"direction": "lose", "pace": 0.6, "adjust": false, "checkIn": null}) and (.foodGoal == {"kcal": 2400, "protein": 160, "carbs": null, "fat": null})' "$(eisenctl state 56-state)"
 eisenctl tap "Change goal" && eisenctl wait "Goal per day" && for i in 1 2 3 4; do eisenctl visible "Save goal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Adjust my target each week" && eisenctl tap "Save goal" && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up
-eisenctl wait "WEEKLY CHECK-IN" && eisenctl has "New target: 2,100 kcal \(was 2,400\)" "Keep 2,400 kcal" && eisenctl tap "Keep 2,400 kcal"
+eisenctl wait "WEEKLY CHECK-IN" && eisenctl has "To lose 0.6 kg a week" "Take 2,100 kcal" "Keep 2,400 kcal" && eisenctl tap "Keep 2,400 kcal"
 eisenctl wait "2,400 kcal left" && eisenctl gone "WEEKLY CHECK-IN"
 jq -e '(.foodGoal.kcal == 2400) and (.weightGoal.adjust) and (.weightGoal.checkIn | (.took | not) and .target == 2100 and .was == 2400)' "$(eisenctl state 57-state)"
 eisenctl doctor && eisenctl cleanup

@@ -15,6 +15,8 @@ if ! (cd apps/android && ./gradlew testDebugUnitTest assembleDebug --console=pla
     | sed -E 's/^testcase name="([^"]+)" classname="([^"]+)"/FAILED \2: \1/; s/^<failure message="/       /' | head -30
   exit 1
 fi
+# A string taken out of the app that a journey still looks for breaks that journey on a phone, long after this.
+bin/check-handles || exit 1
 # A stamp is only worth something for the sources that were tested.
 [ "$before" = "$(eisen_source_hash)" ] || { echo "check: the sources changed while the checks ran, run it again" >&2; exit 1; }
 eisen_stamp tests

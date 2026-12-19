@@ -1,0 +1,48 @@
+#!/bin/bash
+# The journeys of verify-eisen find what to tap and wait for by its whole text. A string the app no longer has breaks
+# them only when they run on a phone (the release journey in CI, the others by hand), so "+ Add" renamed to
+# "+ Add food" in b67b8a9 failed every release for three pushes. This catches it as the string changes: every string
+# taken out of the app's sources since [base] (default: where this branch left origin/main, the working copy included)
+# that no source has any more, and that a journey still looks for, as written or regex-escaped as eisenctl wants it.
+# Usage: bin/check-handles [base], or bin/check-handles --history for every string ever taken out (a sweep).
+set -u
+cd "$(dirname "$0")/.." || exit 1
+base="${1:-$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD)}"
+changes() { if [ "$base" = --history ]; then git log -p --unified=0 --format= -- "$sources"; else git diff --unified=0 "$base" -- "$sources"; fi; }
+sources=apps/android/app/src/main
+journeys=(.claude/skills/verify-eisen/features/*.md .claude/skills/verify-eisen/bin/eisenctl .claude/skills/verify-eisen/SKILL.md)
+
+# The strings of diff lines starting with $1. A filled-in string ("New target: ${kcal} kcal") counts by its start, up
+# to the first template, when that start is long enough to name something ("New target: "), and ends in "*".
+strings() {
+  changes | grep "^$1" | grep -v "^$1$1$1" \
+    | grep -oE '"([^"\\]|\\.)+"' | sed -E 's/^"(.*)"$/\1/; s/\\"/"/g' \
+    | sed -E 's/^([^$]{8,})\$.*/\1*/' | grep -v '\$' | sort -u
+}
+if [ "$base" = --history ]; then removed="$(strings -)"; else removed="$(comm -23 <(strings -) <(strings '+'))"; fi
+broken=()
+while IFS= read -r text; do
+  [ ${#text} -ge 3 ] || continue
+  start=0; case "$text" in *'*') start=1; text="${text%\*}";; esac
+  # Still a string of the app (or the start of one), elsewhere or again: nothing broke.
+  if [ "$start" = 1 ]; then grep -rqF -- "\"$text" "$sources" && continue
+  else grep -rqF -- "\"$text\"" "$sources" && continue; fi
+  # eisenctl's handles are regexes: the text as written, and with each regex character escaped once or twice.
+  escaped="$(printf '%s' "$text" | sed -E 's/[][\.*+?(){}|^$]/\\&/g')"
+  hits=""
+  for form in "$text" "$escaped" "${escaped//\\/\\\\}"; do
+    if [ "$start" = 1 ]; then found="$(grep -nF -- "\"$form" "${journeys[@]}" 2>/dev/null)"
+    else found="$(grep -nF -- "\"$form\"" "${journeys[@]}" 2>/dev/null)"; fi
+    # Only where a journey acts (eisenctl ... or eisenctl's own go ...), not prose that quotes a text.
+    found="$(printf '%s' "$found" | grep -E '^[^:]+:[0-9]+:.*(eisenctl |(^|[^a-z])go )')"
+    [ -n "$found" ] && hits+="$found"$'\n'
+  done
+  [ -n "$hits" ] && broken+=("\"$text$([ "$start" = 1 ] && echo ...)\" is gone from the app, but a journey still looks for it:"$'\n'"$(printf '%s' "$hits" | sort -u)")
+done <<< "$removed"
+if [ ${#broken[@]} -gt 0 ]; then
+  printf 'check-handles: %s\n' "${broken[@]}" >&2
+  echo "check-handles: fix these journeys (rename the handle with the string) before pushing" >&2
+  exit 1
+fi
+since="$([ "$base" = --history ] && echo "ever" || echo "since ${base:0:7}")"
+echo "check-handles: ok ($(printf '%s' "$removed" | grep -c . ) strings taken out $since, none still looked for)"

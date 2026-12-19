@@ -31,6 +31,9 @@ bin/check     # unit tests with the architecture and purity rules, then the debu
 - **The release journey runs only in CI**, on the signed APK, and finds its buttons by their whole text.
   `SmokeHandlesTest` holds every text of `eisenctl release-smoke` against the app's strings, so a
   renamed button fails `bin/check` instead of the release. Rename a button, fix the journey with it.
+- **No journey looks for a string the app dropped.** `bin/check-handles` (part of `bin/check`) lists
+  every string taken out of the app since `origin/main` and fails when a journey in
+  `verify-eisen/features/` or `eisenctl` still uses it. `bin/check-handles --history` sweeps all of git.
 - **Three rounds, then a person.** If the checks still fail after three fixes, stop and tell the
   owner which check fails, what you tried and what you think the cause is.
 - **A flaky test is a bug.** Do not retry it, sleep past it or skip it. Find the cause, or delete the

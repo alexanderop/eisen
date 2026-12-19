@@ -58,7 +58,7 @@ Each item: the trigger you can read from a diff, the check, and where it comes f
 9. **Texts on screen.** Trigger: a string a user reads, or a content description, changes. Check:
    the journeys in `.claude/skills/verify-eisen/features/` and `eisenctl release-smoke` use these
    texts as handles; they are fixed in the same change (`SmokeHandlesTest` checks the release journey,
-   nothing checks the feature files). From: `b67b8a9` ("+ Add" became "+ Add food", every release failed).
+   `bin/check-handles` every journey against the strings a change takes out). From: `b67b8a9` ("+ Add" became "+ Add food", every release failed).
 10. **Build and dependencies.** Trigger: `build.gradle.kts`, `libs.versions.toml`, ProGuard rules.
     Check: the signed release build (`assembleRelease`, R8) succeeds, not only debug; a new
     dependency has a reason a small in-repo implementation cannot meet.
