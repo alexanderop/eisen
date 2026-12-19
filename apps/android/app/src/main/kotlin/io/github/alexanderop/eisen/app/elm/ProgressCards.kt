@@ -47,15 +47,19 @@ data class ProgressCard(
     val insight: TrainingInsight? = null,
 ) {
     val family get() = if (insight?.subject == null) key else key.substringBefore(':')
-    val summary get() = insight?.headline ?: (reading(latest) + mix?.let { " · ${it.days} days" }.orEmpty())
+    val summary get() = when {
+        key == "steps" -> if (latest == null) "Log your daily total" else "${reading(latest)} today"
+        else -> insight?.headline ?: (reading(latest) + mix?.let { " · ${it.days} days" }.orEmpty())
+    }
     val caption get() = listOfNotNull(insight?.subject, summary).joinToString(" · ")
     val latest get() = mix?.total ?: points.lastOrNull()?.value
-    val weekly get() = group == CardGroup.ACTIVITY || group == CardGroup.VOLUME
-    val bars get() = weekly || group == CardGroup.FOOD
+    val weekly get() = (group == CardGroup.ACTIVITY && key != "steps") || group == CardGroup.VOLUME
+    val bars get() = weekly || group == CardGroup.FOOD || key == "steps"
     fun number(value: Double): String = if (value >= 1000 && value % 1.0 == 0.0)
         String.format(Locale.US, "%,d", value.toLong()) else formatNumber(value)
 
     fun reading(value: Double?): String = if (value == null) "No entry" else when (unit) {
+        "steps" -> if (value == 1.0) "1 step" else "${number(value)} steps"
         "weeks", "sessions", "reps" -> counted(value.toInt(), unit.dropLast(1))
         else -> "${number(if (mix != null) round1(value) else value)} $unit"
     }
@@ -163,6 +167,7 @@ fun progressCards(model: Model): ProgressCards {
     val cards = trainingCards(model, days) + liftCards(model) + listOf(
         ProgressCard("volume", "Volume lifted", CardGroup.VOLUME, unit.label, "Weight × reps each week",
             weekly { it.sumOf(RecapDay::volume).roundToLong().toDouble() }),
+        stepCard(model),
         ProgressCard("sessions", "Weekly goal", CardGroup.ACTIVITY, "sessions", "Sessions completed each week",
             weekly { it.sumOf(RecapDay::sessions).toDouble() }, state.weeklyGoals.workouts),
         ProgressCard("time", "Training time", CardGroup.ACTIVITY, "min", "Total training time each week",

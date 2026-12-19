@@ -18,7 +18,10 @@ import io.github.alexanderop.eisen.core.ui.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CardSheet(title: String, action: String, apply: () -> Unit, close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
+internal fun CardSheet(
+    title: String, action: String, onAction: () -> Unit, close: () -> Unit,
+    enabled: Boolean = true, body: @Composable ColumnScope.() -> Unit,
+) {
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -28,7 +31,7 @@ private fun CardSheet(title: String, action: String, apply: () -> Unit, close: (
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
-            Button(onClick = { apply(); close() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            Button(onClick = onAction, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shape = MaterialTheme.shapes.medium) { Text(action) }
         }
     }
@@ -41,6 +44,17 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
     val card = cards.byKey[choice] ?: initial
     val variants = cards.variants(card)
     var editGoal by rememberSaveable { mutableStateOf(false) }
+    var entryDay by rememberSaveable { mutableStateOf<String?>(null) }
+    if (card.key == "steps") {
+        entryDay?.let { day ->
+            StepEntry(model, day, dispatch) { entryDay = null }
+            return
+        }
+        if (editGoal) {
+            StepGoalSheet(model, dispatch) { editGoal = false }
+            return
+        }
+    }
     val goal = card.insight as? LiftTarget
     if (editGoal && goal != null) {
         LiftGoalSheet(model, goal.id, dispatch) { editGoal = false }
@@ -55,12 +69,22 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
         index == null && copies > 1 -> "Remove all $copies from Today"
         else -> "Remove from Today"
     }
-    CardSheet(card.title, action, {
+    val pin = {
         dispatch(if (index == null) cards.toggle(card.key)
             else Msg.Home.SetCards(cards.keys.toMutableList().apply {
                 if (replace) set(index, card.key) else removeAt(index)
             }))
-    }, close) {
+        close()
+    }
+    if (card.key == "steps") {
+        val today = today(model)
+        CardSheet(card.title, if (today in model.state.dailySteps) "Edit steps" else "Log steps",
+            { entryDay = today }, close) {
+            StepHistory(model, card, dispatch, action, pin, log = { entryDay = it }, goal = { editGoal = true })
+        }
+        return
+    }
+    CardSheet(card.title, action, pin, close) {
         if (variants.size > 1) {
             ChipRow(selected = variants.indexOf(card), contentPadding = PaddingValues(0.dp)) {
                 items(variants) { option ->

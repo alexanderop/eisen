@@ -344,6 +344,11 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
     val health = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         dispatch(Msg.Health.PermissionResult(HealthSync.WRITE_PERMISSION in granted, HealthSync.FOOD_PERMISSION in granted, HealthSync.WEIGHT_PERMISSION in granted))
     }
+    var stepRequest by rememberSaveable { mutableStateOf<String?>(null) }
+    val stepPermission = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        stepRequest?.let { dispatch(Msg.Steps.Permission(it, HealthSync.READ_STEPS in granted)) }
+        stepRequest = null
+    }
     var importId by rememberSaveable { mutableStateOf<String?>(null) }
     val importWorkouts = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         importId?.let { dispatch(Msg.Health.ImportPermission(it, HealthSync.READ_EXERCISE in granted)) }
@@ -359,6 +364,13 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
             when (event) {
                 is UiEvent.Haptic -> haptics.perform(event.feel.haptic())
                 UiEvent.RequestNotificationPermission -> notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                is UiEvent.RequestStepsPermission -> {
+                    stepRequest = event.id
+                    runCatching { stepPermission.launch(setOf(HealthSync.READ_STEPS)) }.onFailure {
+                        stepRequest = null
+                        dispatch(Msg.Steps.Permission(event.id, false))
+                    }
+                }
                 is UiEvent.RequestImportPermission -> {
                     importId = event.id
                     runCatching { importWorkouts.launch(HealthSync.IMPORT_PERMISSIONS) }.onFailure {

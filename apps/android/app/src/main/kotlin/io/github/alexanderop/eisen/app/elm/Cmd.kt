@@ -49,6 +49,7 @@ sealed interface Cmd {
     data object MarkNotificationsAsked : Cmd
 
     data class SaveHealthEnabled(val enabled: Boolean) : Cmd
+    data class SaveStepsEnabled(val enabled: Boolean) : Cmd
     data class Health(val job: HealthJob) : Cmd
 
     /**
@@ -187,6 +188,7 @@ sealed interface UiEvent {
     /** Health Connect's permission screen. Answers with [Msg.Health.PermissionResult]. */
     data object RequestHealthPermission : UiEvent
     data class RequestImportPermission(val id: String) : UiEvent
+    data class RequestStepsPermission(val id: String) : UiEvent
 
     /** Writes [json] to a file named [fileName] and opens the share sheet with it. Fails with [Msg.Data.SendFailed]. */
     data class ShareBackup(val fileName: String, val state: AppState) : UiEvent
@@ -206,6 +208,7 @@ sealed interface UiEvent {
 
 /** What the Health Connect adapter does, one job after the other in the order they come. */
 sealed interface HealthJob {
+    data class ReadSteps(val id: String, val until: java.time.LocalDateTime) : HealthJob
     /** One explicit request from Settings, independent of automatic writes. */
     data class ReadWorkouts(val id: String, val until: Long, val mayAsk: Boolean) : HealthJob
 

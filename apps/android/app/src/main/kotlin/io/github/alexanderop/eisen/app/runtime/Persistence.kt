@@ -47,7 +47,7 @@ internal class Persistence(private val app: Context) {
             boot = Settings.Global.getInt(app.contentResolver, Settings.Global.BOOT_COUNT, 0)
             val now = System.currentTimeMillis()
             initialModel(Flags(
-                state = state, savedRest = Prefs.rest(app), healthEnabled = Prefs.healthEnabled(app),
+                state = state, savedRest = Prefs.rest(app), healthEnabled = Prefs.healthEnabled(app), stepsEnabled = Prefs.stepsEnabled(app),
                 notifications = Notifications(Prefs.notificationsGranted(app), Prefs.notificationsAsked(app)),
                 now = now, savedTimer = timer?.aligned(epoch(now)), timerPage = Prefs.timerPage(app),
                 savedDrafts = drafts, savedPlate = plate, plainFoods = foods, zone = ZoneId.systemDefault(),

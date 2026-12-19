@@ -36,10 +36,10 @@ private val Calendar = pathIcon("Calendar", "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M
 
 @Composable
 internal fun rememberProgressCards(model: Model) =
-    remember(model.state, today(model), model.zone, localMinute(model)) { progressCards(model) }
+    remember(model.state, model.health.steps.totals, today(model), model.zone, localMinute(model)) { progressCards(model) }
 
 @Composable
-private fun ProgressCard.tint() = when (group) {
+internal fun ProgressCard.tint() = when (group) {
     CardGroup.TRAINING, CardGroup.LIFTS, CardGroup.VOLUME -> EisenColors.Primary
     CardGroup.ACTIVITY -> Color(0xff81c7ff)
     CardGroup.WEIGHT -> Color(0xffc7a6ff)
@@ -176,6 +176,7 @@ internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int,
                 }
                 EisenCard(Modifier.weight(1f).fillMaxHeight().then(outline).then(edit), onClick = { select(index) }) {
                     when {
+                        card.key == "steps" -> StepsCard(card, small = index != 0)
                         card.insight != null -> InsightCard(card, card.insight, small = index != 0)
                         card.mix != null -> MixCard(card, card.mix, small = index != 0)
                         index == 0 -> CardChart(card, 8)
@@ -195,6 +196,7 @@ internal fun CardTitle(card: ProgressCard, small: Boolean = false) {
         CardGroup.FOOD -> Icons.Food
         CardGroup.ACTIVITY -> when (card.family) {
             "sessions", "active-days", "plan-follow" -> Calendar
+            "steps" -> sportIcon("Walking")
             "duration" -> Icons.Timer
             else -> Icons.Progress
         }

@@ -234,6 +234,7 @@ object Eisen {
                 is Cmd.Beep -> Cues.beep(cmd.times)
                 is Cmd.After -> main.postDelayed({ dispatch(cmd.msg) }, cmd.millis)
                 Cmd.MarkNotificationsAsked -> Prefs.markNotificationsAsked(app)
+                is Cmd.SaveStepsEnabled -> Prefs.saveStepsEnabled(app, cmd.enabled)
                 is Cmd.SaveHealthEnabled -> Prefs.saveHealthEnabled(app, cmd.enabled)
                 is Cmd.Health -> health.run(cmd.job)
                 is Cmd.RefreshHomeSurfaces -> HomeSurfaces.refresh(app, cmd)
@@ -258,6 +259,7 @@ object Eisen {
                     is UiEvent.Haptic,
                     UiEvent.RequestNotificationPermission,
                     UiEvent.RequestHealthPermission,
+                    is UiEvent.RequestStepsPermission,
                     is UiEvent.RequestImportPermission,
                     is UiEvent.ShareBackup,
                     is UiEvent.CopyText,

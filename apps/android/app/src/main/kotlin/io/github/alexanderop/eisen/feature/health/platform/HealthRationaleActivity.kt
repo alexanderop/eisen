@@ -37,6 +37,8 @@ private val PARAGRAPHS = listOf(
         "in Health Connect too.",
     "For an activity session, Eisen writes one record with the sports and their durations. For a manual entry, " +
         "the time you log it is used as the end time.",
+    "If you connect steps, Eisen reads daily totals for the last 28 days when you open Eisen or tap Refresh steps. " +
+        "Disconnect in Steps to stop reading and clear those totals. Only steps entered by hand are saved in your log and backups.",
     "Only when you tap Import workouts, Eisen reads exercise sessions from the last seven days. " +
         "If you allow it, Eisen also reads distance and average heart rate for each session from the recording app.",
     "Imports stay in local history and backups, including the source app. Deleting an import in Eisen leaves the original alone. " +

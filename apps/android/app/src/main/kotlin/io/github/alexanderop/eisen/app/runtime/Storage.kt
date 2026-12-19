@@ -27,6 +27,7 @@ internal object Prefs {
     private const val REST = "rest"
     private const val HEALTH = "health_connect"
     private const val HEALTH_ENABLED = "sync_enabled"
+    private const val STEPS_ENABLED = "read_steps"
     private const val WORKOUT = "workout_screen"
     private const val ASKED_NOTIFICATIONS = "askedNotifications"
     private const val TIMER = "timer_tab"
@@ -56,6 +57,12 @@ internal object Prefs {
 
     fun saveHealthEnabled(context: Context, enabled: Boolean) =
         context.getSharedPreferences(HEALTH, Context.MODE_PRIVATE).edit { putBoolean(HEALTH_ENABLED, enabled) }
+
+    fun stepsEnabled(context: Context): Boolean =
+        context.getSharedPreferences(HEALTH, Context.MODE_PRIVATE).getBoolean(STEPS_ENABLED, false)
+
+    fun saveStepsEnabled(context: Context, enabled: Boolean) =
+        context.getSharedPreferences(HEALTH, Context.MODE_PRIVATE).edit { putBoolean(STEPS_ENABLED, enabled) }
 
     fun notificationsAsked(context: Context): Boolean =
         context.getSharedPreferences(WORKOUT, Context.MODE_PRIVATE).getBoolean(ASKED_NOTIFICATIONS, false)

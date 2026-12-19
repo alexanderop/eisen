@@ -13,6 +13,7 @@
     <!-- The end of a rest has to fire on the second, also with the screen off. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Finished workouts, what was eaten and the weights are written to Health Connect when the lifter turns it on. Reading requires a separate explicit import. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />

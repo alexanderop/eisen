@@ -55,6 +55,7 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
         is Msg.Workout -> touch(msg.event, model, env)
         is Msg.WorkoutScreen -> workoutScreen(msg, model, env)
         is Msg.Nav -> nav(msg, if (model.finish != null && msg is Msg.Nav.SelectTab) model.closeFinish() else model, env)
+        is Msg.Steps -> steps(msg, model, env)
         is Msg.Home -> when (msg) {
             Msg.Home.Refresh -> {
                 val refreshed = model.copy(now = env.now, zone = env.zone)
@@ -667,7 +668,9 @@ private fun app(msg: Msg.App, model: Model, env: Env): Next = when (msg) {
                 add(Cmd.Health(HealthJob.CheckPermission(PermissionCheck.ROWS)))
             }
         }
-        checked.health { it.copy(retryNutritionOnReturn = false) } and checks + cmds
+        val ready = checked.health { it.copy(retryNutritionOnReturn = false) }
+        val (updated, reads) = steps(Msg.Steps.Refresh, ready, env)
+        updated and checks + cmds + reads
     }
     Msg.App.Background -> model.copy(visible = false)
         .health { it.copy(retryNutritionOnReturn = it.enabled && model.state.pendingNutrition.isNotEmpty()) }.only()

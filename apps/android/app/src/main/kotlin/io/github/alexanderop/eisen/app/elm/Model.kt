@@ -457,6 +457,7 @@ data class HealthModel(
     val availability: HealthAvailability = HealthAvailability.UNAVAILABLE,
     /** Cleared by an erase or restore. A late answer must never repopulate the log. */
     val importId: String? = null,
+    val steps: StepSync = StepSync(),
 )
 
 /** Whether Health Connect can be used on this phone. It changes outside the app (the Play Store). */
@@ -500,6 +501,7 @@ data class Flags(
     val savedPlate: List<PlateItem> = emptyList(),
     /** The phone's time zone at the start. */
     val zone: ZoneId = ZoneOffset.UTC,
+    val stepsEnabled: Boolean = false,
 )
 
 /** The first model, and what has to happen right away. Elm's `init`. */
@@ -510,7 +512,7 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
         state = state,
         nav = Navigation(workoutOpen = state.active != null, timerPage = flags.timerPage),
         wods = WodsModel(builder = Builder.Closed(flags.savedDrafts)),
-        health = HealthModel(enabled = flags.healthEnabled),
+        health = HealthModel(enabled = flags.healthEnabled, steps = StepSync(enabled = flags.stepsEnabled)),
         notifications = flags.notifications,
         now = flags.now,
         plainFoods = flags.plainFoods,

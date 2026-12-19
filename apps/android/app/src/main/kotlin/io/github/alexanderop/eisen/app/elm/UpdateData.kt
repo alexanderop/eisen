@@ -317,7 +317,10 @@ internal fun data(msg: Msg.Data, model: Model, env: Env): Next = when (msg) {
     }
 }
 
-private fun disableSync(model: Model): List<Cmd> = if (model.health.enabled) listOf(Cmd.SaveHealthEnabled(false)) else emptyList()
+private fun disableSync(model: Model): List<Cmd> = buildList {
+    if (model.health.enabled) add(Cmd.SaveHealthEnabled(false))
+    if (model.health.steps.enabled) add(Cmd.SaveStepsEnabled(false))
+}
 
 /** A backup's workout replaces the running one, its rest goes, and a discarded one can no longer come back. */
 private fun import(model: Model, loaded: Loaded): Next {

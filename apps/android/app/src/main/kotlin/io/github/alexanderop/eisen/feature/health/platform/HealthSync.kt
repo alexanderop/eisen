@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.ExerciseSegment
@@ -34,6 +36,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 import java.time.ZoneId
+import java.time.Period
+import io.github.alexanderop.eisen.app.elm.STEP_DAYS
+import io.github.alexanderop.eisen.app.state.MAX_DAILY_STEPS
 
 /**
  * Health Connect's adapter: carries out the [HealthJob]s that `update` asks for and answers with Msgs.
@@ -54,6 +59,7 @@ internal class HealthSync(private val app: Context, private val dispatch: (Msg) 
         val PERMISSIONS: Set<String> = setOf(WRITE_PERMISSION, FOOD_PERMISSION, WEIGHT_PERMISSION)
 
         // Import is opt-in. The normal sync switch never asks to read from other apps.
+        val READ_STEPS = HealthPermission.getReadPermission(StepsRecord::class)
         val READ_EXERCISE = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
         val READ_HEART = HealthPermission.getReadPermission(HeartRateRecord::class)
         val READ_DISTANCE = HealthPermission.getReadPermission(DistanceRecord::class)
@@ -108,6 +114,7 @@ internal class HealthSync(private val app: Context, private val dispatch: (Msg) 
                 }
                 dispatch(Msg.Health.PermissionChecked(job.purpose, WRITE_PERMISSION in granted, FOOD_PERMISSION in granted, WEIGHT_PERMISSION in granted))
             }
+            is HealthJob.ReadSteps -> scope.launch { readSteps(job) }
             is HealthJob.ReadWorkouts -> enqueue { importWorkouts(job) }
             is HealthJob.Upsert -> enqueue { guarded { upsert(job.workouts, job.timers, job.food, job.weights, job.activities) } }
             is HealthJob.Delete -> enqueue { guarded { delete(job.ids, job.food, job.weights) } }
@@ -118,6 +125,37 @@ internal class HealthSync(private val app: Context, private val dispatch: (Msg) 
             // Answered at once: the activity asks before its first frame, so Settings never shows a stale row.
             HealthJob.CheckAvailability -> dispatch(Msg.Health.Availability(availability()))
         }
+    }
+
+    /** Health Connect aggregates across sources. Local-day periods follow daylight saving changes. */
+    private suspend fun readSteps(job: HealthJob.ReadSteps) {
+        val result = try {
+            val client = client()
+            when {
+                client == null -> Msg.Steps.Read(job.id, null)
+                READ_STEPS !in client.permissionController.getGrantedPermissions() -> Msg.Steps.Permission(job.id, false)
+                else -> {
+                    val start = job.until.toLocalDate().minusDays(STEP_DAYS - 1L).atStartOfDay()
+                    val rows = client.aggregateGroupByPeriod(AggregateGroupByPeriodRequest(
+                        metrics = setOf(StepsRecord.COUNT_TOTAL),
+                        timeRangeFilter = TimeRangeFilter.between(start, job.until),
+                        timeRangeSlicer = Period.ofDays(1),
+                    ))
+                    Msg.Steps.Read(job.id, rows.mapNotNull { row ->
+                        val total = row.result[StepsRecord.COUNT_TOTAL] ?: return@mapNotNull null
+                        if (total !in 0L..MAX_DAILY_STEPS.toLong()) return@mapNotNull null
+                        row.startTime.toLocalDate().toString() to total.toInt()
+                    }.toMap())
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: SecurityException) {
+            Msg.Steps.Permission(job.id, false)
+        } catch (_: Exception) {
+            Msg.Steps.Read(job.id, null)
+        }
+        dispatch(result)
     }
 
     /** Missing read access must never turn off write sync, even when revoked mid-import. */

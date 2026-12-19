@@ -136,6 +136,16 @@ sealed interface Msg {
         data class Restore(val tab: Tab, val workoutOpen: Boolean, val routine: String?, val history: HistoryView = HistoryView.OVERVIEW, val food: Boolean = false, val exerciseLibrary: Boolean = false) : Nav
     }
 
+    sealed interface Steps : Msg {
+        data class Log(val day: String, val total: Int?) : Steps
+        data class Goal(val total: Int?) : Steps
+        data object Connect : Steps
+        data object Refresh : Steps
+        data object Disconnect : Steps
+        data class Permission(val id: String, val granted: Boolean) : Steps
+        data class Read(val id: String, val totals: Map<String, Int>?) : Steps
+    }
+
     sealed interface Home : Msg {
         data object OpenSummary : Home
         data class LogFinishMeal(val ids: List<String>, val halves: Int) : Home

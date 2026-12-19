@@ -33,7 +33,9 @@ import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
+import io.github.alexanderop.eisen.core.ui.sportIcon
 import io.github.alexanderop.eisen.feature.food.weightOf
+import io.github.alexanderop.eisen.feature.progress.ui.StepEntry
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,6 +46,8 @@ internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
             Icon(Icons.Plus, contentDescription = "Quick actions", modifier = Modifier.size(32.dp))
         }
     }
+    var logSteps by rememberSaveable { mutableStateOf(false) }
+    if (logSteps) StepEntry(model, today(model), dispatch) { logSteps = false }
     if (!open) return
 
     ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
@@ -79,6 +83,10 @@ internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
             Action(Icons.Scale, if (logged) "Update weight" else "Log weight") {
                 open = false
                 dispatch(Msg.Weight.Open())
+            }
+            Action(sportIcon("Walking"), "Log steps") {
+                open = false
+                logSteps = true
             }
             Action(Icons.Food, "Log food") {
                 open = false

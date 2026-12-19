@@ -165,6 +165,9 @@ data class AppState(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val goalMarks: List<GoalMark> = emptyList(),
     /** Saved interval timers, in the order the Timer tab shows them. */
     val timerPresets: List<TimerPreset> = emptyList(),
+    /** One manually entered total per local calendar day. Device readings stay out of the backup. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val dailySteps: Map<String, Int> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val stepGoal: Int? = null,
     /** Ordered slots, including repeats. Both an unset layout and a cleared layout show no cards. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val todayCards: List<String>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val greetingName: String = "",
@@ -290,6 +293,9 @@ fun loadState(json: String): Loaded {
     }
 }
 
+const val MAX_DAILY_STEPS = 999_999
+internal fun validStepDay(day: String) = day.length == 10 && day >= "1900-01-01" && weekdayOf(day) != null
+
 internal fun cleanTodayCards(keys: List<String>): List<String> =
     keys.filter { it.isNotBlank() && it.length <= 256 }
 
@@ -310,6 +316,8 @@ private fun inLimits(state: AppState): AppState {
         weeklyGoals = state.weeklyGoals.withinLimits(),
         liftGoals = liftGoalsWithin(state.liftGoals),
         wods = ownWods(state.wods),
+        dailySteps = state.dailySteps.filter { (day, value) -> validStepDay(day) && value in 0..MAX_DAILY_STEPS },
+        stepGoal = state.stepGoal?.takeIf { it in 1..MAX_DAILY_STEPS },
         todayCards = state.todayCards?.let(::cleanTodayCards),
         knownCombos = state.knownCombos.validated(),
         timerConfigs = state.timerConfigs.mapValues { (_, config) -> boxing(config) },
