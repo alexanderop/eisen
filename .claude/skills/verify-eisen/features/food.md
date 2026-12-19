@@ -99,9 +99,10 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   value marked `read` or `check` (calm, no warning colour); "No nutrition table found" with `Try again` and `Type it in`.
   Nothing is saved or logged until `Save food`.
 - `food-icons` a picture of what each food is, left of its name: in the day's entries, the add screen's rows, the plate,
-  the "Again" chips, and 64 dp on top of the add sheet. A scanned product takes the picture of its Open Food Facts category,
-  a plain food its own, anything else the guess from its name (English and German), else a plate. A tap on the add sheet's
-  picture (or the own food form's) opens a grid of all 42; the choice is kept.
+  the "Again" chips, and 64 dp on top of the add sheet. A scanned product normally uses its Open Food Facts category.
+  "High Protein Pudding Schoko" gets the red Protein pudding cup even under dairy desserts. A plain food has its own
+  picture. Otherwise the app guesses from the English or German name and falls back to a plate. Tap the picture on
+  the add sheet or own food form to open the picture grid. The choice is kept.
 
 ## How to get to it (user POV)
 

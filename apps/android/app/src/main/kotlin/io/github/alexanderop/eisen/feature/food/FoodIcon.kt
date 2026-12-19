@@ -35,6 +35,7 @@ enum class FoodIcon(val label: String) {
     @SerialName("banana") BANANA("Banana"),
     @SerialName("nuts") NUTS("Nuts"),
     @SerialName("yogurt") YOGURT("Yogurt"),
+    @SerialName("protein_pudding") PROTEIN_PUDDING("Protein pudding"),
     @SerialName("cheese") CHEESE("Cheese"),
     @SerialName("butter") BUTTER("Butter"),
     @SerialName("oil") OIL("Oil"),

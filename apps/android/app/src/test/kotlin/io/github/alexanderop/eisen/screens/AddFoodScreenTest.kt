@@ -53,6 +53,31 @@ class AddFoodScreenTest {
         assertEquals(json("""[["Skyr Natur", 225, 135]]"""), savedRows("foodLog", "name", "amount", "kcal"))
     }
 
+    @Test fun `the Schoko cup follows a new food into the diary and can be picked again`() {
+        val name = "Dr. Oetker High Protein Pudding Schoko"
+        screen.tap("+ Add food")
+        screen.tap("New food")
+        screen.tap("Name")
+        screen.type(name)
+        screen.has("Picture: Protein pudding")
+        screen.tap("calories per 100 g 0 kcal")
+        screen.type("80")
+        screen.tap("Save food")
+        screen.tap("Add 80 kcal to the plate")
+        screen.tap("Log 80 kcal")
+        screen.tap("$name, 100 g, 80 kcal")
+        screen.tap("Picture: Protein pudding")
+        screen.tap("Yogurt")
+        screen.tap("Picture: Yogurt")
+        screen.tap("Protein pudding")
+        screen.has("Picture: Protein pudding")
+        screen.tap("Close")
+        app.restart()
+        screen.tab("Food")
+        screen.tap("$name, 100 g, 80 kcal")
+        screen.has("Picture: Protein pudding")
+    }
+
     @Test fun `a food goes onto the plate and is logged in two taps`() {
         screen.tap("+ Add food")
         screen.tap("Put Banana on the plate")

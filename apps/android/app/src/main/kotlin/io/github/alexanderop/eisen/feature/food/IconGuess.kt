@@ -73,6 +73,9 @@ private val NAME_WORDS: List<Word> = listOf(
     words(FoodIcon.EGG, Kind.EXCEPTION, "-huhnerei", "egg white", "-eiklar", "-ruhrei", "-spiegelei", "scrambled egg", "omelett"),
     words(FoodIcon.PIZZA, Kind.EXCEPTION, "-flammkuchen"),
     words(FoodIcon.ICE_CREAM, Kind.EXCEPTION, "ice cream", "-wassereis", "frozen yogurt"),
+    words(FoodIcon.PROTEIN_PUDDING, Kind.EXCEPTION,
+        "protein pudding schoko", "proteinpudding schoko", "protein schokopudding", "protein schoko pudding", "schoko protein pudding",
+        "schoko proteinpudding", "protein pudding choco", "chocolate protein pudding", "protein chocolate pudding"),
     // Forms: a bar or a shake beats its flavour.
     words(FoodIcon.SHAKE, Kind.FORM, "-eiweisspulver", "-proteinpulver", "protein powder", "protein shake", "-proteinshake", "whey", "shake", "milkshake", "casein"),
     words(FoodIcon.BAR, Kind.FORM, "protein bar", "barebells", "-proteinbar", "-riegel", "=bar", "=bars"),

@@ -662,7 +662,7 @@ $(echo "$ignored" | cut -c1-160)"
     "$ADB" shell cmd connectivity airplane-mode disable > /dev/null 2>&1
     go tap "Close" && go wait "Search foods"
     # Where a barcode nobody knows lands: the own food form, saved and on the plate, then logged.
-    # Its picture follows the name, and the grid of the 42 pictures opens and picks one (the pictures are resources R8 and
+    # Its picture follows the name, and the picture grid opens and picks one (the pictures are resources R8 and
     # resource shrinking must keep).
     for _ in 1 2 3 4; do "$self" visible "New food" 2> /dev/null && break; "$self" scroll down; done
     go tap "New food" && go wait "Save food" && go tap "Name" && go type "Smoke Milch" && go back && go wait "Picture: Milk"

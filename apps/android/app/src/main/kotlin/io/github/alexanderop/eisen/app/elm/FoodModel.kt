@@ -251,7 +251,7 @@ sealed interface LabelStep {
 }
 
 /**
- * The grid of the 42 pictures, a sheet over the add sheet of a food or over the own food form. [iconAfter] (UpdateFood.kt)
+ * The picture grid, a sheet over the add sheet of a food or over the own food form. [iconAfter] (UpdateFood.kt)
  * is the one place it changes.
  *
  *   ┌────────┐ OpenIcons ┌──────┐ PickIcon(icon): the picture of the food (or of the form) is [FoodIcon] icon

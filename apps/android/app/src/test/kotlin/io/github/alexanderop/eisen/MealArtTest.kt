@@ -55,6 +55,7 @@ class MealArtTest {
             "Skyr bowl" to listOf("Skyr Himbeer-Cranberry", "Beeren", "Erdnussbutter"),
             "Milchreis & pudding" to listOf("Ehrmann High Protein Pudding", "Zimt Milchreis", "Beeren", "Honig"),
             "Pudding & berries" to listOf("High Protein Pudding", "Blueberries", "Honey"),
+            "Pudding & berries" to listOf("Dr. Oetker High Protein Pudding Schoko", "Beeren"),
             "Bread & cheese" to listOf("Alnatura Eiweißbrot", "Protein Käse"),
             "Bean & feta salad" to listOf("Kidneybohnen", "Tomaten gewürfelt", "Feta Light", "Eier", "Oliven", "Thunfisch"),
             "Salmon & cottage cheese" to listOf("Räucherlachs", "Körniger Frischkäse"),

@@ -198,6 +198,26 @@ class FoodIconTest {
         "Eiweißpulver Eiskaffee" to FoodIcon.SHAKE,
     )
 
+    @Test fun `the Schoko cup is specific to chocolate protein pudding`() = guesses(
+        "Dr. Oetker High Protein Pudding Schoko 400 g" to FoodIcon.PROTEIN_PUDDING,
+        "High Proteinpudding Schokolade" to FoodIcon.PROTEIN_PUDDING,
+        "High Protein Schokopudding" to FoodIcon.PROTEIN_PUDDING,
+        "Chocolate protein pudding" to FoodIcon.PROTEIN_PUDDING,
+        "High Protein Pudding Vanille" to FoodIcon.YOGURT,
+        "Schokopudding" to FoodIcon.YOGURT,
+        "High Protein Shake Schoko" to FoodIcon.SHAKE,
+    )
+
+    @Test fun `the Schoko cup wins over broad import categories but a chosen picture still wins`() {
+        val fields = """"code":"4056489000006","product_name":"High Protein Pudding Schoko","categories_tags":["en:dairy-desserts"]"""
+        val hit = (searchAnswer(200, """{"hits":[{$fields}]}""") as SearchAnswer.Found).hits.single()
+        assertEquals(FoodIcon.PROTEIN_PUDDING, iconOfHit(hit))
+        val body = """{"product":{$fields,"nutriments":{"energy-kcal_100g":80}}}"""
+        val food = (productAnswer(hit.barcode, 200, body) as ProductAnswer.Found).food
+        assertEquals(FoodIcon.PROTEIN_PUDDING, iconOf(food))
+        assertEquals(FoodIcon.YOGURT, iconOf(food.copy(icon = FoodIcon.YOGURT)))
+    }
+
     @Test fun `a name that says nothing gives no guess`() = guesses(
         "" to null,
         "   " to null,
@@ -340,13 +360,13 @@ class FoodIconTest {
 
     // The pictures
 
-    @Test fun `FoodIcon, the pictures in res and the sheets of cut_py name the same 42 pictures`() {
+    @Test fun `FoodIcon, the pictures in res and the sheets of cut_py name the same pictures`() {
         val enum = FoodIcon.entries.map { it.key }.toSet()
         val files = File("src/main/res/drawable-nodpi").listFiles().orEmpty().map { it.name }.filter { it.startsWith("food_") }.toSet()
         val script = File("../scripts/food-icons/cut.py").readText()
         val sheets = Regex("""SHEETS = \[(.*?)\n\]""", RegexOption.DOT_MATCHES_ALL).find(script)?.groupValues?.get(1).orEmpty()
         val cut = Regex(""""([a-z_]+)"""").findAll(sheets).map { it.groupValues[1] }.toList()
-        assertEquals(42, enum.size)
+        assertEquals(43, enum.size)
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)

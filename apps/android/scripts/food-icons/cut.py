@@ -1,8 +1,9 @@
 """Cuts the food icons out of their sheets.
 
-    python3 cut.py <folder with 0.png … 6.png> <res/drawable-nodpi>
+    python3 cut.py <folder with 0.png … 7.png> <res/drawable-nodpi>
 
-A sheet is a square picture with six icons in three columns and two rows on one flat dark colour.
+Sheets 0–6 have six icons in three columns and two rows on one flat dark colour.
+Single-icon sheets like 7.png are already padded squares with transparency.
 The sheets were drawn by an image model in one style ("soft matte clay, light from the top left")
 and are not in the repository; the cut icons are. Needs Pillow.
 """
@@ -18,6 +19,7 @@ SHEETS = [
     ["fruit", "berries", "vegetable", "salad", "soup", "burger"],
     ["chocolate", "ice_cream", "chips", "spread", "sauce", "cookie"],
     ["water", "juice", "soda", "coffee", "beer", "meal"],
+    ["protein_pudding"],
 ]
 SIZE = 160      # the file's edge in pixels: 40 dp on the densest screens
 INSIDE = 148    # the icon's longer edge inside it
@@ -60,7 +62,12 @@ def pieces(alpha: Image.Image) -> list[tuple[int, int, int, int]]:
 
 def main(sheets: str, out: str) -> None:
     for number, names in enumerate(SHEETS):
-        sheet = Image.open(f"{sheets}/{number}.png").convert("RGB")
+        source = Image.open(f"{sheets}/{number}.png")
+        if len(names) == 1:
+            tile = source.convert("RGBA").resize((SIZE, SIZE), Image.LANCZOS)
+            tile.save(f"{out}/food_{names[0]}.webp", "WEBP", quality=90, method=6)
+            continue
+        sheet = source.convert("RGB")
         w, h = sheet.size
         alpha = ImageChops.invert(background_of(sheet))
         # A piece belongs to the cell its middle is in: an icon may reach over a cell's edge.

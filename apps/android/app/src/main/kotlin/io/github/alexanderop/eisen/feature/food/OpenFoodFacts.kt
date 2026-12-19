@@ -145,7 +145,7 @@ fun searchAnswer(status: Int, body: String?, lang: String = "en"): SearchAnswer 
         val code = product["code"].text()?.let(::normalBarcode)?.takeIf { barcodeProblem(it) == null } ?: return@mapNotNull null
         val name = nameOf(product, lang).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
         val food = foodOf(product, code, lang)
-        SearchHit(code, food?.name ?: name, food?.brand ?: brandOf(product), food, iconOfCategories(categoriesOf(product)))
+        SearchHit(code, food?.name ?: name, food?.brand ?: brandOf(product), food, food?.icon ?: productIcon(product, name))
     }
     return SearchAnswer.Found(hits.distinctBy { it.barcode }.take(SEARCH_PAGE_SIZE))
 }
@@ -178,9 +178,15 @@ private fun foodOf(product: JsonObject, barcode: String, lang: String = "en"): F
             serving = inUnit(product["serving_quantity"].number(), servingUnit),
             pack = inUnit(product["product_quantity"].number(), packUnit),
             source = FoodSource.SCANNED,
-            icon = iconOfCategories(categoriesOf(product)),
+            icon = productIcon(product, name),
         ),
     )
+}
+
+/** A named protein pudding is more specific than the dairy dessert or supplement category on a new import. */
+private fun productIcon(product: JsonObject, name: String): FoodIcon? {
+    if (name.contains("pudding", ignoreCase = true) && guessIcon(name) == FoodIcon.PROTEIN_PUDDING) return FoodIcon.PROTEIN_PUDDING
+    return iconOfCategories(categoriesOf(product))
 }
 
 /**

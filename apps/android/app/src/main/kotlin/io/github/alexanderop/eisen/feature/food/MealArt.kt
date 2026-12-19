@@ -93,6 +93,7 @@ private fun ingredient(name: String, icon: FoodIcon): Ingredient {
         FoodIcon.NUTS -> NUT
         FoodIcon.BAR -> BAR
         FoodIcon.CHOCOLATE -> if (has("peanut butter cup", "erdnussbutter cup")) PEANUT_CUP else COCOA
+        FoodIcon.PROTEIN_PUDDING -> PUDDING
         FoodIcon.YOGURT -> when {
             has("skyr") -> SKYR
             has("pudding") -> PUDDING
