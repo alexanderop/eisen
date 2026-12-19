@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.feature.shell.ui.QuickActions
+import io.github.alexanderop.eisen.feature.shell.ui.SettingsPage
+import io.github.alexanderop.eisen.feature.shell.ui.TodayPage
 import io.github.alexanderop.eisen.feature.workout.ui.LiveTrainingScreen
 import io.github.alexanderop.eisen.feature.workout.ui.ActivitySheet
 import androidx.compose.ui.unit.sp
@@ -16,6 +19,7 @@ import io.github.alexanderop.eisen.app.state.StateJson
 import io.github.alexanderop.eisen.app.runtime.Backups
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import io.github.alexanderop.eisen.app.runtime.ReadProblem
 import io.github.alexanderop.eisen.app.runtime.StorageStatus
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -148,17 +152,21 @@ class MainActivity : ComponentActivity() {
             EisenTheme(Eisen.model.state.settings.accent) {
                 CompositionLocalProvider(LocalHapticsEnabled provides Eisen.model.state.settings.haptics) {
                     val status = Eisen.storageStatus
-                    if (status != StorageStatus.LOADING && status != StorageStatus.READ_FAILED) {
+                    if (status != StorageStatus.LOADING && status !is StorageStatus.ReadFailed) {
                         App(Eisen.model, Eisen.dispatch, status == StorageStatus.SAVED)
                     }
-                    if (status == StorageStatus.WRITE_FAILED || status == StorageStatus.READ_FAILED) {
-                        val writing = status == StorageStatus.WRITE_FAILED
+                    if (status == StorageStatus.WRITE_FAILED || status is StorageStatus.ReadFailed) {
+                        val problem = (status as? StorageStatus.ReadFailed)?.reason
                         AlertDialog(
                             onDismissRequest = {},
-                            title = { Text(if (writing) "Changes not saved" else "Cannot open your data") },
+                            title = { Text(if (problem == null) "Changes not saved" else "Cannot open your data") },
                             text = {
-                                Text(if (writing) "Keep Eisen open. Free up storage and retry to save your changes."
-                                    else "Your files have been left in place. Check your storage and try again.")
+                                Text(when (problem) {
+                                    null -> "Keep Eisen open. Free up storage and retry to save your changes."
+                                    ReadProblem.NEWER_VERSION -> "Update Eisen to open this newer data. Your file is untouched."
+                                    ReadProblem.DAMAGED -> "Your saved data looks damaged. Eisen left the original file untouched."
+                                    ReadProblem.STORAGE -> "Your files have been left in place. Check your storage and try again."
+                                })
                             },
                             confirmButton = { TextButton(onClick = Eisen::retryStorage) { Text("Retry") } },
                         )

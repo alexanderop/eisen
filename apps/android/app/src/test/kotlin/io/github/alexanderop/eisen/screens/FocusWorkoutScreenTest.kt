@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.screens
 
+import android.app.AlarmManager
+import android.os.SystemClock
+import org.robolectric.Shadows.shadowOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performSemanticsAction
@@ -16,6 +19,25 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class FocusWorkoutScreenTest {
     @get:Rule val app = EisenApp()
+
+    @Test fun elapsedTimeContinuesWithoutARestAndAfterReopening() = with(app.screen) {
+        tap("Start workout")
+        later(3.2)
+        has("0:03")
+        app.restart()
+        later(2)
+        has("0:05")
+    }
+
+    @Test fun restAlarmsFollowElapsedTimeEvenWhenTheScreenIsOff() = with(app.screen) {
+        tap("Start workout")
+        tap("Log 5 reps")
+        has("End rest")
+        val alarms = shadowOf(activity.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        val deadlines = alarms.filter { it.type == AlarmManager.ELAPSED_REALTIME_WAKEUP }
+            .map { (it.triggerAtMs - SystemClock.elapsedRealtime() + 999) / 1000 }.sorted()
+        assertEquals(listOf(80L, 90L), deadlines)
+    }
 
     @Test fun inlineRestKeepsTheSetRowAndAdvancesWhenTimeRunsOut() = with(app.screen) {
         tap("Start workout")

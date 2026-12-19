@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eisen · Interactive training details</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 var(--font-sans,system-ui,sans-serif);color:var(--foreground,#727988)}
+main{max-width:780px;margin:auto}
+.tools,.row,.spread,header,.choices,.inline{display:flex;align-items:center;gap:8px}
+.spread,.tools{justify-content:space-between}
+.tools{flex-wrap:wrap;font-size:13px;margin:0 0 8px;min-height:44px}
+.tools select{padding:7px 8px;border:1px solid var(--border,#7777);border-radius:var(--radius,9px);background:var(--card,transparent);color:inherit;font:inherit}
+button,select{cursor:pointer}
+button{color:inherit;background:none;border:0;padding:0;min-height:48px;font:inherit;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;transition:filter .15s,transform .15s}
+button:hover{filter:brightness(1.16)}
+button:active{transform:scale(.975)}
+:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+#pair{--lime:#c8f031;--blue:#81c7ff;--purple:#c7a6ff;--peach:#ffb780;--text:#f4f5f7;--dim:#a4abb7;--line:#2b2f37;--soft:#1f2228;--surface:#15171b;--base:#0b0c0e;
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;color:var(--text);font:14px/1.4 Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.phone{height:728px;position:relative;background:var(--base);border-radius:28px;overflow:hidden;isolation:isolate;color-scheme:dark}
+.page,.scroll{overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+.page{height:100%;padding:16px}
+h1,h2,h3,p{margin:0}
+h1{font-size:30px;font-weight:800;letter-spacing:-.6px}
+h2{font-size:20px;letter-spacing:-.3px;line-height:26px}
+h3{font-size:17px;line-height:23px}
+p,.dim,small{color:var(--dim);font-weight:400}
+small{font-size:12px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tint{color:var(--t)}
+.accent,.text{color:var(--lime)}
+.text svg{width:17px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.tile,.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.tile{display:flex;align-items:stretch;justify-content:space-between;flex-direction:column;text-align:left;gap:10px;min-width:0;min-height:148px}
+.tile:first-child{grid-column:1/-1;padding:16px;gap:8px;min-height:202px}
+.grid.empty .tile{min-height:96px;justify-content:center}.tile .row{gap:6px;line-height:20px}
+.tile:not(:first-child) .row svg{width:18px}
+.tile .num{font-size:25px}
+.tile:first-child .num{font-size:34px}
+.num{font-size:44px;line-height:1.1;letter-spacing:-1.3px;font-weight:750}
+.unit{margin-left:4px;color:var(--dim);font-size:16px;letter-spacing:0;font-weight:500}
+.badge{background:color-mix(in srgb,var(--t) 11%,transparent);color:var(--t);border-radius:8px;padding:4px 8px;font-size:14px;font-weight:650}
+.scrim{position:absolute;inset:0;background:#0009;display:flex;align-items:flex-end}
+.sheet{width:100%;max-height:calc(100% - 58px);background:var(--surface);border-radius:28px 28px 0 0;display:flex;flex-direction:column;padding-top:12px}
+.sheet:before{content:'';width:34px;height:4px;border-radius:4px;background:#686d75;flex:none;margin:0 auto 4px}
+header{margin:0 6px 6px 16px;gap:0}
+header h2{flex:1;margin-left:9px}
+.square{width:48px;border-radius:50%;flex:none}
+.square:hover,.history:hover{background:#ffffff09}
+.pin{transform:rotate(32deg)}
+.on .pin path{fill:currentColor}
+.scroll{padding:0 16px 18px}
+.kicker{margin:4px 0 4px}
+.desc{font-size:14px;margin-top:6px}
+.choices{margin:16px 0 12px;gap:3px}
+.choices button{flex:1;background:var(--soft);border-radius:5px;font-size:14px}
+.choices button:first-child{border-radius:28px 5px 5px 28px}
+.choices button:last-child{border-radius:5px 28px 28px 5px}
+.choices button[aria-pressed=true],.primary{border-radius:28px;color:#11140a;background:var(--lime)}
+.primary{width:100%;font-size:15px;min-height:52px;border-radius:14px;margin-top:16px}
+.chart{width:100%;display:block;overflow:visible;stroke:none;cursor:crosshair;touch-action:pan-y}
+.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;margin:3px 0 0}
+.history,.item{width:100%;min-height:50px;justify-content:space-between;border-top:1px solid var(--line);text-align:left;font-size:15px}
+.history span:first-child,.item span:first-child{font-weight:400}
+.history[aria-pressed=true]{color:var(--t)}
+.listTitle{margin:20px 0 9px}
+details{margin:14px 0 0;color:var(--dim)}
+summary{cursor:pointer;padding:14px 0;font-weight:600}
+.panel{padding:16px;margin-top:12px}
+.panel p{margin-top:7px}
+.ring{display:grid;place-items:center;flex:none}
+.ring>*{grid-area:1/1}
+.ring svg{height:auto;width:100%;transform:rotate(-90deg);stroke-linecap:butt}
+.ring b{font-size:21px}
+.center{display:flex;justify-content:center;align-items:center;gap:14px;margin:18px 0}
+.mini{display:flex;justify-content:center;align-items:center;gap:8px}
+.mini b{font-size:15px}
+.track{height:7px;border-radius:10px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--t);border-radius:10px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.large{font-size:26px;letter-spacing:-.5px}
+.toast{position:absolute;bottom:15px;left:16px;right:16px;background:var(--line);padding:10px 14px;border-radius:14px;box-shadow:0 6px 24px #0007}
+.toast button{min-height:48px}
+#screen{display:none}
+@media(max-width:640px){#pair{display:block;max-width:384px;margin:auto}#right{display:none}.tools{max-width:384px;margin:0 auto 8px}.tools>span{display:none}#pair.second #left{display:none}#pair.second #right{display:block}.tools #screen{display:block}}
+@media(max-width:346px){.tile{padding:10px}.page{padding-inline:12px}.num{font-size:37px}.badge{font-size:12px}.choices button{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.enter{animation:rise .29s cubic-bezier(.18,.85,.25,1.05)}@keyframes rise{from{transform:translateY(25%);opacity:.3}}}
+.sheet{height:calc(100% - 58px)}
+#pair{--mint:#72dfb7}
+.scroll{padding-bottom:26px}
+.headline{position:relative;min-height:145px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;isolation:isolate}
+.headline .num{font-size:clamp(44px,7vw,56px);font-weight:770;letter-spacing:-2.2px}
+.headline .unit{font-size:20px;margin-left:6px}
+.headline p{font-size:13px}.headline .badge{display:flex;align-items:center;gap:5px;font-size:12px}
+.headline .badge svg{width:16px;height:16px}
+.art{position:absolute;right:-16px;top:-3px;width:54%;height:150px;z-index:-1;overflow:visible}
+.plateLabel{border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 12px;gap:6px;font-size:13px}
+.plateLabel svg{width:16px}
+.plateLabel span{display:flex;gap:6px;align-items:center}
+.chartbox{position:relative;padding-top:4px;cursor:crosshair;touch-action:pan-y;user-select:none}
+.chartbox:focus-visible{outline-offset:3px;border-radius:4px}
+.choices{margin:12px 0 8px}
+.section{display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px;gap:4px}
+.run{font-size:14px;min-width:76px}
+.run svg{width:17px}
+.reps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.reps div{background:var(--soft);border-radius:12px;padding:9px 10px}
+.reps b,.reps small{display:block}
+.reps b{font-size:17px;line-height:24px}
+.reps small{font-size:12px}
+.caption{margin:10px 0 18px;font-size:13px}
+.chartbox svg{pointer-events:none}
+.dial{width:216px;height:216px;margin:2px auto;display:grid;place-items:center}
+.dial>*{grid-area:1/1}
+.dial svg{width:100%;height:auto;overflow:visible}
+.dial text{stroke:none;fill:var(--dim);font:500 11px sans-serif}
+.dial .hub{display:flex;flex-direction:column;align-items:center;position:relative;gap:4px;pointer-events:none;font-size:13px}
+.hub b{font-size:36px;line-height:1.14;letter-spacing:-1.6px}
+.hub small{font-size:13px}
+.arc{cursor:pointer;transition:opacity .22s}
+.arc:hover{opacity:.76}
+.sport{width:100%;display:grid;grid-template-columns:32px 1fr auto 52px;gap:8px;min-height:48px;text-align:left;padding:0 8px;border-radius:12px;font-size:15px}
+.sport:hover,.sport[aria-pressed=true]{background:var(--soft)}
+.sport .dim{text-align:right;font-size:14px}
+.sport .sportIcon{display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--sport) 11%,transparent);color:var(--sport);height:32px}
+.sport svg{width:19px;height:19px}
+.sport[aria-pressed=true] b{color:var(--sport)}
+.sport b{font-weight:600}
+.week{padding:8px 0 0;border-top:1px solid var(--line);margin:10px 0 0}
+.week .spread{align-items:baseline;margin-bottom:7px}
+.bars{display:flex;align-items:stretch;gap:12px}
+.stack{display:flex;flex:1;flex-direction:column;gap:3px;align-items:center}
+.stack .bar{width:68%;height:36px;display:flex;justify-content:flex-end;flex-direction:column;overflow:hidden;border-radius:5px 5px 0 0}
+.bar i{display:block;transition:height .3s ease,opacity .2s}
+.stack small{font-size:11.5px}
+.pinmsg{color:var(--lime);font-size:13px;padding:8px 0}
+.titleRow{margin-top:2px}.week .text{min-height:48px;margin:-12px 0}.week .spread{align-items:center}#right .scroll{padding-bottom:10px}
+.tools .row{flex-wrap:wrap}
+@media(max-width:346px){.headline .num{font-size:40px}.headline .badge,.headline p{font-size:11px}.art{right:-15px;width:51%}.reps div{padding:8px}.sport{font-size:14px}.tools .row{gap:4px}.tools select{font-size:12px;padding:7px 4px}}
+@media(prefers-reduced-motion:no-preference){
+ .enter .chartbox path[vector-effect]{animation:draw .65s ease-out}
+ .enter .arc{animation:appear .43s ease-out both;animation-delay:calc(var(--n) * 55ms)}
+ .enter .art{animation:load .44s ease-out}
+ .plateIn{animation:load .2s ease-out}
+ @keyframes draw{from{stroke-dasharray:0 540}to{stroke-dasharray:540 540}}
+ @keyframes appear{from{opacity:0;transform:scale(.88);transform-origin:center}to{transform:scale(1);transform-origin:center}}
+ @keyframes load{from{translate:13px 0;opacity:.5}}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><main>
+<div class="tools"><span>Drag across the lift chart or select a sport</span><div class="row"><select id="screen" aria-label="Detail"><option>Bench Press</option><option>Training mix</option></select><select id="state" aria-label="Data"><option>Sample data</option><option>First use</option></select><select id="accent" aria-label="Accent"><option value="#c8f031">Lime</option><option value="#5eeba5">Mint</option><option value="#a99bff">Violet</option><option value="#ff7ec2">Pink</option><option value="#e9e4d8">Chalk</option></select></div></div>
+<div id="pair"><div class="phone" id="left"></div><div class="phone" id="right"></div></div>
+</main><script>
+const paths = {
+  home:'M3 11 12 3l9 8v9h-6v-6H9v6H3z', train:'M4 7v10M7 5v14M17 5v14M20 7v10M7 12h10M2 12h2M20 12h2',
+  food:'M4 3v6q0 3 4 3t4-3V3M8 3v18M19 3q-4 2-4 10h4M19 3v18', progress:'M5 20V10m7 10V4m7 16v-7',
+  pin:'M7 3h10v2l-2 1v5l4 4v1H5v-1l4-4V6L7 5zM12 16v6', plus:'M5 12h14M12 5v14',
+  edit:'M3 21l4-1L21 6l-3-3L4 17zM15 6l3 3', up:'M6 15l6-6 6 6', down:'M6 9l6 6 6-6',
+  close:'M6 6l12 12M6 18 18 6', right:'M9 6l6 6-6 6', check:'M4 12l5 5L20 6',
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',
+  clock:'M12 3a9 9 0 1 0 .1 0M12 7v5l3 2', scale:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM7 9q5-4 10 0m-5 3 2-4',
+  bolt:'M14 2 4 14h7l-1 8 10-12h-7z', play:'M6 4v16l13-8z', trend:'M3 17l6-6 4 4 8-9M15 6h6v6',
+  medal:'M8 11 3 3h6l3 5 3-5h6l-5 8M12 10a6 6 0 1 0 .1 0M12 14v4m-2-2h4',
+  share:'M18 3a3 3 0 1 0 .1 0M18 15a3 3 0 1 0 .1 0M6 9a3 3 0 1 0 .1 0M9 11l6-4M9 13l6 4',
+  sliders:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0'
+}
+const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`
+const action = (act, body, cls='', label='', attrs='') =>
+  `<button data-action="${act}" class="${cls}" ${label ? `aria-label="${label}"` : ''} ${attrs}>${body}</button>`
+paths.pie='M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8'
+paths.target='M12 3a9 9 0 1 0 .1 0M12 7a5 5 0 1 0 .1 0M12 12h.01'
+const $=id=>document.getElementById(id)
+const cards={
+ bench:{name:'Bench Press',icon:'train',tone:'lime',unit:'kg',period:'sessions',data:[77.5,80,80,82.5,82.5,85,85,87.5,85,90,87.5,92.5],dates:['Nov 10','Nov 14','Nov 17','Nov 21','Nov 24','Nov 28','Dec 1','Dec 5','Dec 8','Dec 12','Dec 15','Dec 19'],label:'Working weight',help:'The heaviest weight you reached on every logged set in a session.',empty:'Log a Bench Press set in a workout. Your first session sets the baseline.'},
+ mix:{name:'Training mix',icon:'pie',tone:'blue',empty:'Finish a timed activity to see how much time you spend on each sport.'}
+}
+const sports=[['Strength','train','lime',[60,90,60,90]],['Running','run','blue',[30,45,45,60]],['Cycling','bike','purple',[30,0,45,15]],['Walking','walk','peach',[0,15,0,15]]]
+paths.run='M15 4a1.5 1.5 0 1 1 3 0 1.5 1.5 0 1 1-3 0M5 10l2-3 5-1 4 5h4M13 7l-4 6 6 3-2 5M8 16l-2 3H2'
+paths.bike='M2 17a4 4 0 1 0 8 0 4 4 0 1 0-8 0M14 17a4 4 0 1 0 8 0 4 4 0 1 0-8 0M6 17l4-8h5l3 8M9 10l3 7H6M7 6h4m2-2h3l1 2'
+paths.walk='M12 4a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M5 13l2-4 5-2 4 5h3M12 7l-2 7 4 3 1 5m-6-5-3 5'
+paths.pause='M8 5v14M16 5v14'
+const dates=c=>c.dates
+let point=11,range=8,first=false,selected=-1,playing=false,interval,expanded=false
+const log=[[5,5,5],[5,5,5],[6,6,6],[5,5,4],[5,5,5],[5,5,4],[5,5,5],[5,5,3],[6,6,6],[5,5,4],[6,6,5],[5,5,5]]
+
+const sum=a=>a.reduce((x,y)=>x+y,0)
+const time=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min'
+const tones=t=>'var(--'+t+')'
+function graph(k,mini=false,wide=false){
+ const c=cards[k],bars=k==='protein',n=mini?8:range,a=c.data.slice(-n),d=dates(c).slice(-n),idx=mini?n-1:point-12+n
+ const H=mini?(wide?62:36):136,W=300,L=mini?6:34,R=mini?6:12,T=mini?6:15,B=H-(mini?5:12)
+ const step=bars?80:k==='bench'?5:0.5
+ const low=bars?0:Math.floor(Math.min(...a)/step)*step,high=bars?160:Math.ceil(Math.max(...a)/step)*step
+ const x=i=>L+(W-L-R)*(i+(bars ? .5 : 0))/(n-(bars?0:1)),y=v=>T+(B-T)*(high-v)/(high-low)
+ const stroke='var(--t)',id='fill'+k+(mini?(wide?'w':'m'):'d')
+ let s='<svg class="chart" '+(mini?'':'data-plot="'+k+'"')+' viewBox="0 0 300 '+H+'" preserveAspectRatio="none" style="height:'+H+'px" aria-hidden="true">'
+ if(!mini)for(let v=low;v<=high+.001;v+=step){
+  s+='<text x="0" y="'+(y(v)+4)+'" font-size="11.5" fill="var(--dim)">'+v+'</text><path d="M'+L+' '+y(v)+'H294" stroke="#363a41" stroke-dasharray="3 5"/>'
+ }
+ if(bars){
+  const w=(W-L-R)/n*.63
+  a.forEach((v,i)=>{s+=v==null?'<path d="M'+(x(i)-4)+' '+(B-4)+'h8" stroke="var(--dim)" stroke-width="2"/>':'<rect x="'+(x(i)-w/2)+'" y="'+y(v)+'" width="'+w+'" height="'+(B-y(v))+'" rx="3" fill="'+stroke+'" opacity="'+(i===idx?1:.56)+'"/>'})
+  if(!mini)s+='<path d="M'+L+' '+y(150)+'H294" stroke="'+stroke+'" stroke-dasharray="5 4"/>'
+ }else{
+  const path=a.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ')
+  s+='<defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+stroke+'" stop-opacity=".26"/><stop offset="1" stop-color="'+stroke+'" stop-opacity="0"/></linearGradient></defs><path d="'+path+' V'+H+'H'+L+'Z" fill="url(#'+id+')"/><path d="'+path+'" stroke="'+stroke+'" stroke-width="'+(mini?2.5:3.2)+'" vector-effect="non-scaling-stroke" />'
+  if(!mini)s+='<path d="M'+x(idx)+' '+y(a[idx])+'V'+B+'" stroke="'+stroke+'" stroke-dasharray="2 4" opacity=".6"/>'
+  a.forEach((v,i)=>{if(!mini||wide||i===idx)s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===idx&&!mini?6:mini?3:3.6)+'" fill="'+stroke+'" stroke="var(--surface)" stroke-width="'+(mini?0:1.6)+'"/>'})
+  if(!mini)s+='<circle cx="'+x(idx)+'" cy="'+y(a[idx])+'" r="11" fill="'+stroke+'" opacity=".14"/>'
+ }
+ return s+'</svg>'+(!mini||wide?'<div class="axis" style="position:relative"><span>'+d[0]+'</span><span style="position:absolute;left:'+(mini?50:x(Math.floor(n/2))/3)+'%;transform:translateX(-50%)">'+(mini?'8 '+c.period:d[Math.floor(n/2)])+'</span><span>'+d.at(-1)+'</span></div>':'')
+}
+
+function rack(weight){
+ let rest=(weight-20)/2
+ const plates=[]
+ for(const kg of [20,15,10,5,2.5,1.25])while(rest>=kg){plates.push(kg);rest-=kg}
+ return plates
+}
+function barbell(weight){
+ const plates=rack(weight)
+ let x=43
+ const discs=plates.map((kg,i)=>{
+  const r=kg===20?65:kg===15?51:kg===10?43:kg===5?34:kg===2.5?28:23
+  const w=kg>=15?19:kg>=5?13:9,front=x+w,bright=i===0
+  const rim=bright||kg===1.25?'var(--lime)':'#868b97'
+  const disc=`<g transform="translate(${x} 0)">
+   <path d="M0 -${r}h${w}a${r*.61} ${r} 0 0 1 0 ${2*r}h-${w}a${r*.61} ${r} 0 0 1 0 -${2*r}" fill="url(#edge)" stroke="#0a0c0e" stroke-width="1.5"/>
+   <path d="M2 -${r-1}h${w-2}" stroke="#cdd4db" opacity=".6"/>
+   <g transform="translate(${w}) scale(.61 1)">
+    <circle r="${r}" fill="url(#rubber)" stroke="#656975" stroke-width="1.3"/>
+    <circle r="${r-3}" stroke="${rim}" stroke-width="${bright?3:1.3}" fill="none"/>
+    <circle r="${r-7}" stroke="#0d0f12" stroke-width="1.7" fill="none"/>
+    ${kg>=10?`<circle r="${r-18}" stroke="#5b6069" stroke-width="1.2" fill="#17191f"/>
+    <path d="M-${r-13} 0a${r-13} ${r-13} 0 0 1 ${2*(r-13)} 0" id="brand${i}"/>
+    <text stroke="none" fill="${rim}" font-size="${i?10:12}" font-weight="850" letter-spacing="2"><textPath href="#brand${i}" startOffset="50%" text-anchor="middle">EISEN</textPath></text>`:''}
+    <circle r="14" fill="url(#steel)" stroke="#080b10" stroke-width="1.8"/>
+    <text y="${r-9}" text-anchor="middle" fill="${rim}" stroke="none" font-size="11" font-weight="800">${kg>=5?kg:''}</text>
+   </g>
+  </g>`
+  x=front+2
+  return disc
+ }).join('')
+ return `<svg class="art" viewBox="0 0 168 150" aria-hidden="true" style="stroke:none">
+ <defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#656c78"/><stop offset=".18" stop-color="#f7fafb"/><stop offset=".42" stop-color="#8f99a5"/><stop offset=".68" stop-color="#373d45"/><stop offset=".94" stop-color="#a0a9b5"/><stop offset="1" stop-color="#39404a"/></linearGradient>
+ <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#8b909a"/><stop offset=".08" stop-color="#525860"/><stop offset=".25" stop-color="#30343d"/><stop offset=".53" stop-color="#13161c"/><stop offset=".86" stop-color="#343943"/><stop offset="1" stop-color="#06080a"/></linearGradient>
+ <linearGradient id="rubber" x2=".6" y2="1"><stop stop-color="#494f59"/><stop offset=".56" stop-color="#22262d"/><stop offset="1" stop-color="#111317"/></linearGradient>
+ <linearGradient id="fade"><stop stop-color="#15171b"/><stop offset="1" stop-color="#15171b" stop-opacity="0"/></linearGradient>
+ </defs>
+ <g transform="translate(0 61) rotate(11)">
+  <rect x="0" y="-5" width="56" height="10" fill="url(#steel)"/><rect x="0" y="-6" width="26" height="12" fill="url(#fade)"/>
+  ${discs}
+  <path d="M${x-2} -10H151v20H${x-2}a6 10 0 0 1 0 -20" fill="url(#steel)"/>
+  ${Array.from({length:12},(_,i)=>`<path d="M${114+3*i} -9a5.8 9.5 0 0 0 0 18" fill="none" stroke="#181d27" stroke-width=".65" opacity=".45"/>`).join('')}
+  <ellipse cx="151" rx="6" ry="10" fill="#25292f" stroke="#a2aab6" stroke-width="1.5"/><ellipse cx="151" rx="3.3" ry="6.4" fill="var(--lime)"/>
+ </g></svg>`
+}
+function metrics(){
+ const c=cards.bench,v=c.data[point],delta=v-c.data[12-range],d=c.dates[point]
+ const msg=point===12-range?'Start of range':(delta>0?'+':'')+delta+' kg since '+c.dates[12-range]
+ return `<div class="headline"><p>${d} · Working weight</p><div class="num">${v}<span class="unit">kg</span></div><span class="badge">${delta>0?icon('trend'):''}${msg}</span>${barbell(v)}</div>
+ ${action('load',`<span class="dim">Per side</span><span>${rack(v).join(' + ')} kg ${icon(expanded?'up':'down')}</span>`,'plateLabel','','aria-expanded="'+expanded+'"')}
+ ${expanded?`<p class="caption">20 kg bar + 2 × ${(v-20)/2} kg of plates = ${v} kg. One possible setup for this session.</p>`:''}`
+}
+function session(){
+ const v=cards.bench.data[point],n=sum(log[point])
+ return `<div class="section"><h3>${cards.bench.dates[point]} · ${n} reps</h3>${action('play',icon(playing?'pause':'play')+(playing?'Pause':'Replay'),'text run',playing?'Pause replay':'Replay sessions')}</div>
+ <div class="reps">${log[point].map((r,i)=>`<div><small>Set ${i+1}</small><b>${r} reps</b></div>`).join('')}</div>
+ <p class="caption">${n} reps × ${v} kg · ${(n*v).toLocaleString('en-US')} kg total volume</p>`
+}
+function bench(){
+ return `<div id="metrics">${metrics()}</div>
+ <div class="choices">${[4,8,12].map(n=>action('range'+n,n+' sessions','','','aria-pressed="'+(range===n)+'"')).join('')}</div>
+ <div class="chartbox" role="slider" tabindex="0" aria-label="Inspect session" aria-valuemin="${13-range}" aria-valuemax="12" aria-valuenow="${point+1}" aria-valuetext="${cards.bench.dates[point]}, ${cards.bench.data[point]} kg">${graph('bench')}</div>
+ <div id="sets">${session()}</div>
+ <h3 class="listTitle">Session history</h3>${cards.bench.data.map((v,i)=>i<12-range?'':action('point'+i,`<span>${cards.bench.dates[i]}</span><span>${sum(log[i])} reps · ${v} kg</span>`,'history','','aria-pressed="'+(i===point)+'"')).reverse().join('')}
+ <details><summary>What is working weight?</summary>${cards.bench.help}</details>`
+}
+function dial(){
+ const total=sum(sports.map(s=>sum(s[3]))),chosen=sports[selected]
+ let start=0
+ const arcs=sports.map(([name,,tone,minutes],i)=>{
+  const share=sum(minutes)/total
+  const position=start*360;start+=share
+  const n=Math.round(share*100)
+  const ticks=Array.from({length:n},(_,j)=>{
+   const angle=position+(j+.5)*360*share/n
+   return `<path transform="rotate(${angle})" d="M0 -86V-${selected===i?113:108}" stroke-width="${j===0||j===n-1?2.3:3.3}"/>`
+  }).join('')
+  return `<g data-action="sport${i}" class="arc" style="--n:${i}" stroke="${tones(tone)}" opacity="${selected===-1||i===selected?1:.16}">
+   <circle r="96" transform="rotate(${position-90})" pathLength="100" stroke="transparent" stroke-width="40" stroke-dasharray="${share*100} 100"/>${ticks}
+   <circle r="77" transform="rotate(${position-89})" stroke-width="2.5" pathLength="100" stroke-dasharray="${share*100-.6} 100"/>
+  </g>`
+ }).join('')
+ return `<div class="dial"><svg viewBox="-120 -120 240 240" aria-hidden="true">${arcs}</svg>
+ <div class="hub" aria-live="polite"><p>${chosen?chosen[0]:'Training time'}</p><b style="font-size:${chosen&&sum(chosen[3])%60?25:38}px">${time(chosen?sum(chosen[3]):total)}</b><small style="color:${chosen?tones(chosen[2]):'var(--dim)'}">${chosen?Math.round(sum(chosen[3])*100/total)+'% of total':'4 sports'}</small></div></div>`
+}
+function mix(){
+ const weeks=['Nov 22','Nov 29','Dec 6','Dec 13'],which=selected<0?sports:[sports[selected]]
+ const totals=weeks.map((_,j)=>sum(which.map(s=>s[3][j])))
+ return `<div class="spread titleRow"><p>Last 28 days</p><p>Nov 22 – Dec 19</p></div>${dial()}
+ <div>${sports.map(([name,symbol,tone,mins],i)=>action('sport'+i,`<span class="sportIcon">${icon(symbol)}</span><b>${name}</b><span>${time(sum(mins))}</span><span class="dim">${sum(mins)/6}%</span>`,'sport','','aria-pressed="'+(i===selected)+'" style="--sport:'+tones(tone)+'"')).join('')}</div>
+ <div class="week"><div class="spread"><h3>${selected<0?'All sports':sports[selected][0]} by week</h3>${selected<0?'<small>Week starting</small>':action('all','Show all','text')}</div>
+ <div class="bars">${weeks.map((d,j)=>`<div class="stack"><small>${time(totals[j])}</small><div class="bar">${sports.map((s,i)=>`<i style="background:${tones(s[2])};height:${selected===-1||i===selected?100*s[3][j]/Math.max(...totals):0}%"></i>`).join('')}</div><small>${d}</small></div>`).join('')}</div></div>`
+}
+
+
+const pins={bench:true,mix:true},open={bench:true,mix:true}
+const mount=k=>$(k==='bench'?'left':'right')
+function render(k,enter=false){
+ const c=cards[k],phone=mount(k)
+ const base=`<div class="page" ${open[k]?'inert':''}><div class="spread"><h1>Today</h1><p>Sat, Dec 19</p></div><h2 class="listTitle">At a glance</h2>
+  ${pins[k]?action('open',`<h3 class="row">${icon(c.icon)} ${c.name}</h3>${first?'<p>No entries yet</p>':k==='bench'?'<strong class="num">92.5 kg</strong>'+graph('bench',true,true):'<strong class="num">10 h</strong><p>4 sports · Last 28 days</p>'}`,'tile','','style="width:100%"'):action('pin','Pin '+c.name+' to Today','text')}
+ </div>`
+ phone.style.setProperty('--t',tones(c.tone))
+ const body=first?`<div class="panel"><h3>${k==='bench'?'Start with one session':'Your first activity'}</h3><p>${c.empty}</p></div>`:k==='bench'?bench():mix()
+ phone.innerHTML=base+(open[k]?`<div class="scrim"><section role="dialog" aria-label="${c.name}" class="sheet ${enter?'enter':''}" ${first?'style="height:auto"':''}><header>
+ <span class="row tint">${icon(c.icon)}</span><h2>${c.name}</h2>
+ ${action('pin','<span class="pin row">'+icon('pin')+'</span>','square '+(pins[k]?'on accent':'dim'),pins[k]?'Remove from Today':'Pin to Today')}
+ ${action('close',icon('close'),'square dim','Close')}</header><div class="scroll">${body}</div></section></div>`:'')
+}
+function inspect(i){
+ const box=document.querySelector('.chartbox')
+ if(!box)return
+ const old=point
+ point=Math.min(11,Math.max(12-range,i))
+ $('metrics').innerHTML=metrics()
+ if(old!==point&&playing)$('metrics').querySelector('.art').classList.add('plateIn')
+ box.innerHTML=graph('bench')
+ box.setAttribute('aria-valuenow',point+1)
+ box.setAttribute('aria-valuetext',cards.bench.dates[point]+', '+cards.bench.data[point]+' kg')
+ $('sets').innerHTML=session()
+ document.querySelectorAll('.history').forEach(el=>el.setAttribute('aria-pressed',el.dataset.action==='point'+point))
+}
+function stop(){playing=false;clearInterval(interval)}
+function play(){
+ if(playing){stop();inspect(point);return}
+ playing=true
+ if(point===11)point=12-range
+ inspect(point)
+ interval=setInterval(()=>{if(point>=10)stop();inspect(point+1)},850)
+}
+function scrub(e,box){
+ const r=box.getBoundingClientRect(),t=((e.clientX-r.left)/r.width*300-34)/254
+ const i=12-range+Math.round(t*(range-1))
+ if(i!==point||playing){stop();inspect(i)}
+}
+document.addEventListener('pointerdown',e=>{
+ const box=e.target.closest('.chartbox')
+ if(!box)return
+ box.setPointerCapture(e.pointerId)
+ scrub(e,box)
+})
+document.addEventListener('pointermove',e=>{
+ const box=e.target.closest('.chartbox')
+ if(box?.hasPointerCapture(e.pointerId))scrub(e,box)
+})
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('.chartbox')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){
+  e.preventDefault();stop();inspect(e.key==='Home'?0:e.key==='End'?11:point+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1))
+ }
+ if(e.key==='Escape'){
+  const k=e.target.closest('#right')||$('pair').classList.contains('second')?'mix':'bench'
+  if(k==='bench')stop()
+  open[k]=false;render(k)
+ }
+})
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-action]')?.dataset.action||(e.target.classList.contains('scrim')?'close':'')
+ if(!a)return
+ const k=e.target.closest('#left')?'bench':'mix',phone=mount(k)
+ if(a==='play'){play();return}
+ if(k==='bench')stop()
+ if(a==='pin')pins[k]=!pins[k]
+ if(a==='open'||a==='close')open[k]=a==='open'
+ if(a==='load')expanded=!expanded
+ if(a.startsWith('range')){range=+a.slice(5);point=11}
+ if(a.startsWith('point')){inspect(+a.slice(5));phone.querySelector('.scroll').scrollTop=0;return}
+ if(a.startsWith('sport')){const i=+a.slice(5);selected=selected===i?-1:i}
+ if(a==='all')selected=-1
+ const top=phone.querySelector('.scroll')?.scrollTop||0
+ render(k,a==='open')
+ if(open[k]&&a!=='open')phone.querySelector('.scroll').scrollTop=top
+ if(e.detail===0)phone.querySelector('button[data-action="'+a+'"]')?.focus({preventScroll:true})
+ if(a==='pin'&&open[k]){
+  phone.insertAdjacentHTML('beforeend',`<div class="toast" role="status">${pins[k]?'Pinned to Today':'Removed from Today'}</div>`)
+  const toast=phone.querySelector('.toast')
+  setTimeout(()=>toast.remove(),1800)
+ }
+})
+$('state').onchange=()=>{stop();first=$('state').selectedIndex===1;for(const k of Object.keys(cards)){ open[k]=true;render(k) }}
+$('screen').onchange=()=>{$('pair').classList.toggle('second',$('screen').selectedIndex===1)}
+$('accent').onchange=()=>{$('pair').style.setProperty('--lime',$('accent').value)}
+render('bench');render('mix')
+</script></body></html>

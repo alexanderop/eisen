@@ -23,6 +23,7 @@ class ArchitectureTest {
 
     /** Feature A's code may use feature B's pure packages. One line per edge, with the reason. */
     private val featureEdges: Set<Pair<String, String>> = setOf(
+        "shell" to "workout", // the weekly goals editor and availability of the next routine
         "progress" to "workout", // the charts and the calendar are drawn from finished workouts
         "progress" to "timer", // and from finished timer sessions
         "share" to "workout", // what is shared is a finished workout
@@ -35,6 +36,10 @@ class ArchitectureTest {
 
     /** Feature A's `ui` may embed feature B's `ui`. One line per edge, with the reason. */
     private val uiEdges: Set<Pair<String, String>> = setOf(
+        "shell" to "home", // Today's layout contains home cards
+        "shell" to "progress", // the stats gallery, cards and step editor
+        "shell" to "settings", // the settings page hosts feature editors
+        "shell" to "food", // the nutrition goal editor
         "history" to "progress", // the History tab shows the progress charts as its second view
         "history" to "share", // a workout in the history can be shared (ShareWorkoutSheet)
         "history" to "workout", // a workout in the history uses the workout screen's card shape and set descriptions

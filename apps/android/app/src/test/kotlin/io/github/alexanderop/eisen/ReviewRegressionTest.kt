@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.core.TimerEpoch
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.app.state.*
 import io.github.alexanderop.eisen.feature.food.*

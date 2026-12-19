@@ -1,4 +1,4 @@
-package io.github.alexanderop.eisen
+package io.github.alexanderop.eisen.feature.shell.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -34,7 +34,7 @@ import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
 import io.github.alexanderop.eisen.core.ui.sportIcon
-import io.github.alexanderop.eisen.feature.food.weightOf
+import io.github.alexanderop.eisen.app.elm.weighedToday
 import io.github.alexanderop.eisen.feature.progress.ui.StepEntry
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +79,7 @@ internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
                     dispatch(Msg.Nav.ShowTimerPage(TimerPage.TIMERS))
                 }
             }
-            val logged = weightOf(model.state.weights, today(model)) != null
+            val logged = weighedToday(model)
             Action(Icons.Scale, if (logged) "Update weight" else "Log weight") {
                 open = false
                 dispatch(Msg.Weight.Open())

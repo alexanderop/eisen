@@ -3,6 +3,7 @@ package io.github.alexanderop.eisen.app.elm
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.app.state.cleanTodayCards
 import io.github.alexanderop.eisen.feature.food.localDay
+import io.github.alexanderop.eisen.core.TimerEpoch
 import io.github.alexanderop.eisen.feature.timer.aligned
 import io.github.alexanderop.eisen.feature.workout.HOLD_LEAD_IN_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_HELD_SECONDS
@@ -26,25 +27,38 @@ internal infix fun Model.and(cmds: List<Cmd>): Next = this to cmds
 
 internal infix fun Model.and(cmd: Cmd): Next = this to listOf(cmd)
 
+private fun Model.alignTimer(env: Env): Model {
+    val running = timer as? TimerState.Running ?: return this
+    val run = running.run.aligned(env.epoch)
+    if (run === running.run) return this
+    val shift = run.startedAt - running.run.startedAt
+    return copy(timer = running.copy(run = run, tappedAt = running.tappedAt?.plus(shift)), now = env.now)
+}
+
 fun update(msg: Msg, model: Model, env: Env): Next {
-    val running = model.timer as? TimerState.Running
-    if (running != null) {
-        val run = running.run.aligned(env.epoch)
-        if (run !== running.run) {
-            // The audio schedule is already relative. Move the display, notification and
-            // persisted timestamps onto that same timeline before interpreting any input.
-            val shift = run.startedAt - running.run.startedAt
-            val adjusted = running.copy(run = run, tappedAt = running.tappedAt?.plus(shift))
-            val (next, commands) = reduce(msg, model.copy(timer = adjusted, now = env.now), env)
-            val current = next.timerRun ?: return next and commands
-            val extra = buildList {
-                if (commands.none { it is Cmd.SaveTimer }) add(Cmd.SaveTimer(current))
-                if (commands.none { it is Cmd.ShowTimer }) add(Cmd.ShowTimer(timerNotice(current, env.now, next.state)))
-            }
-            return next and commands + extra
+    val training = model.alignTraining(env.epoch, env.now)
+    val aligned = training.alignTimer(env)
+    val (next, commands) = reduce(msg, aligned, env)
+    if (aligned === model) return follow(model, next, commands, env.epoch)
+
+    // Audio is already relative. Update retained deadlines and notices unless the action replaced them.
+    val extra = buildList {
+        val current = next.timerRun
+        if (aligned !== training && current != null) {
+            if (commands.none { it is Cmd.SaveTimer }) add(Cmd.SaveTimer(current))
+            if (commands.none { it is Cmd.ShowTimer }) add(Cmd.ShowTimer(timerNotice(current, env.now, next.state)))
+        }
+        val live = next.state.liveTraining
+        if (training !== model && live != null && !live.reviewing && current == null && commands.none { it is Cmd.ShowTimer }) {
+            add(liveNotice(live, env.now))
+        }
+        val rest = next.rest
+        if (rest != null && rest != model.rest && commands.none { it is Cmd.SaveRest }) {
+            add(Cmd.SaveRest(rest))
+            addAll(restoreRestCmds(rest, env.now, next.notifications.granted))
         }
     }
-    return reduce(msg, model, env)
+    return follow(model, next, commands + extra, env.epoch)
 }
 
 private fun reduce(msg: Msg, model: Model, env: Env): Next {
@@ -109,7 +123,7 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
     }
     // Where the clock is read anew, what the dailies log by themselves is logged: the app back in front, another tab, the Food tab.
     val dated = if (msg is Msg.App.Foreground || msg is Msg.Nav.SelectTab || msg == Msg.Food.Open) withDailies(next) else next
-    return follow(model, dated, cmds)
+    return dated and cmds
 }
 
 /** The tag of the "Workout discarded" snackbar, so it goes away when the discard can no longer be undone. */
@@ -127,7 +141,7 @@ const val DISCARD_UNDO_MS = 6_000L
  * can no longer be undone, and what lies over the workout goes once it no longer belongs to it
  * (see [fitting]).
  */
-private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
+private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpoch?): Next {
     // The workout belongs to the session. Nothing else may put a different one on disk.
     var model = if (after.state.active == after.session.active) after else after.withState { it.copy(active = after.session.active) }
     if (model.food.photo != null && !model.food.waitingForPhoto() && !model.food.readingPhoto()) {
@@ -175,6 +189,8 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
         val ids = if (model.health.enabled) model.state.foodLog.mapTo(mutableSetOf()) { it.id } else emptySet()
         model = model.withState { it.copy(pendingNutrition = it.pendingNutrition.intersect(ids)) }
     }
+    val timed = model.state.withTrainingClock(epoch)
+    if (timed !== model.state) model = model.copy(state = timed)
     if (model.state !== before.state && model.state != before.state) {
         // A slow file picker provider must never overwrite edits made after Restore.
         if (model.restoreId != null) {
@@ -677,6 +693,7 @@ private fun app(msg: Msg.App, model: Model, env: Env): Next = when (msg) {
         val (updated, reads) = steps(Msg.Steps.Refresh, ready, env)
         updated and checks + cmds + reads
     }
+    Msg.App.WorkoutTick -> if (model.visible && showsWorkout(model)) model.copy(now = env.now).only() else model.only()
     Msg.App.Background -> model.copy(visible = false)
         .health { it.copy(retryNutritionOnReturn = it.enabled && model.state.pendingNutrition.isNotEmpty()) }.only()
     is Msg.App.LaunchWorkout -> launch(msg, model, env)

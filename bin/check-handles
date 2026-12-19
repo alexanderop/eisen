@@ -4,13 +4,21 @@
 # "+ Add food" in b67b8a9 failed every release for three pushes. This catches it as the string changes: every string
 # taken out of the app's sources since [base] (default: where this branch left origin/main, the working copy included)
 # that no source has any more, and that a journey still looks for, as written or regex-escaped as eisenctl wants it.
-# Usage: bin/check-handles [base], or bin/check-handles --history for every string ever taken out (a sweep).
+# Usage: bin/check-handles [base], or bin/check-handles --history for every string ever taken out (a sweep). CI passes
+# the commit before the push or the pull request's base: there HEAD is origin/main, and the default would compare
+# nothing with nothing.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 base="${1:-$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD)}"
+# A base git does not have (a shallow clone, a typo) would diff nothing and pass: say so instead.
+if [ "$base" != --history ] && ! git rev-parse --quiet --verify "$base^{commit}" > /dev/null; then
+  echo "check-handles: no commit '$base' here to compare with (a shallow clone? fetch it first)" >&2
+  exit 1
+fi
 changes() { if [ "$base" = --history ]; then git log -p --unified=0 --format= -- "$sources"; else git diff --unified=0 "$base" -- "$sources"; fi; }
 sources=apps/android/app/src/main
-journeys=(.claude/skills/verify-eisen/features/*.md .claude/skills/verify-eisen/bin/eisenctl .claude/skills/verify-eisen/SKILL.md)
+journeys=(.claude/skills/verify-eisen/features/*.md .claude/skills/verify-eisen/bin/eisenctl .claude/skills/verify-eisen/SKILL.md
+  .claude/skills/verify-eisen/release-journey)
 
 # The strings of diff lines starting with $1. A filled-in string ("New target: ${kcal} kcal") counts by its start, up
 # to the first template, when that start is long enough to name something ("New target: "), and ends in "*".
@@ -33,8 +41,9 @@ while IFS= read -r text; do
   for form in "$text" "$escaped" "${escaped//\\/\\\\}"; do
     if [ "$start" = 1 ]; then found="$(grep -nF -- "\"$form" "${journeys[@]}" 2>/dev/null)"
     else found="$(grep -nF -- "\"$form\"" "${journeys[@]}" 2>/dev/null)"; fi
-    # Only where a journey acts (eisenctl ... or eisenctl's own go ...), not prose that quotes a text.
-    found="$(printf '%s' "$found" | grep -E '^[^:]+:[0-9]+:.*(eisenctl |(^|[^a-z])go )')"
+    # Only where a journey acts (eisenctl ..., eisenctl's own go ..., a step of release-journey), not prose that quotes
+    # a text.
+    found="$(printf '%s' "$found" | grep -E '^[^:]+:[0-9]+:.*(eisenctl |(^|[^a-z])go )|^[^:]*release-journey:[0-9]+:[a-z]')"
     [ -n "$found" ] && hits+="$found"$'\n'
   done
   [ -n "$hits" ] && broken+=("\"$text$([ "$start" = 1 ] && echo ...)\" is gone from the app, but a journey still looks for it:"$'\n'"$(printf '%s' "$hits" | sort -u)")

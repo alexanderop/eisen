@@ -11,6 +11,8 @@ import io.github.alexanderop.eisen.feature.timer.TimerMode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import io.github.alexanderop.eisen.feature.timer.TimerPreset
+import io.github.alexanderop.eisen.core.TimerEpoch
+import io.github.alexanderop.eisen.feature.timer.aligned
 import io.github.alexanderop.eisen.feature.timer.TimerRun
 import io.github.alexanderop.eisen.feature.timer.TimerSession
 import io.github.alexanderop.eisen.feature.timer.wod.Wod
@@ -502,12 +504,14 @@ data class Flags(
     /** The phone's time zone at the start. */
     val zone: ZoneId = ZoneOffset.UTC,
     val stepsEnabled: Boolean = false,
+    val epoch: TimerEpoch? = null,
 )
 
 /** The first model, and what has to happen right away. Elm's `init`. */
 fun init(flags: Flags): Pair<Model, List<Cmd>> {
     val state = flags.state ?: freshState()
     val model = Model(
+        rest = flags.savedRest,
         // Only a missing file is a first start. The runtime reports read failures separately.
         state = state,
         nav = Navigation(workoutOpen = state.active != null, timerPage = flags.timerPage),
@@ -518,11 +522,11 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
         plainFoods = flags.plainFoods,
         zone = flags.zone,
         food = FoodModel(plate = flags.savedPlate.map(::plateItemWithin).take(MAX_PLATE_ITEMS)),
-    )
+    ).alignTraining(flags.epoch, flags.now)
     val cmds = mutableListOf<Cmd>()
     // The interval timer first: a run that still goes covers everything, so no rest can run under it.
-    val (timed, more) = restoreTimer(model, flags.savedTimer, flags.now)
-    val saved = flags.savedRest
+    val (timed, more) = restoreTimer(model.copy(rest = null), flags.savedTimer?.aligned(flags.epoch), flags.now)
+    val saved = model.rest
     val restored = when {
         saved == null -> timed
         // A run starts by ending the rest, and no rest starts under a run: when both were kept (written to
@@ -535,6 +539,7 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
         // with it, a kill took the countdown: both are put back. Setting them again when they survived
         // changes nothing, the same alarms and the same notification are replaced.
         timed.session.active != null -> {
+            if (saved != flags.savedRest) cmds += Cmd.SaveRest(saved)
             cmds += restoreRestCmds(saved, flags.now, flags.notifications.granted)
             timed.copy(rest = saved)
         }
@@ -551,7 +556,7 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
     // What the dailies logged by themselves while the app was closed, dated at their times.
     val dated = withDailies(restored)
     // After `more`, which may save the filed timer run without them: the last save is the one that stays.
-    val dailies = if (dated.state != restored.state) listOf(Cmd.Save(dated.state)) else emptyList()
+    val dailies = if (dated.state != restored.state || model.state != state) listOf(Cmd.Save(dated.state)) else emptyList()
     // The screen of a running rest comes back put away to the rest bar, so a tap on the bar opens it.
     val (ready, live) = restoreLive(dated.copy(overlay = fitting(dated, dated.overlay)))
     return ready to cmds + more + dailies + live

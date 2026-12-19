@@ -24,9 +24,25 @@ class RulesTest {
         Regex("""^import (android|androidx)\.""") to "imports Android: that belongs in runtime or ui",
         Regex("""^import java\.(io|net|nio\.file|nio\.channels)\.""") to "does input or output: that is a Cmd",
         Regex("""System\.(currentTimeMillis|nanoTime)|Instant\.now|LocalDate(Time)?\.now""") to "reads the clock: take the time from Env",
+        Regex("""ZoneId\.systemDefault|TimeZone\.getDefault""") to "reads the phone's time zone: take the zone from Env",
         Regex("""Math\.random|\bRandom\(\)|UUID\.randomUUID""") to "rolls dice of its own: take a seed or an id from Env",
         Regex("""\bthrow [A-Z]""") to "throws: give the failure back as a value",
     )
+
+    @Test fun `only the launcher belongs outside the package rules`() {
+        val rootFiles = sources.filter { it.parentFile == root }.map { it.name }
+        assertEquals("Put cross-feature screens in feature/shell/ui and declare their dependencies", listOf("MainActivity.kt"), rootFiles)
+    }
+
+    @Test fun `views get wall time from the model`() {
+        val reads = Regex("""System\s*\.\s*currentTimeMillis|\b(?:Instant|LocalDate|LocalDateTime|ZonedDateTime)\s*\.\s*now\b""")
+        val broken = sources.filter { "/ui/" in it.invariantSeparatorsPath || it.parentFile == root }.flatMap { file ->
+            file.readLines().mapIndexedNotNull { index, line ->
+                if (reads.containsMatchIn(line.substringBefore("//"))) "${file.relativeTo(root)}:${index + 1}" else null
+            }
+        }
+        assertTrue("Read model.now and subscribe in Sub.kt instead: $broken", broken.isEmpty())
+    }
 
     @Test fun `the domain stays pure`() {
         val files = domain

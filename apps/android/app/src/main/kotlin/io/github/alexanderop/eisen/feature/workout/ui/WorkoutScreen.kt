@@ -203,7 +203,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
             LaunchedEffect(restScreen) {
                 if (restScreen != null && restScreen !is RestScreen.Minimised) dispatch(Msg.Rest.Minimise)
             }
-            Surface(if (holding != null) Modifier.clearAndSetSemantics { } else Modifier, color = EisenColors.Background, contentColor = EisenColors.Foreground) {
+            Box(if (holding != null) Modifier.clearAndSetSemantics { } else Modifier) {
                 FocusWorkout(
                     model, run, records, dispatch, focusedId, onSelect = select,
                     onOverview = { mode = Mode.WORKOUT }, onWarmup = { mode = Mode.WARMUP },

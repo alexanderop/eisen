@@ -16,6 +16,10 @@ import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.StandardCopyOption
 
+internal enum class ReadProblem { DAMAGED, NEWER_VERSION, STORAGE }
+
+internal class StateReadFailure(val problem: ReadProblem) : IllegalStateException("Cannot read saved state: $problem")
+
 private const val STATE = "eisen.json"
 private const val RUN = "timer-run.json"
 private const val PLATE = "plate.json"
@@ -64,9 +68,11 @@ internal class LocalFiles(private val directory: File) {
     }
 
     fun state() = file(STATE).readIfPresent()?.let { text ->
-        val loaded = loadState(text)
-        check(loaded is Loaded.Ok) { "Cannot read saved state" }
-        loaded.state
+        when (val loaded = loadState(text)) {
+            is Loaded.Ok -> loaded.state
+            is Loaded.TooNew -> throw StateReadFailure(ReadProblem.NEWER_VERSION)
+            is Loaded.Broken, Loaded.NotJson, Loaded.NotEisen -> throw StateReadFailure(ReadProblem.DAMAGED)
+        }
     }
 
     fun timer() = file(RUN).readIfPresent()?.let { StateJson.decodeFromString(TimerRun.serializer(), it) }

@@ -16,21 +16,34 @@
   deletes `apps/web` moves that directory and the voice scripts in `apps/web/scripts` first, and
   removes `.github/workflows/deploy.yml`.
 
+## Product decisions
+
+- For brainstorming or a prototype request, show the shortest complete flow and let the owner try
+  it before building the feature. Include first use, a populated screen and customization where it
+  matters. An explicit request to implement is enough to start.
+- A push needs a clear destination. If dictation makes it ambiguous, use the agreed destination
+  from this conversation or clarify before publishing.
+
+## Independent tasks
+
+Use `bin/task start <name>` for independent implementations. Work in the printed directory.
+It starts from fetched `origin/main` by default. Use `--base <commit>` for a dependent change.
+Leave unrelated uncommitted edits in their original checkout.
+
 ## Checks
 
 ```sh
-bin/check     # unit tests with the architecture and purity rules, then the debug build
+bin/check     # regression checks, JVM and screen tests, lint, debug build and journey handles
 ```
 
 - **Cheap checks first.** A Stop hook (`.claude/hooks/stop-check.sh`) runs `bin/check` when the
   Android sources changed and refuses to end the turn on a failure.
-- **Main stays green.** After a push to `main`, check the run of `Android APK`
-  (`gh run list --workflow=android.yml -L 1`) and fix a red one before the next push: a failed
-  release journey publishes no release. In December 2026 three pushes went out on a red `main` because
-  nobody looked.
-- **The release journey runs only in CI**, on the signed APK, and finds its buttons by their whole text.
-  `SmokeHandlesTest` holds every text of `eisenctl release-smoke` against the app's strings, so a
-  renamed button fails `bin/check` instead of the release. Rename a button, fix the journey with it.
+- **Main stays green.** After a push, follow `Android APK` through publication. Check
+  `bin/release-status <pushed-sha>` before saying a build is available. Fix a failed run before
+  the next feature push.
+- **One release journey.** `ReleaseJourneyScreenTest` runs the navigation in
+  `.claude/skills/verify-eisen/release-journey` locally. CI runs it on the signed APK with the
+  phone-only steps. Change the journey alongside any button or screen it uses.
 - **No journey looks for a string the app dropped.** `bin/check-handles` (part of `bin/check`) lists
   every string taken out of the app since `origin/main` and fails when a journey in
   `verify-eisen/features/` or `eisenctl` still uses it. `bin/check-handles --history` sweeps all of git.
@@ -63,11 +76,14 @@ trailer to every commit that changes the app:
 
 ```
 Verified: emulator, tests     # eisenctl ran these sources, and bin/check passed on them
-Verified: tests               # bin/check passed, nobody ran the app
+Verified: tests               # bin/check passed, including screen tests
 Verified: none                # neither
 ```
 
-A stamp only counts for the exact sources it was made on: edit a file and it is gone. Unverified
-commits: `git log --grep='^Verified: none'`. The gate (`git config eisen.gate off|observe|enforce`,
+The trailer records the staged inputs at commit time. After a rebase use `bin/task check HEAD`.
+For a partial commit use `bin/task check --staged`. Both check the exact files in a temporary
+worktree. `bin/task verified <commit>` shows later checks too, without rewriting the commit.
+
+The gate (`git config eisen.gate off|observe|enforce`,
 default `observe`) logs or blocks a `none` commit unless its message says why in a trailer
 `Unverified: <reason>`; the log is `.git/eisen/gate.log`.

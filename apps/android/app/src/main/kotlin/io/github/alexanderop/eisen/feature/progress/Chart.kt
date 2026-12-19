@@ -39,10 +39,11 @@ private fun dayOf(time: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(ti
 private fun LocalDate.millis(zone: ZoneId): Long = atStartOfDay(zone).toInstant().toEpochMilli()
 
 /** Monday 00:00 of the week the moment is in, in local time. */
-fun weekStart(time: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
+fun weekStart(time: Long, zone: ZoneId): Long =
     dayOf(time, zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).millis(zone)
 
 class CalendarDay(
+    val date: LocalDate,
     /** Local midnight. */
     val time: Long,
     val today: Boolean,
@@ -60,7 +61,7 @@ fun calendarWeeks(
     history: List<Workout>,
     now: Long,
     weeks: Int,
-    zone: ZoneId = ZoneId.systemDefault(),
+    zone: ZoneId,
     timers: List<TimerSession> = emptyList(),
     activities: List<ActivitySession> = emptyList(),
 ): List<List<CalendarDay>> {
@@ -72,7 +73,7 @@ fun calendarWeeks(
     return List(weeks) { week ->
         List(7) { day ->
             val date = first.plusDays((week * 7 + day).toLong())
-            CalendarDay(date.millis(zone), date == today, date > today, byDay[date] ?: emptyList(), timersByDay[date].orEmpty(), activitiesByDay[date].orEmpty())
+            CalendarDay(date, date.millis(zone), date == today, date > today, byDay[date] ?: emptyList(), timersByDay[date].orEmpty(), activitiesByDay[date].orEmpty())
         }
     }
 }
@@ -81,7 +82,7 @@ fun calendarWeeks(
  * Weeks in a row with at least one workout, counted back from now.
  * A current week without a workout yet does not break the streak: it is not over.
  */
-fun weekStreak(times: List<Long>, now: Long, zone: ZoneId = ZoneId.systemDefault()): Int {
+fun weekStreak(times: List<Long>, now: Long, zone: ZoneId): Int {
     fun monday(time: Long): LocalDate = dayOf(time, zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val trained = times.map(::monday).toSet()
     var week = monday(now)

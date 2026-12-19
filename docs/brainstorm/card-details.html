@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eisen · Progress card details</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 var(--font-sans,system-ui,sans-serif);color:var(--foreground,#727988)}
+main{max-width:780px;margin:auto}
+.tools,.row,.spread,header,.choices,.inline{display:flex;align-items:center;gap:8px}
+.spread,.tools{justify-content:space-between}
+.tools{flex-wrap:wrap;font-size:13px;margin:0 0 8px;min-height:44px}
+.tools select{padding:7px 8px;border:1px solid var(--border,#7777);border-radius:var(--radius,9px);background:var(--card,transparent);color:inherit;font:inherit}
+button,select{cursor:pointer}
+button{color:inherit;background:none;border:0;padding:0;min-height:48px;font:inherit;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;transition:filter .15s,transform .15s}
+button:hover{filter:brightness(1.16)}
+button:active{transform:scale(.975)}
+:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+#pair{--lime:#c8f031;--blue:#81c7ff;--purple:#c7a6ff;--peach:#ffb780;--text:#f4f5f7;--dim:#a4abb7;--line:#2b2f37;--soft:#1f2228;--surface:#15171b;--base:#0b0c0e;
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;color:var(--text);font:14px/1.4 Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.phone{height:652px;position:relative;background:var(--base);border-radius:28px;overflow:hidden;isolation:isolate;color-scheme:dark}
+.page,.scroll{overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+.page{height:100%;padding:16px}
+h1,h2,h3,p{margin:0}
+h1{font-size:30px;font-weight:800;letter-spacing:-.6px}
+h2{font-size:20px;letter-spacing:-.3px;line-height:26px}
+h3{font-size:17px;line-height:23px}
+p,.dim,small{color:var(--dim);font-weight:400}
+small{font-size:12px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tint{color:var(--t)}
+.accent,.text{color:var(--lime)}
+.text svg{width:17px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.tile,.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.tile{display:flex;align-items:stretch;justify-content:space-between;flex-direction:column;text-align:left;gap:10px;min-width:0;min-height:148px}
+.tile:first-child{grid-column:1/-1;padding:16px;gap:8px;min-height:202px}
+.grid.empty .tile{min-height:96px;justify-content:center}.tile .row{gap:6px;line-height:20px}
+.tile:not(:first-child) .row svg{width:18px}
+.tile .num{font-size:25px}
+.tile:first-child .num{font-size:34px}
+.num{font-size:44px;line-height:1.1;letter-spacing:-1.3px;font-weight:750}
+.unit{margin-left:4px;color:var(--dim);font-size:16px;letter-spacing:0;font-weight:500}
+.badge{background:color-mix(in srgb,var(--t) 11%,transparent);color:var(--t);border-radius:8px;padding:4px 8px;font-size:14px;font-weight:650}
+.scrim{position:absolute;inset:0;background:#0009;display:flex;align-items:flex-end}
+.sheet{width:100%;max-height:calc(100% - 58px);background:var(--surface);border-radius:28px 28px 0 0;display:flex;flex-direction:column;padding-top:12px}
+.sheet:before{content:'';width:34px;height:4px;border-radius:4px;background:#686d75;flex:none;margin:0 auto 4px}
+header{margin:0 6px 6px 16px;gap:0}
+header h2{flex:1;margin-left:9px}
+.square{width:48px;border-radius:50%;flex:none}
+.square:hover,.history:hover{background:#ffffff09}
+.pin{transform:rotate(32deg)}
+.on .pin path{fill:currentColor}
+.scroll{padding:0 16px 18px}
+.kicker{margin:4px 0 4px}
+.desc{font-size:14px;margin-top:6px}
+.choices{margin:16px 0 12px;gap:3px}
+.choices button{flex:1;background:var(--soft);border-radius:5px;font-size:14px}
+.choices button:first-child{border-radius:28px 5px 5px 28px}
+.choices button:last-child{border-radius:5px 28px 28px 5px}
+.choices button[aria-pressed=true],.primary{border-radius:28px;color:#11140a;background:var(--lime)}
+.primary{width:100%;font-size:15px;min-height:52px;border-radius:14px;margin-top:16px}
+.chart{width:100%;display:block;overflow:visible;stroke:none;cursor:crosshair;touch-action:pan-y}
+.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;margin:3px 0 0}
+.history,.item{width:100%;min-height:50px;justify-content:space-between;border-top:1px solid var(--line);text-align:left;font-size:15px}
+.history span:first-child,.item span:first-child{font-weight:400}
+.history[aria-pressed=true]{color:var(--t)}
+.listTitle{margin:20px 0 9px}
+details{margin:14px 0 0;color:var(--dim)}
+summary{cursor:pointer;padding:14px 0;font-weight:600}
+.panel{padding:16px;margin-top:12px}
+.panel p{margin-top:7px}
+.ring{display:grid;place-items:center;flex:none}
+.ring>*{grid-area:1/1}
+.ring svg{height:auto;width:100%;transform:rotate(-90deg);stroke-linecap:butt}
+.ring b{font-size:21px}
+.center{display:flex;justify-content:center;align-items:center;gap:14px;margin:18px 0}
+.mini{display:flex;justify-content:center;align-items:center;gap:8px}
+.mini b{font-size:15px}
+.track{height:7px;border-radius:10px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--t);border-radius:10px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.large{font-size:26px;letter-spacing:-.5px}
+.toast{position:absolute;bottom:15px;left:16px;right:16px;background:var(--line);padding:10px 14px;border-radius:14px;box-shadow:0 6px 24px #0007}
+.toast button{min-height:48px}
+@media(max-width:640px){#pair{display:block;max-width:384px;margin:auto}#left{display:none}.tools{max-width:384px;margin:0 auto 8px}.tools>span{display:none}}
+@media(max-width:346px){.tile{padding:10px}.page{padding-inline:12px}.num{font-size:37px}.badge{font-size:12px}.choices button{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.enter{animation:rise .29s cubic-bezier(.18,.85,.25,1.05)}@keyframes rise{from{transform:translateY(25%);opacity:.3}}}
+</style></head>
+<body><main>
+<div class="tools"><span>Choose a card to explore its details</span><div class="row"><select id="state" aria-label="Sample data"><option>Sample data</option><option>First use</option></select><select id="accent" aria-label="Eisen accent"><option value="#c8f031">Lime</option><option value="#5eeba5">Mint</option><option value="#a99bff">Violet</option><option value="#ff7ec2">Pink</option><option value="#e9e4d8">Chalk</option></select></div></div>
+<div id="pair"><div class="phone" id="left"></div><div class="phone" id="right"></div></div>
+</main><script>
+const paths = {
+  home:'M3 11 12 3l9 8v9h-6v-6H9v6H3z', train:'M4 7v10M7 5v14M17 5v14M20 7v10M7 12h10M2 12h2M20 12h2',
+  food:'M4 3v6q0 3 4 3t4-3V3M8 3v18M19 3q-4 2-4 10h4M19 3v18', progress:'M5 20V10m7 10V4m7 16v-7',
+  pin:'M7 3h10v2l-2 1v5l4 4v1H5v-1l4-4V6L7 5zM12 16v6', plus:'M5 12h14M12 5v14',
+  edit:'M3 21l4-1L21 6l-3-3L4 17zM15 6l3 3', up:'M6 15l6-6 6 6', down:'M6 9l6 6 6-6',
+  close:'M6 6l12 12M6 18 18 6', right:'M9 6l6 6-6 6', check:'M4 12l5 5L20 6',
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',
+  clock:'M12 3a9 9 0 1 0 .1 0M12 7v5l3 2', scale:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM7 9q5-4 10 0m-5 3 2-4',
+  bolt:'M14 2 4 14h7l-1 8 10-12h-7z', play:'M6 4v16l13-8z', trend:'M3 17l6-6 4 4 8-9M15 6h6v6',
+  medal:'M8 11 3 3h6l3 5 3-5h6l-5 8M12 10a6 6 0 1 0 .1 0M12 14v4m-2-2h4',
+  share:'M18 3a3 3 0 1 0 .1 0M18 15a3 3 0 1 0 .1 0M6 9a3 3 0 1 0 .1 0M9 11l6-4M9 13l6 4',
+  sliders:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0'
+}
+const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`
+const action = (act, body, cls='', label='', attrs='') =>
+  `<button data-action="${act}" class="${cls}" ${label ? `aria-label="${label}"` : ''} ${attrs}>${body}</button>`
+paths.pie='M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8'
+paths.target='M12 3a9 9 0 1 0 .1 0M12 7a5 5 0 1 0 .1 0M12 12h.01'
+const $=id=>document.getElementById(id)
+const cards={
+ bench:{name:'Bench Press',icon:'train',tone:'lime',unit:'kg',period:'sessions',data:[77.5,80,80,82.5,82.5,85,85,87.5,85,90,87.5,92.5],dates:['Nov 10','Nov 14','Nov 17','Nov 21','Nov 24','Nov 28','Dec 1','Dec 5','Dec 8','Dec 12','Dec 15','Dec 19'],label:'Working weight',help:'The heaviest weight you reached on every logged set in a session.',empty:'Log a Bench Press set in a workout. Your first session sets the baseline.'},
+ goal:{name:'Lift goal',icon:'target',tone:'lime',empty:'Choose a target weight and date for Bench Press.'},
+ mix:{name:'Training mix',icon:'pie',tone:'blue',empty:'Finish a timed activity to see how your training time is split by sport.'},
+ weight:{name:'Body weight',icon:'scale',tone:'purple',unit:'kg',period:'readings',data:[80.4,80.8,80.1,79.8,80.2,79.6,79.8,79.3,79.7,79.2,79.4,79.1],label:'Weigh-in',help:'Each point is a logged weigh-in. Missing days are excluded.',empty:'Log your first weigh-in to start tracking changes in body weight.'},
+ protein:{name:'Protein',icon:'food',tone:'peach',unit:'g',period:'days',data:[130,115,142,125,94,152,134,null,116,158,129,138],label:'Daily protein',help:'Totals come from your food diary. A dash means no food was logged that day.',empty:'Log a meal to see your daily protein total and progress toward your goal.'}
+}
+const keys=Object.keys(cards), sports=[['Strength',300,'blue'],['Running',180,'purple'],['Cycling',90,'peach'],['Walking',30,'#72dfb7']]
+const color=t=>t.startsWith('#')?t:'var(--'+t+')'
+let active='bench',pins=new Set(keys),range=8,point=11,goal=100,draft=100,edit=false,first=false,undo=null
+const dates=c=>c.dates||Array.from({length:12},(_,i)=>'Dec '+(8+i))
+const num=(v,u='kg')=>'<span class="num">'+v+'<span class="unit">'+u+'</span></span>'
+function ring(mix,size,center=''){
+ let shift=0
+ const arcs=(mix?sports:[['',(92.5-80)/(goal-80)*600,'lime']]).map(([,v,t])=>{
+   const n=v/6,s='<circle cx="50" cy="50" r="44" stroke="'+color(t)+'" stroke-width="10" pathLength="100" stroke-dasharray="'+(n-(mix?0.9:0))+' 100" stroke-dashoffset="-'+shift+'"/>'
+   shift+=n;return s
+ }).join('')
+ return '<div class="ring" style="width:'+size+'px"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" stroke="var(--line)" stroke-width="10"/>'+arcs+'</svg>'+center+'</div>'
+}
+function graph(k,mini=false,wide=false){
+ const c=cards[k],bars=k==='protein',n=mini?8:range,a=c.data.slice(-n),d=dates(c).slice(-n),idx=mini?n-1:point-12+n
+ const H=mini?(wide?62:36):154,W=300,L=mini?6:34,R=mini?6:12,T=mini?6:15,B=H-(mini?5:12)
+ const step=bars?80:k==='bench'?5:0.5
+ const low=bars?0:Math.floor(Math.min(...a)/step)*step,high=bars?160:Math.ceil(Math.max(...a)/step)*step
+ const x=i=>L+(W-L-R)*(i+(bars ? .5 : 0))/(n-(bars?0:1)),y=v=>T+(B-T)*(high-v)/(high-low)
+ const stroke='var(--t)',id='fill'+k+(mini?(wide?'w':'m'):'d')
+ let s='<svg class="chart" '+(mini?'':'data-plot="'+k+'"')+' viewBox="0 0 300 '+H+'" preserveAspectRatio="none" style="height:'+H+'px" aria-hidden="true">'
+ if(!mini)for(let v=low;v<=high+.001;v+=step){
+  s+='<text x="0" y="'+(y(v)+4)+'" font-size="11.5" fill="var(--dim)">'+v+'</text><path d="M'+L+' '+y(v)+'H294" stroke="#363a41" stroke-dasharray="3 5"/>'
+ }
+ if(bars){
+  const w=(W-L-R)/n*.63
+  a.forEach((v,i)=>{s+=v==null?'<path d="M'+(x(i)-4)+' '+(B-4)+'h8" stroke="var(--dim)" stroke-width="2"/>':'<rect x="'+(x(i)-w/2)+'" y="'+y(v)+'" width="'+w+'" height="'+(B-y(v))+'" rx="3" fill="'+stroke+'" opacity="'+(i===idx?1:.56)+'"/>'})
+  if(!mini)s+='<path d="M'+L+' '+y(150)+'H294" stroke="'+stroke+'" stroke-dasharray="5 4"/>'
+ }else{
+  const path=a.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ')
+  s+='<defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+stroke+'" stop-opacity=".26"/><stop offset="1" stop-color="'+stroke+'" stop-opacity="0"/></linearGradient></defs><path d="'+path+' V'+H+'H'+L+'Z" fill="url(#'+id+')"/><path d="'+path+'" stroke="'+stroke+'" stroke-width="'+(mini?2.5:3)+'" vector-effect="non-scaling-stroke" />'
+  if(!mini)s+='<path d="M'+x(idx)+' '+y(a[idx])+'V'+B+'" stroke="'+stroke+'" stroke-dasharray="2 4" opacity=".6"/>'
+  a.forEach((v,i)=>{if(!mini||wide||i===idx)s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===idx&&!mini?6:mini?3:3.6)+'" fill="'+stroke+'" stroke="var(--surface)" stroke-width="'+(mini?0:1.6)+'"/>'})
+  if(!mini)s+='<circle cx="'+x(idx)+'" cy="'+y(a[idx])+'" r="11" fill="'+stroke+'" opacity=".14"/>'
+ }
+ return s+'</svg>'+(!mini||wide?'<div class="axis" style="position:relative"><span>'+d[0]+'</span><span style="position:absolute;left:'+(mini?50:x(Math.floor(n/2))/3)+'%;transform:translateX(-50%)">'+(mini?'8 '+c.period:d[Math.floor(n/2)])+'</span><span>'+d.at(-1)+'</span></div>':'')
+}
+function tile(k,wide){
+ const c=cards[k],pct=Math.floor(1250/(goal-80))
+ let body=''
+ if(first)body='<p>'+({goal:'Set a goal',protein:'No entry today',mix:'No training time logged'}[k]||'No entries yet')+'</p>'
+ else if(c.data)body='<div class="spread">'+num(c.data.at(-1),c.unit)+(wide?'<span class="badge">'+(k==='bench'?'+10 kg':k==='weight'?'−1.1 kg':'of 150 g')+'</span>':'')+'</div>'+graph(k,true,wide)+(!wide?'<small>'+(k==='protein'?'of 150 g today':'Dec 19')+'</small>':'')
+ else if(k==='goal')body='<div class="mini">'+ring(false,58,'<b>'+pct+'%</b>')+'<div><b>'+goal+' kg</b><br><small>Jan 30</small></div></div><small>Bench Press</small>'
+ else body='<div class="mini">'+ring(true,58)+'<div><b>10 h</b><br><small>4 sports</small></div></div><small>Last 28 days</small>'
+ return action(k,'<div class="row"><span class="tint row">'+icon(c.icon)+'</span>'+(wide?'<h3 style="flex:1">'+c.name+'</h3>'+icon('right'):c.name)+'</div>'+body,'tile',c.name+' details','style="--t:'+color(c.tone)+'"')
+}
+function dashboard(){
+ return '<div class="page"><div class="spread"><h1>Today</h1><p>Sat, Dec 19</p></div><div class="spread" style="margin-top:8px"><h2>At a glance</h2>'+action('custom',icon('edit')+'Customize','text')+'</div><div class="grid'+(first?' empty':'')+'">'+keys.filter(k=>pins.has(k)).map((k,i)=>tile(k,i===0)).join('')+'</div>'+(!pins.size?action('custom','Choose progress cards','text'):'')+'</div>'
+}
+function trend(k){
+ const c=cards[k],v=c.data[point],d=dates(c),start=12-range,delta=Math.round((v-c.data[start])*10)/10
+ const change=k==='protein'?(v==null?'No food logged':v>=150?'Goal reached':(150-v)+' g to go'):point===start?'Start of range':(delta>0?'+':'')+String(delta).replace('-','−')+' kg since '+d[start]
+ return '<p class="kicker">'+c.label+' · '+d[point]+'</p><div class="spread" aria-live="polite">'+(v==null?'<h2>No entry</h2>':num(v,c.unit))+'<span class="badge">'+change+'</span></div><p class="desc">'+(k==='protein'?'Daily goal · 150 g':k==='bench'?'Weight reached on every logged set':'Scale reading on the selected day')+'</p><div class="choices">'+[4,8,12].map(n=>action('range'+n,n+' '+c.period,'','','aria-pressed="'+(range===n)+'"')).join('')+'</div>'+graph(k)+
+ '<div class="spread listTitle"><h3>'+(k==='bench'?'Recent sessions':k==='protein'?'Daily totals':'Recent readings')+'</h3><small>Tap to inspect</small></div>'+
+ c.data.map((value,i)=>i<start?'':action('point'+i,'<span>'+d[i]+'</span><span>'+(value==null?'No entry':value+' '+c.unit)+'</span>','history','','aria-pressed="'+(i===point)+'"')).reverse().join('')+
+ '<details><summary>How this is calculated</summary>'+c.help+'</details>'
+}
+const item=(name,value)=>'<div class="row item"><span>'+name+'</span><b>'+value+'</b></div>'
+function details(){
+ if(active==='custom')return '<p class="kicker">Choose which cards appear on Today.</p>'+keys.map(k=>action('toggle'+k,'<span>'+cards[k].name+'</span>'+icon(pins.has(k)?'check':'plus'),'history','','aria-pressed="'+pins.has(k)+'"')).join('')+action('close','Done','primary')
+ if(edit)return '<p>Bench Press · Target weight</p><div class="spread" style="margin:22px 0">'+action('minus','−','square large','Decrease target')+num(draft)+action('plus','+','square large','Increase target')+'</div>'+item('Starting weight','80 kg')+item('Target date','Jan 30')+action('save','Save goal','primary')+action('cancel','Cancel','text','', 'style="width:100%"')
+ if(first)return '<div class="panel"><h3>'+({bench:'Start with one session',goal:'Set your first lift goal',weight:'Your first weigh-in',mix:'See your time by sport',protein:'Track your protein'})[active]+'</h3><p>'+cards[active].empty+'</p></div>'
+ if(active==='goal')return '<p class="kicker">Bench Press · Best completed lift</p><div class="center">'+ring(false,120,'<b>'+Math.floor(1250/(goal-80))+'%</b>')+'<div>'+num(92.5)+'<div class="tint" style="margin-top:5px;font-weight:600">'+(goal-92.5)+' kg to go</div></div></div><h3 class="listTitle">Goal progress</h3>'+item('Starting weight','80 kg')+item('Target by Jan 30',goal+' kg')+item('Time left','6 weeks')+item('Pace needed','+'+((goal-92.5)/6).toFixed(1)+' kg / week')+action('edit','Edit lift goal','primary')+'<details><summary>What does this percentage mean?</summary>It measures how much of the gap between your starting weight and your target you have closed.</details>'
+ if(active==='mix')return '<p class="kicker">Last 28 days · Nov 22 – Dec 19</p><div class="center">'+ring(true,164,'<div style="text-align:center"><strong class="large">10 h</strong><p>4 sports</p></div>')+'</div><h3 class="listTitle">Time by sport</h3>'+sports.map(([name,v,t])=>item('<span class="row"><i class="dot" style="background:'+color(t)+'"></i>'+name+'</span>','<span class="dim" style="margin-right:12px">'+(v/6)+'%</span>'+Math.floor(v/60)+' h'+(v%60?' 30 min':''))).join('').replace('0 h 30 min','30 min')
+ return trend(active)
+}
+function render(enter=false){
+ const page=dashboard().replaceAll('id="fill','id="right').replaceAll('url(#fill','url(#right'),c=cards[active],on=pins.has(active)
+ $('left').innerHTML=dashboard()
+ $('right').innerHTML=active?'<div inert>'+page+'</div><div class="scrim"><section role="dialog" aria-label="'+(c?.name||'Customize')+'" class="sheet '+(enter?'enter':'')+'" style="--t:'+color(c?.tone||'lime')+'"><header><span class="row tint">'+icon(c?.icon||'edit')+'</span><h2>'+(edit?'Edit lift goal':c?.name||'Customize')+'</h2>'+(c&&!edit?action('pin','<span class="row pin">'+icon('pin')+'</span>','square '+(on?'on accent':'dim'),on?'Remove from Today':'Pin to Today','title="'+(on?'Remove from Today':'Pin to Today')+'"'):'')+action('close',icon('close'),'square dim','Close')+'</header><div class="scroll">'+details()+'</div></section></div>':page
+ if(undo)$('right').insertAdjacentHTML('beforeend','<div class="toast spread" role="status">'+(pins.has(undo)?'Pinned to Today':'Removed from Today')+action('undo','Undo','text')+'</div>')
+}
+function toggle(k){if(pins.has(k))pins.delete(k);else pins.add(k)}
+let timer
+function inspect(i){point=i;render();$('right').querySelector('.scroll').scrollTop=0}
+document.addEventListener('click',e=>{
+ const plot=e.target.closest('[data-plot]')
+ if(plot){
+  const r=plot.getBoundingClientRect(),bars=active==='protein',f=((e.clientX-r.left)/r.width*300-34)/254
+  inspect(12-range+Math.max(0,Math.min(range-1,Math.round(f*(bars?range:range-1)-(bars ? .5 : 0)))));return
+ }
+ const a=e.target.closest('button')?.dataset.action||(e.target.classList.contains('scrim')?'close':'')
+ if(!a)return
+ clearTimeout(timer)
+ const prev=undo;undo=null
+ if(a in cards||a==='custom'){active=a;range=8;point=11;edit=false}
+ if(a==='close'){active=null;edit=false}
+ if(a.startsWith('range')){range=+a.slice(5);point=11}
+ if(a.startsWith('point')){inspect(+a.slice(5));return}
+ if(a.startsWith('toggle'))toggle(a.slice(6))
+ if(a==='pin'){toggle(active);undo=active;timer=setTimeout(()=>{undo=null;document.querySelector('.toast')?.remove()},3500)}
+ if(a==='undo'&&prev)toggle(prev)
+ if(a==='edit'){edit=true;draft=goal}
+ if(a==='minus')draft=Math.max(95,draft-2.5)
+ if(a==='plus')draft=Math.min(250,draft+2.5)
+ if(a==='save'){goal=draft;edit=false}
+ if(a==='cancel')edit=false
+ render(a in cards||a==='custom')
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){active=null;edit=false;undo=null;render()}})
+$('state').onchange=()=>{first=$('state').selectedIndex===1;edit=false;undo=null;render()}
+$('accent').onchange=()=>{$('pair').style.setProperty('--lime',$('accent').value)}
+render()
+</script></body></html>

@@ -1,0 +1,126 @@
+# The release journey. `eisenctl release-smoke` takes these steps on the signed APK in CI, and ReleaseJourneyScreenTest
+# takes the same steps on the JVM in bin/check. A renamed button ("+ Add" became "+ Add food" in b67b8a9) or a text that
+# shows on a screen other than the one the journey expects (a746d00: "Finish" is on the focused workout too) then fails
+# before the push, not in the release.
+#
+# One step a line. Texts go in double quotes and match a whole text or description, as regular expressions (eisenctl's):
+#   tap "<text>"   wait "<text>" [seconds]   has "<text>"...   reach "<text>" (scrolled down to on a phone)
+#   tab Today|Train|Food|Progress   back   type "<text>"
+#   hide-keyboard    a phone's back that only puts the keyboard away; nothing on the JVM
+#   shot <name>      a screenshot and the app's process on a phone; nothing on the JVM
+#   offline, online  airplane mode on a phone; on the JVM, Open Food Facts has no answer
+#   phone <block>    what only a phone can do: eisenctl's phone_<block> (the camera, the photo picker, ML Kit). The
+#                    JVM skips it, so the step after a block must hold both with it and without it.
+
+wait "Start workout" 30
+shot 01-home
+
+# A workout started and discarded (nothing logged: no question).
+tap "Start workout"
+wait "All exercises"
+shot 01a-focused-workout
+tap "All exercises"
+wait "Workout overview"
+tap "Workout overview"
+wait "More options"
+has "Finish"
+tap "More options"
+tap "Discard workout"
+wait "Start workout"
+
+tab Train
+wait "Workout A"
+shot 02-workouts
+
+# A timer's setup, then back to the list.
+tap "Timer"
+tap "Timers"
+tap "Tabata"
+wait "Start"
+shot 03-timer-setup
+back
+
+# The Food tab, its add screen, the scanner (its own screen or the typed barcode, either way put away).
+tab Food
+wait "0 kcal eaten"
+shot 04-food
+tap "\+ Add food"
+wait "Search foods"
+phone scan
+wait "Search foods"
+shot 06-after-scan
+
+# A typed barcode looked up without a network: the request, its failure and the sheet. A release build reads no local
+# answers (only debug builds do), so this is the lookup that needs no network.
+offline
+reach "Type a barcode"
+tap "Type a barcode"
+wait "Look up"
+type "4006381333931"
+tap "Look up"
+wait "No network. Check the connection and try again." 30
+shot 07-no-network
+online
+tap "Close"
+wait "Search foods"
+
+# Where a barcode nobody knows lands: the own food form, saved and on the plate, then logged. Its picture follows the
+# name, and the grid of the pictures opens and picks one (resources R8 and resource shrinking must keep).
+reach "New food"
+tap "New food"
+wait "Save food"
+tap "Name"
+type "Smoke Milch"
+hide-keyboard
+wait "Picture: Milk"
+tap "Picture: Milk"
+wait "Ice cream"
+shot 07b-pictures
+tap "Oats and muesli"
+wait "Picture: Oats and muesli"
+tap "Save food"
+wait "Add .* kcal to the plate"
+has "Picture: Oats and muesli"
+tap "Add .* kcal to the plate"
+wait "Log .* kcal"
+tap "Log .* kcal"
+wait "Logged 1 food"
+shot 08-logged
+
+# A photo of a label: its way in here, the photo picker and ML Kit reading it on the phone.
+tap "\+ Add food"
+wait "Search foods"
+tap "Label"
+wait "Photo of the label"
+wait "Choose a photo"
+phone label
+tap "Close"
+wait "Search foods"
+tap "Back"
+wait "More"
+tap "More"
+wait "Food data"
+back
+
+# Settings behind the gear on Home, History and its Progress.
+tab Today
+wait "Start workout"
+tap "Settings"
+wait "Weights"
+shot 09-settings
+back
+wait "Start workout"
+tab Progress
+tap "History"
+tap "Summary"
+wait "Finish your first workout and your progress shows up here."
+shot 10-progress
+
+# The Body tab starts the trend from the first measurement.
+tap "Body"
+wait "Log weight"
+tap "Log weight"
+wait "Save 80 kg"
+tap "Save 80 kg"
+wait "Weight over time, 1 weight, trend 80 kg.*"
+shot 11-weight

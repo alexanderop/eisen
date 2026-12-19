@@ -9,11 +9,13 @@ import java.io.File
  * The release journey (`eisenctl release-smoke`) runs only in CI, on the signed APK, after a push. It finds what to tap
  * and wait for by its whole text, so a button renamed in the app breaks it there and nowhere sooner: "+ Add" became
  * "+ Add food" in b67b8a9 and every release failed at `tap \+ Add` for three pushes. This holds each of its texts against
- * the app's strings, in `bin/check`, before the push.
+ * the app's strings, in `bin/check`, before the push. The steps of its journey file also run as a screen test
+ * (`ReleaseJourneyScreenTest`); this is what still holds the steps only a phone takes, eisenctl's `phone_<block>`s.
  */
 class SmokeHandlesTest {
 
     private val eisenctl = File("../../../.claude/skills/verify-eisen/bin/eisenctl")
+    private val journey = File("../../../.claude/skills/verify-eisen/release-journey")
     private val sources = File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.toList()
 
     /** Texts of the journey that are not a string of the app, with the reason. A stale entry fails the test too. */
@@ -40,14 +42,15 @@ class SmokeHandlesTest {
         }
     }
 
-    /** The texts `release-smoke` taps, waits for and expects, as written there (eisenctl's regexes). */
+    /** The texts `release-smoke` taps, waits for and expects, in eisenctl and in its journey, as written (regexes). */
     private fun handles(): Set<String> {
         val text = eisenctl.readText()
         val start = text.indexOf("\n  release-smoke)")
         assertTrue("no release-smoke in $eisenctl", start >= 0)
         val end = Regex("""\n  [a-z][a-z-]*\)\n""").find(text, start + 20)?.range?.first ?: text.length
         val body = text.substring(start, end)
-        return Regex("""go (?:tap|wait|has|visible) ((?:"(?:[^"\\]|\\.)*"\s*)+)""").findAll(body)
+        val steps = journey.readLines().joinToString("\n") { line -> line.replace(Regex("""^(tap|wait|has|reach) """), "go $1 ") }
+        return Regex("""go (?:tap|wait|has|visible|reach) ((?:"(?:[^"\\]|\\.)*"\s*)+)""").findAll("$body\n$steps")
             .flatMap { call -> literal.findAll(call.groupValues[1]).map { it.groupValues[1] } }
             .filterNot { it.startsWith("$") }
             .toSet()

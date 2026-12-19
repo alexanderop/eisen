@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -106,7 +107,9 @@ private val EisenShapes = Shapes(
 fun EisenTheme(accent: Accent = Accent.LIME, content: @Composable () -> Unit) {
     val motion = if (rememberReducedMotion()) InstantMotion else MotionScheme.expressive()
     CompositionLocalProvider(LocalAccent provides accent) {
-        MaterialTheme(typography = EisenType, colorScheme = Schemes.getValue(accent), motionScheme = motion, shapes = EisenShapes, content = content)
+        MaterialTheme(typography = EisenType, colorScheme = Schemes.getValue(accent), motionScheme = motion, shapes = EisenShapes) {
+            Surface(color = EisenColors.Background, contentColor = EisenColors.Foreground, content = content)
+        }
     }
 }
 

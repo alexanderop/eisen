@@ -214,6 +214,17 @@ fun Screen.find(handle: String): SemanticsNodeInteraction = find(matcher(handle)
 /** The first node whose whole text or description matches [pattern], scrolled into view first when it is in a list. */
 fun Screen.find(pattern: Regex): SemanticsNodeInteraction = find(matcher(pattern), pattern)
 
+/** Match the phone's current viewport. Only an explicit journey "reach" may scroll. */
+fun Screen.onScreen(pattern: Regex): SemanticsNodeInteraction {
+    awaitSavedUi()
+    val nodes = onAllNodes(matcher(pattern))
+    val index = nodes.fetchSemanticsNodes().indexOfFirst { node ->
+        node.boundsInRoot.width > 0 && node.boundsInRoot.height > 0
+    }
+    check(index >= 0) { missing(pattern) }
+    return nodes[index].assertIsDisplayed()
+}
+
 /** Compose can be idle while the writer still holds the recap behind its progress indicator.
  * Drain the actual write, then let the main thread render its success or failure before looking for a control. */
 private fun Screen.awaitSavedUi() {
@@ -251,7 +262,7 @@ fun Screen.tap(handle: String, index: Int) {
  * lands on whatever is there by then.
  */
 fun Screen.doubleTap(handle: String, index: Int = 0, gap: Double = 0.15) {
-    waitForIdle()
+    awaitSavedUi()
     val spot = onAllNodes(matcher(handle))[index].fetchSemanticsNode().boundsInRoot.center
     // The frames stand still between the taps, as a screen that is only starting to move in has not covered the spot yet.
     mainClock.autoAdvance = false
@@ -270,7 +281,7 @@ fun Screen.doubleTap(handle: String, index: Int = 0, gap: Double = 0.15) {
  * slide of `features/workout.md`, which eisenctl sends as `input motionevent`.
  */
 fun Screen.slide(from: String, fromIndex: Int, to: String) {
-    waitForIdle()
+    awaitSavedUi()
     val start = onAllNodes(matcher(from))[fromIndex].fetchSemanticsNode().boundsInRoot.center
     onRoot().performTouchInput { down(start) }
     mainClock.advanceTimeBy(1_000)
@@ -285,7 +296,7 @@ fun Screen.slide(from: String, fromIndex: Int, to: String) {
 
 /** A press of a second, as `eisenctl hold` gives. */
 fun Screen.hold(handle: String, index: Int = 0) {
-    waitForIdle()
+    awaitSavedUi()
     check(reach(matcher(handle))) { missing(handle) }
     onAllNodes(matcher(handle))[index].performTouchInput { longClick(durationMillis = 1_000) }
     waitForIdle()
@@ -302,7 +313,7 @@ fun Screen.swipeAway(handle: String) {
  * keyboard, and a field the app focuses for it may not have the focus here: then the one field on screen.
  */
 fun Screen.type(text: String) {
-    waitForIdle()
+    awaitSavedUi()
     val focused = isFocused().and(hasSetTextAction())
     val field = if (onAllNodes(focused).fetchSemanticsNodes().isNotEmpty()) onNode(focused) else onNode(hasSetTextAction())
     field.performTextInput(text)
@@ -314,6 +325,7 @@ fun Screen.type(text: String) {
  * `eisenctl back` instead, which Robolectric cannot (it has no keyboard); a number field ends its typing on both.
  */
 fun Screen.done() {
+    awaitSavedUi()
     onNode(isFocused().and(hasSetTextAction())).performImeAction()
     waitForIdle()
 }
@@ -359,12 +371,13 @@ fun assertSaid(vararg sounds: String) {
 
 /** Check the whole lazy list after deletion, including rows outside the viewport. */
 fun Screen.absentFromList(handle: String) {
-    waitForIdle()
+    awaitSavedUi()
     check(!reach(matcher(handle))) { "'$handle' is still in the list" }
 }
 
 /** A tab of the bar: "Today", "Train", "Food" or "Progress" (the last of the same text on screen). */
 fun Screen.tab(name: String) {
+    awaitSavedUi()
     onAllNodesWithText(name).onLast().performClick()
     waitForIdle()
 }
@@ -412,7 +425,7 @@ fun Screen.has(vararg patterns: Regex) {
  * [has] finds a chip that is scrolled out of its row; this does not.
  */
 fun Screen.inView(vararg handles: String) {
-    waitForIdle()
+    awaitSavedUi()
     for (handle in handles) {
         val shown = onAllNodes(matcher(handle)).fetchSemanticsNodes().any { node ->
             val bounds = node.boundsInRoot
@@ -425,6 +438,6 @@ fun Screen.inView(vararg handles: String) {
 
 /** None of the handles is on screen. */
 fun Screen.gone(vararg handles: String) {
-    waitForIdle()
+    awaitSavedUi()
     for (handle in handles) check(!present(matcher(handle))) { "'$handle' is on screen" }
 }

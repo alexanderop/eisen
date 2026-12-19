@@ -1,4 +1,4 @@
-package io.github.alexanderop.eisen
+package io.github.alexanderop.eisen.feature.shell.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth

@@ -42,10 +42,8 @@ internal fun TrainingModePicker(mode: TrainingMode, select: (TrainingMode) -> Un
 
 @Composable
 fun LiveTrainingScreen(model: Model, live: LiveTraining, dispatch: (Msg) -> Unit) {
-    Surface(color = EisenColors.Background, contentColor = EisenColors.Foreground) {
-        // Each activity owns its scroll, controls and clock. Replace the whole subtree at a handoff.
-        key(live.startedAt, live.index) { LiveTrainingContent(model, live, dispatch) }
-    }
+    // Clock corrections can move startedAt without changing the current activity.
+    key(live.seed, live.index) { LiveTrainingContent(model, live, dispatch) }
 }
 
 @Composable

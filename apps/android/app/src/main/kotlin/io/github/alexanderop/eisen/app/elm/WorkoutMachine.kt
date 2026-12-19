@@ -269,7 +269,7 @@ data class Transition(val session: Session, val state: AppState, val effects: Li
  * [newSeed] gives a number from 0 to [Int.MAX_VALUE]; a test that does not pass one gets one made of the clock.
  * [zone] is the phone's time zone, which decides the day food is logged for; a test that does not pass one is in UTC.
  */
-class Env(val now: Long, val newSeed: () -> Int = { (now xor (now ushr 29)).toInt() and Int.MAX_VALUE }, val zone: java.time.ZoneId = java.time.ZoneOffset.UTC, val epoch: io.github.alexanderop.eisen.feature.timer.TimerEpoch? = null, val newId: () -> String)
+class Env(val now: Long, val newSeed: () -> Int = { (now xor (now ushr 29)).toInt() and Int.MAX_VALUE }, val zone: java.time.ZoneId = java.time.ZoneOffset.UTC, val epoch: io.github.alexanderop.eisen.core.TimerEpoch? = null, val newId: () -> String)
 
 fun transition(session: Session, state: AppState, event: WorkoutEvent, env: Env, planned: Routine? = null): Transition {
     val next = when {
@@ -598,19 +598,20 @@ private fun discard(run: Run, state: AppState): Transition {
     )
 }
 
+internal inline fun Session.mapActiveRun(change: (Run) -> Run): Session = when (this) {
+    Session.Idle, is Session.Discarded -> this
+    is Session.Running -> copy(run = change(run))
+    is Session.ConfirmingFinish -> copy(run = change(run))
+    is Session.ConfirmingDiscard -> copy(run = change(run))
+}
+
 private fun setWorkingWeight(session: Session, state: AppState, event: WorkoutEvent.SetWorkingWeight): Transition {
     val weight = event.weight.coerceIn(0.0, MAX_WEIGHT)
     val next = state.editProgress(event.id) { it.copy(weight = weight, fails = 0) }
     fun follow(run: Run) = run.workout { workout ->
         workout.copy(exercises = workout.exercises.map { if (it.id == event.id) it.copy(weight = weight) else it })
     }
-    val following = when (session) {
-        // A discarded workout keeps the weights it had, so Undo brings back exactly that.
-        Session.Idle, is Session.Discarded -> session
-        is Session.Running -> session.copy(run = follow(session.run))
-        is Session.ConfirmingFinish -> session.copy(run = follow(session.run))
-        is Session.ConfirmingDiscard -> session.copy(run = follow(session.run))
-    }
+    val following = session.mapActiveRun(::follow)
     return Transition(following, next)
 }
 

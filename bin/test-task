@@ -1,0 +1,204 @@
+#!/bin/bash
+# The verification evidence, the git hooks and bin/task, on a throwaway clone with a fake Gradle: no SDK or network.
+# What each part answers for:
+#   inputs    the evidence is of the exact files the checks read: app, assets, test scripts, fixtures
+#   partial   a commit of part of the changes does not borrow what the whole working copy passed
+#   task      a task worktree starts from origin/main as fetched, or --base, and leaves the shared checkout alone
+#   rebase    a rebased commit loses its evidence, and is checked afterwards without being rewritten
+#   push      the push gate reads the pushed revision, not the working copy, in each mode
+set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY
+here="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap '/bin/rm -rf "$tmp"' EXIT
+tmp="$(cd "$tmp" && pwd -P)"
+export GIT_CONFIG_GLOBAL="$tmp/gitconfig" GIT_CONFIG_NOSYSTEM=1
+git config --global user.name test && git config --global user.email test@example.com
+git config --global init.defaultBranch main && git config --global advice.detachedHead false
+
+fail() { echo "test-task: FAIL: $*" >&2; [ -s "$tmp/out" ] && sed 's/^/  | /' "$tmp/out" >&2; exit 1; }
+ok() { echo "test-task: ok: $*"; }
+# Runs a command that must pass, or fail, keeping its output in $tmp/out.
+pass() { "$@" > "$tmp/out" 2>&1 || fail "expected to pass: $*"; }
+refuse() { if "$@" > "$tmp/out" 2>&1; then fail "expected to fail: $*"; fi; }
+said() { grep -qF -- "$1" "$tmp/out" || fail "expected the output to say: $1"; }
+lib() { (. .githooks/lib.sh && "$@"); }
+trailer() { git log -1 --format='%(trailers:key=Verified,valueonly)' "${1:-HEAD}"; }
+# Everything a task must leave alone in a checkout: HEAD, branch, index, working copy, local branches.
+snapshot() {
+  (cd "$1" && git rev-parse HEAD && git symbolic-ref -q HEAD && git status --porcelain --untracked-files=all \
+    && git diff && git diff --cached && cat apps/android/app/src/main/kotlin/*.kt \
+    && git for-each-ref refs/heads | grep -v 'refs/heads/task/')
+}
+# Fails with message $3 when the checkout $1 differs from the snapshot $2, showing how.
+unchanged() { snapshot "$1" > "$tmp/now"; printf '%s\n' "$2" | diff - "$tmp/now" > "$tmp/out" || fail "$3"; }
+
+# The clone: its hooks and scripts as they are in this checkout, a Gradle that fails on a call to a missing function.
+git init -q --bare "$tmp/origin.git"
+git init -q "$tmp/eisen"
+cd "$tmp/eisen"
+mkdir -p bin apps/android/app/src/main/kotlin apps/web/src/assets .claude/skills/verify-eisen/fixtures
+cp -R "$here/.githooks" .
+cp "$here/bin/check" "$here/bin/check-handles" "$here/bin/task" bin/
+# The other scripts bin/check runs have tests of their own.
+for f in "$here"/bin/*; do [ -e "bin/$(basename "$f")" ] || printf '#!/bin/sh\nexit 0\n' > "bin/$(basename "$f")"; done
+cat > apps/android/gradlew <<'EOF'
+#!/bin/bash
+# A second process must be unable to enter this checkout's check during Gradle.
+lock=$(git rev-parse --path-format=absolute --git-path eisen/check.lock)
+python3 - "$lock" <<'PYLOCK' || exit 1
+import fcntl, sys
+with open(sys.argv[1], "a") as other:
+    try:
+        fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        pass
+    else:
+        sys.exit("Gradle has no exclusive lock on its test reports")
+PYLOCK
+for fn in $(grep -ohE '[a-z]+\(\)' app/src/main/kotlin/*.kt | sort -u | tr -d '()'); do
+  grep -rqs "fun $fn" app/src/main || { echo "e: Unresolved reference: $fn" >&2; exit 1; }
+done
+EOF
+chmod +x bin/* apps/android/gradlew
+echo 'fun feature() = 1' > apps/android/app/src/main/kotlin/Feature.kt
+echo '<svg/>' > apps/web/src/assets/icon.svg
+echo '{"food": []}' > .claude/skills/verify-eisen/fixtures/food.json
+printf 'apps/android/build/\nverify/\n' > .gitignore
+echo eisen > README.md
+git config core.hooksPath .githooks
+git add -A && git commit -q -m "Start" > /dev/null 2>&1
+git remote add origin "$tmp/origin.git"
+git config eisen.gate off && git push -q -u origin main 2> /dev/null && git config --unset eisen.gate
+git clone -q "$tmp/origin.git" "$tmp/other"
+git -C "$tmp/other" config core.hooksPath .githooks
+
+# inputs
+[ "$(lib eisen_key)" = "$(lib eisen_key HEAD)" ] && [ "$(lib eisen_key --staged)" = "$(lib eisen_key HEAD)" ] \
+  || fail "a clean checkout must have the same key in the working copy, the index and HEAD"
+pass bin/check
+lib eisen_stamped tests || fail "bin/check must leave evidence for the working copy"
+changed() { # $1 a file, $2 how to change it: the evidence goes, and comes back with the same files
+  cp -p "$1" "$tmp/saved"; eval "$2"
+  if lib eisen_stamped tests; then fail "evidence must not survive a change to $1"; fi
+  cp -p "$tmp/saved" "$1"; lib eisen_stamped tests || fail "evidence must come back with the same $1"
+}
+changed .claude/skills/verify-eisen/fixtures/food.json 'echo "{}" > .claude/skills/verify-eisen/fixtures/food.json'
+changed .githooks/pre-push 'echo "# a change" >> .githooks/pre-push'
+changed bin/check-handles 'echo "# a change" >> bin/check-handles'
+changed apps/web/src/assets/icon.svg 'echo "<svg></svg>" > apps/web/src/assets/icon.svg'
+changed apps/android/gradlew 'chmod -x apps/android/gradlew'
+echo '<svg/>' > apps/web/src/assets/new.svg
+if lib eisen_stamped tests; then fail "evidence must not survive a new asset"; fi
+/bin/rm apps/web/src/assets/new.svg
+mkdir -p apps/android/build && echo output > apps/android/build/out.txt
+lib eisen_stamped tests || fail "an ignored build output is no input"
+[ -z "$(find .git/eisen -name 'key.*' -print)" ] || fail "hashing left a temporary index behind"
+ok "inputs: fixtures, test scripts, assets, file modes and new files count; ignored outputs do not"
+
+# partial
+echo 'fun helper() = 2' > apps/android/app/src/main/kotlin/Helper.kt
+echo 'fun feature() = helper()' > apps/android/app/src/main/kotlin/Feature.kt
+pass bin/check
+git add apps/android/app/src/main/kotlin/Feature.kt
+before="$(snapshot .)"
+refuse bin/task check --staged
+said "Unresolved reference: helper"
+unchanged . "$before" "bin/task check --staged must leave the checkout as it was"
+[ "$(git worktree list | wc -l | tr -d ' ')" = 1 ] || fail "bin/task check must remove its worktree"
+git commit -q -m "Call the helper" > /dev/null 2>&1
+[ "$(trailer)" = none ] || fail "a partial commit must not borrow the working copy's tests, got: $(trailer)"
+refuse bin/task check HEAD
+said "bin/check failed on HEAD"
+pass bin/task verified HEAD
+said ": none"
+git add apps/android/app/src/main/kotlin/Helper.kt
+pass bin/task check --staged
+said "passed bin/check: tests"
+git commit -q -m "Add the helper" > /dev/null 2>&1
+[ "$(trailer)" = tests ] || fail "a commit of what passed must say tests, got: $(trailer)"
+ok "partial: a staged part is checked on its own, before and after the commit"
+
+# task
+echo 'fun util() = 3' > apps/android/app/src/main/kotlin/Util.kt
+echo "shared notes" >> README.md
+(cd "$tmp/other" && echo 'fun other() = 4' > apps/android/app/src/main/kotlin/Other.kt && git add -A \
+  && git commit -q -m "Other" && git push -q origin main) > /dev/null 2>&1
+remote_main="$(git -C "$tmp/other" rev-parse HEAD)"
+shared="$(snapshot .)"
+pass bin/task start "fix: the util"
+path="$(sed -n 's/^task: started //p' "$tmp/out")"
+case "$path" in "$tmp/eisen-tasks/fix-the-util-"*) ;; *) fail "a task belongs in eisen-tasks beside the clone, not $path";; esac
+[ "$(git -C "$path" rev-parse HEAD)" = "$remote_main" ] || fail "a task starts from origin/main as fetched"
+branch="$(git -C "$path" symbolic-ref --short HEAD)"
+[ -z "$(git config "branch.$branch.merge" || true)" ] || fail "a task branch must not track main, a push could land there"
+pass bin/task start "fix: the util"
+second="$(sed -n 's/^task: started //p' "$tmp/out")"
+[ "$second" != "$path" ] && [ "$(git -C "$second" symbolic-ref --short HEAD)" != "$branch" ] \
+  || fail "two tasks of the same name need their own folder and branch"
+pass bin/task start pinned --base HEAD~1
+[ "$(git -C "$(sed -n 's/^task: started //p' "$tmp/out")" rev-parse HEAD)" = "$(git rev-parse HEAD~1)" ] \
+  || fail "--base names the commit a task starts from"
+tasks="$(ls "$tmp/eisen-tasks" | wc -l)"; branches="$(git for-each-ref refs/heads | wc -l)"
+refuse bin/task start broken --base no-such-commit
+[ "$(ls "$tmp/eisen-tasks" | wc -l)" = "$tasks" ] && [ "$(git for-each-ref refs/heads | wc -l)" = "$branches" ] \
+  || fail "a task that cannot start must leave no folder or branch"
+unchanged . "$shared" "starting tasks must leave the shared checkout as it was"
+cd "$path"
+echo 'fun feature() = util()' > apps/android/app/src/main/kotlin/Feature.kt
+refuse bin/check
+said "Unresolved reference: util"
+ok "task: origin/main as fetched or --base, own folder and branch, blind to the shared checkout's uncommitted util"
+
+# rebase
+echo 'fun util() = 3' > apps/android/app/src/main/kotlin/Util.kt
+pass bin/check
+git add -A && git commit -q -m "Use util" > /dev/null 2>&1
+[ "$(trailer)" = tests ] || fail "the task commit passed bin/check, got: $(trailer)"
+checked="$(git rev-parse HEAD)"
+(cd "$tmp/other" && echo 'fun other() = 5' > apps/android/app/src/main/kotlin/Other.kt && git commit -qam "Other again" \
+  && git push -q origin main) > /dev/null 2>&1
+git fetch -q origin && git rebase -q origin/main > /dev/null 2>&1
+rebased="$(git rev-parse HEAD)"
+[ "$(trailer)" = none ] || fail "a rebased commit must not keep its old claim, got: $(trailer)"
+pass bin/task verified HEAD "$checked"
+grep -q "^${rebased:0:7} .*: none$" "$tmp/out" || fail "the rebased commit has no evidence"
+grep -q "^${checked:0:7} .*: tests$" "$tmp/out" || fail "the commit before the rebase keeps its evidence"
+cd "$tmp/eisen"
+pass bin/task check "$branch"
+[ "$(git -C "$path" rev-parse HEAD)" = "$rebased" ] || fail "checking a commit must not rewrite it"
+pass bin/task verified "$rebased"
+said "tests (its message says: none)"
+unchanged . "$shared" "checking a task's commit must leave the shared checkout as it was"
+[ "$(git worktree list | wc -l | tr -d ' ')" = 4 ] || fail "bin/task check must remove its worktree"
+ok "rebase: the old evidence goes with the old files, the new commit is checked later and keeps its hash"
+
+# push
+cd "$path"
+git config eisen.gate enforce
+echo 'fun feature() = util() + 1' > apps/android/app/src/main/kotlin/Feature.kt
+refuse git push -q origin HEAD
+said "have not passed all journeys"
+lib eisen_stamp journeys "$(lib eisen_key HEAD)"
+pass git push -q origin HEAD
+git checkout -q -- . && lib eisen_stamp journeys
+partial="$(git -C "$tmp/eisen" rev-parse HEAD~1)"
+refuse git push -q origin "$partial:refs/heads/partial"
+said "${partial:0:7} changes the app"
+git config eisen.gate observe
+pass git push -q origin "$partial:refs/heads/partial"
+said "gate (observe)"
+grep -q "push without all journeys: ${partial:0:7}" "$tmp/eisen/.git/eisen/gate.log" || fail "the gate log is shared by worktrees"
+git config eisen.gate off
+pass git push -q origin "$partial:refs/heads/partial-off"
+[ ! -s "$tmp/out" ] || fail "an off gate says nothing"
+pass git push -q origin "$partial^:refs/heads/promote"
+git config eisen.gate enforce
+# A branch already published elsewhere with the gate off still needs evidence on promotion.
+refuse git push -q origin "$partial:refs/heads/promote"
+said "have not passed all journeys"
+git checkout -q -b notes && echo more >> README.md && git commit -qam "Notes" > /dev/null 2>&1
+pass git push -q origin "HEAD:refs/heads/$branch"
+pass git push -q origin --delete partial
+ok "push: the pushed revision's own evidence counts, in enforce, observe and off; no app change, no gate"
+echo "test-task: all passed"

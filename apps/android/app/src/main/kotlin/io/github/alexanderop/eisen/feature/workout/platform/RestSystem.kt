@@ -10,6 +10,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import android.util.Log
+import io.github.alexanderop.eisen.core.ElapsedTime
 import io.github.alexanderop.eisen.BuildConfig
 import io.github.alexanderop.eisen.MainActivity
 import io.github.alexanderop.eisen.R
@@ -61,7 +62,7 @@ internal object RestSystem {
         createChannels()
     }
 
-    fun schedule(tenAt: Long?, overAt: Long) {
+    fun schedule(tenAt: ElapsedTime?, overAt: ElapsedTime) {
         val alarms = app.getSystemService(AlarmManager::class.java)
         if (tenAt != null) schedule(alarms, tenAt, broadcast(ACTION_TEN)) else alarms.cancel(broadcast(ACTION_TEN))
         schedule(alarms, overAt, broadcast(ACTION_OVER))
@@ -139,16 +140,16 @@ internal object RestSystem {
             .also { if (BuildConfig.DEBUG) Log.d("EisenRest", "countdown promotable=${NotificationCompat.hasPromotableCharacteristics(it)}") }
     }
 
-    private fun schedule(alarms: AlarmManager, at: Long, intent: PendingIntent) {
+    private fun schedule(alarms: AlarmManager, at: ElapsedTime, intent: PendingIntent) {
         if (alarms.canScheduleExactAlarms()) {
             try {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+                alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at.millis, intent)
                 return
             } catch (_: SecurityException) {
                 // Permission can change between the check and scheduling.
             }
         }
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at.millis, intent)
     }
 
     private fun broadcast(action: String): PendingIntent = PendingIntent.getBroadcast(

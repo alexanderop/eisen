@@ -1,0 +1,193 @@
+name: Android verification
+
+on:
+  workflow_call:
+    secrets:
+      EISEN_KEYSTORE_BASE64:
+        required: false
+      EISEN_KEYSTORE_PASSWORD:
+        required: false
+    outputs:
+      sha256:
+        description: Digest of the signed APK checked on the emulator
+        value: ${{ jobs.verify.outputs.sha256 }}
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: Check scripts and journey handles
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # check-handles compares with the commit before the push or the pull request's base.
+          fetch-depth: 0
+      - name: Test release scripts and Git hooks offline
+        run: bin/check-tools
+      - name: No journey looks for a string the app dropped
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSHED_OVER: ${{ github.event.before }}
+        run: |
+          base="${PR_BASE:-$PUSHED_OVER}"
+          # A run by hand has no base, a push that made the branch has zeros, a force-push leaves one the clone does not
+          # have: then sweep every string ever dropped, which is slower but needs no base.
+          git cat-file -e "${base:-none}^{commit}" 2> /dev/null || base=--history
+          bin/check-handles "$base"
+
+  checks:
+    name: Test, lint and build debug
+    needs: preflight
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # Only trusted main builds populate the shared Gradle cache.
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
+      - name: Unit tests, lint and debug build
+        working-directory: apps/android
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain --profile
+      - name: Summarize test failures
+        if: failure()
+        run: bin/ci-report tests >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep Gradle timings and test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports-${{ github.run_attempt }}
+          retention-days: 7
+          path: |
+            apps/android/build/reports/profile/
+            apps/android/app/build/reports/tests/testDebugUnitTest/
+            apps/android/app/build/reports/lint-results-debug.*
+
+  build:
+    name: Build signed APK
+    needs: preflight
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.candidate.outputs.sha256 }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # Never save the signing job's Gradle home or configuration.
+          cache-provider: basic
+          cache-read-only: true
+      - name: Build signed APK
+        working-directory: apps/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.EISEN_KEYSTORE_BASE64 }}
+          EISEN_KEYSTORE_PASSWORD: ${{ secrets.EISEN_KEYSTORE_PASSWORD }}
+          EISEN_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export EISEN_KEYSTORE="$RUNNER_TEMP/eisen-release.jks"
+          trap 'rm -f "$EISEN_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$EISEN_KEYSTORE"
+          ./gradlew :app:assembleRelease --no-configuration-cache --console=plain
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/eisen.apk"
+      - name: Verify the signed candidate and record its digest
+        id: candidate
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"
+          sha=$(bin/verify-apk "$RUNNER_TEMP/eisen.apk" "$GITHUB_RUN_NUMBER")
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eisen-apk
+          overwrite: true
+          path: ${{ runner.temp }}/eisen.apk
+          if-no-files-found: error
+
+  verify:
+    name: Exercise the signed APK
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      sha256: ${{ steps.record.outputs.sha256 }}
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the smoke test and fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: eisen-apk
+          path: ${{ runner.temp }}
+      - name: Check candidate bytes
+        env:
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          cd "$RUNNER_TEMP"
+          echo "$SHA256  eisen.apk" | sha256sum --check --strict
+      - name: Prepare the Google APIs emulator with ARM64 translation
+        run: |
+          sudo chown "$USER" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "build-tools;37.0.0" "system-images;android-36;google_apis;x86_64"
+      - name: Run the release journey
+        id: smoke
+        run: |
+          set -o pipefail
+          mkdir -p verify/android/emulator
+          bin/smoke-apk "$RUNNER_TEMP/eisen.apk" 2>&1 | tee verify/android/emulator/journey.log
+      - name: Record the verification result
+        id: record
+        if: always()
+        env:
+          SHA256: ${{ needs.build.outputs.sha256 }}
+          RESULT: ${{ steps.smoke.outcome }}
+        run: |
+          mkdir -p verify/android
+          installed=$(awk 'NR == 1 {print $1}' verify/android/*-release-eisen-smoke/installed.sha256 2>/dev/null || true)
+          jq -n --arg commit "$GITHUB_SHA" --arg build "$GITHUB_RUN_NUMBER" \
+            --arg candidate "$SHA256" --arg installed "$installed" --arg result "$RESULT" \
+            '{commit: $commit, build: $build, candidate: $candidate, installed: $installed, smoke: $result}' \
+            > verify/android/verification.json
+          test "$RESULT" = success
+          test -n "$installed"
+          test "$installed" = "$SHA256"
+          echo "sha256=$installed" >> "$GITHUB_OUTPUT"
+      - name: Summarize the failed journey
+        if: failure()
+        run: bin/ci-report journey >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep screenshots, logs and installed digest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-verification-${{ github.run_attempt }}
+          retention-days: 7
+          path: |
+            verify/android/verification.json
+            verify/android/emulator/
+            verify/android/*-release-eisen-smoke/

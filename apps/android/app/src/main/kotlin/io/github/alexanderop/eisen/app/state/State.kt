@@ -45,6 +45,7 @@ import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMER_CALLS
 import io.github.alexanderop.eisen.feature.timer.TimerCalls
 import io.github.alexanderop.eisen.feature.timer.boxing.KnownCombos
 import io.github.alexanderop.eisen.feature.timer.TimerConfig
+import io.github.alexanderop.eisen.core.TimerEpoch
 import io.github.alexanderop.eisen.feature.timer.TimerMode
 import io.github.alexanderop.eisen.feature.timer.TimerPreset
 import io.github.alexanderop.eisen.feature.timer.TimerSession
@@ -181,6 +182,8 @@ data class AppState(
     /** The weight to lift by a day, by exercise id. See [LiftGoal]. Left out of the file while there is none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val liftGoals: Map<String, LiftGoal> = emptyMap(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val liveTraining: LiveTraining? = null,
+    /** Local boot reference for the active strength or live workout. Never transfer it between phones. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val trainingEpoch: TimerEpoch? = null,
     /** Manual sessions snapshot their blocks so forgetting a routine leaves history intact. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val activitySessions: List<ActivitySession> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val activityRoutines: List<ActivityRoutine> = emptyList(),
@@ -245,7 +248,7 @@ val StateJson = Json {
 
 private val PrettyJson = Json(StateJson) { prettyPrint = true }
 
-fun backupJson(state: AppState): String = encodeState(state.copy(pendingNutrition = emptySet()), pretty = true)
+fun backupJson(state: AppState): String = encodeState(state.copy(pendingNutrition = emptySet(), trainingEpoch = null), pretty = true)
 
 fun encodeState(state: AppState, pretty: Boolean = false): String =
     (if (pretty) PrettyJson else StateJson).encodeToString(AppState.serializer(), state)

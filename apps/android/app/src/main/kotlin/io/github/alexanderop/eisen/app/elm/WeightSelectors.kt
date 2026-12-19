@@ -58,6 +58,8 @@ import kotlin.math.abs
  * Pure, so a screen and a test see the same. The numbers come as texts in the unit of the settings.
  */
 
+fun weighedToday(model: Model): Boolean = weightOf(model.state.weights, today(model)) != null
+
 /** The trend from the first weight to today. */
 fun trendToday(model: Model): List<TrendDay> = trendOf(model.state.weights, today(model))
 
@@ -107,7 +109,7 @@ fun weightCard(model: Model): WeightCard? {
     val goal = targetCard(model)?.let { "Goal ${it.title}" + (it.percent?.let { percent -> " · $percent" } ?: "") }
     val said = listOfNotNull("Weight trend ${bodyText(now, unit)}", change?.let { changeWords(it, unit) }, total, goal?.replace(" · ", ", ")).joinToString(", ")
     // The arrow says which way: the change is without its sign ("↓ 0.3 kg / week").
-    return WeightCard(bodyText(now, unit), change?.let { bodyText(abs(it), unit) }, direction, weightOf(model.state.weights, today(model)) != null, said, total, goal)
+    return WeightCard(bodyText(now, unit), change?.let { bodyText(abs(it), unit) }, direction, weighedToday(model), said, total, goal)
 }
 
 /** "Nov 3", with the year when it is not the year of [today]: "Nov 3, 2025". */

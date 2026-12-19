@@ -38,14 +38,6 @@ private enum class Panel { DETAILS, SHARE, VISIT, PLANNER }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
-    Surface(color = EisenColors.Background, contentColor = EisenColors.Foreground) {
-        FinishContent(model, finish, dispatch)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FinishContent(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
     val recap = finish.recap
     val highlight = remember(recap, model.state.history) { finishHighlight(model, recap) }
     val next = remember(model.state, model.now, model.zone) { nextAfterFinish(model) }

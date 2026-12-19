@@ -1,4 +1,4 @@
-package io.github.alexanderop.eisen
+package io.github.alexanderop.eisen.feature.shell.ui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet

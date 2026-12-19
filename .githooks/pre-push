@@ -1,26 +1,38 @@
 #!/bin/bash
-# The push gate. While building, only the recipes a change touches are run; before a push everything
-# runs once (`eisenctl journeys`, which stamps the sources "journeys"). This asks for that stamp when
-# the push carries a change to the Android sources. Mode as for the commit gate:
+# The push gate. While building, only the recipes a change touches are run; before a push everything runs once
+# (`eisenctl journeys`, which records "journeys" for the sources it ran on). This asks for that evidence for each
+# revision pushed that brings a change to the app, by the revision's own files: what the working copy passed says
+# nothing about a branch that is not checked out or a commit of part of the changes. Mode as for the commit gate:
 # git config eisen.gate off|observe|enforce (default observe). observe says what enforce would block.
 set -u
 . "$(git rev-parse --show-toplevel)/.githooks/lib.sh"
 mode="$(git config --get eisen.gate || echo observe)"
 [ "$mode" = off ] && exit 0
-android=0
+remote="${1:-}"
+missing=()
 while read -r _ local_sha _ remote_sha; do
   case "$local_sha" in *[!0]*) ;; *) continue;; esac # a branch being deleted
-  case "$remote_sha" in *[!0]*) range="$remote_sha..$local_sha";; *) range="$local_sha";; esac # a new branch
-  [ -n "$(git diff --name-only "$range" -- apps/android 2>/dev/null | head -1)" ] && android=1
+  # Compare an existing destination with its own previous tip. A different branch on
+  # the remote may already have the commit without ever having run the journeys.
+  case "$remote_sha" in
+    *[!0]*)
+      git diff --quiet "$remote_sha" "$local_sha" -- "${EISEN_APP[@]}" && continue
+      ;;
+    *)
+      [ -n "$(git rev-list -1 "$local_sha" --not --remotes="$remote" -- "${EISEN_APP[@]}")" ] || continue
+      ;;
+  esac
+  eisen_stamped journeys "$local_sha" || missing+=("$local_sha")
 done
-[ "$android" = 1 ] || exit 0
-# The stamp is of the files on disk: it speaks for the commit only when they are the commit.
-if ! eisen_dirty && eisen_stamped journeys; then exit 0; fi
-dir="$(eisen_dir)"
-echo "$(date +%Y-%m-%dT%H:%M:%S) push without all journeys: $(git log -1 --format=%s)" >> "$dir/gate.log"
+[ ${#missing[@]} -eq 0 ] && exit 0
+for sha in "${missing[@]}"; do
+  eisen_log "push without all journeys: $(git log -1 --format='%h %s' "$sha") ($(eisen_verified "$sha"))"
+done
+first="$(git rev-parse --short "${missing[0]}")"
+how="Run .claude/skills/verify-eisen/bin/eisenctl journeys in a checkout of $first with nothing else changed (bin/task verified $first says what it passed)"
 if [ "$mode" = observe ]; then
-  echo "gate (observe): these Android sources have not passed all journeys. Run .claude/skills/verify-eisen/bin/eisenctl journeys." >&2
+  echo "gate (observe): $first changes the app and its sources have not passed all journeys. $how." >&2
   exit 0
 fi
-echo "gate: these Android sources have not passed all journeys. Run .claude/skills/verify-eisen/bin/eisenctl journeys, or push with --no-verify." >&2
+echo "gate: $first changes the app and its sources have not passed all journeys. $how, or push with --no-verify." >&2
 exit 1

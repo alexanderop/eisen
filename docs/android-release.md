@@ -1,10 +1,33 @@
 # Signed APK verification
 
-The [Android workflow](../.github/workflows/android.yml) runs the test suite.
-On `main`, it signs once and records the APK's SHA-256 after checking its certificate, package,
+The [Android workflow](../.github/workflows/android.yml) calls
+[Android verification](../.github/workflows/android-verify.yml) at the same commit.
+The first job exercises the release scripts and checks journey handles against the push or PR base.
+After that, tests, lint and debug assembly run in parallel with the signed build on `main`.
+Pull requests run the checks without signing or publishing. Only the main debug job writes the
+Gradle cache. The signing job can read it and runs without the configuration cache.
+
+On `main`, the build signs once and records the APK's SHA-256 after checking its certificate, package,
 version code, SDK, ABI, debug flag, food pictures and bundled exercise, motion and voice assets.
 The pinned certificate in [bin/verify-apk](../bin/verify-apk) comes from Eisen's published signing key.
 Investigate a mismatch before changing the pin. A different key can prevent existing users from updating.
+
+New pushes supersede verification on the same branch or PR. Manual runs and reruns have separate
+groups. Publication waits for all checks, runs under a separate lock and leaves a newer published
+build alone. A push can cancel verification without interrupting an upload already in progress.
+
+## Investigating a failed run
+
+Start with the failed job's summary. Download `android-reports-*` for test and lint reports and the
+Gradle timing profile, or `release-verification-*` for the emulator logs and screenshots. Both are
+retained for seven days. Compare warm runs separately from the first run after Gradle inputs change.
+
+`bin/test-workflow` runs the workflow's shell steps with a fake SDK and release, including a stale
+build and corrupted APKs. `bin/check` also runs the shared release journey in Robolectric. A tap,
+wait or assertion must find its target in the current viewport. Use `reach` only when the intended
+interaction includes scrolling. A control that should already be visible needs a layout fix.
+
+## Checking a signed APK locally
 
 To check an already signed APK locally, set `JAVA_HOME` to JDK 21 and `ANDROID_HOME` to the SDK.
 Install Build Tools 37.0.0, platform tools, the emulator, and the Android 36 Google APIs system image

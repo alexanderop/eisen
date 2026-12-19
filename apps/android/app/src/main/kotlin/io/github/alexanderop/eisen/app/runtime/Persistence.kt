@@ -15,13 +15,20 @@ import io.github.alexanderop.eisen.app.elm.Next
 import io.github.alexanderop.eisen.app.elm.init as initialModel
 import io.github.alexanderop.eisen.app.elm.Notifications
 import io.github.alexanderop.eisen.feature.food.platform.PlainFoodAsset
-import io.github.alexanderop.eisen.feature.timer.TimerEpoch
-import io.github.alexanderop.eisen.feature.timer.aligned
+import io.github.alexanderop.eisen.core.TimerEpoch
+import io.github.alexanderop.eisen.core.WallTime
+import io.github.alexanderop.eisen.core.ElapsedTime
 import java.time.ZoneId
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-internal enum class StorageStatus { LOADING, READ_FAILED, SAVING, WRITE_FAILED, SAVED }
+internal sealed interface StorageStatus {
+    data object LOADING : StorageStatus
+    data class ReadFailed(val reason: ReadProblem) : StorageStatus
+    data object SAVING : StorageStatus
+    data object WRITE_FAILED : StorageStatus
+    data object SAVED : StorageStatus
+}
 
 /** Only the I/O thread opens files. Main owns the current revision and the latest unconfirmed snapshots. */
 internal class Persistence(private val app: Context) {
@@ -30,10 +37,10 @@ internal class Persistence(private val app: Context) {
     private var boot = 0
     private var revision = 0L
     private val pending = mutableMapOf<Class<out Cmd>, Cmd>()
-    var status by mutableStateOf(StorageStatus.LOADING)
+    var status by mutableStateOf<StorageStatus>(StorageStatus.LOADING)
         private set
 
-    fun epoch(now: Long) = TimerEpoch(boot, now - SystemClock.elapsedRealtime())
+    fun epoch(now: Long) = TimerEpoch.sample(boot, WallTime(now), ElapsedTime(SystemClock.elapsedRealtime()))
 
     fun read(ready: () -> Unit) = worker.submit<Result<Next>> {
         val result = runCatching {
@@ -49,7 +56,7 @@ internal class Persistence(private val app: Context) {
             initialModel(Flags(
                 state = state, savedRest = Prefs.rest(app), healthEnabled = Prefs.healthEnabled(app), stepsEnabled = Prefs.stepsEnabled(app),
                 notifications = Notifications(Prefs.notificationsGranted(app), Prefs.notificationsAsked(app)),
-                now = now, savedTimer = timer?.aligned(epoch(now)), timerPage = Prefs.timerPage(app),
+                now = now, savedTimer = timer, epoch = epoch(now), timerPage = Prefs.timerPage(app),
                 savedDrafts = drafts, savedPlate = plate, plainFoods = foods, zone = ZoneId.systemDefault(),
             ))
         }.onFailure { Log.e("Eisen", "Opening local data failed", it) }
@@ -61,8 +68,12 @@ internal class Persistence(private val app: Context) {
         status = StorageStatus.LOADING
     }
 
-    fun opened(success: Boolean) {
-        status = if (success) StorageStatus.SAVED else StorageStatus.READ_FAILED
+    fun opened(result: Result<Next>) {
+        status = when (val failure = result.exceptionOrNull()) {
+            null -> StorageStatus.SAVED
+            is StateReadFailure -> StorageStatus.ReadFailed(failure.problem)
+            else -> StorageStatus.ReadFailed(ReadProblem.STORAGE)
+        }
     }
 
     private var onSaved: (() -> Unit)? = null

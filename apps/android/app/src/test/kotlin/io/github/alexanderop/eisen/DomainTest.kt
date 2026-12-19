@@ -361,6 +361,18 @@ class DomainTest {
         assertEquals(listOf(50.0, 100.0), niceTicks(80.0, 80.0))
     }
 
+    @Test fun `the calendar and streak agree where Sunday and Monday straddle a zone change`() {
+        val sunday = java.time.Instant.parse("2026-11-15T23:30:00Z").toEpochMilli()
+        val monday = sunday + 3_600_000L
+        val times = listOf(sunday, monday)
+        for ((where, expected) in listOf(zone to 1, ZoneId.of("UTC") to 2)) {
+            val weeks = calendarWeeks(times.map { start("A").copy(startedAt = it) }, monday, 2, where)
+            assertEquals(expected, weeks.count { week -> week.any { it.trained } })
+            assertEquals(expected, weekStreak(times, monday, where))
+            assertEquals("2026-11-16", weeks.last().first().date.toString())
+        }
+    }
+
     @Test fun `starts the week on Monday`() {
         // 21 November 2026 is a Saturday.
         assertEquals(16, dateOf(weekStart(day(2026, 11, 21), zone)))

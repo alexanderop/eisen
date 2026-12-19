@@ -52,10 +52,7 @@ import io.github.alexanderop.eisen.feature.timer.activityNote
 import io.github.alexanderop.eisen.feature.workout.durationMinutes
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Haptic
-import io.github.alexanderop.eisen.core.ui.formatDate
 import io.github.alexanderop.eisen.core.ui.rememberHaptics
-import java.time.Instant
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -63,8 +60,7 @@ private val LABEL = 18.dp
 private val GAP = 4.dp
 private val CORNER = 5.dp
 
-private fun local(pattern: String, time: Long): String =
-    DateTimeFormatter.ofPattern(pattern, Locale.getDefault()).format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()))
+private fun CalendarDay.label(pattern: String) = date.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
 
 /** One line per workout or timer of the day: "Workout A, 50 min", "Tabata, 4:00", "Tabata (Jump rope), 4:00". */
 private fun entries(day: CalendarDay): List<String> =
@@ -85,9 +81,9 @@ fun TrainingCalendar(weeks: List<List<CalendarDay>>, modifier: Modifier = Modifi
 
     // A month name over the first column of every month.
     val months = weeks.mapIndexed { index, week ->
-        val month = local("M", week[0].time)
-        val before = if (index == 0) null else local("M", weeks[index - 1][0].time)
-        if (month == before) "" else local("LLL", week[0].time)
+        val month = week[0].date.month
+        val before = if (index == 0) null else weeks[index - 1][0].date.month
+        if (month == before) "" else week[0].label("LLL")
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -115,7 +111,7 @@ fun TrainingCalendar(weeks: List<List<CalendarDay>>, modifier: Modifier = Modifi
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(LABEL).clearAndSetSemantics {}) {
                         if (weekday % 2 == 0) {
-                            Text(local("ccccc", weeks[0][weekday].time), color = EisenColors.MutedForeground, fontSize = 11.sp)
+                            Text(weeks[0][weekday].label("ccccc"), color = EisenColors.MutedForeground, fontSize = 11.sp)
                         }
                     }
                     Spacer(Modifier.width(6.dp))
@@ -148,7 +144,7 @@ fun TrainingCalendar(weeks: List<List<CalendarDay>>, modifier: Modifier = Modifi
         ) {
             if (selected != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(formatDate(selected.time), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(selected.label("EEE, MMM d"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     for (line in entries(selected)) Text(line, fontSize = 13.sp, color = EisenColors.MutedForeground)
                 }
             } else {
@@ -170,7 +166,7 @@ private fun Day(day: CalendarDay, picked: Boolean, onPick: () -> Unit, modifier:
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.88f else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "press")
-    val description = "${formatDate(day.time)}: ${describe(day)}"
+    val description = "${day.label("EEE, MMM d")}: ${describe(day)}"
     Box(
         square
             .graphicsLayer {

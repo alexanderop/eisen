@@ -1050,6 +1050,7 @@ sealed interface Msg {
         /** The activity is on screen. Notifications may have been allowed in the system settings meanwhile. */
         data class Foreground(val notificationsGranted: Boolean) : App
         data object Background : App
+        data object WorkoutTick : App
 
         /**
          * The widget or a launcher shortcut asked to start [routineId], or to resume the running workout

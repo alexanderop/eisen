@@ -7,143 +7,45 @@ on:
       - apps/android/**
       # The exercise pictures and spoken cues are packed into the APK.
       - apps/web/src/assets/**
-      # FixturesTest reads the prepared states of the verify skill.
-      - .claude/skills/verify-eisen/fixtures/**
-      - .claude/skills/verify-eisen/bin/eisenctl
-      - bin/verify-apk
-      - bin/smoke-apk
-      - .github/workflows/android.yml
+      # The unit tests read the verify skill (its fixtures, its journeys and the release journey), and the
+      # scripts of bin/ build, check, smoke and follow the release.
+      - .claude/skills/verify-eisen/**
+      - bin/**
+      - .githooks/**
+      - .github/workflows/android*.yml
   pull_request:
     paths:
       - apps/android/**
       - apps/web/src/assets/**
-      - .claude/skills/verify-eisen/fixtures/**
-      - .claude/skills/verify-eisen/bin/eisenctl
-      - bin/verify-apk
-      - bin/smoke-apk
-      - .github/workflows/android.yml
+      - .claude/skills/verify-eisen/**
+      - bin/**
+      - .githooks/**
+      - .github/workflows/android*.yml
   workflow_dispatch:
 
 permissions: {}
 
-concurrency:
-  group: android-${{ github.event.pull_request.number || 'release' }}
-  cancel-in-progress: false
-
 jobs:
-  build:
-    name: Test and build
-    outputs:
-      sha256: ${{ steps.candidate.outputs.sha256 }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read # check out the repository
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 21
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-disabled: true
-      - name: Unit tests, lint and debug build
-        working-directory: apps/android
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
-      - name: Build signed APK
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        working-directory: apps/android
-        env:
-          KEYSTORE_BASE64: ${{ secrets.EISEN_KEYSTORE_BASE64 }}
-          EISEN_KEYSTORE_PASSWORD: ${{ secrets.EISEN_KEYSTORE_PASSWORD }}
-          EISEN_VERSION_CODE: ${{ github.run_number }}
-        run: |
-          export EISEN_KEYSTORE="$RUNNER_TEMP/eisen-release.jks"
-          trap 'rm -f "$EISEN_KEYSTORE"' EXIT
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$EISEN_KEYSTORE"
-          ./gradlew :app:assembleRelease --console=plain
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/eisen.apk"
-      - name: Verify the signed candidate and record its digest
-        id: candidate
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"
-          sha=$(bin/verify-apk "$RUNNER_TEMP/eisen.apk" "$GITHUB_RUN_NUMBER")
-          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
-      - name: Upload APK
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: eisen-apk
-          path: ${{ runner.temp }}/eisen.apk
-          if-no-files-found: error
-
   verify:
-    name: Exercise the signed APK
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Only supersede verification. Manual runs and reruns must not interrupt a newer push.
+    concurrency:
+      group: android-check-${{ (github.run_attempt > 1 || github.event_name == 'workflow_dispatch') && github.run_id || github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     permissions:
       contents: read
-    steps:
-      - name: Check out the smoke test and fixtures
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Download candidate
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: eisen-apk
-          path: ${{ runner.temp }}
-      - name: Check candidate bytes
-        env:
-          SHA256: ${{ needs.build.outputs.sha256 }}
-        run: |
-          cd "$RUNNER_TEMP"
-          echo "$SHA256  eisen.apk" | sha256sum --check --strict
-      - name: Prepare the Google APIs emulator with ARM64 translation
-        run: |
-          sudo chown "$USER" /dev/kvm
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "build-tools;37.0.0" "system-images;android-36;google_apis;x86_64"
-      - name: Run the release journey
-        id: smoke
-        run: bin/smoke-apk "$RUNNER_TEMP/eisen.apk"
-      - name: Record the verification result
-        if: always()
-        env:
-          SHA256: ${{ needs.build.outputs.sha256 }}
-          RESULT: ${{ steps.smoke.outcome }}
-        run: |
-          mkdir -p verify/android
-          installed=$(awk 'NR == 1 {print $1}' verify/android/*-release-eisen-smoke/installed.sha256 2>/dev/null || true)
-          jq -n --arg commit "$GITHUB_SHA" --arg build "$GITHUB_RUN_NUMBER" \
-            --arg candidate "$SHA256" --arg installed "$installed" --arg result "$RESULT" \
-            '{commit: $commit, build: $build, candidate: $candidate, installed: $installed, smoke: $result}' \
-            > verify/android/verification.json
-          if [ "$RESULT" = success ]; then
-            test -n "$installed" && test "$installed" = "$SHA256"
-          fi
-      - name: Keep screenshots, logs and installed digest
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-verification-${{ github.run_attempt }}
-          retention-days: 7
-          path: |
-            verify/android/verification.json
-            verify/android/emulator/
-            verify/android/*-release-eisen-smoke/
+    uses: $/.github/workflows/android-verify.yml
+    secrets:
+      EISEN_KEYSTORE_BASE64: ${{ secrets.EISEN_KEYSTORE_BASE64 }}
+      EISEN_KEYSTORE_PASSWORD: ${{ secrets.EISEN_KEYSTORE_PASSWORD }}
 
   release:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     name: Publish release
-    needs: [build, verify]
+    needs: verify
+    # Never interrupt an upload. An older rerun must also pass the build-number check below.
+    concurrency:
+      group: android-publish
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write # replace the APK on the rolling release
@@ -154,7 +56,7 @@ jobs:
           name: eisen-apk
       - name: Check the verified bytes before publishing
         env:
-          SHA256: ${{ needs.build.outputs.sha256 }}
+          SHA256: ${{ needs.verify.outputs.sha256 }}
         run: |
           echo "$SHA256  eisen.apk" > eisen.apk.sha256
           sha256sum --check --strict eisen.apk.sha256
@@ -162,12 +64,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SHA256: ${{ needs.build.outputs.sha256 }}
+          SHA256: ${{ needs.verify.outputs.sha256 }}
           RUN_NUMBER: ${{ github.run_number }}
           COMMIT: ${{ github.sha }}
         run: |
-          notes="Eisen for Android, build ${RUN_NUMBER} from ${COMMIT:0:7}. Download eisen.apk on your phone and open it to install or update. Signed APK passed the Android 16 release smoke test. SHA-256: ${SHA256}"
-          if gh release view android-latest >/dev/null 2>&1; then
+          # bin/release-status reads the build, the SHA-256 and the commit from these notes.
+          notes="Eisen for Android, build ${RUN_NUMBER} from ${COMMIT:0:7}. Download eisen.apk on your phone and open it to install or update. Signed APK passed the Android 16 release smoke test. SHA-256: ${SHA256}. Commit: ${COMMIT}"
+          if title=$(gh release view android-latest --json name --jq .name); then
+            pattern='^Eisen for Android \(build ([0-9]+)\)$'
+            [[ "$title" =~ $pattern ]] || { echo "::error::Cannot identify the current Android build"; exit 1; }
+            if (( BASH_REMATCH[1] > RUN_NUMBER )); then
+              echo "A newer build is already published. Leaving android-latest unchanged." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
             gh release upload android-latest eisen.apk eisen.apk.sha256 --clobber
             gh release edit android-latest --title "Eisen for Android (build ${RUN_NUMBER})" --notes "$notes"
           else

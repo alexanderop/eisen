@@ -335,7 +335,7 @@ private fun import(model: Model, loaded: Loaded): Next {
     val routine = stopped.nav.routine?.takeIf { id -> parsed.routines.any { it.id == id } }
     return stopped.nav { it.copy(routine = routine) }.copy(
         // Importing an old backup must never start live cues or a foreground service.
-        state = parsed.copy(liveTraining = null, pendingNutrition = emptySet()),
+        state = parsed.copy(liveTraining = null, trainingEpoch = null, pendingNutrition = emptySet()),
         session = Session.restore(parsed),
         lastChanges = null,
         lastAwards = null,

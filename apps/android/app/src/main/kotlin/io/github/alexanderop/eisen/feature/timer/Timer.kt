@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer
 
+import io.github.alexanderop.eisen.core.TimerEpoch
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -495,10 +496,6 @@ fun presetActivity(session: TimerSession, earlier: List<TimerSession>): Activity
     else -> earlier.firstOrNull { it.id != session.id && it.wodId == null && it.name == session.name && it.config.mode == session.config.mode }?.activity
 }
 
-/** Wall time at elapsedRealtime zero. A new boot invalidates the monotonic reference. */
-@Serializable
-data class TimerEpoch(val boot: Int, val origin: Long)
-
 /** A timer that is running or paused. Timestamps, so it stays right while the app sleeps. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -528,10 +525,7 @@ data class TimerRun(
 /** Shift both ends of a pause together. Small sampling jitter must not cause a write on every tick. */
 fun TimerRun.aligned(clock: TimerEpoch?): TimerRun {
     if (clock == null) return this
-    val previous = epoch
-    if (previous == null || previous.boot != clock.boot) return copy(epoch = clock)
-    val shift = clock.origin - previous.origin
-    if (shift in -50L..50L) return this
+    val shift = clock.correctionSince(epoch) ?: return this
     return copy(startedAt = startedAt + shift, pausedAt = pausedAt?.plus(shift), epoch = clock)
 }
 

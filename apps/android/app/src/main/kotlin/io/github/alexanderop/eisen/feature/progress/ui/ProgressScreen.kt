@@ -76,7 +76,7 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker:
         }
 
         // A day with an interval timer is a training day. Volume and records stay with the workouts.
-        Consistency(state, now)
+        Consistency(state, now, model.zone)
         val times = remember(state.history, state.timerSessions, state.activitySessions, now) { trainingSeconds(state, now) }
         if (times.isNotEmpty()) {
             Section(Gutter) {
@@ -101,16 +101,16 @@ private fun trainingTime(seconds: Long): String = when {
 }
 
 @Composable
-private fun Consistency(state: AppState, now: Long) {
+private fun Consistency(state: AppState, now: Long, zone: java.time.ZoneId) {
     val history = state.history
     val timers = state.timerSessions
     val activities = state.activitySessions
-    val weeks = remember(history, timers, activities, now) {
-        calendarWeeks(history, now, WEEKS, timers = timers, activities = activities)
+    val weeks = remember(history, timers, activities, now, zone) {
+        calendarWeeks(history, now, WEEKS, zone, timers = timers, activities = activities)
     }
     val counts = weeks.map { week -> week.sumOf { it.workouts.size + it.timers.size + it.activities.size } }
     val firstTrained = counts.indexOfFirst { it > 0 }
-    val streak = remember(history, timers, activities, now) { weekStreak(trainingTimes(state), now) }
+    val streak = remember(history, timers, activities, now, zone) { weekStreak(trainingTimes(state), now, zone) }
     // Weeks before the first workout do not pull the average down.
     val perWeek = if (firstTrained == -1) 0.0 else counts.sum().toDouble() / (counts.size - firstTrained)
 

@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Exercise the Android workflows' actual shell steps with a fake SDK, APK and GitHub release."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import tempfile
+import textwrap
+
+root = Path(__file__).resolve().parents[1]
+caller = (root / ".github/workflows/android.yml").read_text()
+workflow = (root / ".github/workflows/android-verify.yml").read_text()
+
+# Both SDK setup steps must work with an empty PATH, as on the runner that broke builds 55–62.
+commands = [shlex.split(line) for line in workflow.splitlines()
+            if "sdkmanager" in line and not line.lstrip().startswith("#")]
+with tempfile.TemporaryDirectory(prefix="Android SDK ") as sdk:
+    tool = Path(sdk) / "cmdline-tools/latest/bin/sdkmanager"
+    tool.parent.mkdir(parents=True)
+    tool.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+    tool.chmod(0o755)
+    packages = set()
+    for command, *args in commands:
+        if command != "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager":
+            raise SystemExit(f"Use sdkmanager from ANDROID_HOME in {command}")
+        packages.update(subprocess.check_output([command.replace("$ANDROID_HOME", sdk), *args],
+                                               env={"PATH": ""}, text=True).splitlines())
+    for package in ("build-tools;", "emulator", "system-images;"):
+        if not any(item.startswith(package) for item in packages):
+            raise SystemExit(f"Android APK workflow no longer installs {package}")
+
+
+def shell(yaml, step):
+    body = yaml.split(f"      - name: {step}\n", 1)[1].split("\n      - name:", 1)[0]
+    return textwrap.dedent(body.split("        run: |\n", 1)[1])
+
+
+with tempfile.TemporaryDirectory() as directory:
+    work = Path(directory)
+    (work / "eisen.apk").write_bytes(b"candidate")
+    digest = hashlib.sha256(b"candidate").hexdigest()
+    output = work / "output"
+    calls = work / "calls"
+    env = dict(PATH=f"{work}:{os.environ['PATH']}", GITHUB_RUN_NUMBER="82", GITHUB_RUN_ATTEMPT="1",
+               GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(work / "summary"), GITHUB_SHA="a" * 40,
+               RUN_NUMBER="82", COMMIT="a" * 40, SHA256=digest, RUNNER_TEMP=directory)
+
+    def run(script, success=True, **extra):
+        result = subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=work, env={**env, **extra},
+                                capture_output=True, text=True)
+        if (result.returncode == 0) != success:
+            raise SystemExit(f"unexpected exit {result.returncode} in {script}\n{result.stdout}{result.stderr}")
+        return result.stdout
+
+    # macOS sha256sum has no --strict. Exercise the same check using the portable shasum.
+    (work / "sha256sum").write_text('#!/bin/sh\nexec shasum -a 256 "$@"\n')
+    (work / "sha256sum").chmod(0o755)
+    for step in (shell(workflow, "Check candidate bytes"), shell(caller, "Check the verified bytes before publishing")):
+        run(step, success=False, SHA256="0" * 64)
+        run(step)
+
+    installed = work / "verify/android/test-release-eisen-smoke/installed.sha256"
+    installed.parent.mkdir(parents=True)
+    for result, actual in [("failure", digest), ("skipped", ""), ("success", ""), ("success", "0" * 64), ("success", digest)]:
+        output.write_text("")
+        installed.write_text(f"{actual}  eisen.apk\n" if actual else "")
+        passed = result == "success" and actual == digest
+        run(shell(workflow, "Record the verification result"), success=passed, RESULT=result)
+        assert json.loads((work / "verify/android/verification.json").read_text())["smoke"] == result
+        assert output.read_text() == (f"sha256={digest}\n" if passed else "")
+
+    (work / "gh").write_text("""#!/bin/bash
+echo "$2" >> calls
+case "$2" in
+  view) [ -n "$TITLE" ] || exit 1; echo "$TITLE" ;;
+  download) mkdir -p published; printf '%s' "$DOWNLOAD" > published/eisen.apk ;;
+  create|edit|upload) exit 0 ;;
+  *) exit 1 ;;
+esac
+""")
+    (work / "gh").chmod(0o755)
+    for title, download, passed, expected in [
+        ("Eisen for Android (build 83)", "candidate", True, ["view"]),
+        ("unknown", "candidate", False, ["view"]),
+        ("", "candidate", True, ["view", "create", "download"]),
+        ("Eisen for Android (build 81)", "candidate", True, ["view", "upload", "edit", "download"]),
+        ("Eisen for Android (build 81)", "changed", False, ["view", "upload", "edit", "download"]),
+    ]:
+        calls.write_text("")
+        run(shell(caller, "Publish"), success=passed, TITLE=title, DOWNLOAD=download)
+        assert calls.read_text().splitlines() == expected, title
+
+    reports = work / "apps/android/app/build/test-results/testDebugUnitTest"
+    reports.mkdir(parents=True)
+    (reports / "TEST-App.xml").write_text(
+        '<testsuite><testcase classname="app.FoodTest" name="add"><failure message="missing &lt;Add&gt;"/></testcase></testsuite>')
+    report = shlex.quote(str(root / "bin/ci-report"))
+    assert "FoodTest · add — missing &lt;Add&gt;" in run(f"{report} tests")
+    emulator = work / "verify/android/emulator"
+    emulator.mkdir()
+    (emulator / "journey.log").write_text("noise\nrelease-smoke: FAILED: wait Log weight\n")
+    summary = run(f"{report} journey")
+    assert "wait Log weight" in summary and "noise" not in summary
+print("test-workflow: ok")

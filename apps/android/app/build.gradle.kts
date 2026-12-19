@@ -98,4 +98,7 @@ tasks.withType<Test>().configureEach {
     inputs.dir("../../../.claude/skills/verify-eisen/fixtures").withPropertyName("verifyFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
     // SmokeHandlesTest reads the release journey: an edit to eisenctl runs it again.
     inputs.file("../../../.claude/skills/verify-eisen/bin/eisenctl").withPropertyName("verifyDriver").withPathSensitivity(PathSensitivity.RELATIVE)
+    // ReleaseJourneyScreenTest takes the steps of the release journey, ReleaseScriptsTest runs these two scripts.
+    inputs.file("../../../.claude/skills/verify-eisen/release-journey").withPropertyName("releaseJourney").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files("../../../bin/release-status", "../../../bin/check-handles").withPropertyName("releaseScripts").withPathSensitivity(PathSensitivity.RELATIVE)
 }

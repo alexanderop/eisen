@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.runtime
 
+import io.github.alexanderop.eisen.core.WallTime
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -127,8 +128,9 @@ object Eisen {
     private fun finishOpening() {
         val task = opening ?: return
         opening = null
-        val initial = task.get().getOrNull()
-        storage.opened(initial != null)
+        val result = task.get()
+        storage.opened(result)
+        val initial = result.getOrNull()
         if (initial != null) {
             model = initial.first
             runCommands(initial.second)
@@ -139,7 +141,7 @@ object Eisen {
     }
 
     internal fun retryStorage() {
-        if (storage.status == StorageStatus.READ_FAILED) {
+        if (storage.status is StorageStatus.ReadFailed) {
             storage.reopening()
             opening = storage.read(::finishOpening)
         } else storage.retry()
@@ -185,7 +187,7 @@ object Eisen {
             return
         }
         queue.addLast(msg)
-        if (opening == null && storage.status != StorageStatus.READ_FAILED) drainQueue()
+        if (opening == null && storage.status !is StorageStatus.ReadFailed) drainQueue()
     }
 
     private fun drainQueue() {
@@ -223,7 +225,10 @@ object Eisen {
             when (cmd) {
                 is Cmd.Save, is Cmd.SaveTimer, is Cmd.SaveDraft, is Cmd.SavePlate -> Unit // One batch in runCommands.
                 is Cmd.SaveRest -> Prefs.saveRest(app, cmd.rest)
-                is Cmd.ScheduleRestAlarms -> RestSystem.schedule(cmd.tenAt, cmd.overAt)
+                is Cmd.ScheduleRestAlarms -> {
+                    val clock = model.state.trainingEpoch ?: storage.epoch(System.currentTimeMillis())
+                    RestSystem.schedule(cmd.tenAt?.let { clock.deadline(WallTime(it)) }, clock.deadline(WallTime(cmd.overAt)))
+                }
                 Cmd.CancelRestAlarms -> RestSystem.cancelAlarms()
                 is Cmd.ShowRestCountdown -> RestSystem.showCountdown(cmd.notice)
                 Cmd.HideRestCountdown -> RestSystem.hideCountdown()
@@ -282,6 +287,7 @@ object Eisen {
 
     /** Starts [sub] and returns what stops it. */
     private fun start(sub: Sub): () -> Unit = when (sub) {
+        is Sub.WorkoutClock -> everySecond(sub.startedAt, Msg.App.WorkoutTick)
         is Sub.LiveClock -> everySecond(sub.anchor, Msg.Live.Tick)
         is Sub.RestClock -> everySecond(sub.endsAt, Msg.Rest.Tick)
         is Sub.HoldClock -> everySecond(sub.startsAt, Msg.Hold.Tick)

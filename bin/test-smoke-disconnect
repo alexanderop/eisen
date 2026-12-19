@@ -9,6 +9,7 @@ skill=.claude/skills/verify-eisen
 mkdir -p "$tmp/$skill/bin" "$tmp/$skill/fixtures/labels" "$tmp/apps/android/app/src/main/res/drawable-nodpi" \
   "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/build-tools/37"
 cp "$skill/bin/eisenctl" "$tmp/$skill/bin/"
+cp "$skill/release-journey" "$tmp/$skill/"
 cd "$tmp"
 touch "$skill/fixtures/labels/vanille-eis.jpg" eisen.apk
 printf '#!/bin/sh\necho resources\n' > "$ANDROID_HOME/build-tools/37/aapt2"

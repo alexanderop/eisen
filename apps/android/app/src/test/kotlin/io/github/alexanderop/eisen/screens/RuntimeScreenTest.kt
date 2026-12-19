@@ -71,6 +71,30 @@ class RuntimeScreenTest {
         assertFalse(views.any { shadowOf(it).lastHapticFeedbackPerformed() == HapticFeedbackConstants.VIRTUAL_KEY })
     }
 
+    @Test fun failedReadsKeepTheOriginalUntilItCanBeOpened() = with(app.screen) {
+        val file = app.files.resolve("eisen.json")
+        Eisen.awaitWrites()
+        val good = file.readBytes()
+        file.writeText("{")
+        runOnUiThread { Eisen.restart(activity) }
+        activityRule.scenario.recreate()
+        has("Cannot open your data", "Your saved data looks damaged. Eisen left the original file untouched.")
+        runOnUiThread { Eisen.dispatch(Msg.Settings.SetHaptics(false)) }
+        tap("Retry")
+        await("Cannot open your data")
+        Eisen.awaitWrites()
+        assertEquals("{", file.readText())
+        val newer = """{"version":999}"""
+        file.writeText(newer)
+        tap("Retry")
+        await("Update Eisen to open this newer data. Your file is untouched.")
+        assertEquals(newer, file.readText())
+        file.writeBytes(good)
+        tap("Retry")
+        await("Start workout")
+        gone("Cannot open your data")
+    }
+
     @Test fun failedWorkoutSaveKeepsTheLastGoodFileAndRetries() = with(app.screen) {
         tap("Start workout")
         tap("Log 5 reps")

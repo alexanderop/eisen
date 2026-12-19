@@ -1,0 +1,53 @@
+#!/bin/bash
+# A fake build and fake SDK. The first run passes and the second edits a source during the build.
+set -euo pipefail
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+skill=.claude/skills/verify-eisen
+ctl=$skill/bin/eisenctl
+export ANDROID_HOME="$tmp/sdk" EISEN_AVD=eisen TMPDIR="$tmp"
+mkdir -p "$tmp/$skill/bin" "$tmp/$skill/features" "$tmp/apps/android" "$ANDROID_HOME/platform-tools"
+cp "$ctl" "$tmp/$ctl"
+cp -R .githooks "$tmp/"
+cd "$tmp"
+git init -q
+printf 'verify/\napps/android/app/build/\n' > .gitignore
+cat > "$skill/features/example.md" <<'RECIPE'
+```sh
+eisenctl launch
+eisenctl cleanup
+```
+RECIPE
+cat > apps/android/gradlew <<'BUILD'
+#!/bin/bash
+mkdir -p app/build/outputs/apk/debug
+touch app/build/outputs/apk/debug/app-debug.apk
+if [ -n "${CHANGE:-}" ]; then echo edit >> input; fi
+BUILD
+cat > "$ANDROID_HOME/platform-tools/adb" <<'FAKE'
+#!/bin/bash
+case "$*" in
+  devices) printf 'List of devices attached\nemulator-5554\tdevice\n';;
+  'shell getprop sys.boot_completed') echo 1;;
+  'exec-out uiautomator dump /dev/tty') echo '<node text="Today" package="io.github.alexanderop.eisen"/>';;
+esac
+FAKE
+chmod +x apps/android/gradlew "$ANDROID_HOME/platform-tools/adb"
+git add -A
+git -c user.email=test@example.com -c user.name=test -c core.hooksPath=/dev/null commit -qm start
+. .githooks/lib.sh
+"$ctl" journey example > output
+eisen_stamped emulator || { cat output; exit 1; }
+if EISEN_BATCH_KEY=stale "$ctl" journey example > output 2>&1; then exit 1; fi
+grep -q 'changed between journeys' output
+mkdir "$tmp/eisen-$UID-5554.lock"
+if "$ctl" launch > output 2>&1; then exit 1; fi
+grep -q 'another launch or cleanup' output
+rmdir "$tmp/eisen-$UID-5554.lock"
+if CHANGE=1 "$ctl" journey example > output 2>&1; then exit 1; fi
+grep -q 'sources changed during the build' output || { cat output; exit 1; }
+[ -s apps/android/input ] || { cat output; exit 1; }
+if eisen_stamped emulator; then echo "an edit during the build borrowed the emulator pass" >&2; exit 1; fi
+echo "test-journey-evidence: ok"

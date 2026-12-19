@@ -95,6 +95,16 @@ taps() {
   "$ADB" shell "input motionevent DOWN $x $y; sleep 0.04; input motionevent MOVE $((x + 2)) $((y + 1)); input motionevent UP $((x + 2)) $((y + 1)); sleep $pause; input motionevent DOWN $x $y; sleep 0.04; input motionevent MOVE $((x + 1)) $((y + 2)); input motionevent UP $((x + 1)) $((y + 2))"
 }
 
+source_key() { (cd "$ROOT" && . .githooks/lib.sh && eisen_source_hash); }
+# Launch and cleanup touch the same emulator even when called from different worktrees.
+case "${1:-}" in
+  launch|cleanup)
+    lock="${TMPDIR:-/tmp}/eisen-$UID-$PORT.lock"
+    mkdir "$lock" 2>/dev/null || die "another launch or cleanup owns $AVD ($lock)"
+    trap 'rmdir "$lock"' EXIT
+    ;;
+esac
+
 case "${1:-}" in
   launch)
     shift; fresh=0; build=1; fixture=""; animations=0
@@ -120,16 +130,16 @@ case "${1:-}" in
       "$EMULATOR" -list-avds | grep -qx "$AVD" || die "no AVD named $AVD (emulator -list-avds)"
       nohup "$EMULATOR" -avd "$AVD" -port "$PORT" -no-audio -no-snapshot-save -no-boot-anim > "$STATE/emulator.log" 2>&1 &
       echo $! > "$STATE/emulator.pid"
-      "$ADB" wait-for-device
     fi
     for _ in $(seq 120); do booted && break; sleep 2; done
     booted || die "the emulator did not finish booting"
     if [ "$build" = 1 ]; then
+      before="$(source_key)" || die "cannot identify the build inputs"
       (cd "$ROOT/apps/android" && ./gradlew assembleDebug -q) || die "the debug build failed"
-      # The sources this APK was built from: cleanup stamps them as verified on the emulator.
-      (cd "$ROOT" && . .githooks/lib.sh && eisen_source_hash) > "$STATE/hash"
-      # A journey stamps the sources only when every APK it ran was built from them.
-      [ -n "${EISEN_JOURNEY:-}" ] && cat "$STATE/hash" >> "$EISEN_JOURNEY"
+      [ -n "$before" ] && [ "$before" = "$(source_key)" ] || die "sources changed during the build"
+      if [ -n "${EISEN_JOURNEY:-}" ]; then echo "$before" >> "$EISEN_JOURNEY" || die "cannot record build inputs"; fi
+    elif [ -n "${EISEN_JOURNEY:-}" ]; then
+      die "a verified journey must build its own APK"
     fi
     [ -f "$APK" ] || die "no APK at $APK"
     run="$BASE/$(date +%Y%m%d-%H%M%S)$OWN"; mkdir -p "$run"; echo "$run" > "$STATE/run"
@@ -343,6 +353,8 @@ $(echo "$ignored" | cut -c1-160)"
     [ -n "${2:-}" ] || die "journey <feature> [recipe], features: $(/bin/ls "$ROOT/.claude/skills/verify-eisen/features" | sed -n 's/\.md$//p' | grep -v README | tr '\n' ' ')"
     file="$ROOT/.claude/skills/verify-eisen/features/$2.md"
     [ -f "$file" ] || die "no feature file $file"
+    initial="$(source_key)" || die "cannot identify journey inputs"
+    [ "${EISEN_BATCH_KEY:-$initial}" = "$initial" ] || die "sources changed between journeys"
     work="$BASE/.journey$OWN"; mkdir -p "$work"; /bin/rm -f "$work"/*
     # One script per recipe: from a line that launches to the line that cleans up, the sh blocks in order.
     # Each command of a line (split at a top-level && or ;) is checked on its own.
@@ -427,13 +439,13 @@ $(echo "$ignored" | cut -c1-160)"
       took=$(( $(date +%s) - start ))
       echo "journey $2: recipe $r passed in $((took / 60)):$(printf %02d $((took % 60)))"
     done
-    now="$(cd "$ROOT" && . .githooks/lib.sh && eisen_source_hash)"
+    now="$(source_key)" || die "cannot identify journey inputs"
     if [ ! -s "$EISEN_JOURNEY" ]; then
-      echo "journey $2: passed, not stamped: no recipe built the APK"
-    elif grep -vqx "$now" "$EISEN_JOURNEY"; then
-      echo "journey $2: passed, not stamped: the sources changed after the build"
+      die "journey $2: no recipe built the APK"
+    elif [ "$initial" != "$now" ] || grep -vqx "$now" "$EISEN_JOURNEY"; then
+      die "journey $2: inputs changed during the journey"
     else
-      (cd "$ROOT" && . .githooks/lib.sh && eisen_stamp emulator)
+      (cd "$ROOT" && . .githooks/lib.sh && eisen_stamp emulator "$now") || die "cannot record emulator pass"
       echo "journey $2: passed, sources $now stamped as verified on the emulator"
     fi
     ;;
@@ -442,6 +454,7 @@ $(echo "$ignored" | cut -c1-160)"
     # whole set is about that of its longest half. Every journey still runs each recipe from its first
     # command to its last and stamps as `journey` does. Without arguments: every feature file.
     shift
+    batch="$(source_key)" || die "cannot identify journey inputs"
     all="$(/bin/ls "$ROOT/.claude/skills/verify-eisen/features" | sed -n 's/\.md$//p' | grep -v README)"
     # The long ones first, so the two emulators end close to each other.
     features="${*:-$(for f in layout food interval-timers; do echo "$all" | grep -qx "$f" && echo "$f"; done; echo "$all" | grep -vxE 'layout|food|interval-timers')}"
@@ -461,7 +474,6 @@ $(echo "$ignored" | cut -c1-160)"
         if ! "$ADB" devices | grep -q "^$ANDROID_SERIAL${TAB}device"; then
           nohup "$EMULATOR" -avd "$avd" -port "$port" -no-audio -no-snapshot-save -no-boot-anim > "$logs/emulator-$avd.log" 2>&1 &
           echo "$avd" >> "$claims/started"
-          "$ADB" wait-for-device
         fi
         for _ in $(seq 120); do [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
         # Booted is not yet ready: an emulator that had not run for days read no screen for its first
@@ -476,7 +488,12 @@ $(echo "$ignored" | cut -c1-160)"
         for f in $features; do
           mkdir "$claims/$f" 2>/dev/null || continue
           began=$(date +%s)
-          if EISEN_AVD="$avd" "$self" journey "$f" > "$logs/$f.log" 2>&1; then result=passed; else result=FAILED; EISEN_AVD="$avd" "$self" cleanup > /dev/null 2>&1; fi
+          if EISEN_BATCH_KEY="$batch" EISEN_AVD="$avd" "$self" journey "$f" > "$logs/$f.log" 2>&1; then
+            result=passed
+          else
+            result=FAILED
+            EISEN_AVD="$avd" "$self" cleanup > /dev/null 2>&1
+          fi
           took=$(( $(date +%s) - began ))
           echo "$result" > "$claims/$f/result"
           echo "journeys: $f $result on $avd in $((took / 60)):$(printf %02d $((took % 60)))  ($logs/$f.log)"
@@ -493,8 +510,8 @@ $(echo "$ignored" | cut -c1-160)"
     [ -z "$failed" ] || die "journeys: failed after $((took / 60)):$(printf %02d $((took % 60))):$failed"
     # Every feature file passed on these sources: what the push gate asks for.
     if [ "$(echo $features | tr ' ' '\n' | sort | tr '\n' ' ')" = "$(echo $all | tr ' ' '\n' | sort | tr '\n' ' ')" ] \
-      && [ "$(cd "$ROOT" && . .githooks/lib.sh && eisen_verified | grep -c emulator)" = 1 ]; then
-      (cd "$ROOT" && . .githooks/lib.sh && eisen_stamp journeys)
+      && [ "$batch" = "$(source_key)" ]; then
+      (cd "$ROOT" && . .githooks/lib.sh && eisen_stamp journeys "$batch") || die "cannot record journeys"
     fi
     echo "journeys: all passed in $((took / 60)):$(printf %02d $((took % 60))) on$avds"
     ;;
@@ -638,55 +655,46 @@ $(echo "$ignored" | cut -c1-160)"
     go() { touched; "$self" "$@" || fail "$*"; }
     pids=""
     seen() { pids="$pids $("$ADB" shell pidof $PKG | tr -d '\r')"; }
-    go wait "Start workout" 30 && seen && go shot 01-home
-    # A workout started and discarded (nothing logged: no question).
-    go tap "Start workout" && go wait "All exercises" && go shot 01a-focused-workout
-    go tap "All exercises" && go wait "Workout overview" && go tap "Workout overview"
-    go wait "More options" && go has "Finish" && go tap "More options" && go tap "Discard workout"
-    "$self" has "Discard this workout\\?" 2> /dev/null && go tap "Discard workout"
-    go wait "Start workout" && seen
-    go tab Train && go wait "Workout A" && go shot 02-workouts
-    # A timer's setup, then back to the list.
-    go tap Timer && go tap "Timers" && go tap "Tabata" && go wait "Start" && go shot 03-timer-setup && go back
-    # The Food tab, its add screen, the scanner (its own screen or the typed barcode, either way put away).
-    go tab Food && go wait "0 kcal eaten" && go shot 04-food && go tap "\+ Add food" && go wait "Search foods" && seen
-    go tap "Scan" && sleep 5 && go shot 05-scan && seen && go back && sleep 1
-    "$self" has "Look up" 2> /dev/null && go back
-    go wait "Search foods" && go shot 06-after-scan
-    # A typed barcode looked up without a network: the request, its failure and the sheet, with no answer needed. A
-    # release build reads no local answers (only debug builds do), so this is the lookup that needs no network.
-    "$ADB" shell cmd connectivity airplane-mode enable > /dev/null 2>&1
-    for _ in 1 2 3 4; do "$self" visible "Type a barcode" 2> /dev/null && break; "$self" scroll down; done
-    go tap "Type a barcode" && go wait "Look up" && go type 4006381333931 && go tap "Look up"
-    go wait "No network. Check the connection and try again." 30 && go shot 07-no-network
-    "$ADB" shell cmd connectivity airplane-mode disable > /dev/null 2>&1
-    go tap "Close" && go wait "Search foods"
-    # Where a barcode nobody knows lands: the own food form, saved and on the plate, then logged.
-    # Its picture follows the name, and the grid of the 42 pictures opens and picks one (the pictures are resources R8 and
-    # resource shrinking must keep).
-    for _ in 1 2 3 4; do "$self" visible "New food" 2> /dev/null && break; "$self" scroll down; done
-    go tap "New food" && go wait "Save food" && go tap "Name" && go type "Smoke Milch" && go back && go wait "Picture: Milk"
-    go tap "Picture: Milk" && go wait "Ice cream" && go shot 07b-pictures && go tap "Oats and muesli" && go wait "Picture: Oats and muesli"
-    go tap "Save food" && go wait "Add .* kcal to the plate" && go has "Picture: Oats and muesli" && go tap "Add .* kcal to the plate"
-    go wait "Log .* kcal" && go tap "Log .* kcal" && go wait "Logged 1 food" && go shot 08-logged && seen
-    # A photo of a label through the system's photo picker, read on the phone by ML Kit (its native library, its models and
-    # its components under R8): the form must show the label's values, each read. Gut & Günstig's Vanille Eis: 200 kcal,
-    # 1.6 g protein, 25.5 g carbs, 10.1 g fat, a portion of 50 g.
-    "$ADB" shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && "$ADB" push "$label" /sdcard/Pictures/eisen-label-vanille-eis.jpg > /dev/null \
-      && "$ADB" shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null || fail "the label photo did not reach the pictures"
-    go tap "\\+ Add food" && go wait "Search foods"
-    go tap "Label" && go wait "Photo of the label" && go wait "Choose a photo" && go tap "Choose a photo" && go wait "Photo taken on .*" 20 && go tap "Photo taken on .*" 1
-    go wait "Calories read from the photo" 30 && go back
-    go has "Calories read from the photo" "Protein read from the photo" "calories per 100 g 200 kcal" "protein per 100 g 1.6 g" && go shot 08b-label-read && seen
-    for _ in 1 2 3; do "$self" visible "Save food" 2> /dev/null && break; "$self" scroll down; done
-    go has "Carbs read from the photo" "Fat read from the photo" "carbs per 100 g 25.5 g" "fat per 100 g 10.1 g" "serving 50 g" && go shot 08c-label-read-below
-    go tap "Close" && go wait "Search foods" && go tap "Back" && go wait "More" && go tap "More" && go wait "Food data" && go back
-    # Settings behind the gear on Home, History and its Progress.
-    go tab Today && go wait "Start workout" && go tap "Settings" && go wait "Weights" && go shot 09-settings && go back && go wait "Start workout"
-    go tab Progress && go tap "History" && go tap "Summary" && go wait "Finish your first workout and your progress shows up here." && go shot 10-progress && seen
-    # The Body tab starts the trend from the first measurement.
-    go tap "Body" && go wait "Log weight"
-    go tap "Log weight" && go wait "Save 80 kg" && go tap "Save 80 kg" && go wait "Weight over time, 1 weight, trend 80 kg.*" && go shot 11-weight && seen
+    # What only a phone can do, named in the journey by `phone <block>`. The screen test skips a block, so the step after
+    # it must hold both with it and without it.
+    # The scanner: its own screen, or the typed barcode while Play services fetches it, either way put away.
+    phone_scan() {
+      go tap "Scan" && sleep 5 && go shot 05-scan && seen && go back && sleep 1
+      if "$self" has "Look up" 2> /dev/null; then go back; fi
+    }
+    # From the label's sheet, a photo of a label through the system's photo picker, read on the phone by ML Kit (its
+    # native library, its models and its components under R8): the form must show the label's values, each read. Gut &
+    # Günstig's Vanille Eis: 200 kcal, 1.6 g protein, 25.5 g carbs, 10.1 g fat, a portion of 50 g.
+    phone_label() {
+      "$ADB" shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && "$ADB" push "$label" /sdcard/Pictures/eisen-label-vanille-eis.jpg > /dev/null \
+        && "$ADB" shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null || fail "the label photo did not reach the pictures"
+      go tap "Choose a photo" && go wait "Photo taken on .*" 20 && go tap "Photo taken on .*" 1
+      go wait "Calories read from the photo" 30 && go back
+      go has "Calories read from the photo" "Protein read from the photo" "calories per 100 g 200 kcal" "protein per 100 g 1.6 g" && go shot 08b-label-read && seen
+      for _ in 1 2 3; do "$self" visible "Save food" 2> /dev/null && break; "$self" scroll down; done
+      go has "Carbs read from the photo" "Fat read from the photo" "carbs per 100 g 25.5 g" "fat per 100 g 10.1 g" "serving 50 g" && go shot 08c-label-read-below
+    }
+    # The steps of ../release-journey, which ReleaseJourneyScreenTest takes on the JVM too. A line is read only after it
+    # passed the check below (words, and texts in double quotes without `$` or a backquote), so its eval runs nothing.
+    # The journey comes in on fd 3: adb reads stdin, and would take the lines.
+    journey="$ROOT/.claude/skills/verify-eisen/release-journey"
+    [ -f "$journey" ] || fail "no journey at $journey"
+    step='^[a-z-]+( +("([^"\\$`]|\\.)*"|[A-Za-z0-9_.-]+))* *$'
+    while IFS= read -r line <&3 || [ -n "$line" ]; do
+      [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+      [[ "$line" =~ $step ]] || fail "release-journey: not a step: $line"
+      eval "set -- $line"
+      case "$1" in
+        tap|wait|has|tab|back|type) go "$@";;
+        reach) for _ in 1 2 3 4; do "$self" visible "$2" 2> /dev/null && break; "$self" scroll down; done;;
+        hide-keyboard) go back;;
+        shot) go shot "$2" && seen;;
+        offline) "$ADB" shell cmd connectivity airplane-mode enable > /dev/null 2>&1;;
+        online) "$ADB" shell cmd connectivity airplane-mode disable > /dev/null 2>&1;;
+        phone) declare -F "phone_${2:-}" > /dev/null || fail "release-journey: no phone block '${2:-}'"; "phone_$2";;
+        *) fail "release-journey: no step '$1'";;
+      esac
+    done 3< "$journey"
     if ! diagnostic shell logcat -d -v threadtime > "$run/logcat.txt" || [ ! -s "$run/logcat.txt" ]; then
       fail "could not read the device log"
     fi

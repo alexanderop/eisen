@@ -35,7 +35,6 @@ import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.*
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.*
-import kotlinx.coroutines.delay
 
 private enum class Panel { LIST, EDIT, LOAD, REVIEW }
 
@@ -88,7 +87,7 @@ internal fun FocusWorkout(
         Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { dispatch(Msg.Nav.CloseWorkout) }) { Icon(Icons.ChevronDown, "Back") }
             Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Elapsed(workout.startedAt)
+            Elapsed(model.now, workout.startedAt)
             TextButton(onClick = { panel = Panel.REVIEW }) { Text("Finish", fontWeight = FontWeight.Bold) }
         }
         val alternate = if (rest == null && next >= 0 && !log.timed) {
@@ -204,14 +203,8 @@ internal fun FocusWorkout(
 }
 
 @Composable
-private fun Elapsed(start: Long) {
-    var seconds by remember(start) { mutableIntStateOf(0) }
-    LaunchedEffect(start) {
-        while (true) {
-            seconds = ((System.currentTimeMillis() - start).coerceAtLeast(0) / 1000).toInt()
-            delay(1000)
-        }
-    }
+private fun Elapsed(now: Long, start: Long) {
+    val seconds = ((now - start).coerceAtLeast(0) / 1000).toInt()
     Icon(Icons.Timer, null, Modifier.size(16.dp), tint = EisenColors.MutedForeground)
     Text(formatClock(seconds), Modifier.padding(start = 4.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
 }
