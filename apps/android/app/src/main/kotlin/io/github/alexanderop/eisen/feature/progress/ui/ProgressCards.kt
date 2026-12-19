@@ -1,6 +1,10 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,11 +36,11 @@ private val Calendar = pathIcon("Calendar", "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M
 
 @Composable
 internal fun rememberProgressCards(model: Model) =
-    remember(model.state, today(model), model.zone) { progressCards(model) }
+    remember(model.state, today(model), model.zone, localMinute(model)) { progressCards(model) }
 
 @Composable
 private fun ProgressCard.tint() = when (group) {
-    CardGroup.LIFTS, CardGroup.VOLUME -> EisenColors.Primary
+    CardGroup.TRAINING, CardGroup.LIFTS, CardGroup.VOLUME -> EisenColors.Primary
     CardGroup.ACTIVITY -> Color(0xff81c7ff)
     CardGroup.WEIGHT -> Color(0xffc7a6ff)
     CardGroup.FOOD -> Color(0xffffb780)
@@ -44,16 +48,22 @@ private fun ProgressCard.tint() = when (group) {
 
 @Composable
 internal fun PinButton(card: ProgressCard, cards: ProgressCards, dispatch: (Msg) -> Unit) {
-    val on = card.key in cards.keys
+    val copies = cards.copies(card.key)
+    val on = copies > 0
+    val name = card.insight?.subject?.let { "${card.title} for $it" } ?: card.title
     IconButton(onClick = { dispatch(cards.toggle(card.key)) }) {
         Icon(if (on) PinFilled else PinOutline,
-            if (on) "Unpin ${card.title} from Today" else "Pin ${card.title} to Today",
+            when {
+                copies > 1 -> "Unpin all $copies copies of $name from Today"
+                on -> "Unpin $name from Today"
+                else -> "Pin $name to Today"
+            },
             modifier = Modifier.size(20.dp).rotate(32f), tint = if (on) EisenColors.Primary else EisenColors.MutedForeground)
     }
 }
 
 @Composable
-internal fun StatList(cards: ProgressCards, dispatch: (Msg) -> Unit, groups: List<CardGroup> = CardGroup.entries,
+internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Unit, groups: List<CardGroup> = CardGroup.entries,
                       showGoal: Boolean = true) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -63,11 +73,14 @@ internal fun StatList(cards: ProgressCards, dispatch: (Msg) -> Unit, groups: Lis
                 style = MaterialTheme.typography.bodyMedium)
         }
         for (group in groups) {
-            val rows = cards.options.filter { it.group == group && (showGoal || it.key != "sessions") }
+            val rows = cards.options.filter { it.group == group && (showGoal || it.key != "sessions") }.flatMap { card ->
+                cards.variants(card).filter { cards.copies(it.key) > 0 }.ifEmpty { listOf(card) }
+            }
             if (rows.isEmpty()) continue
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(group.label, style = MaterialTheme.typography.titleMedium)
-                Text("Last 8 ${group.period}", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
+                if (rows.none { it.mix != null || it.insight != null }) Text("Last 8 ${group.period}",
+                    color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
             }
             EisenCard(Modifier.fillMaxWidth()) {
                 rows.forEachIndexed { index, card ->
@@ -79,14 +92,17 @@ internal fun StatList(cards: ProgressCards, dispatch: (Msg) -> Unit, groups: Lis
                             Column(Modifier.weight(1f)) {
                                 Text(card.title, fontWeight = FontWeight.SemiBold)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Text(card.reading(card.latest), color = EisenColors.MutedForeground,
+                                    Text(card.caption, color = EisenColors.MutedForeground,
+                                        style = MaterialTheme.typography.bodyMedium)
+                                    val copies = cards.copies(card.key)
+                                    if (copies > 1) Text("$copies on Today", color = EisenColors.Primary,
                                         style = MaterialTheme.typography.bodyMedium)
                                     if (group == CardGroup.LIFTS) card.change(8)?.let {
                                         Text(it, color = card.tint(), style = MaterialTheme.typography.bodyMedium)
                                     }
                                 }
                             }
-                            if (!largeText()) Sparkline(card, Modifier.width(64.dp).height(28.dp))
+                            if (!largeText()) CardMiniature(card)
                         }
                         PinButton(card, cards, dispatch)
                     }
@@ -94,61 +110,94 @@ internal fun StatList(cards: ProgressCards, dispatch: (Msg) -> Unit, groups: Lis
             }
         }
     }
-    selected?.let { cards.byKey[it] }?.let { card -> CardDetail(card, cards, dispatch) { selected = null } }
+    selected?.let { cards.byKey[it] }?.let { card -> CardDetail(model, card, cards, dispatch) { selected = null } }
 }
 
 @Composable
-fun TodayCards(model: Model, dispatch: (Msg) -> Unit) {
+fun todayCardItems(model: Model, dispatch: (Msg) -> Unit): LazyListScope.() -> Unit {
     val cards = rememberProgressCards(model)
     var editing by rememberSaveable { mutableStateOf(false) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    val first = cards.pinned.firstOrNull()
-    if (first == null) {
-        TextButton(onClick = { editing = true }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Plus, null)
-            Text("Choose progress cards")
+    var selected by rememberSaveable { mutableStateOf<Int?>(null) }
+    if (editing) EditCards(cards, dispatch) { editing = false }
+    selected?.let { index ->
+        cards.pinned.getOrNull(index)?.let { card ->
+            CardDetail(model, card, cards, dispatch, index) { selected = null }
         }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                itemVerticalAlignment = Alignment.CenterVertically) {
-                Text("At a glance", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold)
-                TextButton(onClick = { editing = true }) {
-                    Icon(Icons.Pencil, null, Modifier.size(16.dp))
-                    Text("Customize", Modifier.padding(start = 6.dp))
+    }
+    val columns = if (largeText()) 1 else 2
+    return {
+        item("progressHeader") {
+            if (cards.keys.isEmpty()) {
+                TextButton(onClick = { editing = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Plus, null)
+                    Text("Choose progress cards")
                 }
-            }
-            EisenCard(Modifier.fillMaxWidth(), onClick = { selected = first.key }) {
-                CardChart(first, 8)
-            }
-            cards.pinned.drop(1).chunked(if (largeText()) 1 else 2).forEach { pair ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (card in pair) {
-                        EisenCard(Modifier.weight(1f).fillMaxHeight(), onClick = { selected = card.key }) {
-                            CompactCard(card)
-                        }
+            } else {
+                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text("At a glance", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { editing = true }) {
+                        Icon(Icons.Pencil, null, Modifier.size(16.dp))
+                        Text("Customize", Modifier.padding(start = 6.dp))
                     }
                 }
             }
-            TextButton(onClick = { dispatch(Msg.Nav.OpenProgress) },
-                modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("All progress")
-                Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
+        }
+        if (cards.keys.isNotEmpty()) {
+            progressRows(cards.pinned, columns) { selected = it }
+            item("allProgress") {
+                TextButton(onClick = { dispatch(Msg.Nav.OpenProgress) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    Text("All progress")
+                    Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
+                }
             }
         }
     }
-    if (editing) EditCards(cards, dispatch) { editing = false }
-    selected?.let { cards.byKey[it] }?.let { card -> CardDetail(card, cards, dispatch) { selected = null } }
+}
+
+internal fun cardRow(index: Int, columns: Int) = if (index == 0) 0 else 1 + (index - 1) / columns
+
+/** Today and its editor lay out the same rows, composing only the ones near the viewport. */
+internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int, selection: Int? = null, select: (Int) -> Unit) {
+    if (cards.isEmpty()) return
+    items(cardRow(cards.lastIndex, columns) + 1) { row ->
+        val start = if (row == 0) 0 else 1 + (row - 1) * columns
+        val end = if (row == 0) 1 else minOf(start + columns, cards.size)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 10.dp).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (index in start until end) {
+                val card = cards[index]
+                val outline = if (selection == index) Modifier.border(2.dp, EisenColors.Primary, MaterialTheme.shapes.large)
+                    else Modifier
+                val edit = if (selection == null) Modifier else Modifier.semantics {
+                    selected = selection == index
+                    contentDescription = "Select ${card.title}, card ${index + 1}"
+                }
+                EisenCard(Modifier.weight(1f).fillMaxHeight().then(outline).then(edit), onClick = { select(index) }) {
+                    when {
+                        card.insight != null -> InsightCard(card, card.insight, small = index != 0)
+                        card.mix != null -> MixCard(card, card.mix, small = index != 0)
+                        index == 0 -> CardChart(card, 8)
+                        else -> CompactCard(card)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
-private fun CardTitle(card: ProgressCard, small: Boolean = false) {
+internal fun CardTitle(card: ProgressCard, small: Boolean = false) {
     val icon = when (card.group) {
-        CardGroup.LIFTS, CardGroup.VOLUME -> Icons.Workouts
+        CardGroup.TRAINING, CardGroup.LIFTS, CardGroup.VOLUME -> Icons.Workouts
         CardGroup.WEIGHT -> Icons.Scale
         CardGroup.FOOD -> Icons.Food
-        CardGroup.ACTIVITY -> if (card.key == "sessions") Calendar else Icons.Progress
+        CardGroup.ACTIVITY -> when (card.family) {
+            "sessions", "active-days", "plan-follow" -> Calendar
+            "duration" -> Icons.Timer
+            else -> Icons.Progress
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         Icon(icon, null, Modifier.size(if (small) 18.dp else 21.dp), tint = card.tint())
@@ -230,7 +279,7 @@ internal fun CardChart(card: ProgressCard, count: Int, detail: Boolean = false) 
 }
 
 @Composable
-private fun Sparkline(card: ProgressCard, modifier: Modifier, count: Int = 8, grid: Boolean = false) {
+internal fun Sparkline(card: ProgressCard, modifier: Modifier, count: Int = 8, grid: Boolean = false) {
     val values = card.points.takeLast(count).map { it.value }
     val present = values.filterNotNull()
     if (present.isEmpty()) return

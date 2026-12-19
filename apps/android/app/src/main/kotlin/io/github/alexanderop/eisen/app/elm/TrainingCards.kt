@@ -1,0 +1,189 @@
+package io.github.alexanderop.eisen.app.elm
+
+import io.github.alexanderop.eisen.core.*
+import io.github.alexanderop.eisen.feature.workout.*
+import java.time.LocalDate
+
+/** A headline for the picker and a typed breakdown for the actual card. */
+sealed interface TrainingInsight {
+    val headline: String
+    val subject: String? get() = null
+}
+
+data class MuscleWork(val name: String, val sets: Int, val daysAgo: Long?) {
+    val recency get() = when (daysAgo) {
+        null -> "Never"
+        0L -> "Today"
+        1L -> "Yesterday"
+        else -> "$daysAgo days ago"
+    }
+}
+
+data class MuscleSets(val groups: List<MuscleWork>) : TrainingInsight {
+    override val headline = counted(groups.sumOf { it.sets }, "set") + " · 7 days"
+}
+
+data class LastTrained(val groups: List<MuscleWork>) : TrainingInsight {
+    override val headline = groups.firstOrNull { it.daysAgo != null }?.let { "${it.name} · ${it.recency}" } ?: "No sets logged"
+}
+
+data class SetEffort(val counts: List<Int>, val total: Int) : TrainingInsight {
+    val rated = counts.sum()
+    override val headline = "$rated of ${counted(total, "set")} rated"
+}
+
+data class RatedLift(val day: String, val rir: Int)
+data class LoadMatch(val work: String, val previous: RatedLift, val recent: RatedLift)
+data class SameLoad(override val subject: String, val match: LoadMatch?) : TrainingInsight {
+    override val headline = match?.let { "${rirText(it.previous.rir)} → ${rirText(it.recent.rir)} RIR" } ?: "No matching pair yet"
+}
+
+data class LiftTarget(val id: String, override val subject: String, val target: TargetCard?) : TrainingInsight {
+    override val headline = target?.let { "${it.percent} · ${it.title}" } ?: "Set a goal"
+}
+
+data class WorkoutDuration(override val subject: String, val sessions: List<CardPoint>) : TrainingInsight {
+    private val minutes = sessions.mapNotNull { it.value?.toLong() }.sorted()
+    val median = if (minutes.isEmpty()) null else
+        (minutes[(minutes.size - 1) / 2] + minutes[minutes.size / 2]) / 2.0
+    val range = when {
+        minutes.isEmpty() -> "No timed workouts yet"
+        minutes.first() == minutes.last() -> counted(minutes.size, "workout")
+        else -> "${minutes.first()}–${minutes.last()} min · ${counted(minutes.size, "workout")}"
+    }
+    override val headline = median?.let { "${formatNumber(it)} min median" } ?: range
+}
+
+data class ActiveDays(val days: List<RecapDay>) : TrainingInsight {
+    val active = days.count { it.sessions > 0 }
+    override val headline = counted(active, "active day") + " · 4 weeks"
+}
+
+data class FollowThrough(val completed: Int, val due: Int, val extra: Int) : TrainingInsight {
+    val fraction = if (due == 0) null else completed.toFloat() / due
+    override val headline = if (due == 0) "No visits due" else "$completed of $due completed"
+}
+
+private data class Work(val id: String, val kg: Double, val reps: List<Int>)
+
+/** Match whole workouts, never two rows of the same exercise inside one workout. */
+private fun comparisons(model: Model, history: List<Workout>): Map<String, LoadMatch> {
+    val last = mutableMapOf<Work, RatedLift>()
+    val matches = mutableMapOf<String, LoadMatch>()
+    val unit = model.settings.unit
+    for (workout in history) {
+        for ((id, logs) in workout.exercises.groupBy { it.id }) {
+            val sets = logs.flatMap { log -> log.sets.indices.filter { log.sets[it] != null }.map { log to it } }
+            val (final, index) = sets.lastOrNull() ?: continue
+            if (!canRate(final, index) || final.equipment == Equipment.BODYWEIGHT) continue
+            val rating = rirOf(final, index) ?: continue
+            val weight = sets.map { (log, i) -> log.weightAt(i) }.distinct().singleOrNull() ?: continue
+            val reps = sets.mapNotNull { (log, i) -> log.sets[i] }
+            val kg = roundTo(convert(weight, workout.unit, WeightUnit.KG), .001)
+            val work = Work(id, kg, reps)
+            val current = RatedLift(planDayLabel(model.epochDay(workout.startedAt)), rating)
+            val previous = last.put(work, current) ?: continue
+            val volume = if (reps.distinct().size == 1) "${reps.size} × ${reps.first()}" else reps.joinToString(", ") + " reps"
+            val load = "${formatNumber(convert(weight, workout.unit, unit))} ${unit.label}"
+            matches[id] = LoadMatch("$load · $volume", previous, current)
+        }
+    }
+    return matches
+}
+
+private fun followThrough(model: Model, days: List<RecapDay>): FollowThrough {
+    val today = planningToday(model)
+    val minute = localMinute(model)
+    val visits = if (model.state.plan.isEmpty()) emptyList() else (0..3).flatMap { week ->
+        plannedWeek(model, today - 27 + week * 7).flatMap { it.visits }
+    }
+    val due = visits.filter { visit ->
+        val entry = visit.occurrence.entry
+        !entry.skipped && (visit.done || entry.day < today || (entry.minute ?: 1440) <= minute)
+    }
+    val completed = due.count { it.done }
+    return FollowThrough(completed, due.size, (days.takeLast(28).sumOf { it.sessions } - completed).coerceAtLeast(0))
+}
+
+internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCard> {
+    val today = planningToday(model)
+    val exercises = exercises(model)
+    val byId = exercises.associateBy { it.id }
+    val byName = exercises.groupBy { it.name.trim().lowercase() }
+    val history = model.state.history.filter { it.startedAt <= model.now }.sortedBy { it.startedAt }
+    val groups = GROUPS.associateWith { MuscleWork(it, 0, null) }.toMutableMap()
+    val ratings = MutableList(MAX_RIR + 1) { 0 }
+    var total = 0
+    fun record(exercise: Exercise?, day: Long, sets: Int) {
+        if (sets == 0) return
+        val group = exercise?.group?.takeIf { it in GROUPS } ?: "Other"
+        val current = groups[group] ?: MuscleWork(group, 0, null)
+        val ago = today - day
+        groups[group] = MuscleWork(group, current.sets + if (ago < 7) sets else 0, minOf(current.daysAgo ?: ago, ago))
+    }
+    for (workout in history) {
+        val day = model.epochDay(workout.startedAt)
+        for (log in workout.exercises) {
+            record(byId[log.id], day, log.sets.count { it != null })
+            if (today - day < 28) for (i in log.sets.indices) {
+                if (!canRate(log, i)) continue
+                total++
+                rirOf(log, i)?.let { ratings[it]++ }
+            }
+        }
+    }
+    for (session in model.state.activitySessions) {
+        if (session.loggedAt > model.now) continue
+        val day = model.epochDay(session.loggedAt)
+        for (block in session.routine.blocks) for (set in block.metrics.sets) {
+            record(byName[set.exercise.trim().lowercase()]?.singleOrNull(), day, 1)
+        }
+    }
+
+    val matches = comparisons(model, history)
+    val used = buildSet {
+        for (workout in history) for (log in workout.exercises) add(log.id)
+        for (routine in model.state.routines) for (slot in routine.slots) add(slot.exerciseId)
+    }
+    val lifts = exercises.filter(::canHaveLiftGoal).sortedBy { when {
+        it.id in model.state.liftGoals -> 0
+        it.id == "bench" -> 1
+        it.id in used -> 2
+        else -> 3
+    } }
+    val timed = history.filter { it.finishedAt != null && it.finishedAt > it.startedAt && it.finishedAt <= model.now }
+    val routines = (model.state.routines.map { it.id to it.name } + history.map { it.routineId to it.name }).distinctBy { it.first }
+    val byRoutine = timed.groupBy { it.routineId }
+    val calendarStart = firstOfWeek(model) - 21
+    return buildList {
+        fun addCard(key: String, title: String, description: String, insight: TrainingInsight, group: CardGroup = CardGroup.TRAINING) {
+            val points = (insight as? WorkoutDuration)?.sessions.orEmpty()
+            add(ProgressCard(key, title, group, if (insight is WorkoutDuration) "min" else "", description, points, insight = insight))
+        }
+        addCard("muscle-sets", "Sets by muscle group", "Working sets in the last 7 days. Each set counts once for its primary group. Unmatched exercises count as Other.",
+            MuscleSets(groups.values.sortedByDescending { it.sets }))
+        addCard("last-trained", "Last trained", "Days since each group’s last working set, longest gap first. Never means no set has been logged.",
+            LastTrained(groups.values.sortedByDescending { it.daysAgo }))
+        addCard("rir", "Reps in reserve", "Effort ratings on eligible sets over 28 days. Zero means no reps left. Unrated sets stay out of the bar.",
+            SetEffort(ratings, total))
+        for (exercise in lifts.sortedByDescending { it.id in matches }) {
+            addCard("compare:${exercise.id}", "Same lift, same load", "Final-set effort in the latest two matching workouts. More reps in reserve means the set felt easier.",
+                SameLoad(exercise.name, matches[exercise.id]))
+        }
+        for (exercise in lifts) {
+            addCard("goal:${exercise.id}", "Lift goal", "Share of the gap closed from your starting weight to your goal, based on your best completed lift.",
+                LiftTarget(exercise.id, exercise.name, liftGoalCard(model, exercise.id)))
+        }
+        fun duration(key: String, label: String, workouts: List<Workout>) {
+            val points = workouts.takeLast(8).map { CardPoint(LocalDate.ofEpochDay(model.epochDay(it.startedAt)), durationMinutes(it)?.toDouble()) }
+            addCard(key, "Workout duration", "Median time for up to 8 recent completed strength workouts with a recorded duration.",
+                WorkoutDuration(label, points), CardGroup.ACTIVITY)
+        }
+        duration("duration", "All routines", timed)
+        for ((id, name) in routines) duration("duration:$id", name, byRoutine[id].orEmpty())
+        addCard("active-days", "Active days", "Monday to Sunday, including this week. Multiple sessions on a day count once. Today is outlined.",
+            ActiveDays(days.takeLastWhile { it.date.toEpochDay() >= calendarStart }), CardGroup.ACTIVITY)
+        addCard("plan-follow", "Plan follow-through", "Planned visits due in the last 28 days. Flexible visits count at day’s end or on completion. Skipped and future visits are excluded.",
+            followThrough(model, days), CardGroup.ACTIVITY)
+    }
+}

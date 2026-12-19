@@ -165,7 +165,7 @@ data class AppState(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val goalMarks: List<GoalMark> = emptyList(),
     /** Saved interval timers, in the order the Timer tab shows them. */
     val timerPresets: List<TimerPreset> = emptyList(),
-    /** Null follows the starter layout. An empty list deliberately hides every progress card. */
+    /** Ordered slots, including repeats. Null follows the starter layout. An empty list hides every card. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val todayCards: List<String>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val greetingName: String = "",
     @EncodeDefault(EncodeDefault.Mode.NEVER) val morningWeighIn: Boolean = true,
@@ -291,7 +291,7 @@ fun loadState(json: String): Loaded {
 }
 
 internal fun cleanTodayCards(keys: List<String>): List<String> =
-    keys.filter { it.isNotBlank() && it.length <= 256 }.distinct()
+    keys.filter { it.isNotBlank() && it.length <= 256 }
 
 private const val REASON_LENGTH = 140
 

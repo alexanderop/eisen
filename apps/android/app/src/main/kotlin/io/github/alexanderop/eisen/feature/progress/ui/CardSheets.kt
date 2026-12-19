@@ -1,7 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -35,12 +35,49 @@ private fun CardSheet(title: String, action: String, apply: () -> Unit, close: (
 }
 
 @Composable
-internal fun CardDetail(card: ProgressCard, cards: ProgressCards, dispatch: (Msg) -> Unit, close: () -> Unit) {
+internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCards, dispatch: (Msg) -> Unit,
+                        index: Int? = null, close: () -> Unit) {
+    var choice by rememberSaveable(initial.family) { mutableStateOf(initial.key) }
+    val card = cards.byKey[choice] ?: initial
+    val variants = cards.variants(card)
+    var editGoal by rememberSaveable { mutableStateOf(false) }
+    val goal = card.insight as? LiftTarget
+    if (editGoal && goal != null) {
+        LiftGoalSheet(model, goal.id, dispatch) { editGoal = false }
+        return
+    }
     var count by rememberSaveable(card.key) { mutableIntStateOf(8) }
-    val action = if (card.key in cards.keys) "Remove from Today" else "Pin to Today"
-    CardSheet(card.title, action, { dispatch(cards.toggle(card.key)) }, close) {
+    val copies = cards.copies(card.key)
+    val replace = index != null && card.key != initial.key
+    val action = when {
+        replace -> "Update card"
+        copies == 0 -> "Pin to Today"
+        index == null && copies > 1 -> "Remove all $copies from Today"
+        else -> "Remove from Today"
+    }
+    CardSheet(card.title, action, {
+        dispatch(if (index == null) cards.toggle(card.key)
+            else Msg.Home.SetCards(cards.keys.toMutableList().apply {
+                if (replace) set(index, card.key) else removeAt(index)
+            }))
+    }, close) {
+        if (variants.size > 1) {
+            ChipRow(selected = variants.indexOf(card), contentPadding = PaddingValues(0.dp)) {
+                items(variants) { option ->
+                    FilterChip(selected = card.key == option.key, onClick = { choice = option.key },
+                        label = { Text(option.insight?.subject.orEmpty(), Modifier.widthIn(max = ChipLabelMax)) })
+                }
+            }
+        }
         Text(card.description, color = EisenColors.MutedForeground)
-        if (card.points.isEmpty()) {
+        if (card.insight != null) {
+            EisenCard { InsightCard(card, card.insight, detail = true) }
+            if (goal != null) OutlinedButton(onClick = { editGoal = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (goal.target == null) "Set lift goal" else "Edit lift goal")
+            }
+        } else if (card.mix != null) {
+            EisenCard { MixCard(card, card.mix, detail = true) }
+        } else if (card.points.isEmpty()) {
             Text(if (card.group == CardGroup.WEIGHT) "Log your first weigh-in to see your progress."
                 else "Log a set in a workout to see your progress.")
         } else {
@@ -53,65 +90,6 @@ internal fun CardDetail(card: ProgressCard, cards: ProgressCards, dispatch: (Msg
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(p.label, color = EisenColors.MutedForeground)
                     Text(card.reading(p.value), fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun EditCards(cards: ProgressCards, dispatch: (Msg) -> Unit, close: () -> Unit) {
-    var draft by rememberSaveable { mutableStateOf(cards.keys) }
-    var query by rememberSaveable { mutableStateOf("") }
-    fun move(index: Int, by: Int) {
-        draft = draft.toMutableList().apply { add(index + by, removeAt(index)) }
-    }
-    CardSheet("Customize Today", "Save layout", { dispatch(Msg.Home.SetCards(draft)) }, close) {
-        Text("The first card gets a full-width chart.", color = EisenColors.MutedForeground)
-        if (draft.isEmpty()) Text("No cards selected. Your workout and planner stay on Today.")
-        else EisenCard(Modifier.fillMaxWidth()) {
-            draft.forEachIndexed { index, key ->
-                val title = cards.byKey[key]?.title ?: return@forEachIndexed
-                if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(start = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(title, fontWeight = FontWeight.SemiBold)
-                        if (index == 0) Text("Featured", color = EisenColors.Primary, style = MaterialTheme.typography.bodySmall)
-                    }
-                    IconButton(onClick = { move(index, -1) }, enabled = index > 0) {
-                        Icon(Icons.ChevronUp, "Move $title up")
-                    }
-                    IconButton(onClick = { move(index, 1) }, enabled = index < draft.lastIndex) {
-                        Icon(Icons.ChevronDown, "Move $title down")
-                    }
-                    IconButton(onClick = { draft = draft - key }) {
-                        Icon(Icons.Close, "Remove $title", tint = EisenColors.Destructive)
-                    }
-                }
-            }
-        }
-        Text("Add cards", style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Find an exercise or stat") }, leadingIcon = { Icon(Icons.Search, null) })
-        val available = cards.options.filter { it.key !in draft &&
-            "${it.title} ${it.group.label} ${it.description}".contains(query.trim(), ignoreCase = true) }
-        if (available.isEmpty()) Text(if (draft.size == cards.options.size) "All cards selected." else "No matching cards to add.")
-        for ((group, choices) in available.groupBy { it.group }) {
-            Text(group.label, style = MaterialTheme.typography.titleMedium)
-            EisenCard {
-                choices.forEachIndexed { index, card ->
-                    if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                    Row(Modifier.fillMaxWidth().clickable {
-                        draft = draft + card.key
-                        query = ""
-                    }.heightIn(min = 60.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(card.title, fontWeight = FontWeight.SemiBold)
-                            Text(card.reading(card.latest), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Icon(Icons.Plus, "Add ${card.title}", tint = EisenColors.Primary)
-                    }
                 }
             }
         }

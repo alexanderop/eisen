@@ -205,7 +205,7 @@ private fun LiftGoal(model: Model, id: String, onEdit: () -> Unit) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, close: () -> Unit) {
+internal fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, close: () -> Unit) {
     val view = liftGoalSheetView(model, id) ?: return
     var value by rememberSaveable(id) { mutableDoubleStateOf(view.value) }
     var day by rememberSaveable(id) { mutableStateOf(view.day) }

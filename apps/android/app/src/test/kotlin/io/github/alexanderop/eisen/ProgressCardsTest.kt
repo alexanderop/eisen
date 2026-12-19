@@ -21,12 +21,40 @@ class ProgressCardsTest {
         assertNull(decodeState(backupJson(fresh))?.todayCards)
         val choice = listOf("sessions", "sessions", "  ", "protein")
         val edited = stepOf(fresh).send(Msg.Home.SetCards(choice))
-        assertEquals(listOf("sessions", "protein"), edited.state.todayCards)
+        assertEquals(listOf("sessions", "sessions", "protein"), edited.state.todayCards)
         assertTrue(Cmd.Save(edited.state) in edited.cmds)
         assertEquals(edited.state, decodeState(backupJson(edited.state)))
         val empty = edited.send(Msg.Home.SetCards(emptyList()))
         assertEquals(emptyList<String>(), decodeState(backupJson(empty.state))?.todayCards)
         assertIgnored(empty, Msg.Home.SetCards(emptyList()))
+    }
+
+    @Test fun longLayoutsKeepEveryOccurrenceInOrder() {
+        val keys = List(500) { if (it % 3 == 0) "time" else "sessions" }
+        val state = stepOf(model.state).send(Msg.Home.SetCards(keys)).state
+        assertEquals(keys, decodeState(backupJson(state))?.todayCards)
+        val cards = progressCards(model.copy(state = state))
+        assertEquals(keys, cards.pinned.map { it.key })
+        assertEquals(Msg.Home.SetCards(keys.filterNot { it == "time" }), cards.toggle("time"))
+    }
+
+    @Test fun proteinSourcesUseDiaryDatesAndKeepSmallSlicesInTheTotal() {
+        val foods = listOf("Egg", "egg", "Peas", "Bread", "Milk", "Rice", "Old", "Future")
+        val log = foods.mapIndexed { i, food ->
+            val day = when (food) {
+                "Old" -> "2026-11-18"
+                "Future" -> "2026-11-26"
+                "Egg" -> "2026-11-19"
+                else -> "2026-11-25"
+            }
+            io.github.alexanderop.eisen.feature.food.FoodEntry("$i", name = food, kcal = 120, protein = 10.0, at = now, day = day)
+        }
+        val mix = progressCards(model.copy(state = model.state.copy(foodLog = log))).byKey.getValue("protein-sources").mix
+        assertEquals(60.0, mix?.total)
+        assertEquals(5, mix?.parts?.size)
+        assertEquals(100, mix?.percentages?.sum())
+        assertEquals(Slice("Egg", 20.0), mix?.slices?.first())
+        assertEquals(Slice("Other", 20.0), mix?.slices?.last())
     }
 
     @Test fun liftSeriesUseTheLoggedUnitAndOnlySetsThatWereLogged() {
@@ -59,6 +87,7 @@ class ProgressCardsTest {
         assertEquals(1.0, cards["sessions"]?.latest)
         assertEquals(2.0, cards["streak"]?.latest)
         assertEquals(30.0, cards["time"]?.latest)
+        assertEquals(listOf(Slice("Running", 40.0), Slice("Strength", 20.0)), cards["training-mix"]?.mix?.slices)
         assertEquals(5.0, cards["running"]?.latest)
         assertEquals(400.0, cards["volume"]?.latest)
         assertEquals(80.0, cards["lift:bench:LOAD"]?.latest)

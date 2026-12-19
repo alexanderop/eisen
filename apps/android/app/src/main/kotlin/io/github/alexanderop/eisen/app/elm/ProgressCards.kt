@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 enum class CardGroup(val label: String, val period: String) {
-    LIFTS("Strength", "sessions"), VOLUME("Training volume", "weeks"),
+    TRAINING("Strength insights", ""), LIFTS("Strength", "sessions"), VOLUME("Training volume", "weeks"),
     ACTIVITY("Activity", "weeks"), WEIGHT("Body", "readings"), FOOD("Nutrition", "days")
 }
 
@@ -22,11 +22,34 @@ data class CardPoint(val date: LocalDate, val value: Double?) {
     val label: String get() = date.format(shortDay)
 }
 
+data class Slice(val label: String, val value: Double)
+
+class CardMix(val days: Int, entries: List<Slice>) {
+    val parts = entries.filter { it.value > 0 }.groupBy { it.label.trim().lowercase() }.values
+        .map { group -> Slice(group.first().label, group.sumOf { it.value }) }
+        .sortedByDescending { it.value }
+    val total = parts.sumOf { it.value }
+    val slices = if (parts.size <= 4) parts else parts.take(3) + Slice("Other", parts.drop(3).sumOf { it.value })
+    // Assign leftover points to the largest remainders so the legend always adds up to 100%.
+    val percentages: List<Int> = run {
+        val shares = slices.map { it.value / total * 100 }
+        val rounded = shares.map { it.toInt() }.toMutableList()
+        val order = shares.indices.sortedByDescending { shares[it] - rounded[it] }
+        for (i in order.take(100 - rounded.sum())) rounded[i]++
+        rounded
+    }
+}
+
 data class ProgressCard(
     val key: String, val title: String, val group: CardGroup, val unit: String,
     val description: String, val points: List<CardPoint>, val goal: Int? = null,
+    val mix: CardMix? = null,
+    val insight: TrainingInsight? = null,
 ) {
-    val latest get() = points.lastOrNull()?.value
+    val family get() = if (insight?.subject == null) key else key.substringBefore(':')
+    val summary get() = insight?.headline ?: (reading(latest) + mix?.let { " · ${it.days} days" }.orEmpty())
+    val caption get() = listOfNotNull(insight?.subject, summary).joinToString(" · ")
+    val latest get() = mix?.total ?: points.lastOrNull()?.value
     val weekly get() = group == CardGroup.ACTIVITY || group == CardGroup.VOLUME
     val bars get() = weekly || group == CardGroup.FOOD
     fun number(value: Double): String = if (value >= 1000 && value % 1.0 == 0.0)
@@ -34,7 +57,7 @@ data class ProgressCard(
 
     fun reading(value: Double?): String = if (value == null) "No entry" else when (unit) {
         "weeks", "sessions", "reps" -> counted(value.toInt(), unit.dropLast(1))
-        else -> "${number(value)} $unit"
+        else -> "${number(if (mix != null) round1(value) else value)} $unit"
     }
 
     fun change(count: Int): String? {
@@ -48,8 +71,11 @@ data class ProgressCard(
     }
 }
 
-class ProgressCards(val options: List<ProgressCard>, saved: List<String>?) {
-    val byKey = options.associateBy { it.key }
+class ProgressCards(all: List<ProgressCard>, saved: List<String>?) {
+    val byKey = all.associateBy { it.key }
+    private val families = all.groupBy { it.family }
+    fun variants(card: ProgressCard) = families.getValue(card.family)
+    val options = families.values.map { it.first() }
     private val starter = buildList {
         val lifts = options.filter { it.group == CardGroup.LIFTS && it.points.isNotEmpty() }
         (lifts.find { it.key == "lift:bench:LOAD" } ?: lifts.firstOrNull())?.let { add(it.key) }
@@ -59,7 +85,9 @@ class ProgressCards(val options: List<ProgressCard>, saved: List<String>?) {
     }
     val keys = saved?.filter { it in byKey } ?: starter
     val pinned = keys.mapNotNull(byKey::get)
-    fun toggle(key: String) = Msg.Home.SetCards(if (key in keys) keys - key else keys + key)
+    private val counts = keys.groupingBy { it }.eachCount()
+    fun copies(key: String) = counts[key] ?: 0
+    fun toggle(key: String) = Msg.Home.SetCards(if (copies(key) > 0) keys.filterNot { it == key } else keys + key)
 }
 
 private const val CARD_HISTORY = 12
@@ -134,13 +162,20 @@ fun progressCards(model: Model): ProgressCards {
         if (week.any { it.sessions > 0 }) streak++ else if (week.last().date < today) streak = 0
         streak.toDouble()
     }
-    val cards = liftCards(model) + listOf(
+    val training = CardMix(28, days.takeLast(28).flatMap { day ->
+        day.sports.map { (sport, seconds) -> Slice(sport, seconds / 60.0) }
+    })
+    val diary = today.minusDays(6).toString()..today.toString()
+    val sources = CardMix(7, state.foodLog.filter { it.day in diary }.map { Slice(it.name, it.protein) })
+    val cards = trainingCards(model, days) + liftCards(model) + listOf(
         ProgressCard("volume", "Volume lifted", CardGroup.VOLUME, unit.label, "Weight × reps each week",
             weekly { it.sumOf(RecapDay::volume).roundToLong().toDouble() }),
         ProgressCard("sessions", "Weekly goal", CardGroup.ACTIVITY, "sessions", "Sessions completed each week",
             weekly { it.sumOf(RecapDay::sessions).toDouble() }, state.weeklyGoals.workouts),
         ProgressCard("time", "Training time", CardGroup.ACTIVITY, "min", "Total training time each week",
             weekly { round1(it.sumOf(RecapDay::seconds) / 60.0) }),
+        ProgressCard("training-mix", "Training mix", CardGroup.ACTIVITY, "min", "Training time by sport",
+            emptyList(), mix = training),
         ProgressCard("streak", "Week streak", CardGroup.ACTIVITY, "weeks", "Consecutive weeks with a session",
             streaks),
         ProgressCard("running", "Running", CardGroup.ACTIVITY, "km", "Logged running distance each week",
@@ -151,6 +186,8 @@ fun progressCards(model: Model): ProgressCards {
             }),
         ProgressCard("protein", "Protein", CardGroup.FOOD, "g", "Daily protein intake",
             recent.map { CardPoint(it.date, it.protein?.roundToInt()?.toDouble()) }, dailyProteinGrams(state)),
+        ProgressCard("protein-sources", "Protein sources", CardGroup.FOOD, "g", "Logged protein by food",
+            emptyList(), mix = sources),
         ProgressCard("energy", "Calories", CardGroup.FOOD, "kcal", "Daily energy intake",
             recent.map { CardPoint(it.date, it.kcal?.toDouble()) }, state.foodGoal.kcal?.takeIf { it > 0 }),
     )

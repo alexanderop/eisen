@@ -52,10 +52,11 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                         Results(week.lifts, week.first, show, details = true)
                         NextLiftCard(week, show)
                     }
+                    if (offset == 0) StatList(model, cards, dispatch, listOf(CardGroup.TRAINING))
                     if (model.state.history.isNotEmpty()) WeekHeading("Long-term trends")
                 }
                 HistoryView.ACTIVITIES -> {
-                    if (offset == 0) StatList(cards, dispatch, listOf(CardGroup.ACTIVITY))
+                    if (offset == 0) StatList(model, cards, dispatch, listOf(CardGroup.ACTIVITY))
                     WeekHeading("Time by sport", recapTime(week.report.seconds))
                     if (week.visits.isEmpty()) EmptyWeek(dispatch)
                     else {
@@ -89,7 +90,7 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                     ProgressHero(model, week, show) {
                         if (offset == 0) cards.byKey["sessions"]?.let { PinButton(it, cards, dispatch) }
                     }
-                    if (offset == 0) StatList(cards, dispatch, showGoal = false)
+                    if (offset == 0) StatList(model, cards, dispatch, showGoal = false)
                     if (week.highlights.isNotEmpty()) {
                         WeekHeading("Highlights", if (offset == 0) "vs last week" else "vs previous week")
                         Results(week.highlights, week.first, show)

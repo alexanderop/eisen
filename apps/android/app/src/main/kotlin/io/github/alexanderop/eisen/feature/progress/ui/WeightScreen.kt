@@ -81,7 +81,7 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenInset).padding(bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        StatList(rememberProgressCards(model), dispatch, listOf(CardGroup.WEIGHT, CardGroup.FOOD))
+        StatList(model, rememberProgressCards(model), dispatch, listOf(CardGroup.WEIGHT, CardGroup.FOOD))
         Section {
             val latest = latestReading(model)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {

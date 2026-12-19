@@ -15,6 +15,7 @@ class ProgressCardsScreenTest {
     @Test fun addReorderCancelAndRemoveEveryCard() = with(app.screen) {
         has("At a glance", "Weekly goal")
         tap("Customize")
+        tap("Add card")
         tap("Find an exercise or stat")
         type("bench")
         tap("Add Bench Press")
@@ -35,6 +36,7 @@ class ProgressCardsScreenTest {
         has("Choose progress cards", "Start workout", "Week planner")
         gone("At a glance")
         tap("Choose progress cards")
+        tap("Add card")
         tap("Add Protein")
         tap("Save layout")
         has("Protein", "No entry today")
@@ -58,6 +60,77 @@ class ProgressCardsScreenTest {
         tap("Pin Hack Squat to Today")
         tab("Today")
         has("Hack Squat")
+    }
+
+    @Test @Fixture("lifter")
+    fun previewMovesRealChartsAndOnlySavesOnRequest() = with(app.screen) {
+        tap("Customize")
+        inView("Select Bench Press, card 1", "Select Weekly goal, card 2", "Save layout")
+        tap("Select Training time, card 3")
+        tap("Feature Training time")
+        has("Select Training time, card 1", "Select Bench Press, card 2")
+        tap("Add card")
+        tap("Back to layout")
+        tap("Close")
+        tap("Customize")
+        has("Select Bench Press, card 1")
+        tap("Quick add Training mix")
+        has("Select Training mix, card 4", "Last 28 days")
+        tap("Feature Training mix")
+        tap("Save layout")
+        app.restart()
+        tap("Training mix")
+        has("Training time by sport", "Last 28 days", "Strength")
+    }
+
+    @Test fun repeatedCardsScrollAndCanBeRemovedIndividually() = with(app.screen) {
+        tap("Customize")
+        repeat(10) {
+            tap("Add card")
+            tap("Add Weekly goal")
+        }
+        inView("Select Weekly goal, card 11", "Save layout", "Add card")
+        tap("Remove Weekly goal")
+        tap("Save layout")
+        app.restart()
+        assertEquals(List(10) { "sessions" }, persistedState().todayCards)
+        has("All progress", "Week planner")
+        tap("Weekly goal")
+        tap("Remove from Today")
+        assertEquals(List(9) { "sessions" }, persistedState().todayCards)
+    }
+
+    @Test @Fixture("lifter")
+    fun chooseAllTenCardsAndKeepTheExerciseAndRoutine() = with(app.screen) {
+        val picks = linkedMapOf(
+            "Training mix" to null, "Sets by muscle group" to null, "Protein sources" to null,
+            "Same lift, same load" to "Bench Press", "Last trained" to null, "Lift goal" to "Bench Press",
+            "Workout duration" to "Workout B", "Reps in reserve" to null, "Active days" to null, "Plan follow-through" to null,
+        )
+        tap("Customize")
+        for ((title, choice) in picks) {
+            tap("Add card")
+            tap("Add $title")
+            if (choice != null) tap("Add $title for $choice")
+        }
+        tap("Save layout")
+        app.restart()
+        assertEquals(listOf("training-mix", "muscle-sets", "protein-sources", "compare:bench", "last-trained",
+            "goal:bench", "duration:B", "rir", "active-days", "plan-follow"), persistedState().todayCards?.takeLast(10))
+        for (title in picks.keys) has(title)
+        tap("Lift goal")
+        tap("Set lift goal")
+        has("Bench Press goal")
+        tap("Save goal")
+        has("Edit lift goal")
+        tap("Close")
+        tap("Workout duration")
+        tap("Workout A")
+        tap("Update card")
+        app.restart()
+        assertEquals("duration:A", persistedState().todayCards?.get(9))
+        tab("Progress")
+        has("Unpin Sets by muscle group from Today", "Unpin Active days from Today", "Unpin Protein sources from Today")
     }
 
     @Test fun allProgressAlwaysReturnsToTheCurrentWeek() = with(app.screen) {

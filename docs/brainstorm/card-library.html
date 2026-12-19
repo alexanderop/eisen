@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eisen · A library of progress cards</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#353940);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:830px;margin:auto}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.device{
+ --lime:#c8f031;--blue:#85caff;--violet:#c4a4ff;--apricot:#ffb481;--pink:#ff91ad;--mint:#68dcc2;
+ --ink:#f4f5f7;--dim:#a4abb7;--line:#30333a;--card-bg:#17191e;--soft:#23262c;--bg:#0b0c0e;
+ font-variant-numeric:tabular-nums;letter-spacing:-.13px;position:relative;background:var(--bg);
+ border-radius:27px;color:var(--ink);height:762px;display:flex;flex-direction:column;overflow:hidden;color-scheme:dark;isolation:isolate
+}
+.scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:none;flex:1;min-height:0;padding:0 16px 16px}
+h1,h2,h3,p{margin:0;text-wrap:pretty}
+h1{font-size:28px;line-height:1.13;letter-spacing:-1px;font-weight:760}
+h2{font-size:21px;line-height:1.2;letter-spacing:-.56px}
+h3{font-size:15px;letter-spacing:-.25px}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;min-width:0}
+button{padding:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-weight:600;touch-action:manipulation;border-radius:13px;transition:background-color .15s,filter .15s,transform .15s}
+:where(button:hover){background-color:#ffffff0b}
+button:active{transform:scale(.975)}
+button:disabled{opacity:.3;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #6abaff;outline-offset:-2px}
+svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.85}
+.flex,.between,header,footer,.row,.segment,.toolbar,.legend,.line,.group,.switcher,.tools,.opts,.filters{display:flex;align-items:center;gap:9px}
+.between,header,.line,.switcher{justify-content:space-between}
+.fill{flex:1;min-width:0;overflow-wrap:anywhere}
+.block{display:block;width:100%;text-align:left}
+.dim,small,p{color:var(--dim);font-weight:450}
+small{display:block;font-size:12px;line-height:1.45}
+.lime,.text{color:var(--lime)}
+.text{font-size:13px;padding:0 2px}
+.text svg,.tiny svg{width:16px;height:16px}
+.square{border-radius:50%;width:46px;flex:none}
+.primary,.soft{border-radius:14px;background:var(--soft);font-weight:680;padding:0 14px}
+.primary{color:#111508;background:var(--lime)}
+.device .primary:hover,.device .tile:hover,.device .soft:hover,.device .sample:hover{filter:brightness(1.13)}
+.hero{height:137px;margin:0 -16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:6px 12px 5px 17px}
+.hero img,.hero:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;z-index:-2}
+.hero:after{content:"";z-index:-1;background:linear-gradient(#0006,transparent 42%,#0b0c0e45 60%,var(--bg))}
+.hero header{font-size:13px;font-weight:600;color:white;text-shadow:0 1px 5px #0008;gap:4px}
+.hero h1{text-shadow:0 2px 6px #0006}
+.level{font-size:12px;display:flex;align-items:center;gap:4px;padding:5px 9px;border-radius:24px;background:#11141bd6}
+.level svg{color:var(--lime);width:15px;height:15px}
+.plan{padding:12px 0 15px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.plan .primary{border-radius:16px;gap:5px;padding:0 20px}
+.plan svg{width:16px;height:16px;fill:currentColor}
+.plan h3{font-size:17px}
+.switcher{margin:1px 0 8px;gap:4px}
+.switcher .name{font-size:20px;letter-spacing:-.5px;font-weight:720;overflow-wrap:anywhere;line-height:1.2;text-align:left}
+.switcher .name svg{width:18px}
+.switcher .name:disabled{opacity:1;cursor:default}
+.switcher .name:disabled svg{display:none}
+.switcher .name:disabled:after{content:"Preview";font-size:11px;font-weight:550;letter-spacing:0;color:var(--dim);margin-left:3px}
+.switcher .square{color:var(--lime);margin-right:-9px}
+#grid,.arrange{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wide{grid-column:span 2}
+.tile,.sample,.box,.preview{background:var(--card-bg);border-radius:18px}
+.tile,.sample,.preview{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;text-align:left;color:var(--ink);font-weight:500;min-width:0;overflow:hidden}
+.tile,.preview{padding:15px}
+.tile{border:1px solid #ffffff08}
+.tile[data-preview]{border:1px solid var(--lime)}
+.tile.half,.preview.half{padding:13px;min-height:141px;gap:8px}
+.cardname{font-size:15px;font-weight:650;line-height:1.24;display:flex;align-items:center;gap:7px;letter-spacing:-.2px;overflow-wrap:anywhere}
+.cardname svg{color:var(--tone);width:18px;height:18px}
+.half .cardname{font-size:13px;gap:5px}
+.half .cardname svg{width:16px;height:16px}
+.value{font-size:28px;line-height:1.1;font-weight:740;letter-spacing:-.8px}
+.unit{font-size:.58em;letter-spacing:0;font-weight:550;color:#c3c9d3}
+.half .value{font-size:23px}
+.tile small:last-child,.preview small:last-child{margin-top:auto}
+.tone{color:var(--tone)}
+.detail{font-size:12px;color:#b9c1cd;font-weight:500}
+.donut{position:relative;flex:none;width:42%;max-width:142px;aspect-ratio:1;display:grid;place-items:center}
+.donut svg{width:100%;height:100%;stroke:none;position:absolute;inset:0;overflow:visible}
+.donut .middle{display:grid;text-align:center;gap:2px}
+.middle b{font-size:20px;letter-spacing:-.7px;line-height:1.1}
+.middle small{font-size:11px}
+.legend{flex-direction:column;align-items:stretch;flex:1;gap:11px}
+.legend .line{font-size:13px;gap:5px}
+.line i{width:9px;height:9px;background:var(--c);border-radius:3px;flex-shrink:0}
+.line b{font-weight:650}
+.mix{gap:15px;margin-block:3px}
+.stack{display:flex;gap:3px;height:13px;border-radius:5px;overflow:hidden}
+.stack i{background:var(--c);border-radius:2px}
+.rank{display:grid;gap:10px}
+.rank .line{gap:7px;font-size:13px}
+.rank span:first-child{width:31%;overflow-wrap:anywhere}
+.track{height:8px;flex:1;overflow:hidden;border-radius:3px;background:#30343c}
+.track i{display:block;width:var(--pct);height:100%;background:var(--c);border-radius:3px}
+.half .rank .line{font-size:11px}
+.half .rank span:first-child{width:44%}
+.half .stack{height:9px}
+.half .legend{gap:3px}
+.half .legend .line{font-size:11px}
+.half .donut{width:82px;align-self:center}
+.half .middle b{font-size:15px}
+.half .middle small{font-size:10px}
+.goal{gap:16px}
+.goal .value{font-size:29px}
+.goal .donut{width:35%;max-width:102px}
+.goal b{font-size:20px}
+.half .goal{gap:7px}
+.half .goal .donut{width:48px}
+.half .goal b{font-size:11px;letter-spacing:0}
+.half .goal .value{font-size:19px}
+.half .goal .unit{display:block;margin-top:3px}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:244px}
+.calendar i{border-radius:3px;background:#30343a;height:13px}
+.half .calendar{gap:3px}
+.half .calendar i{height:9px;border-radius:2px}
+.calendar i.active{background:var(--tone)}
+.calendar i.today{outline:1px solid var(--ink);outline-offset:1px}
+.spark{width:100%;height:68px;display:block;stroke:none;overflow:visible;color:var(--tone)}
+.half .spark{height:34px}
+.badge{color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);padding:4px 7px;border-radius:7px;font-size:12px;font-weight:630}
+.delta{flex-wrap:wrap;gap:5px}
+.half .badge{font-size:11px;padding:3px 4px}
+.sets{display:flex;align-items:end;gap:6px}
+.sets span{flex:1;display:grid;align-content:center;text-align:center;background:var(--tone);color:var(--bg);border-radius:6px;min-height:34px;font-weight:720}
+.sets .miss{background:var(--soft);color:var(--ink);border:1px dashed var(--dim)}
+.table .line{padding-block:7px;gap:6px;font-size:13px}
+.table .line+.line{border-top:1px solid var(--line)}
+.table .line span{color:#ccd1dc}
+.half .table .line{font-size:11px;flex-wrap:wrap;gap:1px}
+.half .table .line span{flex-basis:100%}
+.after{margin:8px auto 0}
+footer{padding:7px 5px 10px;justify-content:space-around;gap:0;background:#15171b;border-top:1px solid #ffffff08}
+footer button{flex-direction:column;gap:3px;flex:1;color:var(--dim);font-size:11px;min-height:52px;font-weight:550}
+footer span{border-radius:16px;width:51px;height:30px;display:grid;place-items:center}
+footer .active{color:var(--lime)}
+footer .active span{background:var(--lime);color:#151804}
+footer .add{max-width:44px;background:var(--soft);border-radius:50%;min-height:44px;color:var(--ink)}
+#panel{background:#101115}
+#panel header{padding:13px 10px 6px 17px;gap:5px;min-height:65px}
+#panel header .square{margin-left:-9px}
+#panel header .text{margin-right:5px}
+#panel header h1{font-size:25px}
+.filters{overflow:auto;scrollbar-width:none;gap:6px;padding:4px 16px 12px;flex-shrink:0}
+.filters button,.opts button{flex:none;white-space:nowrap;min-height:42px;padding:0 13px;border-radius:22px;background:#25282e;font-size:13px}
+.opts button{min-height:45px}
+.filters{mask-image:linear-gradient(to right,#000 95%,transparent);padding-right:25px}
+.filters button[aria-pressed=true],.opts button[aria-pressed=true]{color:var(--lime);background:#333e19}
+.library-intro{font-size:13px;margin:0 16px 10px}
+input,select{padding:12px 13px;background:var(--soft);border-radius:13px;width:100%}
+input{margin:0 16px 8px;width:calc(100% - 32px)}
+.sample{width:100%;padding:14px;margin:0 0 11px;background:#1a1d22;gap:9px;border:1px solid #ffffff07}
+.sample .head{display:flex;gap:8px;align-items:center}
+.sample .head small{margin-top:3px}
+.sample .circle{border-radius:50%;display:grid;place-items:center;width:34px;height:34px;color:var(--lime);background:#30381b;flex:none}
+.sample .cardname{font-size:15px}
+.sample .rank{gap:8px}
+.sample .rank .line,.sample .line{font-size:12px}
+.sample .donut{max-width:110px}
+.sample .calendar{max-width:none;gap:3px}
+.sample .calendar i{height:12px}
+.sample .spark{height:42px}
+.sample .legend{gap:8px}
+.sample .value{font-size:24px}
+.sample .sets span{min-height:24px}
+.sample .table .line{padding-block:4px}
+.sample .mix{margin:0}
+.preview{margin:4px auto 20px;background:#1c1f24}
+.preview.half{width:calc(50% - 5px)}
+.opts{flex-wrap:wrap;gap:6px;margin:7px 0 15px}
+.setting{margin:12px 0 7px;display:block;font-weight:620;font-size:14px}
+.explain{color:var(--dim);font-size:13px;margin:9px 0 15px;line-height:1.45}
+.tools{padding:12px 16px 16px;background:var(--bg);border-top:1px solid var(--line)}
+.tools .primary{flex:1}
+.tools .remove{color:#ffa5a9}
+.tools button{min-height:48px}
+.new-layout input{width:100%;margin:0 0 8px}
+.new-layout .primary{width:100%;margin-top:16px}
+.new-layout .warn{color:var(--pink)}
+.pairing{border:1.5px dashed #3c414c;background:#131519;color:var(--dim);flex-direction:column;min-height:119px}
+.pairing svg{color:var(--lime)}
+.pairing:hover{border-color:var(--lime)}
+.arrange{margin-top:12px}
+.arrange .tile[aria-pressed=true]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+.hint{font-size:13px;margin:5px 0 0}
+.selection{padding:9px 10px 0 16px;gap:0;border-top:1px solid var(--line);background:var(--bg)}
+.selection .fill{line-height:1.2}
+.selection small{color:var(--lime);margin-top:3px}
+.selection .square{width:44px}
+.selection .square:last-child{color:#ff858b}
+.selection+.tools{border:none}
+.arrange+.after{font-size:12px;color:var(--dim);margin-top:12px}
+.tools .soft{flex:1}
+@media(max-width:639px) and (max-height:740px){.device{height:660px}}
+@media(max-width:639px) and (max-height:630px){.device{height:550px}}
+.switcher .text{gap:5px}
+.layout{padding:13px;margin-bottom:10px;text-align:left;gap:9px}
+.layout small{margin-top:4px}
+.layout[aria-pressed=true]{outline:1px solid var(--lime)}
+#presets{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0 0;gap:4px}
+#presets button{font-size:13px;min-height:38px;padding:0 10px;border-radius:10px}
+#presets span{font-size:13px;color:var(--muted-foreground,#757981);padding:0 4px}
+#presets button[aria-pressed=true],#presets button:hover{background:var(--secondary,#80808020)}
+#notice{position:absolute;bottom:80px;left:14px;right:14px;z-index:3;background:#e8ebf0;color:#14161a;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;box-shadow:0 4px 20px #0004;pointer-events:none}
+#notice:empty{display:none}
+.empty{padding:24px 12px;text-align:center}
+.empty .primary{margin:15px auto 0}
+.only-mobile{display:none}
+@media(max-width:639px){main{max-width:408px}.pair{display:block}.only-mobile{display:flex}#panel,.panel-open #today{display:none}.panel-open #panel{display:flex}#presets span{width:100%;text-align:center}}
+@media(max-width:349px){.hero{margin:0 -12px}.scroll{padding-inline:12px}.tile.half{padding:10px}.mix{gap:9px}.legend .line{font-size:12px}.half .cardname{font-size:12px}.switcher .name{font-size:18px}.half .goal{flex-wrap:wrap}.half .value{font-size:21px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main>
+ <div class="pair">
+  <section id="today" class="device" aria-label="Today">
+   <div class="scroll">
+    <div class="hero">
+     <img src="../../apps/android/app/src/main/res/drawable-nodpi/today_morning.webp" alt="">
+     <header><span class="fill">Saturday, Dec 19</span><span class="level">Level 12</span><div id="sliders"></div></header>
+     <h1>Morning, Alex.</h1>
+    </div>
+    <div class="between plan"><div><h3>Lower body A</h3><small>5 exercises · 18 sets</small></div><div id="start"></div></div>
+    <div class="switcher"></div>
+    <div id="grid"></div>
+    <div id="after"></div>
+   </div>
+   <div id="notice" role="status"></div>
+   <footer></footer>
+  </section>
+  <section id="panel" class="device" aria-label="Customize Today"></section>
+ </div>
+ <div id="presets"></div>
+</main>
+<script>
+
+
+const paths = {
+  home:'M3 11 12 3l9 8v9h-6v-6H9v6H3z', train:'M4 7v10M7 5v14M17 5v14M20 7v10M7 12h10M2 12h2M20 12h2',
+  food:'M4 3v6q0 3 4 3t4-3V3M8 3v18M19 3q-4 2-4 10h4M19 3v18', progress:'M5 20V10m7 10V4m7 16v-7',
+  pin:'M7 3h10v2l-2 1v5l4 4v1H5v-1l4-4V6L7 5zM12 16v6', plus:'M5 12h14M12 5v14',
+  edit:'M3 21l4-1L21 6l-3-3L4 17zM15 6l3 3', up:'M6 15l6-6 6 6', down:'M6 9l6 6 6-6',
+  close:'M6 6l12 12M6 18 18 6', right:'M9 6l6 6-6 6', check:'M4 12l5 5L20 6',
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',
+  clock:'M12 3a9 9 0 1 0 .1 0M12 7v5l3 2', scale:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM7 9q5-4 10 0m-5 3 2-4',
+  bolt:'M14 2 4 14h7l-1 8 10-12h-7z', play:'M6 4v16l13-8z', trend:'M3 17l6-6 4 4 8-9M15 6h6v6',
+  medal:'M8 11 3 3h6l3 5 3-5h6l-5 8M12 10a6 6 0 1 0 .1 0M12 14v4m-2-2h4',
+  share:'M18 3a3 3 0 1 0 .1 0M18 15a3 3 0 1 0 .1 0M6 9a3 3 0 1 0 .1 0M9 11l6-4M9 13l6 4',
+  sliders:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0'
+}
+const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`
+const action = (act, body, cls='', label='', attrs='') =>
+  `<button data-action="${act}" class="${cls}" ${label ? `aria-label="${label}"` : ''} ${attrs}>${body}</button>`
+const square = (act, symbol, label, disabled=false) => action(act,icon(symbol),'square',label,disabled?'disabled':'')
+
+paths.pie='M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8'
+paths.target='M12 3a9 9 0 1 0 .1 0M12 7a5 5 0 1 0 .1 0M12 12h.01'
+paths.back='M20 12H4m7-7-7 7 7 7'
+paths.copy='M9 9h12v12H9zM5 15H3V3h12v2'
+paths.bin='M4 6h16M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7'
+paths.search='M10 3a7 7 0 1 0 .1 0M15 15l6 6'
+const $ = s=>document.querySelector(s)
+const palette = ['lime','blue','violet','apricot','mint','pink']
+const color = i=>`var(--${palette[i%palette.length]})`
+const sum = list=>list.reduce((a,b)=>a+b,0)
+const duration = n=> n<60 ? `${n}m` : `${Math.floor(n/60)}h${n%60?' '+n%60+'m':''}`
+const clock = n=>`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`
+const display = n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
+const periods=['This week','Last week','28 days']
+const sessions=['4 sessions','8 sessions','12 sessions']
+const sports=['Strength','Running','Boxing']
+const weeks=[[115,45,25],[90,60,30],[130,55,0],[120,65,30]]
+const volume=[[9,7,6,6,4],[12,8,7,4,3],[41,34,32,25,16]]
+const lifts={
+ 'Bench press':{loads:[55,57.5,60,60,62.5,65,65,67.5,65,70,70,72.5],next:75,target:80,from:65,reps:[5,5,5,5,5],last:'Thu'},
+ 'Squat':{loads:[80,82.5,85,87.5,90,90,92.5,90,95,97.5,100,100],next:100,target:110,from:90,reps:[5,5,5,4,3],last:'Mon'},
+ 'Barbell row':{loads:[40,42.5,45,45,47.5,47.5,50,50,52.5,52.5,55,57.5],next:60,target:65,from:50,reps:[5,5,5,5,5],last:'Thu'}
+}
+const exercises=Object.keys(lifts)
+const weeksOfTraining=['1010110','1001011','1010100','1111100']
+const protein=[126,158,142,164,151,134,170,155,128,154,158,161,139,118]
+const cards = {
+ duration:{name:'Time for a workout',icon:'clock',group:'Training',formats:['Bars','Number'],ranges:sessions,options:['Lower body A','Upper body A','Full body'],color:'blue',
+    hint:'Will this routine fit my schedule?',about:'The median duration of the selected routine’s recent completed workouts. The range shows the shortest and longest. Exclude unfinished workouts and missing durations.'},
+ repeat:{name:'Same lift, same load',icon:'train',group:'Strength',formats:['Compare','List'],options:['Bench press','Squat','Barbell row'],color:'mint',
+    hint:'Do the same sets feel easier?',about:'Compare the final set’s self-reported reps in reserve in two workouts with identical weight and completed sets × reps. Skip missing ratings. This is how the set felt, not a strength estimate.'},
+ mix:{name:'Training mix',icon:'pie',group:'Training',formats:['Donut','Pie','Split bar','Bars'],ranges:periods,
+    hint:'Where did my training time go?',about:'Minutes by sport. Each block in a mixed session contributes only its own time. Choose Percent to see each sport’s share.'},
+ muscles:{name:'Sets by muscle group',icon:'train',group:'Strength',formats:['Bars','Split bar','Donut'],ranges:periods,
+    hint:'Which groups got the most work?',about:'Each logged working set counts once, under the exercise’s primary group. Unmatched sets go under Other. This counts sets, not muscle activation.'},
+ next:{name:'Next lift',icon:'bolt',group:'Strength',formats:['Next weight','Last sets'],options:exercises,
+    hint:'What should I put on the bar?',about:'Use the next working weight already in your routine. See what happened last time, including missed reps.'},
+ sources:{name:'Protein sources',icon:'food',group:'Nutrition',formats:['Donut','Pie','Bars','Split bar'],ranges:['Today','7 days'],color:'apricot',
+    hint:'Which foods supplied my protein?',about:'Group logged protein grams by food. Keep the three biggest contributors and combine the rest as Other.'},
+ calendar:{name:'Active days',icon:'calendar',group:'Training',formats:['Calendar','Weekly bars'],ranges:['4 weeks','2 weeks'],color:'blue',
+    hint:'How often did I show up?',about:'One square per day, Monday to Sunday. Two workouts on one day still count once. The outlined square is today.'},
+ goal:{name:'Lift goal',icon:'target',group:'Strength',formats:['Ring','Bar'],options:exercises,
+    hint:'How close am I to my target?',about:'Progress from the weight when you set your goal to your best completed lift. The percentage measures the gap closed.'},
+ effort:{name:'Reps in reserve',icon:'progress',group:'Strength',formats:['Split bar','Donut','Pie','Bars'],ranges:periods,color:'violet',
+    hint:'How many sets were close to failure?',about:'Only sets with an effort rating count. The note shows how many working sets were rated. Missing ratings stay out of the chart.'},
+ pace:{name:'Run pace',icon:'clock',group:'Cardio',formats:['Line','Bars','Number'],ranges:sessions,options:['5 km','10 km'],color:'blue',
+    hint:'Am I faster over the same distance?',about:'Compare logged runs at the selected distance. The line shows minutes per kilometre. A lower time is faster.'},
+ protein:{name:'Protein left',icon:'food',group:'Nutrition',formats:['Ring','Bar','Number'],color:'apricot',
+    hint:'What’s left for today?',about:'Your own protein target minus logged grams today. Once you reach it, the card shows the total and the amount above target.'},
+ sets:{name:'Last working sets',icon:'train',group:'Strength',formats:['Reps','Reps in reserve'],options:exercises,
+    hint:'Where did the set get difficult?',about:'See the last session set by set. A dashed bar marks a missed rep target. A dash alone means no rating.'},
+ plans:{name:'Plan follow-through',icon:'calendar',group:'Training',formats:['Ring','Bar','Number'],ranges:periods,color:'blue',
+    hint:'Which planned visits did I finish?',about:'Only visits due by now count. Future plans stay out of the denominator. Extra sessions are shown separately.'},
+ bests:{name:'Personal bests',icon:'medal',group:'Strength',formats:['List','Number'],ranges:['28 days','This week'],color:'apricot',
+    hint:'Which records did I break?',about:'The best new mark per exercise in the period, compared with your entire earlier log.'},
+ trend:{name:'Lift progression',icon:'trend',group:'Strength',formats:['Line','Bars','Number'],ranges:sessions,options:exercises,
+    hint:'How has my working load changed?',about:'The load reached across all logged sets, in the chosen weight unit. Each point is one session.'},
+ weight:{name:'Weight trend',icon:'scale',group:'Body',formats:['Line','Number'],ranges:['7 days','14 days'],options:['Trend','Weigh-ins'],color:'violet',
+    hint:'Which way is the trend moving?',about:'Choose the smoothed line from Progress or individual scale readings. Changes are shown without a success or failure color.'},
+ macros:{name:'Macro goals',icon:'food',group:'Nutrition',formats:['Goal bars','List'],color:'apricot',
+    hint:'How do my macros compare with my goals?',about:'Each nutrient has its own gram target. Missing food data stays unknown. These percentages do not have a shared total.'},
+ days:{name:'Protein goal days',icon:'calendar',group:'Nutrition',formats:['Calendar','Ring','Bar'],ranges:['7 days','14 days'],color:'apricot',
+    hint:'How consistently did I hit my target?',about:'Count completed days with a food log against the protein target. Today is still open. Days with no log are excluded and labeled.'},
+ boxing:{name:'Boxing rounds',icon:'bolt',group:'Cardio',formats:['Bars','Line','Number'],ranges:sessions,color:'violet',
+    hint:'How many rounds did I finish?',about:'Only logged boxing rounds with the same format count. The example uses three-minute rounds.'},
+ gap:{name:'Last trained',icon:'clock',group:'Strength',formats:['List','Bars'],color:'mint',
+    hint:'What haven’t I trained lately?',about:'Elapsed days since a working set for each primary exercise group. This is training history, not a recovery estimate.'},
+ time:{name:'Training time',icon:'clock',group:'Training',formats:['Bars','Line','Number'],ranges:['4 weeks','8 weeks'],color:'blue',
+    hint:'How much time did I make for training?',about:'Weekly minutes across strength, activities and timers. The last bar includes only the days logged so far.'},
+ run:{name:'Running distance',icon:'trend',group:'Cardio',formats:['Bars','Line','Number'],ranges:['4 weeks','8 weeks'],color:'mint',
+    hint:'How far have I run?',about:'Running distance logged per calendar week. Only blocks with a recorded distance are included.'},
+ sessions:{name:'Weekly goal',icon:'target',group:'Training',formats:['Ring','Bar','Number'],color:'blue',
+    hint:'How many sessions are left?',about:'Count each completed visit once, including sessions with multiple sports. Compare it with your own weekly goal.'},
+ kcal:{name:'Calories by food',icon:'pie',group:'Nutrition',formats:['Donut','Pie','Bars','Split bar'],ranges:['Today','7 days'],color:'apricot',
+    hint:'Where are my logged calories coming from?',about:'The three foods contributing the most logged calories, and all other foods combined.'}
+}
+const item=(id,size='Full',choice={})=>{
+ const d=cards[id]
+ return {id,size,format:d.formats[0],range:d.ranges?.[d.ranges===sessions?1:0],option:d.options?.[0],...choice}
+}
+const half=(id,choices)=>item(id,'Half',choices)
+const defaults={
+ 'My week':[item('mix'),half('calendar'),half('next'),item('muscles'),half('sessions'),half('protein')],
+ Strength:[item('muscles'),half('goal'),half('next',{option:'Squat'}),item('repeat'),item('effort'),item('sets',{option:'Squat'}),item('bests')],
+ Cardio:[item('pace'),half('run'),half('boxing'),item('mix','Full',{format:'Split bar'}),item('time')],
+ Nutrition:[item('sources'),half('protein'),half('weight'),item('macros'),item('days')],
+ Habits:[item('calendar'),half('plans'),half('sessions'),item('duration'),item('gap'),item('days',{range:'14 days'})]
+}
+const key='eisen.prototype.library.v1'
+const validName=name=>typeof name==='string' && /^[\p{L}\p{N}][\p{L}\p{N} .+–-]{0,17}$/u.test(name)&&!Object.hasOwn(Object.prototype,name)
+let boards=structuredClone(defaults), active='My week'
+try {
+ const old=JSON.parse(localStorage.getItem(key))
+ if(old&&old.boards&&validName(old.active)){
+   for(const name of Object.keys(old.boards).filter(validName)){
+     if(Array.isArray(old.boards[name])) boards[name]=old.boards[name].filter(c=>c&&Object.hasOwn(cards,c.id)&&
+       ['Full','Half'].includes(c.size)&&cards[c.id].formats.includes(c.format)&&
+       (!cards[c.id].ranges||cards[c.id].ranges.includes(c.range))&&(!cards[c.id].options||cards[c.id].options.includes(c.option)))
+   }
+   if(Object.hasOwn(boards,old.active))active=old.active
+ }
+} catch {}
+function persist(){try{localStorage.setItem(key,JSON.stringify({boards,active}))}catch{}}
+
+
+const value=(n,unit='')=>`<div class="value">${n} <span class="unit">${unit}</span></div>`
+const line=(name,v)=>`<div class="line"><span>${name}</span><b>${v}</b></div>`
+const table=rows=>`<div class="table">${rows.map(([name,v])=>line(name,v)).join('')}</div>`
+const track=(pct,c='var(--tone)')=>`<div class="track"><i style="--pct:${Math.min(100,pct)}%;--c:${c}"></i></div>`
+const badge=text=>`<span class="badge">${text}</span>`
+const small=text=>`<small>${text}</small>`
+function circle(values,total,caption,pie=false,goal=false) {
+ let at=0
+ const arcs=values.map((n,i)=>{
+   const share=n/sum(values)*100
+   const gap=goal?0:Math.min(1.05,share/5)
+   const arc=`<circle cx="60" cy="60" r="${pie?29:49}" stroke="${goal?(i===0?'var(--tone)':'#333740'):color(i)}"
+     fill="none" stroke-width="${pie?58:15}" stroke-linecap="butt" pathLength="100" stroke-dasharray="${share-gap} 100"
+     stroke-dashoffset="${-at}" transform="rotate(-90 60 60)"/>`
+   at+=share
+   return arc
+ }).join('')
+ return `<div class="donut"><svg viewBox="0 0 120 120" aria-hidden="true">${arcs}</svg>
+    ${pie?'':`<div class="middle"><b>${total}</b>${caption?small(caption):''}</div>`}</div>`
+}
+function ranked(labels,values,format,targets=null){
+ const max=Math.max(...values)
+ return `<div class="rank">${labels.map((l,i)=>`<div class="line"><span>${l}</span>${track(100*values[i]/(targets?.[i]||max||1),color(i))}<b>${format(values[i],i)}</b></div>`).join('')}</div>`
+}
+function mixData(c){
+ const i=periods.indexOf(c.range)
+ switch(c.id){
+ case 'mix':return [sports,i===2?sports.map((_,j)=>sum(weeks.map(w=>w[j]))):weeks[3-i],duration,'total time']
+ case 'muscles':return [['Legs','Back','Chest','Arms','Core'],volume[i],String,'sets']
+ case 'sources':return [['Chicken','Skyr','Eggs','Other'],c.range==='Today'?[42,32,18,26]:[272,173,136,432],v=>v+' g','protein']
+ case 'effort':return [['0 left','1 left','2 left','3+ left'],[[3,8,11,4],[4,10,7,5],[16,34,41,20]][i],String,'rated sets']
+ case 'kcal':return [['Rice','Chicken','Oats','Other'],c.range==='Today'?[410,296,235,603]:[2450,2310,1850,8200],v=>display(v),'kcal']
+ }
+}
+function breakdown(c){
+ const [labels,values,fmt,caption]=mixData(c)
+ const total=sum(values),tiny=c.size==='Half',asPct=c.labels==='Percent'
+ // Distribute rounding remainders so the labeled shares always add up to 100.
+ const shares=values.map(v=>v*100/total)
+ const pct=shares.map(Math.floor)
+ const rank=shares.map((v,i)=>[i,v-pct[i]]).sort((a,b)=>b[1]-a[1])
+ for(const [i] of rank.slice(0,100-sum(pct)))pct[i]++
+ const print=(v,i)=>asPct?pct[i]+'%':fmt(v)
+ const legend=`<div class="legend">${labels.map((l,i)=>`<div class="line"><i style="--c:${color(i)}"></i><span class="fill">${l}</span><b>${print(values[i],i)}</b></div>`).join('')}</div>`
+ const pie=c.format==='Pie'
+ const note=c.id==='effort'?`${total} of ${sum(volume[periods.indexOf(c.range)])} sets rated`:c.id==='muscles'?`${total} working sets`:c.id==='mix'?`${pct[0]}% strength`:fmt(total)+' '+caption
+ const shape=c.format==='Bars'?ranked(labels,values,print):
+   c.format==='Split bar'?`<div class="stack">${values.map((v,i)=>`<i style="--c:${color(i)};flex:${v}"></i>`).join('')}</div>${legend}`:
+   `<div class="mix ${tiny?'legend':'flex'}">${circle(values,fmt(total),caption,pie)}${legend}</div>`
+ return shape+small(`${c.range} · ${note}`)
+}
+function ring(c,done,target,main,unit,foot) {
+ const pct=Math.round(done/target*100)
+ const n=value(main,unit)
+ if(c.format==='Number')return n+small(foot)
+ if(c.format==='Bar')return `<div class="between delta">${n}${badge(pct+'%')}</div>${track(pct)}${small(foot)}`
+ return `<div class="flex goal">${circle([done,Math.max(0,target-done)],pct+'%','',false,true)}<div class="fill">${n}</div></div>${small(foot)}`
+}
+function calendar(days,kind){
+ const text=kind==='active'?'training days':'days meeting the protein target'
+ return `<div class="calendar" role="img" aria-label="${days.split('').filter(x=>x==='1').length} ${text}">${[...days].map((x,i)=>
+   `<i class="${x==='1'?'active':''} ${kind==='active'&&i===days.length-2?'today':''}" style="opacity:${x==='-'?.24:1}"></i>`).join('')}</div>`
+}
+let serial=0
+function plot(vals,bars=false) {
+ const max=Math.max(...vals),min=bars?0:Math.min(...vals),height=60,width=260
+ const slot=width/vals.length
+ const pts=vals.map((v,i)=>[5+i*(width-10)/(vals.length-1),height-5-50*(v-min)/(max-min||1)])
+ const coords=pts.map(p=>p.join(',')).join(' '),gid='wash'+ ++serial
+ const graph=bars?pts.map(([x,y],i)=>`<rect x="${(i+.11)*slot}" y="${y}" width="${slot*.78}" height="${height-y}" fill="currentColor" opacity="${i===vals.length-1?1:.52}" rx="3"/>`).join(''):
+ `<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+ <polygon points="5,60 ${coords} 255,60" fill="url(#${gid})"/>
+ <polyline points="${coords}" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-width="2.2"/>
+ ${pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.7" fill="currentColor"/>`).join('')}`
+ return `<svg class="spark" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true">${graph}</svg>`
+}
+function trend(c){
+ let vals,unit,fmt=display
+ switch(c.id){
+ case 'pace':vals=c.option==='5 km'?[376,371,373,367,358,360,349,354,341,335,338,324]:[411,412,409,403,401,395,398,392,390,387,387,381];unit='/ km';fmt=clock;break
+ case 'time':vals=[150,172,140,165,...weeks.map(sum)];unit='min';break
+ case 'run':vals=[8,13,9,10,7.5,10,9,11];unit='km';break
+ case 'trend':vals=lifts[c.option].loads;unit='kg';break
+ case 'boxing':vals=[4,5,4,5,6,6,5,7,6,7,8,8];unit='rounds';break
+ case 'weight':vals=c.option==='Trend'?[79.1,79,79,78.9,78.9,78.8,78.7,78.7,78.6,78.6,78.5,78.5,78.4,78.4]:[79.3,78.8,79.2,78.8,79,78.6,78.5,78.9,78.4,78.6,78.3,78.7,78.2,78.1];unit='kg';break
+ }
+ vals=vals.slice(-parseInt(c.range))
+ const diff=vals.at(-1)-vals[0]
+ const delta=c.id==='pace'?`${Math.abs(diff)}s ${diff<0?'faster':'slower'}`:diff===0?'Unchanged':`${diff>0?'+':'−'}${display(Math.abs(diff))} ${unit}`
+ const label=(c.id==='time'||c.id==='run')?'This week so far':`Last ${c.range}`
+ return `<div class="between delta">${value(fmt(vals.at(-1)),unit)}${badge(delta)}</div>`+
+    (c.format==='Number'?'':plot(vals,c.format==='Bars'))+small(label)
+}
+function sets(c){
+ const lift=lifts[c.option]
+ const ratings={'Bench press':[3,3,2,2,1],Squat:[2,1,1,0,0],'Barbell row':[3,2,2,1,1]}
+ const rir=c.format==='Reps in reserve'
+ const reps=rir?ratings[c.option]:lift.reps
+ return `<div class="sets">${reps.map(n=>`<span class="${!rir&&n<5?'miss':''}" style="height:${20+6*n}px">${n}</span>`).join('')}</div>`+
+ small(`${lift.last} · ${lift.loads.at(-1)} kg · ${rir?'Reps left':'Target 5 each'}`)
+}
+function visual(c) {
+ const lift=lifts[c.option],idx=periods.indexOf(c.range)
+ switch(c.id){
+ case 'mix':case 'muscles':case 'effort':case 'sources':case 'kcal':return breakdown(c)
+ case 'duration':{
+   const lengths={'Lower body A':[52,47,45,58,43,56,48,53,49,61,51,55],
+     'Upper body A':[49,51,60,46,57,51,43,60,50,53,47,65],
+     'Full body':[38,39,41,40,43,42,37,44,41,38,34,40]}
+   const times=lengths[c.option].slice(-parseInt(c.range)),sorted=times.slice().sort((a,b)=>a-b)
+   const median=(sorted[times.length/2-1]+sorted[times.length/2])/2
+   return '<div class="between delta">'+value(display(median),'min')+badge('Median')+'</div>'+
+     (c.format==='Bars'?plot(times,true):'')+small(sorted[0]+'–'+sorted.at(-1)+' min · '+c.range)
+ }
+ case 'repeat':{
+   const [load,before,after]={'Bench press':[70,0,2],'Squat':[90,1,1],'Barbell row':[50,1,2]}[c.option]
+   return '<div class="detail">'+c.option+' · 5 × 5 at '+load+' kg</div>'+
+     (c.format==='List'?table([['Earlier',before+' left'],['Later',after+' left']]):value(before+' → '+after,'reps left'))+
+     small('Final set · Last two matches')
+ }
+ case 'calendar':{
+   const w=weeksOfTraining.slice(-parseInt(c.range)),n=w.map(x=>sum([...x].map(Number)))
+   return value(sum(n),'active days')+(c.format==='Calendar'?calendar(w.join('').slice(0,-1)+'-','active'):plot(n,true))+small(`${c.range} · Mon–Sun`)
+ }
+ case 'next':{
+   if(c.format==='Last sets')return sets(c)
+   const diff=lift.next-lift.loads.at(-1)
+   return value(lift.next,'kg next')+`<div class="flex">${badge(diff?'+'+diff+' kg':'Repeat')}<span class="detail">5 × 5</span></div>`+small(diff?'All sets completed':`${sum(lift.reps)} of 25 reps last time`)
+ }
+ case 'sets':return sets(c)
+ case 'goal':{
+   const best=lift.loads.at(-1)
+   return ring(c,best-lift.from,lift.target-lift.from,lift.target-best,'kg left',`${lift.from} → ${lift.target} kg · Best ${best} kg`)
+ }
+ case 'plans':{
+   const [done,due,extras]=[[4,4,1],[2,4,1],[13,16,3]][idx]
+   return ring(c,done,due,done,`/ ${due} due`,`${c.range} · ${extras} extra`)
+ }
+ case 'sessions':return ring(c,5,6,5,'/ 6 sessions','1 left this week')
+ case 'protein':return ring(c,118,150,32,'g left','118 of 150 g today')
+ case 'days':{
+   const logged=[161,...protein.slice(0,-1)].slice(-parseInt(c.range))
+   const days=logged.map(v=>v>=150?'1':'0').join(''),count=sum([...days].map(Number))
+   return c.format==='Calendar'?value(count,`/ ${days.length} days`)+calendar(days,'protein')+small('150 g goal · Through yesterday'):
+     ring(c,count,days.length,count,`/ ${days.length} days`,'Through yesterday')
+ }
+ case 'macros':{
+   const labels=['Protein','Carbs','Fat'],vs=[118,160,48],goals=[150,270,80]
+   const fmt=(n,i)=>`${n} / ${goals[i]} g`
+   return (c.format==='List'?table(labels.map((label,i)=>[label,fmt(vs[i],i)])):ranked(labels,vs,fmt,goals))+small('Today · Your targets')
+ }
+ case 'gap':{
+   const labels=['Shoulders','Legs','Chest','Back'],vs=[10,5,2,2]
+   return (c.format==='List'?table(labels.map((name,i)=>[name,vs[i]+' days ago'])):ranked(labels,vs,n=>n+'d'))+small('Since last working set')
+ }
+ case 'bests':{
+   const bests=[['Bench press','72.5 kg'],['Barbell row','57.5 kg'],['Squat','100 kg']].slice(0,c.range==='28 days'?3:2)
+   return (c.format==='List'?table(bests):value(bests.length,'new bests'))+small(c.range)
+ }
+ default:return trend(c)
+ }
+}
+function title(c){
+ if(c.id==='duration')return c.option+' · Time'
+ if(c.id==='trend')return c.option
+ if(c.id==='next')return c.format==='Last sets'?c.option+' · Last':c.option
+ if(c.id==='sets')return c.option+' · Sets'
+ if(c.id==='goal')return c.option+' goal'
+ if(c.id==='pace')return c.option+' pace'
+ if(c.id==='weight'&&c.option==='Weigh-ins')return 'Scale readings'
+ return cards[c.id].name
+}
+const tone=c=>`style="--tone:var(--${cards[c.id].color||'lime'})"`
+const head=c=>`<div class="cardname">${icon(cards[c.id].icon)}${title(c)}</div>`
+
+
+const panel=$('#panel'),home=$('#today .scroll'),grid=$('#grid')
+const smallScreen=()=>matchMedia('(max-width:639px)').matches
+let mode='library',category='All',query='',searching=false,scroll=0
+let draft=null,index=-1,previous='library',homeScroll=0,pairAt=null,noticeTimer
+let arrangement=null
+const layout=()=>arrangement?.cards??boards[active]
+function toast(text){
+ clearTimeout(noticeTimer)
+ $('#notice').textContent=text
+ noticeTimer=setTimeout(()=>$('#notice').textContent='',1700)
+}
+function showPanel(page){
+ mode=page
+ $('main').classList.add('panel-open')
+ $('#notice').textContent=''
+}
+function homeScreen(){
+ pairAt=null
+ library()
+ $('main').classList.remove('panel-open')
+}
+const previewIndex=()=>index!==layout().length?index:draft?.place==='Top'?0:draft?.place==='Beside'?pairAt:index
+function tiles(items,arranging=false){
+ let firstHalf=false
+ return items.map(({c,i},pos)=>{
+    const preview=c===draft
+    firstHalf=c.size==='Half'&&!firstHalf
+    const hole=firstHalf&&items[pos+1]?.c.size!=='Half'
+    const pair=hole&&!draft?action('pair:'+(i+1),icon('plus')+'Pair a card','pairing','Add beside '+title(c)):''
+    const size='tile '+(c.size==='Full'?'wide':'half')
+    if(arranging)return action('select:'+i,head(c)+visual(c),size,'Select '+title(c)+', card '+(i+1),tone(c)+' aria-pressed="'+(arrangement.selected===i)+'"')+pair
+    return action(`edit:${i}`,head(c)+visual(c),size,`Edit ${title(c)}`,tone(c)+(preview?' data-preview="true"':''))+pair
+ }).join('')
+}
+function refreshHome(){
+ $('.switcher').innerHTML=action('layouts',active+icon('down'),'name','Switch layout')+
+   `<div class="row">${action('organize',icon('sliders')+'Edit','text','Edit layout')}${action('add',icon('plus')+'Add','text','Add card')}</div>`
+ $('.switcher .name').disabled=!!arrangement
+ $('#after').hidden=layout().length===0
+ const items=layout().map((c,i)=>({c,i}))
+ if(draft)items.splice(previewIndex(),index===items.length?0:1,{c:draft,i:index})
+ grid.innerHTML=tiles(items) || `<div class="wide box empty">Choose what you want to track.${action('add','Explore cards','primary')}</div>`
+ $('#presets').innerHTML='<span>Sample layouts</span>'+Object.keys(defaults).map(name=>action('switch:'+name,name,'','Switch to '+name,`aria-pressed="${name===active}"`)).join('')
+}
+function sampleList(){
+ const matches=Object.entries(cards).filter(([id,d])=>
+   (category==='All'||category===d.group)&&[d.name,d.group,d.hint,...d.formats,...d.options||[]].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
+ const order=['muscles','sources','goal','repeat','duration','pace','effort','plans','bests','sets','gap','mix']
+ const priority=id=>order.includes(id)?order.indexOf(id):order.length
+ matches.sort(([a],[b])=>priority(a)-priority(b))
+ $('#samples').innerHTML=matches.map(([id,d])=>{
+    const c=item(id)
+    const n=layout().filter(existing=>existing.id===id).length
+    return action('new:'+id,`<div class="head"><div class="fill"><div class="cardname">${icon(d.icon)}${d.name}${n?'<span class="lime">'+icon('check')+'</span>':''}</div>
+      ${small(d.hint)}</div><span class="circle">${icon('plus')}</span></div>${visual(c)}`,
+      'sample',`Add ${d.name}${n?' again':''}`,tone(c))
+ }).join('') || `<div class="empty"><p>No matching cards</p>${action('clear','Show all cards','text after')}</div>`
+}
+function library(){
+ mode='library'
+ const filters=['All','Strength','Training','Cardio','Nutrition','Body']
+ panel.innerHTML=`<header>${arrangement?square('organize','back','Back to layout'):''}<h1 class="fill">${pairAt==null?'Card library':'Pair a card'}</h1><small>${Object.keys(cards).length} cards</small>${square('search','search','Search cards')}${arrangement?'':action('home',icon('close'),'square only-mobile','Close library')}</header>
+   <div class="filters">${filters.map(name=>action('filter:'+name,name,'','',`aria-pressed="${category===name}"`)).join('')}</div>
+   ${searching?'<input type="search" placeholder="Find a card or chart" aria-label="Find a card or chart">':''}
+   <div id="samples" class="scroll"></div>`
+ const input=panel.querySelector('input')
+ if(input){
+   input.value=query
+   input.oninput=()=>{query=input.value;sampleList();$('#samples').scrollTop=0}
+ }
+ sampleList()
+ $('#samples').scrollTop=scroll
+ const chip=$('.filters [aria-pressed=true]')
+ $('.filters').scrollLeft=chip.offsetLeft-16
+}
+function showLibrary(slot=null){
+ cancelDraft()
+ pairAt=slot
+ category='All';scroll=0;searching=false;query=''
+ showPanel('library')
+ library()
+ if(!smallScreen())panel.querySelector('header button').focus({preventScroll:true})
+}
+function organize(focus,bringIntoView=false){
+ pairAt=null
+ if(!arrangement)arrangement={cards:structuredClone(boards[active]),selected:0,scroll:0}
+ if(mode==='order')arrangement.scroll=panel.querySelector('.scroll').scrollTop
+ showPanel('order')
+ const list=layout()
+ $('.switcher .name').disabled=true
+ const i=arrangement.selected=Math.max(0,Math.min(focus??arrangement.selected,list.length-1))
+ const current=list[i]
+ panel.innerHTML=`<header><div class="fill"><h2>Customize Today</h2><p class="hint">Tap a card to move, edit or remove it.</p></div>${square('discard','close','Discard layout changes')}</header>
+   <div class="scroll">
+    <div class="arrange">${tiles(list.map((c,i)=>({c,i})),true) || '<p class="wide empty">Add a card to preview it here.</p>'}</div>
+    ${Object.hasOwn(defaults,active)?action('reset','Restore sample layout','text after'):action('forget','Delete layout','text after')}
+   </div>
+   ${current?`<div class="selection row">
+     <div class="fill"><strong>${title(current)}</strong>${small(`Card ${i+1} of ${list.length}`)}</div>
+     ${square('edit:'+i,'edit','Configure '+title(current))}
+     ${square('up:'+i,'up',`Move ${title(current)} up`,i===0)}${square('down:'+i,'down',`Move ${title(current)} down`,i===list.length-1)}
+     ${square('remove:'+i,'bin',`Remove ${title(current)}`)}</div>`:''}
+   <div class="tools">${action('add',icon('plus')+'Add card','soft')}${action('commit','Save layout','primary')}</div>`
+ const scroller=panel.querySelector('.scroll')
+ scroller.scrollTop=arrangement.scroll
+ if(bringIntoView)panel.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+ scroller.onscroll=()=>{if(arrangement&&scroller.isConnected)arrangement.scroll=scroller.scrollTop}
+}
+function finishLayout(save){
+ cancelDraft()
+ if(save)boards[active]=arrangement.cards
+ arrangement=null
+ if(save)persist()
+ refreshHome()
+ homeScreen()
+ if(save)toast('Layout saved')
+}
+function switchLayout(name){
+ const editing=!!arrangement
+ if(editing && name===active){cancelDraft();organize();return}
+ if(editing && (draft||JSON.stringify(arrangement.cards)!==JSON.stringify(boards[active]))){
+   showPanel('confirmSwitch')
+   panel.innerHTML=`<header>${square('resume','back','Keep editing')}<h2 class="fill">Switch to ${name}?</h2></header>
+   <div class="scroll"><p class="explain">Your changes to ${active} haven’t been saved yet.</p>
+   ${action('saveSwitch:'+name,'Save layout and switch','primary','', 'style="width:100%"')}
+   ${action('discardSwitch:'+name,'Discard changes and switch','text after')}</div>`
+   return
+ }
+ changeBoard(name)
+ if(editing)organize()
+}
+function layouts(){
+ showPanel('layouts')
+ panel.innerHTML=`<header>${square('home','back','Back to Today')}<h2 class="fill">Choose a layout</h2></header>
+   <div class="scroll"><p class="explain">Each layout keeps its own cards. Switch focus without losing your edits.</p>
+   ${action('create',icon('plus')+'New layout','primary','New layout','style="width:100%;margin-bottom:16px"')}
+   ${Object.entries(boards).map(([name,list])=>action('switch:'+name,`<span class="fill">${name}${small(list.map(title).slice(0,3).join(' · ')||'No cards yet')}</span>${icon(name===active?'check':'right')}`,'layout box','Use '+name,`style="width:100%" aria-pressed="${name===active}"`)).join('')}</div>`
+}
+function newLayout(){
+ showPanel('create')
+ panel.innerHTML=`<header>${square('layouts','back','Cancel')}<h2 class="fill">New layout</h2></header>
+   <form class="new-layout scroll">
+    <label class="setting" for="custom-name">Layout name</label>
+    <input required id="custom-name" maxlength="18" autocomplete="off" placeholder="e.g. Long run day">
+    <small class="warn" role="alert"></small>
+    <label class="setting" for="base">Start from</label>
+    <select id="base"><option value="">Empty layout</option>
+       ${Object.keys(boards).map(name=>`<option value="${name}" ${name===active?'selected':''}>Copy ${name}</option>`).join('')}
+    </select>
+    <button type="submit" class="primary">Create layout</button>
+   </form>`
+ panel.querySelector('form').onsubmit=e=>{
+   e.preventDefault()
+   const name=$('#custom-name').value.trim(),base=$('#base').value
+   if(!validName(name)||Object.keys(boards).some(n=>n.toLowerCase()===name.toLowerCase())){
+     $('.warn').textContent='Use a unique name starting with a letter or number. Letters, numbers, spaces, +, − and . are welcome.'
+     return
+   }
+   boards[name]=base?structuredClone(boards[base]):[]
+   changeBoard(name)
+ }
+ $('#custom-name').focus({preventScroll:true})
+}
+function forget(){
+ showPanel('forget')
+ panel.innerHTML=`<header>${square('organize','back','Cancel')}<h2 class="fill">Delete ${active}?</h2></header>
+ <div class="scroll"><p class="explain">This removes only this layout. Your other layouts stay as they are.</p>
+ ${action('confirm','Delete layout','primary','Confirm deletion')}</div>`
+}
+function reveal(i){
+ const el=grid.querySelector('[data-action="edit:'+i+'"]')
+ if(!el)return
+ const top=el.getBoundingClientRect().top-home.getBoundingClientRect().top+home.scrollTop
+ if(top<home.scrollTop||top+el.offsetHeight>home.scrollTop+home.clientHeight) home.scrollTop=Math.max(0,top-85)
+}
+function options(label,field,values){
+ if(!values||values.length<=1)return ''
+ return `<div class="setting">${label}</div><div class="opts" role="group" aria-label="${label}">${values.map(v=>
+   action('set:'+field+':'+v,v,'','',`aria-pressed="${draft[field]===v}"`)).join('')}</div>`
+}
+function editor(keep=false){
+ const saved=keep?panel.querySelector('.scroll')?.scrollTop:0
+ const c=draft,d=cards[c.id],adding=index===layout().length
+ showPanel('editor')
+ panel.innerHTML=`<header>${square('cancel','back','Cancel')}<h2 class="fill">${d.name}</h2>
+   ${!adding?square('copy','copy','Duplicate card'):''}</header>
+   <div class="scroll"><div class="preview ${c.size==='Half'?'half':''}" ${tone(c)}>${head(c)}${visual(c)}</div>
+   ${options(c.id==='duration'?'Routine':c.id==='weight'?'Reading':c.id==='pace'?'Distance':'Exercise','option',d.options)}
+   ${options('Show as','format',d.formats)}
+   ${d.formats.includes('Donut')?options('Labels','labels',['Values','Percent']):''}
+   ${options('Time range','range',d.ranges)}
+   ${adding&&pairAt!=null?'':options('Card width','size',['Full','Half'])}
+   ${adding&&pairAt==null?options('Placement','place',['Top','Bottom']):''}
+   <p class="explain">${d.about}</p>
+   </div>
+   <div class="tools">${adding?action('cancel','Cancel','soft'):action('delete',icon('bin')+'Remove','remove')}
+   ${action('save',adding?(arrangement?'Add to layout':'Add to Today'):(arrangement?'Apply changes':'Save changes'),'primary')}</div>`
+ panel.querySelector('.scroll').scrollTop=saved||0
+ refreshHome()
+ reveal(previewIndex())
+}
+function startEditor(c,i){
+ if(!draft){
+   previous=mode==='order'?'order':'library'
+   if(mode==='library')scroll=$('#samples').scrollTop
+   homeScroll=home.scrollTop
+ }
+ index=i
+ draft={labels:'Values',place:arrangement?'Bottom':'Top',...c}
+ editor()
+}
+function cancelDraft(){
+ if(draft){
+   draft=null;index=-1
+   refreshHome()
+   home.scrollTop=homeScroll
+ }
+}
+function done(message,see){
+ draft=null
+ index=-1
+ if(!arrangement)persist()
+ refreshHome()
+ if(arrangement)organize(see,true)
+ else homeScreen()
+ if(see!=null)reveal(see)
+ if(message&&!arrangement)toast(message)
+}
+function changeBoard(name){
+ arrangement=null
+ draft=null;index=-1;active=name
+ home.scrollTop=0;scroll=0;query='';category='All';searching=false
+ persist();refreshHome();homeScreen();home.scrollTop=0
+}
+function close(){
+ if(mode==='confirmSwitch'&&draft){editor();return}
+ if(mode==='editor'){
+    cancelDraft()
+    if(previous==='order'||(arrangement&&originHome))organize()
+    else if(smallScreen()&&originHome) homeScreen()
+    else library()
+ }else if(arrangement&&mode!=='order')organize()
+ else if(arrangement)finishLayout(false)
+ else homeScreen()
+}
+let originHome=false
+function press(button){
+ const [act,arg,arg2]=button.dataset.action.split(':')
+ const list=layout(),i=Number(arg)
+ switch(act){
+ case 'select':organize(i);reveal(i);break
+ case 'discard':finishLayout(false);break
+ case 'commit':finishLayout(true);break
+ case 'switch':switchLayout(arg);break
+ case 'resume':if(draft)editor();else organize();break
+ case 'saveSwitch':
+   if(draft){
+     const {place,...card}=draft
+     list.splice(previewIndex(),index===list.length?0:1,card)
+   }
+   boards[active]=list
+   changeBoard(arg);organize();break
+ case 'discardSwitch':changeBoard(arg);organize();break
+ case 'create':newLayout();break
+ case 'forget':forget();break
+ case 'confirm':delete boards[active];changeBoard('My week');break
+ case 'pair':showLibrary(i);break
+ case 'reset':arrangement.cards=structuredClone(defaults[active]);refreshHome();organize(0,true);break
+ case 'layouts':cancelDraft();if(arrangement)organize();else layouts();break
+ case 'add':showLibrary();break
+ case 'organize':cancelDraft();organize();break
+ case 'home':if(arrangement)finishLayout(false);else {cancelDraft();homeScreen()}break
+ case 'filter':
+   category=arg;scroll=0;library();break
+ case 'search':
+   searching=!searching;query='';scroll=0;library()
+   panel.querySelector('input')?.focus({preventScroll:true});break
+ case 'clear':category='All';query='';scroll=0;library();break
+ case 'new':
+   originHome=false;startEditor(pairAt==null?item(arg):half(arg,{place:'Beside'}),list.length);break
+ case 'edit':
+   if(draft&&button.hasAttribute('data-preview'))return
+   if(!list[i])return
+   originHome=!!button.closest('#today')
+   startEditor(list[i],i);break
+ case 'set':draft[arg]=arg2;editor(true);break
+ case 'save':{
+    const adding=index===list.length
+    const {place,...card}=draft
+    const destination=previewIndex()
+    list.splice(destination,adding?0:1,card)
+    done(adding?'Added to '+active:'Changes saved',destination)
+    break
+ }
+ case 'copy':{
+    const {place,...card}=draft
+    list.splice(index+1,0,card)
+    done('Card duplicated',index+1)
+    break
+ }
+ case 'delete':list.splice(index,1);done('Card removed');break
+ case 'cancel':close();break
+ case 'up':case 'down':case 'remove':{
+   const dest=i+(act==='up'?-1:1)
+   const card=list.splice(i,1)[0]
+   if(act!=='remove')list.splice(dest,0,card)
+   refreshHome();organize(act==='remove'?i:dest,true)
+   if(act!=='remove')reveal(dest)
+   break
+ }
+ case 'start':toast('Sample workout · 5 exercises, 18 sets');break
+ case 'train':pairAt=null;category='Strength';query='';scroll=0;cancelDraft();showPanel('library');library();break
+ case 'food':pairAt=null;category='Nutrition';query='';scroll=0;cancelDraft();showPanel('library');library();break
+ }
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('button')
+ if(!button?.dataset.action)return
+ const act=button.dataset.action
+ if(arrangement&&!panel.contains(button)){
+   if(act.startsWith('switch:')||['start','train','food','layouts'].includes(act)){press(button);return}
+   if(act.startsWith('edit:')){cancelDraft();organize(Number(act.split(':')[1]),true);return}
+   if(act==='organize'){cancelDraft();organize();return}
+   if(act==='add'||act.startsWith('pair:')){press(button);return}
+   if(act==='home'){cancelDraft();organize();return}
+   if(mode==='order')panel.querySelector('.tools .primary')?.focus()
+   return
+ }
+ const focus=button.matches(':focus-visible')
+ press(button)
+ if(focus && !button.isConnected){
+   const next=[...document.querySelectorAll('button')].find(b=>b.dataset.action===act&&b.offsetWidth&&!b.disabled)
+   const area=smallScreen()&&!$('main').classList.contains('panel-open')?$('#today'):panel
+   ;(next||area.querySelector('button'))?.focus({preventScroll:true})
+ }
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})
+$('#start').innerHTML=action('start',icon('play')+'Start','primary')
+$('#sliders').innerHTML=square('organize','sliders','Customize Today')
+$('#after').innerHTML=action('add',icon('plus')+'Explore cards','text after')
+$('footer').innerHTML=[['home','home','Today'],['train','train','Train'],['add','plus','Add card'],['food','food','Food'],['add','progress','Progress']].map(([act,symbol,name])=>
+ symbol==='plus'?action(act,icon(symbol),'add',name):action(act,`<span>${icon(symbol)}</span>${name}`,act==='home'?'active':'',name)).join('')
+refreshHome()
+homeScreen()
+
+</script>
+</html>

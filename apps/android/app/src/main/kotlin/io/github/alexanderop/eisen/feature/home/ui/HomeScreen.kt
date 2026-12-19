@@ -28,9 +28,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -114,7 +115,7 @@ private fun rows(model: Model): List<ExerciseRow> {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?, progress: @Composable () -> Unit) {
+fun HomeScreen(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?, progress: LazyListScope.() -> Unit) {
     val view = remember(model.state, model.now, model.zone) { todayView(model) }
     val moment = view.moment
     val morning = localMinute(model) < 720
@@ -126,46 +127,48 @@ fun HomeScreen(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?,
             Planner(model, dispatch, close)
         }
     }
-    val scroll = key(moment, view.visit?.occurrence?.planId) { rememberScrollState() }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = ScreenBottom)) {
-        TodayHeader(model, view, dispatch)
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            val recap = view.recap
-            when {
-                moment == TodayMoment.ACTIVE -> NextCard(model, dispatch, selectedExercise)
-                recap != null -> RecapFocus(model, recap, dispatch)
-                moment == TodayMoment.REST -> RestFocus(model, view.next, dispatch) { planner = true }
-                view.visit != null -> VisitFocus(model, view.visit, moment == TodayMoment.READY, dispatch)
-                else -> NextCard(model, dispatch)
-            }
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            HorizontalDivider(color = EisenColors.Border)
-            progress()
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (weigh) MorningWeight(model, dispatch)
-            if (moment == TodayMoment.FINISHED) {
-                val protein = todayProtein(model)
-                HorizontalDivider(color = EisenColors.Border)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Food, null)
-                    Text("Protein · ${protein.label}",
-                        Modifier.weight(1f), color = EisenColors.MutedForeground)
-                    TextButton(onClick = { dispatch(Msg.Food.OpenAdd) }) { Text("Log food") }
+    val scroll = key(moment, view.visit?.occurrence?.planId) { rememberLazyListState() }
+    LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(bottom = ScreenBottom)) {
+        item("focus") {
+            TodayHeader(model, view, dispatch)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                val recap = view.recap
+                when {
+                    moment == TodayMoment.ACTIVE -> NextCard(model, dispatch, selectedExercise)
+                    recap != null -> RecapFocus(model, recap, dispatch)
+                    moment == TodayMoment.REST -> RestFocus(model, view.next, dispatch) { planner = true }
+                    view.visit != null -> VisitFocus(model, view.visit, moment == TodayMoment.READY, dispatch)
+                    else -> NextCard(model, dispatch)
                 }
-                if (view.visit != null) VisitFocus(model, view.visit, false, dispatch)
             }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = EisenColors.Border)
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (moment == TodayMoment.PLAN && view.visit == null) OpenDayFocus(model, view.next, dispatch) { planner = true }
-            PlannerCard(model, dispatch)
-            WeekStrip(model, dispatch)
-            FoodTodayCard(model, dispatch)
-            if (!weigh && model.state.morningWeighIn) WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }
-            if (moment != TodayMoment.ACTIVE) LastActivity(model, dispatch)
+        progress()
+        item("planner") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (weigh) MorningWeight(model, dispatch)
+                if (moment == TodayMoment.FINISHED) {
+                    val protein = todayProtein(model)
+                    HorizontalDivider(color = EisenColors.Border)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Food, null)
+                        Text("Protein · ${protein.label}",
+                            Modifier.weight(1f), color = EisenColors.MutedForeground)
+                        TextButton(onClick = { dispatch(Msg.Food.OpenAdd) }) { Text("Log food") }
+                    }
+                    if (view.visit != null) VisitFocus(model, view.visit, false, dispatch)
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (moment == TodayMoment.PLAN && view.visit == null) OpenDayFocus(model, view.next, dispatch) { planner = true }
+                PlannerCard(model, dispatch)
+                WeekStrip(model, dispatch)
+                FoodTodayCard(model, dispatch)
+                if (!weigh && model.state.morningWeighIn) WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }
+                if (moment != TodayMoment.ACTIVE) LastActivity(model, dispatch)
+            }
         }
     }
 }
