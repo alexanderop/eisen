@@ -62,7 +62,7 @@ data class ProgressCard(
 
     fun reading(value: Double?): String = if (value == null) "No entry" else when (unit) {
         "steps" -> if (value == 1.0) "1 step" else "${number(value)} steps"
-        "weeks", "sessions", "reps" -> counted(value.toInt(), unit.dropLast(1))
+        "weeks", "sessions", "reps", "sets" -> counted(value.toInt(), unit.dropLast(1))
         else -> "${number(if (mix != null) round1(value) else value)} $unit"
     }
 
@@ -182,11 +182,21 @@ fun progressCards(model: Model): ProgressCards {
     val training = CardMix(28, days.takeLast(28).flatMap { day ->
         day.sports.map { (sport, seconds) -> Slice(sport, seconds / 60.0) }
     })
-    val diary = today.minusDays(6).toString()..today.toString()
-    val sources = CardMix(7, state.foodLog.filter { it.day in diary }.map { Slice(it.name, it.protein) })
+    val diary = recent.first().date.toString()..today.toString()
+    val meals = state.foodLog.filter { it.day in diary }.groupBy { it.day }
+    val sources = CardMix(7, recent.takeLast(7).flatMap { day ->
+        meals[day.date.toString()].orEmpty().map { Slice(it.name, it.protein) }
+    })
+    // A diary may have calories but no macro breakdown. Keep missing readings distinct from logged zeroes.
+    fun macro(value: (FoodEntry) -> Double?) = recent.map { day ->
+        val values = meals[day.date.toString()].orEmpty().mapNotNull(value)
+        CardPoint(day.date, if (values.isEmpty()) null else round1(values.sum()))
+    }
     val cards = trainingCards(model, days) + liftCards(model) + listOf(
         ProgressCard("volume", "Volume lifted", CardGroup.VOLUME, unit.label, "Weight × reps each week",
             weekly { it.sumOf(RecapDay::volume).roundToLong().toDouble() }),
+        ProgressCard("weekly-sets", "Weekly sets", CardGroup.VOLUME, "sets", "Completed strength sets per week, including logged activities",
+            weekly { it.sumOf(RecapDay::sets).toDouble() }),
         stepCard(model),
         ProgressCard("sessions", "Weekly goal", CardGroup.ACTIVITY, "sessions", "Sessions completed each week",
             weekly { it.sumOf(RecapDay::sessions).toDouble() }, state.weeklyGoals.workouts),
@@ -202,6 +212,14 @@ fun progressCards(model: Model): ProgressCards {
             state.weights.filter { it.day <= today.toString() }.takeLast(CARD_HISTORY).map {
                 CardPoint(LocalDate.parse(it.day), bodyValue(bodyIn(it.kg, unit)))
             }),
+        ProgressCard("weight-trend", "Weight trend", CardGroup.WEIGHT, unit.label, "Smoothed body weight at each weigh-in, using the same trend as the weight diary",
+            trendToday(model).filter { it.weight != null }.takeLast(CARD_HISTORY).map {
+                CardPoint(LocalDate.parse(it.day), bodyValue(bodyIn(it.trend, unit)))
+            }),
+        ProgressCard("carbs", "Carbs", CardGroup.FOOD, "g", "Daily carbohydrates from foods with recorded carbs",
+            macro(FoodEntry::carbs), state.foodGoal.carbs),
+        ProgressCard("fat", "Fat", CardGroup.FOOD, "g", "Daily fat from foods with recorded fat",
+            macro(FoodEntry::fat), state.foodGoal.fat),
         ProgressCard("protein", "Protein", CardGroup.FOOD, "g", "Daily protein intake",
             recent.map { CardPoint(it.date, it.protein?.roundToInt()?.toDouble()) }, dailyProteinGrams(state)),
         ProgressCard("protein-sources", "Protein sources", CardGroup.FOOD, "g", "Logged protein by food",

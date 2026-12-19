@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.feature.home.ui.HomeScreen
+import io.github.alexanderop.eisen.feature.home.ui.TodayEditor
 import io.github.alexanderop.eisen.feature.progress.ui.*
 
 /** Join the dashboard, the stats gallery and the editor without either feature importing the other. */
@@ -36,9 +37,9 @@ internal fun TodayPage(model: Model, dispatch: (Msg) -> Unit, selectedExercise: 
 internal fun TodayLayoutEditor(
     model: Model, cards: ProgressCards, focus: String, dispatch: (Msg) -> Unit, selectedExercise: String?, close: () -> Unit,
 ) {
-    TodayEditor(model, cards, focus, dispatch, close) { draft ->
-        HomeScreen(model, {}, selectedExercise, cards, draft, null, {}) { card, columns, _ ->
-            EisenCard(if (columns == 1) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) { TodayStat(card, columns) }
-        }
+    TodayEditor(model, cards, focus, dispatch, selectedExercise, close, picker = { keys, back, add ->
+        CardPicker(cards, keys, back, sections = true, add = add)
+    }) { card, columns, _ ->
+        EisenCard(if (columns == 1) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) { TodayStat(card, columns) }
     }
 }

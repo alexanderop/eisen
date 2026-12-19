@@ -68,4 +68,12 @@ class TodayLayoutTest {
         assertEquals(listOf(listOf("steps", "time", "weight"), listOf("energy")),
             decodeState(backupJson(before.state.copy(todayLayout = malformed)))?.todayLayout?.rows)
     }
+
+    @Test fun changingOneSlotPreservesUnrelatedHolesAndRejectsAnOversizedRow() {
+        val grid = TodayLayout(listOf(listOf("weight", ""), listOf("fat", "steps")))
+        val added = grid.addOrReplace(TodaySlot(1, 2), "protein")
+        assertEquals(added, added.addOrReplace(TodaySlot(1, 3), "time"))
+        assertEquals(grid, added.removeCard(TodaySlot(1, 2)))
+        assertEquals(grid, grid.addOrReplace(TodaySlot(2, 0), "steps").removeCard(TodaySlot(2, 0)))
+    }
 }

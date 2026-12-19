@@ -10,6 +10,7 @@ import io.github.alexanderop.eisen.core.ui.ProgressTrack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -112,10 +114,10 @@ private fun rows(model: Model): List<ExerciseRow> {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(
+internal fun HomeScreen(
     model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?, cards: ProgressCards,
     layout: TodayLayout?, edit: ((String) -> Unit)?, progressHeader: LazyListScope.() -> Unit,
-    stat: @Composable (ProgressCard, Int, Int) -> Unit,
+    editing: TodayEditing? = null, stat: @Composable (ProgressCard, Int, Int) -> Unit,
 ) {
     val view = remember(model.state, model.now, model.zone) { todayView(model) }
     val moment = view.moment
@@ -135,42 +137,43 @@ fun HomeScreen(
         width < 344.dp -> 2
         else -> 3
     }
-    // Keep saved coordinates through filtering and wrapping. Two copies of a stat can move independently.
+    fun visible(key: String) = when (TodaySection.of(key)) {
+        TodaySection.OPEN -> moment == TodayMoment.PLAN && view.visit == null
+        TodaySection.RECOVERY -> moment == TodayMoment.FINISHED
+        TodaySection.LAST -> !active && model.state.activitySessions.isNotEmpty()
+        TodaySection.WORKOUT -> !active
+        null -> key in cards.byKey || (editing != null && key.isEmpty())
+        else -> true
+    }
+    // Preserve the saved slot through wrapping and conditional cards. Hidden items never shrink a visible neighbour.
     val rows = source.rows.flatMapIndexed { r, row ->
         if (header && r == 0) return@flatMapIndexed emptyList()
-        row.indices.filter { c ->
-            val key = row[c]
-            when (TodaySection.of(key)) {
-                TodaySection.OPEN -> moment == TodayMoment.PLAN && view.visit == null
-                TodaySection.RECOVERY -> moment == TodayMoment.FINISHED
-                TodaySection.LAST -> !active && model.state.activitySessions.isNotEmpty()
-                TodaySection.WORKOUT -> !active
-                null -> key in cards.byKey
-                else -> true
-            }
-        }.map { TodaySlot(r, it) }.chunked(columns)
+        val (shown, hidden) = row.indices.map { TodaySlot(r, it) }.partition { visible(source[it]) }
+        shown.chunked(columns) + if (editing == null) emptyList() else hidden.map { listOf(it) }
     }
-    // A swap preserves the row sizes and the current scroll position. A new grid starts at the top.
-    val scroll = key(source.rows.map { it.size }, moment, view.visit?.occurrence?.planId) { rememberLazyListState() }
+    val scroll = editing?.scroll ?: key(layout, cards.keys, moment, view.visit?.occurrence?.planId) { rememberLazyListState() }
+    editing?.reveal?.let { row ->
+        LaunchedEffect(row) {
+            val index = rows.indexOfFirst { it.first().row == row }
+            scroll.scrollToItem(if (index < 0) 0 else index + if (active) 2 else 1)
+            editing.revealed()
+        }
+    }
     // On the adaptive page the shortcut to customize pins sits just after the workout, even with no pins.
     val progressStart = if (layout == null) rows.indexOfFirst { it.first().row >= 2 } else -1
-    TodayList(scroll, source, cards, edit, onSwap = { from, to ->
-        val next = source.swap(from, to)
-        // Moving only pins keeps the adaptive dashboard and its Customize shortcut.
-        when {
-            next == source -> Unit
-            layout == null && source[from] in cards.byKey && source[to] in cards.byKey -> dispatch(Msg.Home.SetCards(next.pins))
-            else -> dispatch(Msg.Home.SetLayout(next))
-        }
-    }) { drag ->
+    TodayList(scroll, source, cards, edit, editing) { drag ->
         item("header") {
-            if (header) Box(Modifier.todaySlot(drag, TodaySlot(0, 0))) {
+            if (header) TodayTile(Modifier, drag, editing, TodaySlot(0, 0), TodaySection.GREETING.title) {
                 TodayHeader(model, view, dispatch, artwork, level, top = true, edit = editPage)
-            } else Box(Modifier.padding(start = 16.dp, end = 8.dp)) { TodayBar(model, dispatch, level, editPage) }
+            } else FixedTodayItem(editing) {
+                Box(Modifier.padding(start = 16.dp, end = 8.dp)) { TodayBar(model, dispatch, level, editPage) }
+            }
         }
         // A minimized workout always has a way back, even on a completely blank page.
         if (active) item("active") {
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { NextCard(model, dispatch, selectedExercise) }
+            FixedTodayItem(editing) {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { NextCard(model, dispatch, selectedExercise) }
+            }
         }
         var pin = 0
         for ((index, slots) in rows.withIndex()) {
@@ -179,8 +182,7 @@ fun HomeScreen(
             val first = pin
             pin += row.count { it in cards.byKey }
             item("today-$index-${row.joinToString()}") {
-                val greeting = row == listOf("@greeting")
-                val inset = if (greeting) 0.dp else 16.dp
+                val inset = if (row == listOf("@greeting")) 0.dp else 16.dp
                 val padding = if (row == listOf("@workout")) 6.dp else 10.dp
                 val pinRow = layout == null && row.first() in cards.byKey
                 Row(Modifier.fillMaxWidth().padding(horizontal = inset).padding(top = padding, bottom = if (pinRow) 0.dp else padding)
@@ -190,23 +192,27 @@ fun HomeScreen(
                     for (slot in slots) {
                         val key = source[slot]
                         val section = TodaySection.of(key)
+                        val card = cards.byKey[key]
+                        val title = section?.title ?: card?.title ?: if (key.isEmpty()) "" else "Unavailable"
                         val modifier = Modifier.weight(1f).then(if (row.size == 1) Modifier else Modifier.fillMaxHeight())
-                            .todaySlot(drag, slot)
-                        if (section == null) {
-                            val card = cards.byKey[key] ?: continue
-                            val cardIndex = position++
-                            Box(modifier) { stat(card, if (pinRow && cardIndex > 0) 2 else row.size, cardIndex) }
-                        } else if (row.size == 1) {
-                            Box(modifier) { HomeSection(section, model, view, dispatch, artwork, morning, openPlanner) }
-                        } else {
-                            CompactSection(modifier, section, model, view) {
-                                when (section) {
-                                    TodaySection.FOOD, TodaySection.BONUS -> dispatch(Msg.Food.Open)
-                                    TodaySection.WEIGH -> dispatch(Msg.Weight.Open())
-                                    TodaySection.WEEK -> dispatch(Msg.Nav.OpenTrainingLog)
-                                    TodaySection.PLANNER, TodaySection.OPEN -> planner = true
-                                    TodaySection.PROGRESS -> dispatch(Msg.Nav.OpenProgress)
-                                    else -> expanded = section
+                        val cardIndex = position
+                        if (card != null) position++
+                        TodayTile(modifier, drag, editing, slot, title) {
+                            when {
+                                key.isEmpty() -> EmptyTodaySlot()
+                                !visible(key) -> HiddenTodaySlot(title)
+                                card != null -> stat(card, if (pinRow && cardIndex > 0) 2 else row.size, cardIndex)
+                                section == null -> Unit
+                                row.size == 1 -> HomeSection(section, model, view, dispatch, artwork, morning, openPlanner)
+                                else -> CompactSection(Modifier.fillMaxSize(), section, model, view) {
+                                    when (section) {
+                                        TodaySection.FOOD, TodaySection.BONUS -> dispatch(Msg.Food.Open)
+                                        TodaySection.WEIGH -> dispatch(Msg.Weight.Open())
+                                        TodaySection.WEEK -> dispatch(Msg.Nav.OpenTrainingLog)
+                                        TodaySection.PLANNER, TodaySection.OPEN -> planner = true
+                                        TodaySection.PROGRESS -> dispatch(Msg.Nav.OpenProgress)
+                                        else -> expanded = section
+                                    }
                                 }
                             }
                         }

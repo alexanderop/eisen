@@ -68,6 +68,7 @@ data class RecapDay(
     val protein: Double?,
     val volume: Double = 0.0,
     val runningMeters: Long = 0,
+    val sets: Int = 0,
 ) {
     val label = date.label("EEE, MMM d")
     val sessions = workouts + timers + activities
@@ -152,6 +153,7 @@ internal fun recap(model: Model, range: RecapRange): Recap {
     var volume = 0.0
     var meters = 0L
     val days = generateSequence(range.start) { it.plusDays(1) }.takeWhile { it <= range.end }.map { day ->
+        val previousSets = sets
         var dayVolume = 0.0
         var runningMeters = 0L
         val totals = linkedMapOf<String, Long>()
@@ -186,7 +188,7 @@ internal fun recap(model: Model, range: RecapRange): Recap {
         val nutrition = food[day.toString()]?.let(::totalsOf)
         RecapDay(day, kg, kg?.let { bodyText(it, unit) },
             if (kg != null && previous != null) changeText(kg - previous, unit) else null,
-            workouts.size, runs.size, activities.size, totals, nutrition?.kcal, nutrition?.protein, dayVolume, runningMeters)
+            workouts.size, runs.size, activities.size, totals, nutrition?.kcal, nutrition?.protein, dayVolume, runningMeters, sets - previousSets)
     }.toList()
     val lifting = if (sets == 0) null else counted(sets, "set") +
         if (volume > 0) " · ${String.format(Locale.US, "%,d", volume.roundToLong())} ${unit.label} lifted" else ""

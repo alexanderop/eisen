@@ -26,12 +26,7 @@ internal fun EditCards(cards: ProgressCards, dispatch: (Msg) -> Unit, editPage: 
     val scroll = rememberLazyListState()
     val columns = if (largeText()) 1 else 2
     val preview = remember(cards, draft) { draft.mapNotNull(cards.byKey::get) }
-    val suggestions = remember(cards, draft) {
-        val pinned = draft.toSet()
-        cards.options.filter { card ->
-            card.key !in pinned && ((card.mix?.total ?: 0.0) > 0 || card.points.any { (it.value ?: 0.0) > 0 })
-        }.sortedByDescending { it.mix != null }
-    }
+    val suggestions = remember(cards, draft) { cards.suggestions(draft) }
     fun change(list: List<String>, index: Int) {
         draft = list
         selected = index.coerceIn(0, maxOf(list.lastIndex, 0))
@@ -99,6 +94,14 @@ internal fun EditCards(cards: ProgressCards, dispatch: (Msg) -> Unit, editPage: 
     }
 }
 
+private fun ProgressCards.suggestions(draft: List<String>): List<ProgressCard> {
+    val pinned = draft.toSet()
+    return options.filter { card ->
+        card.key !in pinned && variants(card).size == 1 &&
+            ((card.mix?.total ?: 0.0) > 0 || card.points.any { (it.value ?: 0.0) > 0 })
+    }.sortedByDescending { it.mix != null }
+}
+
 @Composable
 private fun QuickAdd(suggestions: List<ProgressCard>, add: (ProgressCard) -> Unit) {
     Eyebrow("Quick add", Modifier.padding(start = 16.dp, top = 24.dp, bottom = 10.dp))
@@ -152,28 +155,39 @@ private fun CardActions(card: ProgressCard, selected: Int, size: Int, move: (Int
 internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> Unit, sections: Boolean = false, add: (String) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf<String?>(null) }
     val family = choosing?.let(cards.byKey::get)
-    var query by rememberSaveable(choosing) { mutableStateOf("") }
+    var shelf by rememberSaveable { mutableStateOf(CardShelf.ALL) }
+    var search by rememberSaveable { mutableStateOf("") }
+    var subject by rememberSaveable(choosing) { mutableStateOf("") }
+    val query = if (family == null) search else subject
+    fun updateQuery(value: String) { if (family == null) search = value else subject = value }
     fun goBack() { if (family == null) back() else choosing = null }
     androidx.activity.compose.BackHandler(onBack = ::goBack)
     val counts = remember(draft) { draft.groupingBy { it }.eachCount() }
-    val groups = remember(cards, query, family) {
-        val options = if (family == null) cards.options else cards.variants(family)
-        options.filter {
-            val text = if (family == null) "${it.title} ${it.group.label} ${it.description}" else it.insight?.subject.orEmpty()
-            text.contains(query.trim(), ignoreCase = true)
-        }.groupBy { it.group }
+    val suggestions = remember(cards, draft, sections) {
+        if (sections) cards.suggestions(draft).distinctBy { it.group } else emptyList()
     }
+    val (home, groups) = remember(cards, query, shelf, family, sections) { cards.catalog(query, shelf, sections, family) }
     Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = ::goBack) { Icon(Icons.Back, if (family == null) "Back to layout" else "Back to cards") }
         Text(family?.title ?: "Add a card", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold)
     }
-    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
-        label = { Text(if (sections) "Search cards and exercises" else "Find an exercise or stat") }, leadingIcon = { Icon(Icons.Search, null) })
-    key(query, choosing) {
+    OutlinedTextField(query, ::updateQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
+        label = { Text(if (sections) "Search cards and exercises" else "Find an exercise or stat") },
+        leadingIcon = { Icon(Icons.Search, null) },
+        trailingIcon = if (query.isEmpty()) null else ({ IconButton(onClick = { updateQuery("") }) { Icon(Icons.Close, "Clear search") } }))
+    if (family == null) {
+        val shelves = CardShelf.entries.filter { sections || it != CardShelf.TODAY }
+        ChipRow(selected = shelves.indexOf(shelf)) {
+            items(shelves) { option ->
+                FilterChip(selected = shelf == option, onClick = { shelf = option }, label = { Text(option.label) })
+            }
+        }
+    }
+    key(query, choosing, shelf) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val home = if (!sections || family != null) emptyList() else TodaySection.entries.filter {
-                "${it.title} ${it.detail}".contains(query.trim(), ignoreCase = true)
+            if (family == null && shelf == CardShelf.ALL && query.isBlank() && suggestions.isNotEmpty()) item {
+                QuickAdd(suggestions) { add(it.key) }
             }
             if (home.isNotEmpty()) item { Eyebrow("Today") }
             items(home) { section ->
@@ -182,12 +196,16 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
                         Column(Modifier.weight(1f)) {
                             Text(section.title, fontWeight = FontWeight.SemiBold)
                             Text(section.detail, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                            counts[section.key]?.let { Text("In layout · $it", style = MaterialTheme.typography.labelMedium, color = EisenColors.Primary) }
                         }
                         Icon(Icons.Plus, "Add ${section.title}", tint = EisenColors.Primary)
                     }
                 }
             }
-            if (groups.isEmpty() && home.isEmpty()) item { Text("No matching cards to add.") }
+            if (groups.isEmpty() && home.isEmpty()) item {
+                Text("No matching cards to add.")
+                TextButton(onClick = { updateQuery(""); shelf = CardShelf.ALL; choosing = null }) { Text("Browse all cards") }
+            }
             for ((group, choices) in groups) {
                 item {
                     val label = when {
@@ -197,15 +215,16 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
                     }
                     Eyebrow(label, Modifier.padding(top = 8.dp))
                 }
-                items(choices) { card ->
-                    val choose = family == null && cards.variants(card).size > 1
+                items(choices) { (card, choose) ->
+                    val subjectName = card.insight?.subject.takeUnless { choose }
                     EisenCard(Modifier.fillMaxWidth(), onClick = { if (choose) choosing = card.key else add(card.key) }) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (family == null) CardTitle(card, small = true)
-                                else Text(card.insight?.subject.orEmpty(), fontWeight = FontWeight.SemiBold)
-                                Text(if (choose) card.caption else card.summary, color = EisenColors.MutedForeground,
+                                CardTitle(card, small = true)
+                                if (subjectName != null) Text(subjectName, color = EisenColors.Primary, fontWeight = FontWeight.SemiBold)
+                                Text(if (choose || card.latest == null) card.description else card.summary,
+                                    color = EisenColors.MutedForeground, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.bodyMedium)
                                 val count = if (choose) cards.variants(card).sumOf { counts[it.key] ?: 0 } else counts[card.key] ?: 0
                                 count.takeIf { it > 0 }?.let {
@@ -213,7 +232,7 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
                                 }
                             }
                             if (!largeText()) CardMiniature(card)
-                            val name = if (family == null) card.title else "${card.title} for ${card.insight?.subject}"
+                            val name = if (subjectName == null) card.title else "${card.title} for $subjectName"
                             Icon(if (choose) Icons.ChevronRight else Icons.Plus, "Add $name", tint = EisenColors.Primary)
                         }
                     }

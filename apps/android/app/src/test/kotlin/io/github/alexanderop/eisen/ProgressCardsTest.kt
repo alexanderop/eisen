@@ -5,6 +5,8 @@ import io.github.alexanderop.eisen.app.state.*
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.food.WeightEntry
+import io.github.alexanderop.eisen.feature.food.FoodEntry
+import io.github.alexanderop.eisen.feature.food.FoodGoal
 import io.github.alexanderop.eisen.feature.workout.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -78,6 +80,7 @@ class ProgressCardsTest {
         assertEquals(14.0, cards.byKey["lift:pull:REPS"]?.latest)
         assertEquals(50.0, cards.byKey["lift:plank:HOLD"]?.latest)
         assertEquals(2.0, cards.byKey["sessions"]?.latest)
+        assertEquals(8.0, cards.byKey["weekly-sets"]?.latest)
     }
 
     @Test fun weekStartsOnLocalMondayAndDiaryGapsStayEmpty() {
@@ -94,9 +97,45 @@ class ProgressCardsTest {
         assertEquals(listOf(Slice("Running", 40.0), Slice("Strength", 20.0)), cards["training-mix"]?.mix?.slices)
         assertEquals(5.0, cards["running"]?.latest)
         assertEquals(400.0, cards["volume"]?.latest)
+        assertEquals(1.0, cards["weekly-sets"]?.latest)
+        assertEquals("1 set", cards["weekly-sets"]?.summary)
         assertEquals(80.0, cards["lift:bench:LOAD"]?.latest)
         assertEquals(81.2, cards["weight"]?.latest)
         assertNull(cards["protein"]?.latest)
         assertNull(cards["energy"]?.latest)
+    }
+
+    @Test fun nutritionChartsDistinguishMissingMacrosFromZeroAndShowTheDailyGoal() {
+        val meal = FoodEntry("1", name = "Toast", kcal = 120, carbs = 15.5, fat = 0.0, day = "2026-11-25", at = now)
+        val state = model.state.copy(foodGoal = FoodGoal(carbs = 220, fat = 65), foodLog = listOf(
+            meal, meal.copy(id = "2", carbs = 10.1), meal.copy(id = "3", day = "2026-11-24", carbs = null, fat = null),
+            meal.copy(id = "4", day = "2026-11-26", carbs = 100.0)))
+        val cards = progressCards(model.copy(state = state)).byKey
+        assertEquals(listOf(null, null, 25.6), cards.getValue("carbs").points.takeLast(3).map { it.value })
+        assertEquals(220, cards.getValue("carbs").goal)
+        assertEquals(listOf(null, 0.0), cards.getValue("fat").points.takeLast(2).map { it.value })
+        assertEquals(65, cards.getValue("fat").goal)
+    }
+
+    @Test fun trendUsesOnlyRecordedWeighInsAndMatchesTheDiary() {
+        val weighed = model.copy(state = model.state.copy(weights = listOf(
+            WeightEntry("2026-11-20", 80.0, now), WeightEntry("2026-11-24", 82.0, now),
+            WeightEntry("2026-11-26", 90.0, now + 1))))
+        val chart = progressCards(weighed).byKey.getValue("weight-trend")
+        assertEquals(listOf(80.0, 80.2), chart.points.map { it.value })
+        assertEquals(trendNow(weighed), chart.latest)
+    }
+
+    @Test fun catalogFindsVariantsAndFiltersCardsByTopic() {
+        val cards = progressCards(model)
+        fun results(search: String, shelf: CardShelf = CardShelf.ALL) =
+            cards.catalog(search, shelf, true).groups.values.flatten().map { it.card.key }
+        assertTrue("goal:bench" in results("BENCH goal"))
+        assertTrue("duration:B" in results("duration workout b"))
+        assertTrue("weight-trend" in results("scale", CardShelf.BODY))
+        assertEquals(setOf("protein", "fat", "carbs"), results("macros", CardShelf.FOOD).toSet())
+        assertFalse("goal:bench" in results("bench", CardShelf.CHARTS))
+        assertTrue(cards.catalog("", CardShelf.TODAY, false).sections.isEmpty())
+        assertEquals(listOf(TodaySection.BONUS), cards.catalog("bonus workout", CardShelf.TODAY, true).sections)
     }
 }

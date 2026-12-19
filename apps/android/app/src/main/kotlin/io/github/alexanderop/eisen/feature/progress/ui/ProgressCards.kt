@@ -213,7 +213,7 @@ private fun CardValue(card: ProgressCard, small: Boolean) {
         Text(card.number(value), fontSize = if (small) 24.sp else 34.sp, style = TabularNumbers, fontWeight = FontWeight.Bold)
         val suffix = when {
             card.key == "sessions" -> "/ ${card.goal}"
-            value == 1.0 && card.unit in listOf("weeks", "reps") -> card.unit.dropLast(1)
+            value == 1.0 && card.unit in listOf("weeks", "reps", "sets") -> card.unit.dropLast(1)
             else -> card.unit
         }
         Text(suffix, color = EisenColors.MutedForeground,

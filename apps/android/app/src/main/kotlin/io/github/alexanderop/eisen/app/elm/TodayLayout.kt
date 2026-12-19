@@ -106,3 +106,19 @@ fun sectionSummary(model: Model, view: TodayView, section: TodaySection): String
     TodaySection.BONUS -> "+${io.github.alexanderop.eisen.feature.food.kcalText(foodToday(model).bonus)} kcal"
     TodaySection.PROGRESS -> "View stats"
 }
+
+/** The picker can replace a slot, append beside a card or start a new row without creating a draft hole first. */
+internal fun TodayLayout.addOrReplace(slot: TodaySlot, key: String): TodayLayout {
+    if (slot == TodaySlot(rows.size, 0)) return copy(rows = rows + listOf(listOf(key)))
+    val row = rows.getOrNull(slot.row) ?: return this
+    if (slot.column == row.size && row.size < 3) return copy(rows = rows.replaced(slot.row, row + key))
+    return place(slot, key)
+}
+
+/** Removing one card must not discard empty drop targets the person made in other rows. */
+internal fun TodayLayout.removeCard(slot: TodaySlot): TodayLayout {
+    val row = rows.getOrNull(slot.row) ?: return this
+    if (slot.column !in row.indices) return this
+    val rest = row.filterIndexed { i, _ -> i != slot.column }
+    return copy(rows = if (rest.isEmpty()) rows.filterIndexed { i, _ -> i != slot.row } else rows.replaced(slot.row, rest))
+}

@@ -1,6 +1,11 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -28,6 +33,15 @@ import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.app.state.TodayLayout
 import io.github.alexanderop.eisen.core.ui.*
 
+internal class TodayEditing(
+    val scroll: LazyListState,
+    val selected: TodaySlot?,
+    val reveal: Int?,
+    val revealed: () -> Unit,
+    val tap: (TodaySlot) -> Unit,
+    val swap: (TodaySlot, TodaySlot) -> Unit,
+)
+
 internal class TodayDrag(private val haptics: Haptics) {
     var viewport: LayoutCoordinates? = null
     val slots = mutableMapOf<TodaySlot, LayoutCoordinates>()
@@ -48,15 +62,35 @@ internal class TodayDrag(private val haptics: Haptics) {
     }
 }
 
+/** In the editor only the overlay can be tapped. The controls below still draw at their real sizes. */
 @Composable
-internal fun Modifier.todaySlot(drag: TodayDrag?, slot: TodaySlot): Modifier {
-    if (drag == null) return this
+internal fun TodayTile(
+    modifier: Modifier, drag: TodayDrag, editing: TodayEditing?, slot: TodaySlot, title: String,
+    content: @Composable () -> Unit,
+) {
     DisposableEffect(drag, slot) { onDispose { drag.slots.remove(slot) } }
-    val tracked = onGloballyPositioned { drag.slots[slot] = it }
-    return when (slot) {
-        drag.source -> tracked.graphicsLayer { alpha = 0.55f }
-        drag.target -> tracked.border(3.dp, EisenColors.Primary, MaterialTheme.shapes.large)
-        else -> tracked
+    val tracked = modifier.onGloballyPositioned { drag.slots[slot] = it }
+    if (editing == null) {
+        Box(tracked) { content() }
+        return
+    }
+    val selected = slot == drag.target || slot == editing.selected
+    val border = if (selected) EisenColors.Primary else EisenColors.Primary.copy(alpha = .35f)
+    val action = if (title.isEmpty()) "Add card" else "Edit $title"
+    Box(tracked.graphicsLayer { alpha = if (drag.source == slot) 0.55f else 1f }) {
+        Box(Modifier.clearAndSetSemantics {}) { content() }
+        Box(Modifier.matchParentSize().border(if (selected) 3.dp else 1.dp, border, MaterialTheme.shapes.large)
+            .clickable(role = Role.Button) { editing.tap(slot) }
+            .semantics { contentDescription = "$action in row ${slot.row + 1}, position ${slot.column + 1}" })
+    }
+}
+
+/** Fixed controls in the preview are decorative, including the shortcut back to an active session. */
+@Composable
+internal fun FixedTodayItem(editing: TodayEditing?, content: @Composable () -> Unit) {
+    if (editing == null) content() else Box {
+        Box(Modifier.clearAndSetSemantics {}) { content() }
+        Box(Modifier.matchParentSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } })
     }
 }
 
@@ -64,36 +98,48 @@ internal fun Modifier.todaySlot(drag: TodayDrag?, slot: TodaySlot): Modifier {
 @Composable
 internal fun TodayList(
     scroll: LazyListState, layout: TodayLayout, cards: ProgressCards, edit: ((String) -> Unit)?,
-    onSwap: (TodaySlot, TodaySlot) -> Unit, content: LazyListScope.(TodayDrag?) -> Unit,
+    editing: TodayEditing?, content: LazyListScope.(TodayDrag) -> Unit,
 ) {
     val haptics = rememberHaptics()
     val drag = remember(scroll, layout, haptics) { TodayDrag(haptics) }
     val open by rememberUpdatedState(edit)
-    val swap by rememberUpdatedState(onSwap)
-    val input = if (edit == null) Modifier else Modifier
+    val editor by rememberUpdatedState(editing)
+    val input = Modifier
         .onGloballyPositioned { drag.viewport = it }
         .pointerInput(drag) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val from = drag.hit(down.position) ?: return@awaitEachGesture
+                if (layout[from].isEmpty()) return@awaitEachGesture
                 val press = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
                 if (drag.hit(press.position) != from) return@awaitEachGesture
                 press.consume()
                 haptics.perform(Haptic.THRESHOLD)
-                drag.finger = press.position
-                drag.source = from
+                // Outside the editor a stationary hold is only a shortcut to Edit Today.
+                val editingNow = editor != null
+                if (editingNow) {
+                    drag.finger = press.position
+                    drag.source = from
+                }
+                var moved = false
                 try {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val touch = event.changes.singleOrNull { it.id == press.id } ?: break
                         if (touch.isConsumed || event.changes.size > 1) break
                         touch.consume()
-                        drag.finger = touch.position
-                        if ((touch.position - press.position).getDistance() > viewConfiguration.touchSlop) drag.moved = true
-                        if (drag.moved) drag.retarget()
+                        if ((touch.position - press.position).getDistance() > viewConfiguration.touchSlop) moved = true
+                        if (editingNow && moved) {
+                            drag.finger = touch.position
+                            drag.moved = true
+                            drag.retarget()
+                        }
                         if (!touch.pressed) {
-                            if (!drag.moved) open?.invoke(layout[from])
-                            else drag.target?.let { swap(from, it) }
+                            when {
+                                !editingNow && !moved -> open?.invoke(layout[from])
+                                !moved -> editor?.tap?.invoke(from)
+                                else -> drag.target?.let { editor?.swap?.invoke(from, it) }
+                            }
                             break
                         }
                     }
@@ -106,12 +152,12 @@ internal fun TodayList(
         }
     Box(Modifier.fillMaxSize().then(input)) {
         LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(bottom = ScreenBottom)) {
-            content(if (edit == null) null else drag)
+            content(drag)
         }
         drag.source?.let { from ->
             fun title(slot: TodaySlot): String {
                 val key = layout[slot]
-                return TodaySection.of(key)?.title ?: cards.byKey[key]?.title.orEmpty()
+                return TodaySection.of(key)?.title ?: cards.byKey[key]?.title ?: if (key.isEmpty()) "Empty slot" else "Unavailable"
             }
             val label = drag.target?.let { "${title(from)}  ↔  ${title(it)}" } ?: title(from)
             DragLabel(drag, label)
