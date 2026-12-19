@@ -74,10 +74,13 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   weight a day in the unit of the settings, an earlier day by its arrow, a second weight replaces the first, Delete with
   Undo.
 - `food-burn` what the lifter burns: calories eaten a day minus the trend's change at 7,700 kcal per kg over 21 days, once
-  14 days with food logged count ("Learning: 9 of 14 days" before).
+  14 days with food logged count (a "Learning" ring, "9/14", and the last 21 days as a strip before). Shown as a sum: a bar
+  of what was eaten plus what the body gave up (or minus what it stored), a sentence, "N of 21 days logged", "N weigh-ins",
+  and "How is this worked out?", which opens an explainer with two sliders under it.
 - `food-pace` the goal sheet's weight goal: lose, maintain or gain at most 1% of the trend a week, the calories that pace
   takes, protein from the weight, "Adjust my target each week".
-- `food-check-in` the weekly check-in on the Food tab: last week's numbers and "New target: X kcal (was Y)", Take or Keep;
+- `food-check-in` the weekly check-in on the Food tab: the burn last week and now, why it moved ("What you ate", "Your
+  weight"), "To lose 0.5 kg a week" with the old goal struck through and the new target, Take or Keep;
   gone for the week once answered, back after a restart while it is not.
 - `food-weight-progress` Progress › Body: the weights as dots, the trend as a line, the range, the trend, its
   change a week and what the lifter burns, `Log weight`.
@@ -137,7 +140,7 @@ Nothing is logged. `--state food-history` adds two weeks of eight foods at fixed
 `--state food-weight` holds four weeks, Monday to Sunday, of three meals a day (two days without any) and most mornings'
 weights (84.2 kg down to 82.4 kg, six mornings without, one 1.5 kg high), a goal of 2,400 kcal and to lose 0.5 kg a week; the
 driver moves it so its last day is the Sunday before today, so the check-in is due and its numbers are the same whatever
-day the journey runs: last week 2,456 kcal a day, the trend 83.7 kg to 83.3 kg, 2,740 kcal burnt, a target of 2,200.
+day the journey runs: 2,650 kcal burnt the week before, 2,740 now ("Your burn went up 90 kcal"), a target of 2,200.
 
 Open Food Facts is not asked: a debug build answers from the app's `files/off/` when that folder exists
 (`product/<barcode>.json`, `search/<query>.json`; a missing file is no network). The recipes copy the real answers saved
@@ -347,7 +350,7 @@ and the card goes, also after a restart. Progress draws 22 weights as dots under
 ```sh
 eisenctl launch --state food-weight
 eisenctl tab Food && eisenctl wait "WEEKLY CHECK-IN"
-eisenctl visible "WEEKLY CHECK-IN" "Last week: 2,456 kcal a day, 7 days logged." "Trend −0.4 kg: 83.7 kg to 83.3 kg." "You burn about 2,740 kcal." "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 49-check-in
+eisenctl visible "WEEKLY CHECK-IN" "Your burn went up 90 kcal" "Why it changed" "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 49-check-in
 eisenctl tap "Take 2,200 kcal" && eisenctl wait "Target this week: 2,200 kcal" && eisenctl has "2,200 kcal left" && eisenctl shot 50-taken
 eisenctl gone "WEEKLY CHECK-IN"
 jq -e '(.foodGoal.kcal == 2200) and (.weightGoal.checkIn | .took and .target == 2200 and .was == 2400)' "$(eisenctl state 51-state)"

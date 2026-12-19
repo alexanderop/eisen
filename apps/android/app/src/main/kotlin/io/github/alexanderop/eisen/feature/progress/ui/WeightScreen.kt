@@ -42,6 +42,8 @@ import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Recap
 import io.github.alexanderop.eisen.app.elm.RecapPeriod
 import io.github.alexanderop.eisen.app.elm.WeekRow
+import io.github.alexanderop.eisen.app.elm.burnSpanText
+import io.github.alexanderop.eisen.feature.food.ui.BurnPanel
 import io.github.alexanderop.eisen.app.elm.latestReading
 import io.github.alexanderop.eisen.app.elm.targetCard
 import io.github.alexanderop.eisen.app.elm.today
@@ -159,9 +161,11 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
         if (chart != null) Section {
             Text("Smoothed trend", style = MaterialTheme.typography.titleLarge)
             WeekByWeek(chart.weeks, chart.averageText)
-            Stats(listOf(Stat("You burn", chart.burnValue, chart.burnUnit)))
-            chart.burnNote?.let { Text(it, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium) }
-            Text(LOGGED_DAY_NOTE, Modifier.padding(top = 8.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (chart != null) Section {
+            SectionHead("You burn", burnSpanText(chart.burn))
+            BurnPanel(model, chart.burn, chart.burnNote)
+            Text(LOGGED_DAY_NOTE, Modifier.padding(top = 12.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

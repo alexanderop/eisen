@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.food.Estimate
 import io.github.alexanderop.eisen.feature.food.EstimateNote
 import io.github.alexanderop.eisen.feature.food.WeightEntry
 
@@ -33,7 +34,8 @@ typealias DeletedWeight = WeightEntry
  * What last week's numbers came to, for the weekly check-in: [intake] eaten a day on average over [loggedDays] of the
  * seven days with food logged (null: none), the trend from [trendFrom] to [trendTo] in kilograms (null without a trend
  * that long), what the lifter burns ([expenditure], about), and the [target] that reaches the goal pace from it, against
- * the goal of now, [was] (null: no calorie goal).
+ * the goal of now, [was] (null: no calorie goal). [burn] is the estimate behind it, [before] the one of the week before
+ * (null while it was still learning), so the card can say why the number moved; [pace] the goal's, kilograms a week with its sign.
  */
 data class CheckInOffer(
     val intake: Int?,
@@ -44,6 +46,9 @@ data class CheckInOffer(
     val target: Int,
     val was: Int?,
     val note: EstimateNote? = null,
+    val burn: Estimate.Ready? = null,
+    val before: Estimate.Ready? = null,
+    val pace: Double = 0.0,
 )
 
 /**

@@ -22,6 +22,7 @@ import io.github.alexanderop.eisen.feature.food.dayBefore
 import io.github.alexanderop.eisen.feature.food.dayTitle
 import io.github.alexanderop.eisen.feature.food.entriesOf
 import io.github.alexanderop.eisen.feature.food.estimate
+import io.github.alexanderop.eisen.feature.food.plusDays
 import io.github.alexanderop.eisen.feature.food.goalWithin
 import io.github.alexanderop.eisen.feature.food.isPastOrToday
 import io.github.alexanderop.eisen.feature.food.kcalText
@@ -180,6 +181,9 @@ fun checkIn(model: Model): CheckIn {
                 target = targetOf(burn.kcal, signedPace(goal)),
                 was = state.foodGoal.kcal,
                 note = burn.note,
+                burn = burn,
+                before = estimate(state.foodLog, state.weights, plusDays(sunday, -7)) as? Estimate.Ready,
+                pace = signedPace(goal),
             )
         }
     }

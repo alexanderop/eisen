@@ -193,8 +193,8 @@ eisenctl launch --state food-weight
 # At 1.0
 eisenctl font 1.0
 eisenctl tab Food && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 61a-check-in-1.0
-for i in 1 2 3; do eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 61b-check-in-buttons-1.0
+for i in 1 2 3; do eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 61b-check-in-buttons-1.0
 for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "WEIGHT" "Weight trend 83.3 kg.*" "Log weight" && eisenctl small && eisenctl shot 61c-weight-card-1.0
 eisenctl tap "Log weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 61d-weight-sheet-1.0
@@ -211,8 +211,8 @@ eisenctl tab Today && eisenctl wait "Settings"
 # At 1.3
 eisenctl font 1.3
 eisenctl tab Food && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 62a-check-in-1.3
-for i in 1 2 3; do eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 62b-check-in-buttons-1.3
+for i in 1 2 3; do eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 62b-check-in-buttons-1.3
 for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "WEIGHT" "Weight trend 83.3 kg.*" "Log weight" && eisenctl small && eisenctl shot 62c-weight-card-1.3
 eisenctl tap "Log weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 62d-weight-sheet-1.3
@@ -229,8 +229,8 @@ eisenctl tab Today && eisenctl wait "Settings"
 # At 2.0
 eisenctl font 2.0
 eisenctl tab Food && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 63a-check-in-2.0
-for i in 1 2 3; do eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "New target: 2,200 kcal \(was 2,400\)" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 63b-check-in-buttons-2.0
+for i in 1 2 3; do eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 63b-check-in-buttons-2.0
 for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "WEIGHT" "Weight trend 83.3 kg.*" "Log weight" && eisenctl small && eisenctl shot 63c-weight-card-2.0
 eisenctl tap "Log weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 63d-weight-sheet-2.0

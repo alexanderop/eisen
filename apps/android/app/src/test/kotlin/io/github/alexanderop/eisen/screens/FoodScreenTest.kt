@@ -422,6 +422,9 @@ class FoodScreenTest {
         screen.tab("Progress")
         screen.tap("Body")
         screen.has("Body", "Trend", "82.7 kg", "You burn", "Learning", "0 of 14 days", "Log weight")
+        // While it learns, it says what is missing: the logged days and the weigh-ins of the last three weeks.
+        screen.has("14 more days with food logged and you'll see your burn.", "Log food on 14 days", "0 done. Whole days only.")
+        screen.has("Weigh in 6+ times", "1 so far. Fewer works, but the number is shakier.", "Why does it need 2 weeks?")
         screen.has("Weight over time, 2 weights, trend 82.7 kg, from 82.8 kg yesterday")
         screen.has("Total", "−0.1 kg", "since Nov 24", "Week by week", "This week: down 0.1 kg, so far, 2 weights")
     }
@@ -576,9 +579,15 @@ class FoodScreenTest {
     @Test @Fixture("food-weight") fun `the weekly check-in taken, gone after a restart, and the weights in Progress`() {
         screen.tab("Food")
         screen.has(
-            "WEEKLY CHECK-IN", "Last week: 2,456 kcal a day, 7 days logged.", "Trend −0.4 kg: 83.7 kg to 83.3 kg.", "You burn about 2,740 kcal.",
-            "New target: 2,200 kcal (was 2,400)", "Take 2,200 kcal", "Keep 2,400 kcal",
+            "WEEKLY CHECK-IN", "Your burn went up 90 kcal", "Last week", "2,650", "Now", "2,740",
+            "Why it changed", "What you ate", "2,451 → 2,441 a day", "−10", "Your weight", "trend −0.2 kg → −0.3 kg a week", "+100",
+            "To lose 0.5 kg a week", "2,200", "2,740 burn − 550 for your pace, to the nearest 50.", "Take 2,200 kcal", "Keep 2,400 kcal",
         )
+        // The explainer opens under the card and closes again.
+        screen.tap("How your burn is worked out")
+        screen.has("TRY IT", "Eaten a day", "Weight trend over 3 weeks", "Turn kilos into calories")
+        screen.tap("How your burn is worked out")
+        screen.gone("Turn kilos into calories")
         screen.tap("Take 2,200 kcal")
         screen.has("Target this week: 2,200 kcal", "2,200 kcal left")
         screen.gone("WEEKLY CHECK-IN")
@@ -602,6 +611,19 @@ class FoodScreenTest {
         screen.has("Total", "Week by week")
         screen.has(Regex("On average [−+]?[0-9.]+ kg a week since your first weight\\."))
         screen.has(Regex("This week: so far, no weights"), Regex("Last week: .*, [0-9] weights?"))
+    }
+
+    @Test @Fixture("food-weight") fun `what the lifter burns, shown as the sum it is, with an explainer to play with`() {
+        screen.tab("Progress")
+        screen.tap("Body")
+        screen.has("You burn", "last 21 days", "kcal a day", "Solid estimate")
+        screen.has(Regex("You burn [0-9],[0-9]{3} kcal a day: you ate [0-9],[0-9]{3}, from your body \\+[0-9]+\\."))
+        screen.has(Regex("Your trend dropped [0-9.]+ kg in 3 weeks\\. That's about [0-9]+ kcal a day your body covered on top of what you ate\\."))
+        screen.has(Regex("[0-9]+ of 21 days logged"), Regex("[0-9]+ weigh-ins"))
+        screen.tap("How is this worked out?")
+        screen.has("TRY IT", "Eaten a day", "THREE STEPS", "Average what you ate", "Make it more accurate")
+        screen.tap("How is this worked out?")
+        screen.gone("Average what you ate")
     }
 
     @Test @Fixture("food-weight") fun `a weight to reach by a day, its progress after a weight, across a restart, and removed`() {
@@ -654,7 +676,7 @@ class FoodScreenTest {
         screen.has("WEEKLY CHECK-IN")
         app.restart()
         screen.tab("Food")
-        screen.has("WEEKLY CHECK-IN", "New target: 2,200 kcal (was 2,400)")
+        screen.has("WEEKLY CHECK-IN", "To lose 0.5 kg a week", "Take 2,200 kcal")
         screen.tap("Goals")
         screen.has("Goal per day", "Protein from your weight: 167 g")
         screen.has("WEIGHT GOAL", "Lose", "Maintain", "Gain", "pace 0.5 kg a week", "Adjust my target each week", "Save goal", "At most 1% of your weight a week: 0.8 kg.")
@@ -672,7 +694,7 @@ class FoodScreenTest {
         screen.has("Goal per day")
         screen.tap("Adjust my target each week")
         screen.tap("Save goal")
-        screen.has("WEEKLY CHECK-IN", "New target: 2,100 kcal (was 2,400)", "Keep 2,400 kcal")
+        screen.has("WEEKLY CHECK-IN", "To lose 0.6 kg a week", "Take 2,100 kcal", "Keep 2,400 kcal")
         screen.tap("Keep 2,400 kcal")
         screen.has("2,400 kcal left")
         screen.gone("WEEKLY CHECK-IN")

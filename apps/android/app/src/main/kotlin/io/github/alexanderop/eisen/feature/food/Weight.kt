@@ -238,9 +238,17 @@ sealed interface Estimate {
 
     /**
      * About [kcal] a day (to ten), from [intake] eaten on average over [days] logged days while the trend moved
-     * [kgPerWeek], with [weighIns] weights over the window.
+     * [kgPerWeek], with [weighIns] weights over the window of [span] days ([EXPENDITURE_DAYS], fewer while the trend is younger).
      */
-    data class Ready(val kcal: Int, val intake: Int, val kgPerWeek: Double, val days: Int, val weighIns: Int, val note: EstimateNote? = null) : Estimate
+    data class Ready(
+        val kcal: Int,
+        val intake: Int,
+        val kgPerWeek: Double,
+        val days: Int,
+        val weighIns: Int,
+        val note: EstimateNote? = null,
+        val span: Int = EXPENDITURE_DAYS,
+    ) : Estimate
 }
 
 /** Calories out = calories in − change in stored energy: [intake] a day minus [kgPerDay] of trend change at [KCAL_PER_KG]. */
@@ -272,7 +280,7 @@ fun estimate(log: List<FoodEntry>, weights: List<WeightEntry>, end: String): Est
         weighIns < FEW_WEIGH_INS -> EstimateNote.FEW_WEIGHTS
         else -> null
     }
-    return Estimate.Ready(kcal, roundKcal(intake), perDay * 7, days, weighIns, note)
+    return Estimate.Ready(kcal, roundKcal(intake), perDay * 7, days, weighIns, note, span.toInt())
 }
 
 /** [value] to the nearest multiple of [step], halves up. */

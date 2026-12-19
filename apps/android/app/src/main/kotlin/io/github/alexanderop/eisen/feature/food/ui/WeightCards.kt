@@ -23,13 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.CheckIn
+import io.github.alexanderop.eisen.app.elm.burnTryStart
+import io.github.alexanderop.eisen.app.elm.checkInView
+import io.github.alexanderop.eisen.feature.food.Estimate
 import io.github.alexanderop.eisen.app.elm.Direction
 import io.github.alexanderop.eisen.app.elm.LOGGED_DAY_NOTE
 import io.github.alexanderop.eisen.app.elm.Model
@@ -41,7 +43,6 @@ import io.github.alexanderop.eisen.app.elm.targetNote
 import io.github.alexanderop.eisen.app.elm.targetSheetView
 import io.github.alexanderop.eisen.app.elm.weightSheetView
 import io.github.alexanderop.eisen.core.WeightUnit
-import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.ui.DayPickerDialog
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.EisenColors
@@ -49,8 +50,6 @@ import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.Stepper
 import io.github.alexanderop.eisen.core.ui.pathIcon
-import io.github.alexanderop.eisen.feature.food.bodyText
-import io.github.alexanderop.eisen.feature.food.changeText
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.numberText
 import io.github.alexanderop.eisen.feature.food.entryNumberText
@@ -100,35 +99,21 @@ internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
 }
 
 /**
- * The weekly check-in: last week's numbers, what the lifter burns and the new target against the goal of now, with Take
- * and Keep. Adherence neutral: it says what the numbers were, never whether a plan was kept, and nothing is red.
+ * The weekly check-in: what the lifter burns now against last week and why it moved (the first time, the sum it is), and
+ * the new target for the goal's pace against the goal of now, with Take and Keep. Adherence neutral: it says what the
+ * numbers were, never whether a plan was kept, and nothing is red.
  */
 @Composable
 internal fun CheckInCard(checkIn: CheckIn.Shown, unit: WeightUnit, dispatch: (Msg) -> Unit) {
     val offer = checkIn.offer
+    val view = checkInView(offer, unit)
+    val start = burnTryStart(offer.burn ?: Estimate.Learning(0), unit)
     EisenCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Eyebrow("Weekly check-in")
-            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val intake = offer.intake
-                Text(
-                    if (intake == null) "No food logged last week." else "Last week: ${kcalText(intake)} kcal a day, ${counted(offer.loggedDays, "day")} logged.",
-                    color = EisenColors.Foreground,
-                )
-                val from = offer.trendFrom
-                val to = offer.trendTo
-                if (from != null && to != null) Text("Trend ${changeText(to - from, unit)}: ${bodyText(from, unit)} to ${bodyText(to, unit)}.", color = EisenColors.Foreground)
-                Text("You burn about ${kcalText(offer.expenditure)} kcal.", color = EisenColors.Foreground)
-                noteText(offer.note)?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 13.sp) }
-                Text(
-                    "New target: ${kcalText(offer.target)} kcal (${offer.was?.let { "was ${kcalText(it)}" } ?: "no goal yet"})",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = EisenColors.Foreground,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(LOGGED_DAY_NOTE, color = EisenColors.MutedForeground, fontSize = 13.sp)
-            }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Eyebrow("Weekly check-in", color = EisenColors.Primary)
+            CheckInBody(view, start, unit)
+            noteText(offer.note)?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 13.sp) }
+            Text(LOGGED_DAY_NOTE, color = EisenColors.MutedForeground, fontSize = 13.sp)
             PrimaryButton("Take ${kcalText(offer.target)} kcal") { dispatch(Msg.Weight.TakeCheckIn) }
             SecondaryButton(offer.was?.let { "Keep ${kcalText(it)} kcal" } ?: "Keep no goal") { dispatch(Msg.Weight.KeepCheckIn) }
         }

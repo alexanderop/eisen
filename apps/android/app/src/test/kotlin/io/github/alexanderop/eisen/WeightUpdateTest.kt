@@ -2,6 +2,7 @@ package io.github.alexanderop.eisen
 
 import io.github.alexanderop.eisen.app.elm.CheckIn
 import io.github.alexanderop.eisen.app.elm.CheckInOffer
+import io.github.alexanderop.eisen.feature.food.Estimate
 import io.github.alexanderop.eisen.app.elm.Cmd
 import io.github.alexanderop.eisen.app.elm.Flags
 import io.github.alexanderop.eisen.app.elm.FoodSheet
@@ -76,7 +77,13 @@ class WeightUpdateTest {
         weightGoal = WeightGoal(GoalDirection.LOSE, 0.5, adjust = true),
     )
 
-    private val offer = CheckInOffer(intake = 2_500, loggedDays = 7, trendFrom = 80.0, trendTo = 80.0, expenditure = 2_500, target = 1_950, was = 2_400)
+    /** The week before has 14 of its days logged (Nov 2 to 15) over the 14 days since the first weight: already ready. */
+    private val offer = CheckInOffer(
+        intake = 2_500, loggedDays = 7, trendFrom = 80.0, trendTo = 80.0, expenditure = 2_500, target = 1_950, was = 2_400,
+        burn = Estimate.Ready(2_500, 2_500, 0.0, 21, 22, null, 21),
+        before = Estimate.Ready(2_500, 2_500, 0.0, 14, 15, null, 14),
+        pace = -0.5,
+    )
 
     // The sheet
 
@@ -268,7 +275,7 @@ class WeightUpdateTest {
     @Test fun `a week without food says what the numbers were`() {
         // Nothing logged from Nov 16 to 22, but the 14 days before it: enough to know what the lifter burns.
         val missed = threeWeeks.copy(foodLog = threeWeeks.foodLog.filter { it.day < "2026-11-16" })
-        assertEquals(CheckIn.Due("2026-11-23", offer.copy(intake = null, loggedDays = 0)), checkIn(stepAt(missed).model))
+        assertEquals(CheckIn.Due("2026-11-23", offer.copy(intake = null, loggedDays = 0, burn = Estimate.Ready(2_500, 2_500, 0.0, 14, 22, null, 21))), checkIn(stepAt(missed).model))
     }
 
     @Test fun `switched off, there is no card and nothing changes the goal`() {

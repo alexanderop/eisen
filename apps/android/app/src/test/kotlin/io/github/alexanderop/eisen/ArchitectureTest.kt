@@ -42,6 +42,7 @@ class ArchitectureTest {
         "home" to "awards", // Today shows the level chip and the saved workout's medals and XP
         "home" to "share", // the last workout can be shared from home
         "home" to "food", // home shows today's food as a card with Scan and Add (FoodTodayCard)
+        "progress" to "food", // Progress › Body shows what the lifter burns with the same sum and explainer as the check-in (BurnPanel)
         "settings" to "health", // settings show the Health Connect rows
         "settings" to "timer", // settings embed the timer's voice controls (TimerCallsControls)
         "timer" to "workout", // the WOD builder picks its movements with the exercise picker sheet
