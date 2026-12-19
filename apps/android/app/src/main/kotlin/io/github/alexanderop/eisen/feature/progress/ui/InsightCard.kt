@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.formatNumber
+import io.github.alexanderop.eisen.core.roundTo
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.rirText
 import kotlin.math.roundToInt
@@ -48,15 +49,15 @@ private fun Reading(name: String, value: String, color: Color = EisenColors.Fore
 }
 
 @Composable
-private fun Ring(fraction: Float?, label: String, color: Color, compact: Boolean, body: @Composable ColumnScope.() -> Unit) {
+private fun Ring(fraction: Float?, label: String, color: Color, body: @Composable ColumnScope.() -> Unit) {
     val circle = @Composable {
-        ProgressRing(fraction ?: 0f, color, if (compact) 72.dp else 92.dp, 8.dp, animate = false) {
+        ProgressRing(fraction ?: 0f, color, 92.dp, 8.dp, animate = false) {
             if (!largeText()) Text(label, fontWeight = FontWeight.Bold)
         }
     }
-    if (compact || largeText()) {
+    if (largeText()) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { circle() }
-        if (largeText()) Metric(label)
+        Metric(label)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), content = body)
     } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         circle()
@@ -65,29 +66,34 @@ private fun Ring(fraction: Float?, label: String, color: Color, compact: Boolean
 }
 
 @Composable
-internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Boolean = false) {
-    Column(Modifier.fillMaxWidth().padding(if (small) 14.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        CardTitle(card, small)
+internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        CardTitle(card)
         insight.subject?.let { Text(it, color = EisenColors.MutedForeground, style = MaterialTheme.typography.labelLarge) }
         when (insight) {
-            is TopFoods -> FoodRanking(insight, small, card.tint())
+            is TopFoods -> FoodRanking(insight, card.tint())
             is BigThree -> {
                 Note("Heaviest sets · All time")
                 for (lift in insight.lifts) {
-                    RecordRow(lift.name, lift.heaviest?.set ?: "No set yet", small)
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        RecordRow(lift.name, lift.heaviest?.set ?: "No set yet")
+                        lift.heaviest?.let { set ->
+                            Note(listOfNotNull(set.date.toString(), lift.bestEstimate?.let { "Best est. 1RM · ${it.estimatedWeight}" }).joinToString(" · "))
+                        }
+                    }
                 }
             }
             is RepRecords -> {
                 if (insight.records.isEmpty()) Text("Log a weighted set to see your rep records.")
-                for (set in insight.records.take(4)) RecordRow(counted(set.reps, "rep"), set.weight, small)
+                for (set in insight.records.take(4)) RecordRow("${counted(set.reps, "rep")} · ${set.date}", set.weight)
                 if (insight.records.size > 4) Note("View all ${insight.records.size} records")
             }
             is MaxHistory -> {
                 val last = insight.sessions.lastOrNull()
                 if (last == null) Text(insight.headline) else {
                     Metric(insight.headline)
-                    Note("${card.points.last().label} · ${last.set}")
-                    if (insight.sessions.size > 1) Sparkline(card, Modifier.fillMaxWidth().height(if (small) 42.dp else 68.dp), grid = !small)
+                    Note("${last.workout} · ${card.points.last().label} · ${last.set}")
+                    if (insight.sessions.size > 1) Sparkline(card, Modifier.fillMaxWidth().height(68.dp), grid = true)
                     insight.best?.let { Note("All-time best · ${it.estimatedWeight}") }
                 }
             }
@@ -96,7 +102,7 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
                 val colors = listOf(EisenColors.Primary, Sky, Lilac, Mint)
                 for ((i, group) in insight.groups.withIndex()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(group.name, Modifier.weight(if (small) 1.8f else .85f), style = MaterialTheme.typography.bodySmall)
+                        Text(group.name, Modifier.weight(.85f), style = MaterialTheme.typography.bodySmall)
                         ProgressTrack(group.sets.toFloat() / maximum, colors[i % colors.size], Modifier.weight(1f), animate = false)
                         Text(group.sets.toString(), style = MaterialTheme.typography.labelLarge)
                     }
@@ -104,9 +110,8 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
                 Note(insight.headline)
             }
             is LastTrained -> {
-                val shown = if (small) insight.groups.take(4) else insight.groups
-                for (group in shown) Reading(group.name, group.recency, if (group.daysAgo == null) EisenColors.MutedForeground else Mint)
-                if (shown.size < insight.groups.size) Note(counted(insight.groups.size - shown.size, "more group"))
+                Note("Longest gaps first")
+                for (group in insight.groups) Reading(group.name, group.recency, if (group.daysAgo == null) EisenColors.MutedForeground else Mint)
             }
             is SetEffort -> {
                 if (insight.rated == 0) Text("Log an effort rating during rest to see it here.")
@@ -146,7 +151,7 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
             is LiftTarget -> {
                 val goal = insight.target
                 if (goal == null) Text("Tap this card on Today to set a target.")
-                else Ring(goal.fraction, goal.percent.orEmpty(), EisenColors.Primary, small) {
+                else Ring(goal.fraction, goal.percent.orEmpty(), EisenColors.Primary) {
                     Text(goal.title, fontWeight = FontWeight.Bold)
                     goal.way?.let { Note(it) }
                     goal.left?.let { Note(it) }
@@ -157,7 +162,7 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
                 if (median != null) {
                     Metric("${formatNumber(median)} min")
                     Note("Median · ${insight.range}")
-                    Sparkline(card, Modifier.fillMaxWidth().height(if (small) 42.dp else 68.dp), grid = !small)
+                    Sparkline(card, Modifier.fillMaxWidth().height(68.dp), grid = true)
                 } else Text(insight.range)
             }
             is ActiveDays -> {
@@ -165,12 +170,12 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                     for (label in "MTWTFSS") Note(label.toString())
                 }
-                CalendarGrid(insight, Modifier.fillMaxWidth().height(if (small) 68.dp else 96.dp))
-                Note(if (small) "4 weeks" else "4 weeks · brighter days have more sessions")
+                CalendarGrid(insight, Modifier.fillMaxWidth().height(96.dp))
+                Note("4 weeks · brighter days have more sessions")
             }
             is FollowThrough -> {
                 val percent = insight.fraction?.let { "${(it * 100).roundToInt()}%" } ?: "–"
-                Ring(insight.fraction, percent, Sky, small) {
+                Ring(insight.fraction, percent, Sky) {
                     Text(insight.headline, fontWeight = FontWeight.Bold)
                     Note(counted(insight.extra, "extra session"))
                     Note("Last 28 days")
@@ -181,7 +186,7 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
 }
 
 @Composable
-private fun CalendarGrid(data: ActiveDays, modifier: Modifier) {
+internal fun CalendarGrid(data: ActiveDays, modifier: Modifier) {
     val dates = data.days.filter { it.sessions > 0 }.joinToString { it.label }
     Canvas(modifier.semantics { contentDescription = dates.ifEmpty { "No active days" } }) {
         val width = size.width / 7
@@ -203,7 +208,7 @@ private fun CalendarGrid(data: ActiveDays, modifier: Modifier) {
 }
 
 @Composable
-private fun EffortBar(data: SetEffort, modifier: Modifier) {
+internal fun EffortBar(data: SetEffort, modifier: Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for ((i, count) in data.counts.withIndex()) if (count > 0) {
             Box(Modifier.weight(count.toFloat()).fillMaxHeight().background(EffortColors[i], MaterialTheme.shapes.extraSmall))
@@ -233,29 +238,30 @@ internal fun InsightMiniature(insight: TrainingInsight) {
 }
 
 @Composable
-private fun RecordRow(label: String, value: String, small: Boolean) {
-    if (small || largeText()) Column {
+private fun RecordRow(label: String, value: String) {
+    if (largeText()) Column {
         Note(label)
         Text(value, fontWeight = FontWeight.SemiBold)
     } else Reading(label, value, Mint)
 }
 
 @Composable
-private fun FoodRanking(insight: TopFoods, small: Boolean, color: Color) {
+private fun FoodRanking(insight: TopFoods, color: Color) {
     val first = insight.foods.firstOrNull()
     if (first == null) {
         Text("Log foods in your diary to see your favorites.")
         return
     }
-    Note("Days logged · Last 28 days")
+    Note("Days logged and totals · Last 28 days")
     for (food in insight.foods) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(food.name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
-                Text(food.days.toString(), color = color, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.bodyMedium)
+                Text(counted(food.days, "day"), color = color, fontWeight = FontWeight.Bold)
             }
             ProgressTrack(food.days.toFloat() / first.days, color, height = 4.dp, animate = false)
+            Note("${counted(food.logs, "entry", "entries")} · ${food.kcal} kcal · ${formatNumber(roundTo(food.protein, .1))} g protein")
         }
     }
 }

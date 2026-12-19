@@ -46,18 +46,18 @@ private fun MixChart(mix: CardMix, pie: Boolean, modifier: Modifier) {
 }
 
 @Composable
-internal fun MixCard(card: ProgressCard, mix: CardMix, small: Boolean = false) {
-    Column(Modifier.fillMaxWidth().padding(if (small) 14.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        CardTitle(card, small)
+internal fun MixCard(card: ProgressCard, mix: CardMix) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CardTitle(card)
         if (mix.total == 0.0) {
             Text(if (card.group == CardGroup.FOOD) "No protein logged" else "No training time logged")
         } else {
-            val stacked = small || largeText()
+            val stacked = largeText()
             val chart = @Composable {
                 Box(contentAlignment = Alignment.Center) {
                     val pie = card.group == CardGroup.FOOD
-                    MixChart(mix, pie, Modifier.size(if (small) 76.dp else 112.dp))
-                    if (!pie && !small) Text("${mix.days}d", color = EisenColors.MutedForeground, fontWeight = FontWeight.SemiBold)
+                    MixChart(mix, pie, Modifier.size(112.dp))
+                    if (!pie) Text("${mix.days}d", color = EisenColors.MutedForeground, fontWeight = FontWeight.SemiBold)
                 }
             }
             val legend = @Composable {
@@ -69,7 +69,10 @@ internal fun MixCard(card: ProgressCard, mix: CardMix, small: Boolean = false) {
                             Canvas(Modifier.size(8.dp)) { drawCircle(palette[index]) }
                             Text(part.label, Modifier.weight(1f), maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                            Text("${mix.percentages[index]}%", style = MaterialTheme.typography.labelLarge)
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("${mix.percentages[index]}%", style = MaterialTheme.typography.labelLarge)
+                                Text(card.reading(part.value), style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
+                            }
                         }
                     }
                 }

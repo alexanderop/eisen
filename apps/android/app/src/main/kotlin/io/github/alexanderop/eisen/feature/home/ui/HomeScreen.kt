@@ -52,8 +52,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import io.github.alexanderop.eisen.core.ui.gridColumnLimit
+import io.github.alexanderop.eisen.core.ui.CompactTile
+import io.github.alexanderop.eisen.core.ui.TileNote
+import io.github.alexanderop.eisen.core.ui.TileValue
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -133,12 +135,7 @@ internal fun HomeScreen(
     val original = layout ?: originalToday(model.state.todayCards.orEmpty(), model.state.morningWeighIn, morning)
     val source = editing?.drag?.preview?.layout ?: original
     val header = source.rows.firstOrNull() == listOf("@greeting")
-    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val columns = when {
-        largeText() || width < 268.dp -> 1
-        width < 344.dp -> 2
-        else -> 3
-    }
+    val columns = gridColumnLimit()
     fun visible(key: String) = when (TodaySection.of(key)) {
         TodaySection.OPEN -> moment == TodayMoment.PLAN && view.visit == null
         TodaySection.RECOVERY -> moment == TodayMoment.FINISHED
@@ -217,10 +214,10 @@ internal fun HomeScreen(
                                     when {
                                         key.isEmpty() -> EmptyTodaySlot()
                                         !visible(key) -> HiddenTodaySlot(title)
-                                        card != null -> stat(card, if (pinRow && cardIndex > 0) 2 else row.size, cardIndex)
+                                        card != null -> stat(card, row.size, cardIndex)
                                         section == null -> Unit
                                         row.size == 1 -> HomeSection(section, model, view, dispatch, artwork, morning, openPlanner)
-                                        else -> CompactSection(Modifier.fillMaxSize(), section, model, view) {
+                                        else -> CompactSection(section, model, view, third = row.size == 3) {
                                             when (section) {
                                                 TodaySection.FOOD, TodaySection.BONUS -> dispatch(Msg.Food.Open)
                                                 TodaySection.WEIGH -> dispatch(Msg.Weight.Open())
@@ -259,16 +256,32 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun CompactSection(modifier: Modifier, section: TodaySection, model: Model, view: TodayView, open: () -> Unit) {
-    EisenCard(modifier, onClick = open) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(section.title, color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
-            Text(sectionSummary(model, view, section), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            if (section == TodaySection.FOOD || section == TodaySection.WEEK) {
-                val rings = todayRings(model)
-                val ring = if (section == TodaySection.FOOD) rings.kcal else rings.week
-                ProgressTrack(ring.fraction.coerceIn(0f, 1f), EisenColors.Primary)
+private fun CompactSection(section: TodaySection, model: Model, view: TodayView, third: Boolean, open: () -> Unit) {
+    val tile = sectionTile(model, view, section)
+    EisenCard(Modifier.fillMaxSize(), onClick = open) {
+        CompactTile(section.title, third, EisenColors.Primary) {
+            TileValue(tile.value, third)
+            tile.fraction?.let { ProgressTrack(it, EisenColors.Primary, animate = false) }
+            TileNote(if (third) tile.hint else tile.detail)
+        }
+    }
+}
+
+@Composable
+private fun SectionLink(section: TodaySection, model: Model, view: TodayView, open: () -> Unit) {
+    val tile = sectionTile(model, view, section)
+    EisenCard(Modifier.fillMaxWidth(), onClick = open) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(section.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Icon(Icons.ChevronRight, null, tint = EisenColors.MutedForeground)
             }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(tile.value, color = EisenColors.Primary, style = MaterialTheme.typography.titleLarge)
+                Text(tile.detail, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            }
+            tile.fraction?.let { ProgressTrack(it, EisenColors.Primary, animate = false) }
         }
     }
 }
@@ -307,11 +320,8 @@ private fun HomeSection(
             else WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }
         }
         TodaySection.LAST -> LastActivity(model, dispatch)
-        TodaySection.BONUS -> CompactSection(Modifier.fillMaxWidth(), section, model, view) { dispatch(Msg.Food.Open) }
-        TodaySection.PROGRESS -> TextButton(onClick = { dispatch(Msg.Nav.OpenProgress) }, modifier = Modifier.fillMaxWidth()) {
-            Text("All progress")
-            Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
-        }
+        TodaySection.BONUS -> SectionLink(section, model, view) { dispatch(Msg.Food.Open) }
+        TodaySection.PROGRESS -> SectionLink(section, model, view) { dispatch(Msg.Nav.OpenProgress) }
     }
 }
 
@@ -370,7 +380,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                 val sets = active.exercises.flatMap { it.sets }
                 val done = sets.count { it != null }
                 Text("$done of ${counted(sets.size, "set")} logged", color = EisenColors.Primary)
-                if (sets.isNotEmpty()) io.github.alexanderop.eisen.core.ui.ProgressTrack(done.toFloat() / sets.size, EisenColors.Primary)
+                if (sets.isNotEmpty()) ProgressTrack(done.toFloat() / sets.size, EisenColors.Primary)
             }
             if (active == null && routines.size > 1 && (expanded || rows.isEmpty())) {
                 ChipRow(Modifier.fillMaxWidth(), selected = routines.indexOfFirst { it.id == next.id }) {

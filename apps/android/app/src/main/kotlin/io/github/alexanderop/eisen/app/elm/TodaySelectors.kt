@@ -10,20 +10,24 @@ data class TodayRing(val fraction: Float, val value: String, val label: String, 
 /** The two counts of Today: the workouts this calendar week (an interval timer counts too), which the week strip shows, and today's calories, the ring of the food card. */
 data class TodayRings(val week: TodayRing, val kcal: TodayRing)
 
-fun todayRings(model: Model): TodayRings {
+fun todayRings(model: Model) = TodayRings(weekRing(model), calorieRing(foodToday(model)))
+
+internal fun weekRing(model: Model): TodayRing {
     val target = model.state.weeklyGoals.workouts
     val done = weekProgress(model).first().done.toInt()
-    val week = TodayRing(
+    return TodayRing(
         fraction = done / target.toFloat(),
         value = "$done / $target",
         label = "workouts this week",
         over = false,
         description = "$done of ${counted(target, "workout")} this week. Opens Progress.",
     )
-    val day = foodToday(model)
+}
+
+internal fun calorieRing(day: FoodDay): TodayRing {
     val eaten = day.totals.kcal
     val goal = day.goal.kcal?.takeIf { it > 0 }
-    val kcal = if (goal == null) {
+    return if (goal == null) {
         TodayRing(0f, kcalText(eaten), "kcal eaten", false, "${kcalText(eaten)} kcal eaten today. Opens the Food diary.")
     } else {
         val over = eaten > goal
@@ -35,7 +39,6 @@ fun todayRings(model: Model): TodayRings {
             description = "${kcalText(eaten)} of ${kcalText(goal)} kcal today. Opens the Food diary.",
         )
     }
-    return TodayRings(week, kcal)
 }
 
 /** A day of the week strip of Today: its [letter] ("M"), whether something was [trained] on it, and whether it is today. */

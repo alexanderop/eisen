@@ -1,6 +1,11 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.app.state.TodayLayout
+import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.feature.food.kcalText
+import io.github.alexanderop.eisen.feature.food.macroText
+import io.github.alexanderop.eisen.feature.workout.activityDuration
+import io.github.alexanderop.eisen.feature.workout.minutes
 
 /** Reserved keys keep these distinct from progress card keys, including user-defined lifts. */
 enum class TodaySection(val key: String, val title: String, val detail: String) {
@@ -89,23 +94,85 @@ fun TodayLayout.swap(from: TodaySlot, to: TodaySlot): TodayLayout {
 fun TodayLayout.moveRow(from: Int, to: Int): TodayLayout =
     if (from in rows.indices && to in rows.indices) copy(rows = rows.moved(from, to)) else this
 
-/** Text both the row editor and a compact dashboard tile can show. */
-fun sectionSummary(model: Model, view: TodayView, section: TodaySection): String = when (section) {
-    TodaySection.GREETING -> model.state.greetingName.ifBlank { "Today" }
-    TodaySection.WORKOUT -> when (view.moment) {
-        TodayMoment.REST -> "Rest day"
-        TodayMoment.ACTIVE -> "In progress"
-        else -> view.recap?.title ?: view.visit?.option?.title ?: nextRoutine(model).name
+/** Short hint for a third of a row and supporting detail for a half. */
+internal data class SectionTile(val value: String, val hint: String, val detail: String, val fraction: Float? = null)
+
+internal fun sectionTile(model: Model, view: TodayView, section: TodaySection): SectionTile {
+    val plan = view.visit ?: view.next
+    val date = plan?.occurrence?.entry?.let { entry ->
+        val day = if (entry.day == planningToday(model)) "Today" else planDayLabel(entry.day)
+        listOfNotNull(day, entry.minute?.let(::visitTime)).joinToString(" · ")
     }
-    TodaySection.OPEN -> "Plan a workout"
-    TodaySection.RECOVERY -> todayProtein(model).label
-    TodaySection.PLANNER -> view.visit?.option?.title ?: view.next?.option?.title ?: "Plan your week"
-    TodaySection.WEEK -> todayRings(model).week.value
-    TodaySection.FOOD -> kcalHeadline(foodToday(model))
-    TodaySection.WEIGH -> morningReading(model)?.value ?: "Log weight"
-    TodaySection.LAST -> model.state.activitySessions.firstOrNull()?.routine?.name ?: "No sessions yet"
-    TodaySection.BONUS -> "+${io.github.alexanderop.eisen.feature.food.kcalText(foodToday(model).bonus)} kcal"
-    TodaySection.PROGRESS -> "View stats"
+    return when (section) {
+        TodaySection.GREETING -> {
+            val greeting = when (view.moment) {
+                TodayMoment.REST -> "Rest day"
+                TodayMoment.READY -> "Ready to train?"
+                TodayMoment.ACTIVE -> "In progress"
+                TodayMoment.FINISHED -> "Nice work"
+                TodayMoment.PLAN -> when {
+                    localMinute(model) < 720 -> "Morning"
+                    localMinute(model) < 1020 -> "Afternoon"
+                    else -> "Evening"
+                }
+            }
+            val name = model.state.greetingName
+            val today = planDayLabel(planningToday(model))
+            SectionTile(greeting, name.ifBlank { today }, listOf(name, today).filter(String::isNotBlank).joinToString(" · "))
+        }
+        TodaySection.WORKOUT -> when {
+            view.moment == TodayMoment.REST -> SectionTile("Rest day", date ?: "View plan", plan?.option?.title ?: "View weekly plan")
+            view.recap != null -> SectionTile(view.recap.title, "Finished", "Finished · ${activityDuration(view.recap.seconds)}")
+            view.visit != null -> SectionTile(view.visit.option?.title ?: "Workout",
+                view.visit.occurrence.entry.minute?.let(::visitTime) ?: "Today",
+                listOfNotNull(date, view.visit.option?.detail).joinToString(" · "))
+            else -> {
+                val next = nextRoutine(model)
+                val moves = counted(next.slots.size, "exercise")
+                SectionTile(next.name, moves, "$moves · ${counted(next.slots.sumOf { it.sets }, "set")}")
+            }
+        }
+        TodaySection.OPEN -> SectionTile("Plan a workout", "Today", plan?.option?.title?.let { "Next · $it" } ?: "Plan your next workout")
+        TodaySection.RECOVERY -> {
+            val protein = todayProtein(model)
+            SectionTile(protein.label, "Protein", "Protein · ${view.visit?.option?.title ?: "Log food"}", protein.progress)
+        }
+        TodaySection.PLANNER -> SectionTile(plan?.option?.title ?: "Plan a session", date ?: "This week",
+            date ?: "Weekly goal · ${counted(model.state.weeklyGoals.workouts, "workout")}")
+        TodaySection.WEEK -> {
+            val week = weekRing(model)
+            val days = trainingDays(model).count { it.trained }
+            SectionTile(week.value, "Workouts", "Workouts · ${counted(days, "active day")}", week.fraction)
+        }
+        TodaySection.FOOD, TodaySection.BONUS -> {
+            val day = foodToday(model)
+            val fraction = day.goal.kcal?.takeIf { it > 0 }?.let { day.totals.kcal.toFloat() / it }
+            if (section == TodaySection.FOOD) {
+                val kcal = calorieRing(day)
+                val protein = macroText(day.totals.protein, dailyProteinGrams(model.state))
+                SectionTile(kcal.value, kcal.label, "${kcal.label} · Protein $protein", fraction)
+            } else SectionTile("+${kcalText(day.bonus)} kcal", "Today", kcalHeadline(day), fraction)
+        }
+        TodaySection.WEIGH -> {
+            val reading = morningReading(model)
+            val hint = when {
+                reading == null -> "First entry"
+                reading.logged -> "Today"
+                else -> "Last entry"
+            }
+            SectionTile(reading?.value ?: "Log weight", hint, weightCard(model)?.let { "$hint · Trend ${it.trend}" } ?: "Start your weight trend")
+        }
+        TodaySection.LAST -> {
+            val last = model.state.activitySessions.firstOrNull()?.routine
+            val duration = last?.let { "${it.minutes} min" } ?: "No sessions"
+            SectionTile(last?.name ?: "No activity", duration, "Repeat · $duration")
+        }
+        TodaySection.PROGRESS -> {
+            val stats = trainingStats(model.state, model.now)
+            SectionTile(counted(stats?.total ?: 0, "session"), "All time",
+                "All time · ${stats?.lastWeek ?: 0} in the last 7 days")
+        }
+    }
 }
 
 /** The picker can replace a slot, append beside a card or start a new row without creating a draft hole first. */

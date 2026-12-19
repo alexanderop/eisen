@@ -20,7 +20,7 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @Composable
-internal fun StepsCard(card: ProgressCard, small: Boolean = false) {
+internal fun StepsCard(card: ProgressCard) {
     val days = 7
     val recent = card.points.takeLast(days)
     val values = recent.mapNotNull { it.value }
@@ -28,13 +28,13 @@ internal fun StepsCard(card: ProgressCard, small: Boolean = false) {
     val goal = card.goal
     val fraction = if (goal != null && total != null) total.toFloat() / goal else null
     val color = if (fraction != null && fraction >= 1f) EisenColors.Primary else card.tint()
-    val ring = !small && !largeText() && fraction != null
-    Column(Modifier.fillMaxWidth().padding(if (small) 14.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CardTitle(card, small)
+    val ring = !largeText() && fraction != null
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CardTitle(card)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 if (total == null) Text("No entry today", color = EisenColors.MutedForeground)
-                else Text(card.number(total), style = TabularNumbers, fontSize = if (small) 24.sp else 34.sp,
+                else Text(card.number(total), style = TabularNumbers, fontSize = 34.sp,
                     fontWeight = FontWeight.Bold)
                 val note = when {
                     goal == null -> if (total == null) "Log your steps" else "Today"
@@ -50,22 +50,20 @@ internal fun StepsCard(card: ProgressCard, small: Boolean = false) {
         }
         if (!ring && fraction != null) ProgressTrack(fraction, color, animate = false)
         if (values.isNotEmpty()) {
-            Sparkline(card, Modifier.fillMaxWidth().height(if (small) 30.dp else 68.dp), days, grid = !small)
-            if (!small) {
-                if (!largeText()) Row(Modifier.fillMaxWidth()) {
-                    for (point in recent) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        Text(point.date.dayOfWeek.name.take(1), style = MaterialTheme.typography.labelMedium,
-                            color = if (point == recent.last()) card.tint() else EisenColors.MutedForeground)
-                    }
+            Sparkline(card, Modifier.fillMaxWidth().height(68.dp), days, grid = true)
+            if (!largeText()) Row(Modifier.fillMaxWidth()) {
+                for (point in recent) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Text(point.date.dayOfWeek.name.take(1), style = MaterialTheme.typography.labelMedium,
+                        color = if (point == recent.last()) card.tint() else EisenColors.MutedForeground)
                 }
-                if (largeText()) {
-                    Text("${recent.first().label} – ${recent.last().label}", style = MaterialTheme.typography.bodySmall,
-                        color = EisenColors.MutedForeground)
-                }
-                val average = card.number(values.average().roundToInt().toDouble())
-                Text("$average avg · ${counted(values.size, "day")} logged", color = EisenColors.MutedForeground,
-                    style = MaterialTheme.typography.bodySmall)
             }
+            if (largeText()) {
+                Text("${recent.first().label} – ${recent.last().label}", style = MaterialTheme.typography.bodySmall,
+                    color = EisenColors.MutedForeground)
+            }
+            val average = card.number(values.average().roundToInt().toDouble())
+            Text("$average avg · ${counted(values.size, "day")} logged", color = EisenColors.MutedForeground,
+                style = MaterialTheme.typography.bodySmall)
         }
     }
 }

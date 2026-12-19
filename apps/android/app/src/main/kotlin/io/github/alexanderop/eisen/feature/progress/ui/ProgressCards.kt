@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.core.formatNumber
+import io.github.alexanderop.eisen.core.roundTo
 import io.github.alexanderop.eisen.core.ui.*
 
 internal val PinOutline = pathIcon("Pin", "M7 3h10v2l-2 1v5l4 4v1H5v-1l4-4V6L7 5z", "M12 16v6")
@@ -160,7 +162,7 @@ internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int,
                     contentDescription = "Select ${card.title}, card ${index + 1}"
                 }
                 EisenCard(Modifier.weight(1f).fillMaxHeight().then(outline).then(edit), onClick = { select(index) }) {
-                    TodayStat(card, if (index == 0) 1 else 2)
+                    TodayStat(card, end - start)
                 }
             }
         }
@@ -170,16 +172,11 @@ internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int,
 @Composable
 internal fun TodayStat(card: ProgressCard, columns: Int) {
     when {
-        columns == 3 -> Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(card.title, style = MaterialTheme.typography.labelMedium, color = card.tint(), fontWeight = FontWeight.Bold)
-            card.insight?.subject?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Text(card.summary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        }
-        card.key == "steps" -> StepsCard(card, small = columns > 1)
-        card.insight != null -> InsightCard(card, card.insight, small = columns > 1)
-        card.mix != null -> MixCard(card, card.mix, small = columns > 1)
-        columns == 1 -> CardChart(card, 8)
-        else -> CompactCard(card)
+        columns > 1 -> CompactStat(card, third = columns == 3)
+        card.key == "steps" -> StepsCard(card)
+        card.insight != null -> InsightCard(card, card.insight)
+        card.mix != null -> MixCard(card, card.mix)
+        else -> CardChart(card, 8)
     }
 }
 
@@ -206,14 +203,14 @@ internal fun CardTitle(card: ProgressCard, small: Boolean = false) {
 }
 
 @Composable
-private fun CardValue(card: ProgressCard, small: Boolean) {
+private fun CardValue(card: ProgressCard) {
     val value = card.latest
     if (value == null) {
         Text(if (card.group == CardGroup.FOOD) "No entry today" else "No entries yet", color = EisenColors.MutedForeground)
         return
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), itemVerticalAlignment = Alignment.Bottom) {
-        Text(card.number(value), fontSize = if (small) 24.sp else 34.sp, style = TabularNumbers, fontWeight = FontWeight.Bold)
+        Text(card.number(value), fontSize = 34.sp, style = TabularNumbers, fontWeight = FontWeight.Bold)
         val suffix = when {
             card.key == "sessions" -> "/ ${card.goal}"
             value == 1.0 && card.unit in listOf("weeks", "reps", "sets") -> card.unit.dropLast(1)
@@ -224,27 +221,35 @@ private fun CardValue(card: ProgressCard, small: Boolean) {
     }
 }
 
-@Composable
-private fun CompactCard(card: ProgressCard) {
-    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CardTitle(card, small = true)
-        CardValue(card, small = true)
-        val goal = card.goal
-        if (card.key == "sessions" && goal != null && goal > 12) {
-            ProgressTrack(((card.latest ?: 0.0) / goal).toFloat(), card.tint(), animate = false)
-        } else if (card.key == "sessions" && goal != null) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(goal) { i ->
-                    ProgressTrack(if (i < (card.latest ?: 0.0)) 1f else 0f, card.tint(), Modifier.weight(1f), animate = false)
-                }
+/** Compare complete weeks only. Missing nutrition days must not count as zero intake. */
+private fun chartContext(card: ProgressCard, recent: List<CardPoint>): String? {
+    val last = recent.lastOrNull()
+    val goal = card.goal
+    val current = card.latest
+    return when {
+        last?.lift != null -> last.lift.caption
+        card.group == CardGroup.LIFTS -> "Log a set in a workout to see your progress."
+        card.streakHistory != null -> "Personal best · ${counted(card.streakHistory.best, "week")}"
+        card.key == "sessions" && current != null && goal != null ->
+            if (current >= goal) "Weekly goal reached" else "${counted(goal - current.toInt(), "session")} to go this week"
+        card.weekly -> {
+            val weeks = recent.dropLast(1).mapNotNull { it.value }
+            if (weeks.isEmpty()) null else {
+                val average = formatNumber(roundTo(weeks.average(), .1))
+                "$average ${card.unit} on average · ${counted(weeks.size, "full week")}"
             }
-        } else Sparkline(card, Modifier.fillMaxWidth().height(26.dp))
-        val note = when {
-            card.weekly -> "This week"
-            card.group == CardGroup.FOOD -> goal?.let { "of $it ${card.unit} today" } ?: "Today"
-            else -> card.points.lastOrNull()?.label
         }
-        note?.let { Text(it, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall) }
+        card.group == CardGroup.FOOD -> {
+            val logged = recent.mapNotNull { it.value }
+            if (logged.isEmpty()) "Log food in your diary to see daily totals."
+            else "${card.reading(roundTo(logged.average(), .1))} avg · ${counted(logged.size, "day")} logged"
+        }
+        card.averages.isNotEmpty() -> "7-day average · ${card.reading(roundTo(card.averages.last(), .1))}"
+        card.key == "weight-trend" && current != null -> {
+            val first = recent.first()
+            "Trend from ${card.reading(first.value)} on ${first.label}"
+        }
+        else -> "Log a weigh-in to see your progress."
     }
 }
 
@@ -255,7 +260,7 @@ internal fun CardChart(card: ProgressCard, count: Int) {
         CardTitle(card)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
-            CardValue(card, small = false)
+            CardValue(card)
             val note = card.goal?.let { if (card.key == "sessions") (if (it == 1) "session" else "sessions") else "of $it ${card.unit}" } ?: card.change(count)
             note?.let {
                 Surface(color = card.tint().copy(alpha = .10f), shape = MaterialTheme.shapes.extraSmall) {
@@ -264,7 +269,10 @@ internal fun CardChart(card: ProgressCard, count: Int) {
                 }
             }
         }
-        if (recent.isEmpty()) return@Column
+        chartContext(card, recent)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+        }
+        if (recent.none { it.value != null }) return@Column
         Sparkline(card, Modifier.fillMaxWidth().height(62.dp), count, grid = true)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val period = counted(recent.size, card.group.period.dropLast(1))

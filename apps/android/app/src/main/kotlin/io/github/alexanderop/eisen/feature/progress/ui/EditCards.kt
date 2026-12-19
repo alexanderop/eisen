@@ -24,7 +24,7 @@ internal fun EditCards(cards: ProgressCards, dispatch: (Msg) -> Unit, editPage: 
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberLazyListState()
-    val columns = if (largeText()) 1 else 2
+    val columns = minOf(gridColumnLimit(), 2)
     val preview = remember(cards, draft) { draft.mapNotNull(cards.byKey::get) }
     val suggestions = remember(cards, draft) { cards.suggestions(draft) }
     fun change(list: List<String>, index: Int) {
