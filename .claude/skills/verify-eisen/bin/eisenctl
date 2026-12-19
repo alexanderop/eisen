@@ -636,7 +636,7 @@ $(echo "$ignored" | cut -c1-160)"
     # A timer's setup, then back to the list.
     go tap Timer && go tap "Timers" && go tap "Tabata" && go wait "Start" && go shot 03-timer-setup && go back
     # The Food tab, its add screen, the scanner (its own screen or the typed barcode, either way put away).
-    go tab Food && go wait "0 kcal eaten" && go shot 04-food && go tap "\+ Add" && go wait "Search foods" && seen
+    go tab Food && go wait "0 kcal eaten" && go shot 04-food && go tap "\+ Add food" && go wait "Search foods" && seen
     go tap "Scan" && sleep 5 && go shot 05-scan && seen && go back && sleep 1
     "$self" has "Look up" 2> /dev/null && go back
     go wait "Search foods" && go shot 06-after-scan
@@ -661,7 +661,7 @@ $(echo "$ignored" | cut -c1-160)"
     # 1.6 g protein, 25.5 g carbs, 10.1 g fat, a portion of 50 g.
     "$ADB" shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && "$ADB" push "$label" /sdcard/Pictures/eisen-label-vanille-eis.jpg > /dev/null \
       && "$ADB" shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null || fail "the label photo did not reach the pictures"
-    go tap "\\+ Add" && go wait "Search foods"
+    go tap "\\+ Add food" && go wait "Search foods"
     go tap "Label" && go wait "Photo of the label" && go wait "Choose a photo" && go tap "Choose a photo" && go wait "Photo taken on .*" 20 && go tap "Photo taken on .*" 1
     go wait "Calories read from the photo" 30 && go back
     go has "Calories read from the photo" "Protein read from the photo" "calories per 100 g 200 kcal" "protein per 100 g 1.6 g" && go shot 08b-label-read && seen
