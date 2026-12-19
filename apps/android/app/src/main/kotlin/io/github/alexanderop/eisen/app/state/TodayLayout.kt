@@ -24,3 +24,10 @@ data class TodayLayout(
 
 val AppState.pinnedToday: List<String>
     get() = todayLayout?.pins ?: todayCards.orEmpty()
+
+internal fun Map<String, TodayLayout>.cleanLayouts(): Map<String, TodayLayout> = buildMap {
+    for ((name, layout) in this@cleanLayouts) {
+        val label = name.trim().take(32)
+        if (label.isNotEmpty()) put(label, layout.cleaned())
+    }
+}

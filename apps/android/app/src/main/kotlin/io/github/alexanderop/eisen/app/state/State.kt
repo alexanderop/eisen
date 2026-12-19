@@ -174,6 +174,7 @@ data class AppState(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val todayCards: List<String>? = null,
     /** Once the whole page is customized, its rows own the progress pins too. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val todayLayout: TodayLayout? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val todayPresets: Map<String, TodayLayout> = emptyMap(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val greetingName: String = "",
     @EncodeDefault(EncodeDefault.Mode.NEVER) val morningWeighIn: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: List<TrainingPlan> = emptyList(),
@@ -336,6 +337,7 @@ private fun inLimits(state: AppState): AppState {
         stepGoal = state.stepGoal?.takeIf { it in 1..MAX_DAILY_STEPS },
         todayCards = if (state.todayLayout == null) state.todayCards?.let(::cleanTodayCards) else null,
         todayLayout = state.todayLayout?.cleaned(),
+        todayPresets = state.todayPresets.cleanLayouts(),
         morningWeighIn = state.todayLayout?.hasWeighIn ?: state.morningWeighIn,
         knownCombos = state.knownCombos.validated(),
         timerConfigs = state.timerConfigs.mapValues { (_, config) -> boxing(config) },
