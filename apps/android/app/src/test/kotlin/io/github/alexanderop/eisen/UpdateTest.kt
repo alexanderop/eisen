@@ -1529,8 +1529,14 @@ class UpdateTest {
             }
             // The calorie target changes only by a tap on Take or by the goal sheet's Save (or a backup, a Reset); the
             // goal pace and the check-in's answer only by those and by Keep.
-            if (after.state.foodGoal != step.state.foodGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Data)
-            if (after.state.weightGoal != step.state.weightGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg == Msg.Weight.KeepCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg is Msg.Data)
+            if (after.state.foodGoal != step.state.foodGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Food.FixPlan || msg is Msg.Data)
+            if (after.state.weightGoal != step.state.weightGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg == Msg.Weight.KeepCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Food.FixPlan || msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg is Msg.Data)
+            // The goal of a day is kept from the moment it changes: a change of the calorie goal or its direction leaves
+            // a mark of today, so the days before keep the goal they were logged under.
+            if (msg !is Msg.Data && (after.state.foodGoal.kcal != step.state.foodGoal.kcal || after.state.weightGoal.direction != step.state.weightGoal.direction)) {
+                val mark = after.state.goalMarks.lastOrNull()
+                assertEquals(where, io.github.alexanderop.eisen.app.elm.today(after.model) to (after.state.foodGoal.kcal ?: 0), mark?.day to mark?.kcal)
+            }
             // A weight to lift changes only by its sheet's Save and Remove (or a backup, a Reset), and only an exercise
             // with a weight on it has one.
             if (after.state.liftGoals != step.state.liftGoals) {
@@ -1949,6 +1955,10 @@ class UpdateTest {
             return pick(listOf(Msg.Weight.SetValue(pick(listOf(80.0, 82.4, 181.7, 1e9, -3.0, Double.NaN))), Msg.Weight.PreviousDay, Msg.Weight.NextDay, Msg.Weight.Save, Msg.Weight.Save, Msg.Weight.Delete, Msg.Weight.Close))
         }
         if (shown && dice.nextInt(3) > 0) return pick(listOf(Msg.Weight.TakeCheckIn, Msg.Weight.KeepCheckIn))
+        // A plan that does not add up is answered now and then; the dice is only thrown while there is one.
+        if (io.github.alexanderop.eisen.app.elm.planMismatch(model) != null && dice.nextInt(3) == 0) {
+            return Msg.Food.FixPlan(pick(io.github.alexanderop.eisen.app.elm.PlanFix.entries))
+        }
         if (model.food.sheet == FoodSheet.Goal && dice.nextInt(2) == 0) {
             val plan = io.github.alexanderop.eisen.feature.food.WeightGoal(pick(io.github.alexanderop.eisen.feature.food.GoalDirection.entries), pick(listOf(0.3, 0.8, 1e9, -1.0, Double.NaN)), dice.nextBoolean())
             return Msg.Food.SaveGoal(pick(listOf(0, 2_400, Int.MAX_VALUE)), pick(listOf(0, 160)), 0, 0, plan)

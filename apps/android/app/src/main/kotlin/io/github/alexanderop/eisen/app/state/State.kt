@@ -66,7 +66,9 @@ import io.github.alexanderop.eisen.feature.food.MealPreference
 import io.github.alexanderop.eisen.feature.food.mealPreferencesWithin
 import io.github.alexanderop.eisen.feature.food.mealWithin
 import io.github.alexanderop.eisen.feature.food.WeightEntry
+import io.github.alexanderop.eisen.feature.food.GoalMark
 import io.github.alexanderop.eisen.feature.food.WeightGoal
+import io.github.alexanderop.eisen.feature.food.goalMarksWithin
 import io.github.alexanderop.eisen.feature.food.weightGoalWithin
 import io.github.alexanderop.eisen.feature.food.weightsWithin
 
@@ -153,6 +155,11 @@ data class AppState(
     val weights: List<WeightEntry> = emptyList(),
     /** The goal pace, whether the weekly check-in adjusts the calorie target, and the check-in answered last. */
     val weightGoal: WeightGoal = WeightGoal(),
+    /**
+     * The calorie goal and its direction as they were from each day on ([GoalMark]), so a day is held against its own
+     * goal. Left out of the file while the goal never changed: older files read as before, older builds ignore it.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val goalMarks: List<GoalMark> = emptyList(),
     /** Saved interval timers, in the order the Timer tab shows them. */
     val timerPresets: List<TimerPreset> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val greetingName: String = "",
@@ -286,6 +293,7 @@ private fun inLimits(state: AppState): AppState {
         dailyDone = state.dailyDone.filter { (id, day) -> state.dailies.any { it.id == id } && weekdayOf(day) != null },
         weights = weightsWithin(state.weights),
         weightGoal = weightGoalWithin(state.weightGoal),
+        goalMarks = goalMarksWithin(state.goalMarks),
         seenMedals = state.seenMedals.filter { it.isNotBlank() && it.length <= MEDAL_ID_LENGTH }.distinct().take(MAX_SEEN_MEDALS),
     )
 }

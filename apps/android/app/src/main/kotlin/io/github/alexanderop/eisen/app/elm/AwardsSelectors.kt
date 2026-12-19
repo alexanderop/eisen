@@ -11,6 +11,7 @@ import io.github.alexanderop.eisen.core.formatNumber
 import io.github.alexanderop.eisen.core.formatWeight
 import io.github.alexanderop.eisen.core.holdText
 import io.github.alexanderop.eisen.feature.awards.Awards
+import io.github.alexanderop.eisen.feature.awards.COMEBACK_DAYS
 import io.github.alexanderop.eisen.feature.awards.FOOD_STREAK_DAYS
 import io.github.alexanderop.eisen.feature.awards.Medal
 import io.github.alexanderop.eisen.feature.awards.MedalGroup
@@ -24,6 +25,10 @@ import io.github.alexanderop.eisen.feature.awards.WORKOUT_MILESTONES
 import io.github.alexanderop.eisen.feature.awards.Xp
 import io.github.alexanderop.eisen.feature.awards.levelOf
 import io.github.alexanderop.eisen.feature.awards.recordTier
+import io.github.alexanderop.eisen.feature.food.PLAN_GRACE_KCAL
+import io.github.alexanderop.eisen.feature.food.excessOf
+import io.github.alexanderop.eisen.feature.food.offPlan
+import io.github.alexanderop.eisen.feature.food.onGoal
 import io.github.alexanderop.eisen.feature.workout.ExerciseLog
 import io.github.alexanderop.eisen.feature.workout.Outcome
 import io.github.alexanderop.eisen.feature.workout.RecordEvent
@@ -49,23 +54,31 @@ fun awards(model: Model): Awards = awardsOf(model.state, model.now, model.zone)
 
 fun awardsOf(state: AppState, now: Long, zone: ZoneId): Awards {
     val records = recordEvents(state.history)
-    return Awards(xpOf(state, records.size), levelOf(xpOf(state, records.size)), medalsOf(state, records, now, zone))
+    val today = dayOf(now, zone).toString()
+    val xp = xpOf(state, records.size, today)
+    return Awards(xp, levelOf(xp), medalsOf(state, records, now, zone))
 }
 
-/** The XP of everything in [state], with its number of [records] (see [recordEvents]). */
-fun xpOf(state: AppState, records: Int = recordEvents(state.history).size): Long {
+/**
+ * The XP of everything in [state], with its number of [records] (see [recordEvents]). A day on plan counts once it is
+ * over: only days before [today], so eating more tonight never takes back XP shown this morning.
+ */
+fun xpOf(state: AppState, records: Int = recordEvents(state.history).size, today: String = ""): Long {
     val sets = state.history.sumOf { workout -> workout.exercises.sumOf { log -> log.sets.count { it != null && it > 0 } } }
+    val planDays = eatenByDay(state).count { (day, kcal) -> day < today && onPlan(state, day, kcal) }
     return state.history.size.toLong() * Xp.WORKOUT +
         sets.toLong() * Xp.SET +
         records.toLong() * Xp.RECORD +
         (state.timerSessions.size.toLong() + state.activitySessions.size) * Xp.TIMER +
         state.foodLog.map { it.day }.distinct().size.toLong() * Xp.FOOD_DAY +
-        state.weights.size.toLong() * Xp.WEIGHT
+        state.weights.size.toLong() * Xp.WEIGHT +
+        planDays.toLong() * Xp.PLAN_DAY +
+        (if (planXpEarned(state)) Xp.PLAN.toLong() else 0L)
 }
 
-/** The ids of the earned medals of [state]: what the case marks new until the lifter has seen them. */
-fun earnedMedalIds(state: AppState, zone: ZoneId): Set<String> =
-    awardsOf(state, 0, zone).earned.map { it.id }.toSet()
+/** The ids of the earned medals of [state] as of [now]: what the case marks new until the lifter has seen them. */
+fun earnedMedalIds(state: AppState, zone: ZoneId, now: Long = 0): Set<String> =
+    awardsOf(state, now, zone).earned.map { it.id }.toSet()
 
 /**
  * What saving a workout brought: the state [before] it was saved and [after]. The medals it shows are the earned ones
@@ -223,7 +236,77 @@ private fun consistencyMedals(state: AppState, now: Long, zone: ZoneId): List<Me
         dayRuns[FOOD_STREAK_DAYS]?.let { firstOfDay[it] }, progress(foodRun, FOOD_STREAK_DAYS), "${minOf(foodRun, FOOD_STREAK_DAYS)} of $FOOD_STREAK_DAYS",
         "Log what you eat $FOOD_STREAK_DAYS days in a row.",
     )
-    return streakMedals + perfectMedal + foodMedal
+    return streakMedals + perfectMedal + foodMedal + planMedals(state, now, zone)
+}
+
+/**
+ * The plan's medals, from days that are over (before today), each held against its own goal. A comeback: [COMEBACK_DAYS]
+ * days on plan in a row right after a day off plan. A plan week: Monday to Sunday, every day logged, and the week's
+ * calories on the right side of the week's goals: one big day can be made up by the others.
+ */
+private fun planMedals(state: AppState, now: Long, zone: ZoneId): List<Medal> {
+    val today = dayOf(now, zone)
+    val eaten = eatenByDay(state)
+    val firstAt = HashMap<String, Long>()
+    for (entry in state.foodLog) firstAt[entry.day] = minOf(firstAt[entry.day] ?: Long.MAX_VALUE, entry.at)
+    val closed = eaten.filterKeys { day -> runCatching { LocalDate.parse(day) }.getOrNull()?.isBefore(today) == true }
+    val status = closed.mapValues { (day, kcal) ->
+        val (goal, direction) = goalOfDay(state, day)
+        when {
+            offPlan(kcal, goal, direction) -> false
+            onGoal(kcal, goal, direction) -> true
+            else -> null
+        }
+    }
+
+    var comeback: Long? = null
+    var run = 0
+    var afterOff = false
+    var last: LocalDate? = null
+    for (day in status.keys.sorted()) {
+        val date = LocalDate.parse(day)
+        if (last != null && last.plusDays(1) != date) { run = 0; afterOff = false }
+        when (status[day]) {
+            false -> { afterOff = true; run = 0 }
+            true -> if (afterOff) {
+                run++
+                if (run >= COMEBACK_DAYS && comeback == null) comeback = firstAt[day]
+            }
+            null -> { afterOff = false; run = 0 }
+        }
+        last = date
+    }
+    val yesterdayRun = if (last == today.minusDays(1) && afterOff) run else 0
+    val comebackMedal = Medal(
+        "plan:comeback", MedalGroup.CONSISTENCY, Tier.SILVER, "UP", "Comeback", comeback,
+        progress(yesterdayRun, COMEBACK_DAYS), "${minOf(yesterdayRun, COMEBACK_DAYS)} of $COMEBACK_DAYS",
+        "$COMEBACK_DAYS days on plan in a row right after a day off plan. That's the hard part.",
+    )
+
+    val weeks = closed.keys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.groupBy { mondayOf(it) }
+    val planWeek = weeks.entries.sortedBy { it.key }.firstOrNull { (monday, days) ->
+        val sunday = monday.plusDays(6)
+        days.size == 7 && sunday.isBefore(today) && weekOnPlan(state, days.map { it.toString() }, eaten)
+    }?.let { firstAt[it.key.plusDays(6).toString()] }
+    val thisWeek = mondayOf(today)
+    val logged = (0 until 7).count { eaten.containsKey(thisWeek.plusDays(it.toLong()).toString()) }
+    val planWeekMedal = Medal(
+        "plan:week", MedalGroup.CONSISTENCY, Tier.GOLD, "7d", "Plan week", planWeek,
+        progress(logged, 7), "$logged of 7 days",
+        "A week, Monday to Sunday, with every day logged and the week on plan: one big day can be made up by the others.",
+    )
+    return listOf(comebackMedal, planWeekMedal)
+}
+
+/** Whether [days] together landed on the right side of their goals, each day by its own goal. */
+private fun weekOnPlan(state: AppState, days: List<String>, eaten: Map<String, Int>): Boolean {
+    var excess = 0
+    for (day in days) {
+        val (goal, direction) = goalOfDay(state, day)
+        if (goal == null) return false
+        excess += excessOf(eaten[day] ?: return false, goal, direction)
+    }
+    return excess <= PLAN_GRACE_KCAL
 }
 
 /** Kilograms lifted in [workout]: weight × reps of every logged set with a weight. A hold or plain bodyweight adds none. */

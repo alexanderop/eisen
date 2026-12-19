@@ -22,7 +22,7 @@ class AwardsScreenTest {
     @Test fun `the level chip on Today opens Progress on the medal case`() {
         screen.has("Today", "Level 7, Copper. Medals")
         screen.tap("Level 7, Copper. Medals")
-        screen.has("Progress", "Medals", "Lv 7 · Copper", "3 levels to Bronze · 11 of 18 medals", "RECORDS", "CONSISTENCY", "MILESTONES")
+        screen.has("Progress", "Medals", "Lv 7 · Copper", "3 levels to Bronze · 11 of 20 medals", "RECORDS", "CONSISTENCY", "MILESTONES")
         // What was earned before now counts as seen, and stays so in the file.
         assertEquals(11, saved("seenMedals").let { it as kotlinx.serialization.json.JsonArray }.size)
     }

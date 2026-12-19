@@ -128,7 +128,7 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
     if (model.food.plate != before.food.plate) extra += Cmd.SavePlate(model.food.plate)
     // The medal case marks what is new when it opens, and from then on it counts as seen.
     if (showsMedals(model) && !showsMedals(before)) {
-        val earned = earnedMedalIds(model.state, model.zone)
+        val earned = earnedMedalIds(model.state, model.zone, model.now)
         model = model.copy(medalShine = earned - model.state.seenMedals.toSet()).withState { withMedalsSeen(it, earned) }
     }
     // The weekly check-in's card counts as shown once the Food tab shows it.

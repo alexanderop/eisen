@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -204,6 +205,8 @@ fun Screen.find(pattern: Regex): SemanticsNodeInteraction = find(matcher(pattern
 private fun Screen.find(matcher: SemanticsMatcher, handle: Any): SemanticsNodeInteraction {
     waitForIdle()
     check(reach(matcher)) { missing(handle) }
+    // A lazy list composes rows near the screen that it has not placed: a tap there lands on nothing. Scroll to it.
+    if (runCatching { onAllNodes(matcher).onFirst().assertIsDisplayed() }.isFailure) scrollTo(matcher)
     return onAllNodes(matcher).onFirst().also { runCatching { it.performScrollTo() } }
 }
 
@@ -359,8 +362,10 @@ private fun Screen.present(matcher: SemanticsMatcher): Boolean = onAllNodes(matc
  * Brings [matcher] into the composition: a lazy list only composes what is near the screen, so a row further down is
  * scrolled to through every list on screen. False when no list has it.
  */
-private fun Screen.reach(matcher: SemanticsMatcher): Boolean {
-    if (present(matcher)) return true
+private fun Screen.reach(matcher: SemanticsMatcher): Boolean = present(matcher) || scrollTo(matcher)
+
+/** Scrolls every list on screen until one shows [matcher]. False when none has it. */
+private fun Screen.scrollTo(matcher: SemanticsMatcher): Boolean {
     for (index in onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().indices) {
         if (runCatching { onAllNodes(hasScrollToNodeAction())[index].performScrollToNode(matcher) }.isSuccess) {
             waitForIdle()

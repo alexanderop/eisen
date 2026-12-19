@@ -68,6 +68,10 @@ import io.github.alexanderop.eisen.app.elm.FoodSheet
 import io.github.alexanderop.eisen.app.elm.Lookup
 import io.github.alexanderop.eisen.app.elm.MIN_ONLINE_QUERY
 import io.github.alexanderop.eisen.app.elm.Model
+import io.github.alexanderop.eisen.app.elm.paceWarning
+import io.github.alexanderop.eisen.app.elm.planMath
+import io.github.alexanderop.eisen.app.elm.planBonusText
+import io.github.alexanderop.eisen.feature.food.planAddsUp
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Online
 import io.github.alexanderop.eisen.app.elm.againItems
@@ -590,8 +594,13 @@ private fun GoalSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) 
             is Estimate.Ready -> {
                 val target = weight.target(chosen) ?: burn.kcal
                 Text("You burn about ${kcalText(burn.kcal)} kcal. For this goal: ${kcalText(target)} kcal a day.", color = EisenColors.Foreground)
+                planMath(burn.kcal, direction, chosen.pace, unit)?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 13.sp) }
+                paceWarning(direction, chosen.pace)?.let { Text(it, color = EisenColors.Warn, fontSize = 13.sp) }
                 noteText(burn.note)?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 13.sp) }
-                if (target != kcal) SecondaryButton("Use ${kcalText(target)} kcal") { kcal = target }
+                if (target != kcal) SecondaryButton("Use ${kcalText(target)} kcal${planBonusText(model.state)}") { kcal = target }
+                if (kcal > 0 && !planAddsUp(kcal, direction, burn.kcal)) {
+                    Text("${kcalText(kcal)} kcal doesn't fit this goal: you burn about ${kcalText(burn.kcal)}.", color = EisenColors.Warn, fontSize = 13.sp)
+                }
             }
             is Estimate.Learning -> Text("Learning what you burn: ${burn.days} of ${counted(burn.needed, "day")} with food and a weight.", color = EisenColors.MutedForeground)
         }

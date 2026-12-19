@@ -122,6 +122,8 @@ import io.github.alexanderop.eisen.app.elm.copyOffer
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.app.elm.kcalHeadline
 import io.github.alexanderop.eisen.app.elm.foodStreakText
+import io.github.alexanderop.eisen.app.elm.planMismatch
+import io.github.alexanderop.eisen.app.elm.weekPlan
 import io.github.alexanderop.eisen.app.elm.openFoodDay
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Eyebrow
@@ -223,7 +225,9 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         ) {
             strip?.let { item(key = "week") { WeekStripRow(it, dispatch) } }
             (checkIn(model) as? CheckIn.Shown)?.let { shown -> item(key = "check-in") { CheckInCard(shown, model.state.settings.unit, dispatch) } }
-            item(key = "summary") { DaySummary(day, firstVisit, streak = if (day.day == today(model)) foodStreakText(model) else null, onGoal = { dispatch(Msg.Food.OpenGoal) }) }
+            val onToday = day.day == today(model)
+            if (onToday) planMismatch(model)?.let { mismatch -> item(key = "plan-mismatch") { PlanMismatchCard(mismatch, dispatch) } }
+            item(key = "summary") { DaySummary(day, firstVisit, streak = if (onToday) foodStreakText(model) else null, onGoal = { dispatch(Msg.Food.OpenGoal) }) }
             if (suggestions.isNotEmpty() && !picking) {
                 item(key = "usual") { UsualMeals(model, suggestions, dispatch) }
             }
@@ -334,6 +338,8 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     ),
                 )
             }
+            // Under the day's timeline too: the week against the plan, beside the weight it moves.
+            if (onToday && !firstVisit) weekPlan(model)?.let { week -> item(key = "week-plan") { WeekPlanCard(week, dispatch) } }
             // Under the day's timeline, which keeps the first screen: the weight is one tap a morning, food many.
             item(key = "weight") {
                 val weight = weightCard(model)

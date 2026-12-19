@@ -163,13 +163,13 @@ class AwardsTest {
         assertEquals(40, byPass.size)
     }
 
-    @Test fun `the lifter is level 7 of Copper with 11 of 18 medals`() {
+    @Test fun `the lifter is level 7 of Copper with 11 of 20 medals`() {
         val awards = awards(lifter())
         // 12 workouts, 216 sets, 40 records, 7 timers.
         assertEquals(12 * 100L + 216 * 10 + 40 * 50 + 7 * 50, awards.xp)
         assertEquals(Level(7, 790, 1_240), awards.level)
         assertEquals(Rank.COPPER, awards.rank)
-        assertEquals(18, awards.medals.size)
+        assertEquals(20, awards.medals.size)
         assertEquals(
             setOf("record:hackSquat", "record:bench", "record:row", "record:dips", "record:ohp", "record:deadlift", "record:pullups", "weeks:4", "perfect-week", "workouts:10", "tonnes:10"),
             awards.earned.map { it.id }.toSet(),

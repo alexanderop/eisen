@@ -25,6 +25,10 @@ import io.github.alexanderop.eisen.feature.food.foodOfEntry
 import io.github.alexanderop.eisen.feature.food.foodIconNamed
 import io.github.alexanderop.eisen.feature.food.foodWithin
 import io.github.alexanderop.eisen.feature.food.goalWithin
+import io.github.alexanderop.eisen.feature.food.GoalDirection
+import io.github.alexanderop.eisen.feature.food.carbsAndFatFor
+import io.github.alexanderop.eisen.feature.food.kcalText
+import io.github.alexanderop.eisen.feature.awards.Xp
 import io.github.alexanderop.eisen.feature.food.isPastOrToday
 import io.github.alexanderop.eisen.feature.food.localDay
 import io.github.alexanderop.eisen.feature.food.normalBarcode
@@ -171,7 +175,29 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             if (model.food.sheet != FoodSheet.Goal) return model.only()
             // The pace is kept within 1 % of the trend weight a week, the check-in's switch as it was set.
             val plan = msg.weight?.let { weightGoalWithin(model.state.weightGoal.copy(direction = it.direction, pace = it.pace, adjust = it.adjust), maxPace(trendNow(model))) }
-            timed.withState { it.copy(foodGoal = goalWithin(FoodGoal(msg.kcal, msg.protein, msg.carbs, msg.fat)), weightGoal = plan ?: it.weightGoal) }.food { it.copy(sheet = null) }.only()
+            timed.withState { withGoalChange(timed, it.copy(foodGoal = goalWithin(FoodGoal(msg.kcal, msg.protein, msg.carbs, msg.fat)), weightGoal = plan ?: it.weightGoal)) }
+                .food { it.copy(sheet = null) }.only()
+        }
+        is Msg.Food.FixPlan -> {
+            val mismatch = planMismatch(model) ?: return model.only()
+            val goal = model.state.foodGoal
+            val weight = model.state.weightGoal
+            val (kcal, plan) = when (msg.choice) {
+                PlanFix.SWITCH -> mismatch.fix to weight.copy(pace = mismatch.pace)
+                PlanFix.SLOWER -> (mismatch.slower ?: mismatch.fix) to weight.copy(pace = if (mismatch.slower != null) SLOWER_PACE else mismatch.pace)
+                PlanFix.FLIP -> mismatch.goal to weight.copy(direction = mismatch.flip, pace = if (mismatch.flip == GoalDirection.MAINTAIN) 0.0 else mismatch.flipPace)
+            }
+            // Carbs and fat that were set are filled from the rest again, as the check-in does.
+            val fill = if (goal.carbs != null && goal.fat != null) carbsAndFatFor(kcal, goal.protein ?: 0) else null
+            val after = withGoalChange(
+                timed,
+                model.state.copy(
+                    foodGoal = goalWithin(goal.copy(kcal = kcal, carbs = fill?.first ?: goal.carbs, fat = fill?.second ?: goal.fat)),
+                    weightGoal = weightGoalWithin(plan, maxPace(trendNow(model))),
+                ),
+            )
+            val earned = !planXpEarned(model.state) && planXpEarned(after)
+            timed.withState { after } and Cmd.Ui(UiEvent.Snackbar("Plan: ${kcalText(kcal)} kcal a day${if (earned) " · +${Xp.PLAN} XP" else ""}", tag = WEIGHT_SNACKBAR))
         }
         is Msg.Food.Search -> {
             if (add == null) return model.only()

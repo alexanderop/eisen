@@ -119,7 +119,8 @@ private fun weightStep(msg: Msg.Weight, model: Model, env: Env): Next {
             val paced = trend?.let { paceFor(it, target.kg, daysBetween(today, target.day)) }
             val goal = weightGoalWithin(old.copy(target = target, direction = paced?.first ?: old.direction, pace = paced?.second ?: old.pace), maxPace(trend))
             if (goal == old) return closed.only()
-            closed.copy(now = env.now, zone = env.zone).withState { it.copy(weightGoal = goal) } and
+            val now = closed.copy(now = env.now, zone = env.zone)
+            now.withState { withGoalChange(now, it.copy(weightGoal = goal)) } and
                 Cmd.Ui(UiEvent.Snackbar("Goal: ${bodyText(target.kg, unit)} by ${shortDay(target.day, today)}", tag = WEIGHT_SNACKBAR))
         }
         Msg.Weight.ClearTarget -> {
@@ -205,7 +206,7 @@ internal fun checkInAfter(model: Model, event: CheckInEvent): Next {
             val goal = model.state.foodGoal
             val fill = if (goal.carbs != null && goal.fat != null) carbsAndFatFor(offer.target, goal.protein ?: 0) else null
             val taken = goalWithin(goal.copy(kcal = offer.target, carbs = fill?.first ?: goal.carbs, fat = fill?.second ?: goal.fat))
-            model.withState { it.copy(foodGoal = taken, weightGoal = it.weightGoal.copy(checkIn = CheckInAnswer(now.week, took = true, target = offer.target, was = offer.was))) } and
+            model.withState { withGoalChange(model, it.copy(foodGoal = taken, weightGoal = it.weightGoal.copy(checkIn = CheckInAnswer(now.week, took = true, target = offer.target, was = offer.was)))) } and
                 Cmd.Ui(UiEvent.Snackbar("Target this week: ${kcalText(offer.target)} kcal", tag = WEIGHT_SNACKBAR))
         }
         CheckInEvent.KEEP -> {

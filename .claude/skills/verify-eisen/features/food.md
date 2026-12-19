@@ -77,6 +77,11 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   14 days with food logged count (a "Learning" ring, "9/14", and the last 21 days as a strip before). Shown as a sum: a bar
   of what was eaten plus what the body gave up (or minus what it stored), a sentence, "N of 21 days logged", "N weigh-ins",
   and "How is this worked out?", which opens an explainer with two sliders under it.
+- `food-plan` staying on plan: a calorie goal that points the other way of the weight goal ("Your plan doesn't add up",
+  with "Switch to X kcal · +50 XP", "Start slower", "Keep X and change my goal to Gain"), the goal sheet's "X kcal doesn't
+  fit this goal", and the week against the plan under the diary ("THIS WEEK", a bar a day, "Planned this week",
+  "On course for") with a word that gets firmer the more days go off plan. Days on plan earn 30 XP once they are over;
+  "Comeback" and "Plan week" medals in the case.
 - `food-pace` the goal sheet's weight goal: lose, maintain or gain at most 1% of the trend a week, the calories that pace
   takes, protein from the weight, "Adjust my target each week".
 - `food-check-in` the weekly check-in on the Food tab: the burn last week and now, why it moved ("What you ate", "Your

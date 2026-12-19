@@ -21,7 +21,7 @@ cost `400 + level × 120`; the ranks; what each medal asks for) are in `feature/
 
 On the JVM: `AwardsScreenTest` (all four, on `lifter`) and `AwardsTest` (the numbers). On the emulator only what is
 drawing: the shapes, the confetti and the flip, and the font scales. The `lifter` fixture is level 7 of Copper with
-11 of 18 medals, none seen.
+11 of 20 medals, none seen.
 
 **Medal case**
 
@@ -31,7 +31,7 @@ eisenctl has "Level 7, Copper. Medals"
 eisenctl shot 01-today-chip
 eisenctl tap "Level 7, Copper. Medals"
 eisenctl wait "Lv 7 · Copper" 10
-eisenctl has "Hack Squat 140kg" "3 levels to Bronze · 11 of 18 medals"
+eisenctl has "Hack Squat 140kg" "3 levels to Bronze · 11 of 20 medals"
 eisenctl shot 02-medals
 eisenctl scroll down
 eisenctl has "12 weeks in a row" "Perfect week"

@@ -613,6 +613,31 @@ class FoodScreenTest {
         screen.has(Regex("This week: so far, no weights"), Regex("Last week: .*, [0-9] weights?"))
     }
 
+    @Test @Fixture("food-weight") fun `a goal that does not fit the weight goal is caught, fixed for XP, and the week held against the plan`() {
+        screen.tab("Food")
+        screen.gone("Your plan doesn't add up")
+        screen.has("THIS WEEK")
+        screen.tap("Goals")
+        screen.tap("calorie goal 2,400 kcal")
+        screen.type("3000")
+        screen.done()
+        // The sheet says so before it is saved, and offers the plan's goal with the XP it brings once.
+        screen.has(Regex("3,000 kcal doesn't fit this goal: you burn about [0-9],[0-9]{3}\\."), Regex("Use [0-9],[0-9]{3} kcal · \\+50 XP"))
+        screen.has(Regex("Losing 1 kg takes about 7,700 kcal\\. 0\\.5 kg a week is 550 kcal a day less than you burn \\([0-9],[0-9]{3}\\)\\."))
+        screen.tap("Save goal")
+        screen.has("Your plan doesn't add up", "Keep 3,000 and change my goal to Gain")
+        screen.has(Regex("You want to lose 0\\.5 kg a week, but your goal is 3,000 kcal\\. You burn about [0-9],[0-9]{3}\\. Eating 3,000 every day adds about 0\\.[0-9] kg a week\\."))
+        screen.tap(Regex("Switch to [0-9],[0-9]{3} kcal · \\+50 XP"))
+        screen.has(Regex("Plan: [0-9],[0-9]{3} kcal a day · \\+50 XP"))
+        screen.gone("Your plan doesn't add up")
+        screen.has("THIS WEEK", "Planned this week", "−0.5 kg", "On course for")
+        // The goal of the days before is kept: 2,400 from before marks were kept, 3,000 and the fix from today.
+        assertEquals(json("""["0001-01-01", "2026-11-25"]"""), json((savedRows("goalMarks", "day") as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonArray)[0] }.toString()))
+        app.restart()
+        screen.tab("Food")
+        screen.gone("Your plan doesn't add up")
+    }
+
     @Test @Fixture("food-weight") fun `what the lifter burns, shown as the sum it is, with an explainer to play with`() {
         screen.tab("Progress")
         screen.tap("Body")

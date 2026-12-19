@@ -6,7 +6,10 @@ package io.github.alexanderop.eisen.feature.awards
  * thing saved is which medals the lifter has already seen.
  */
 
-/** What earns XP, all in one place. Only real work counts: a finished workout, its sets, a record, a day of food, a weigh-in. */
+/**
+ * What earns XP, all in one place. Only real work counts: a finished workout, its sets, a record, a day of food, a
+ * weigh-in, a day that landed on its calorie goal, and once a plan that adds up (a goal that points the way of the weight goal).
+ */
 object Xp {
     const val WORKOUT = 100
     const val SET = 10
@@ -14,6 +17,8 @@ object Xp {
     const val TIMER = 50
     const val FOOD_DAY = 20
     const val WEIGHT = 10
+    const val PLAN_DAY = 30
+    const val PLAN = 50
 }
 
 /** A level costs [LEVEL_BASE] + level × [LEVEL_STEP] XP to get through: level 1 takes 520, level 12 takes 1,840. */
@@ -113,6 +118,9 @@ val STREAK_WEEKS: List<Pair<Int, Tier>> = listOf(4 to Tier.BRONZE, 12 to Tier.SI
 
 /** The workouts of a perfect week, Monday to Sunday: what a week of 5×5 asks for. */
 const val PERFECT_WEEK = 3
+
+/** Days on plan in a row right after a day off plan: a comeback. */
+const val COMEBACK_DAYS = 2
 
 /** Days in a row with food logged. */
 const val FOOD_STREAK_DAYS = 7
