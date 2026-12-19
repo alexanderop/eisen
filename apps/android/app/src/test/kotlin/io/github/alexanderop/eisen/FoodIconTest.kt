@@ -250,6 +250,63 @@ class FoodIconTest {
         assertEquals(FoodIcon.EHRMANN_VANILLA, iconOf(skyr.copy(brand = "Ehrmann", name = "High Protein Pudding Vanilla")))
     }
 
+    @Test fun `Andechser tubs and returnable glass are distinct from other skyr and yogurt`() = guesses(
+        "Andechs Skyr" to FoodIcon.ANDECHSER_SKYR,
+        "Andechser Natur Bio-Skyr Natur fettfrei 400g" to FoodIcon.ANDECHSER_SKYR,
+        "ANDECHSER BioSkyr Vanille 400 g" to FoodIcon.ANDECHSER_VANILLA,
+        "Andechser Skyr Natur 500 g" to FoodIcon.ANDECHSER_JAR,
+        "Andechser Natur Bio-Skyr im Pfandglas" to FoodIcon.ANDECHSER_JAR,
+        "Skyr Natur 500 g" to FoodIcon.YOGURT,
+        "Andechser Natur Joghurt Vanille" to FoodIcon.YOGURT,
+    )
+
+    @Test fun `the ten Gustavo classics match their toppings before generic pizza and salami`() = guesses(
+        "Gustavo Gusto Pizza Margherita" to FoodIcon.GUSTAVO_MARGHERITA,
+        "Gustavo-Gusto Salami" to FoodIcon.GUSTAVO_SALAME,
+        "Gustavo Gusto Pizza Prosciutto e Funghi" to FoodIcon.GUSTAVO_PROSCIUTTO,
+        "Gustavo Gusto Tonno e Cipolla" to FoodIcon.GUSTAVO_TONNO,
+        "Gustavo Gusto Spinaci e Ricotta" to FoodIcon.GUSTAVO_SPINACI,
+        "Gustavo Gusto Pizza Salame Piccante" to FoodIcon.GUSTAVO_PICCANTE,
+        "Gustavo Gusto Quattro Formaggi" to FoodIcon.GUSTAVO_FORMAGGI,
+        "Gustavo Gusto Pizza Vier Käse" to FoodIcon.GUSTAVO_FORMAGGI,
+        "Gustavo Gusto Pizza Due Salame e Prosciutto" to FoodIcon.GUSTAVO_DUE_SALAME,
+        "Gustavo Gusto Due Salame" to FoodIcon.GUSTAVO_DUE_SALAME,
+        "Gustavo Gusto New York Style Pizza Peperoni Salami" to FoodIcon.GUSTAVO_NEW_YORK,
+        "Pizza Tricolore, Gustavo Gusto" to FoodIcon.GUSTAVO_TRICOLORE,
+        "Pizza Salame Piccante" to FoodIcon.PIZZA,
+        "Gustavo Gusto Pizza Hawaii" to FoodIcon.PIZZA,
+    )
+
+    @Test fun `barcodes and separate brand fields identify packaged foods even with broad categories`() {
+        val codes = mapOf(
+            "4104060030772" to FoodIcon.ANDECHSER_SKYR,
+            "4104060030789" to FoodIcon.ANDECHSER_VANILLA,
+            "4104060031196" to FoodIcon.ANDECHSER_JAR,
+            "4104060032196" to FoodIcon.ANDECHSER_JAR,
+            "4260414150449" to FoodIcon.GUSTAVO_MARGHERITA,
+            "4260414150470" to FoodIcon.GUSTAVO_SALAME,
+            "4260414150456" to FoodIcon.GUSTAVO_PROSCIUTTO,
+            "4260414150487" to FoodIcon.GUSTAVO_TONNO,
+            "4260414150500" to FoodIcon.GUSTAVO_SPINACI,
+            "4260414151422" to FoodIcon.GUSTAVO_PICCANTE,
+            "4260414150531" to FoodIcon.GUSTAVO_FORMAGGI,
+            "4260414153099" to FoodIcon.GUSTAVO_DUE_SALAME,
+            "4260414153068" to FoodIcon.GUSTAVO_NEW_YORK,
+        )
+        val body = """{"product":{"product_name":"Product","categories_tags":["en:frozen-pizzas"],"nutriments":{"energy-kcal_100g":100}}}"""
+        for ((code, picture) in codes) {
+            val food = (productAnswer(code, 200, body) as ProductAnswer.Found).food
+            assertEquals(code, picture, iconOf(food))
+            assertEquals(code, FoodIcon.PLATE, iconOf(food.copy(icon = FoodIcon.PLATE)))
+        }
+        val result = """{"hits":[
+            {"code":"4056489000006","brands":["xx:andechser-natur"],"product_name":"Bio Skyr Vanille","categories":["en:skyrs"]},
+            {"code":"4311501078471","brands":["xx:gustavo-gusto"],"product_name":"Pizza Tricolore","categories":["en:frozen-pizzas"]}
+        ]}"""
+        val hits = (searchAnswer(200, result) as SearchAnswer.Found).hits
+        assertEquals(listOf(FoodIcon.ANDECHSER_VANILLA, FoodIcon.GUSTAVO_TRICOLORE), hits.map(::iconOfHit))
+    }
+
     @Test fun `the Schoko cup wins over broad import categories but a chosen picture still wins`() {
         val fields = """"code":"4056489000006","product_name":"High Protein Pudding Schoko","categories_tags":["en:dairy-desserts"]"""
         val hit = (searchAnswer(200, """{"hits":[{$fields}]}""") as SearchAnswer.Found).hits.single()
@@ -408,7 +465,7 @@ class FoodIconTest {
         val script = File("../scripts/food-icons/cut.py").readText()
         val sheets = Regex("""SHEETS = \[(.*?)\n\]""", RegexOption.DOT_MATCHES_ALL).find(script)?.groupValues?.get(1).orEmpty()
         val cut = Regex(""""([a-z_]+)"""").findAll(sheets).map { it.groupValues[1] }.toList()
-        assertEquals(49, enum.size)
+        assertEquals(62, enum.size)
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)

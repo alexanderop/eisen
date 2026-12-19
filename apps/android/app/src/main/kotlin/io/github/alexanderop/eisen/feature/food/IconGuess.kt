@@ -192,7 +192,38 @@ private val ehrmannCups = mapOf(
 internal val FoodIcon.isProteinPudding: Boolean
     get() = this == FoodIcon.PROTEIN_PUDDING || this in ehrmannCups.values
 
-internal fun ehrmannCup(barcode: String?): FoodIcon? = barcode?.let { ehrmannCups[it.removePrefix("0")] }
+private val packageIcons = ehrmannCups + mapOf(
+    "4104060030772" to FoodIcon.ANDECHSER_SKYR,
+    "4104060030789" to FoodIcon.ANDECHSER_VANILLA,
+    "4104060031196" to FoodIcon.ANDECHSER_JAR,
+    "4104060032196" to FoodIcon.ANDECHSER_JAR,
+    "4260414150449" to FoodIcon.GUSTAVO_MARGHERITA,
+    "4260414150470" to FoodIcon.GUSTAVO_SALAME,
+    "4260414150456" to FoodIcon.GUSTAVO_PROSCIUTTO,
+    "4260414150487" to FoodIcon.GUSTAVO_TONNO,
+    "4260414150500" to FoodIcon.GUSTAVO_SPINACI,
+    "4260414151422" to FoodIcon.GUSTAVO_PICCANTE,
+    "4260414150531" to FoodIcon.GUSTAVO_FORMAGGI,
+    "4260414153099" to FoodIcon.GUSTAVO_DUE_SALAME,
+    "4260414153068" to FoodIcon.GUSTAVO_NEW_YORK,
+)
+
+private fun gustavoPizza(product: String): FoodIcon? {
+    fun has(vararg words: String) = words.any { it in product }
+    return when {
+        has("tricolore") -> FoodIcon.GUSTAVO_TRICOLORE
+        has("new york", "newyork") -> FoodIcon.GUSTAVO_NEW_YORK
+        has("piccante", "picante", "pikant") -> FoodIcon.GUSTAVO_PICCANTE
+        has("salam") && has("prosciutto", "schinken", normalName("due salame"), "doppelt") -> FoodIcon.GUSTAVO_DUE_SALAME
+        has("salam") -> FoodIcon.GUSTAVO_SALAME
+        has("prosciutto", "schinken") && has("funghi", "pilz", "champignon") -> FoodIcon.GUSTAVO_PROSCIUTTO
+        has("tonno", "thunfisch", "tuna") -> FoodIcon.GUSTAVO_TONNO
+        has("spinaci", "spinat", "spinach") -> FoodIcon.GUSTAVO_SPINACI
+        has("quattro formaggi", "4 formaggi", "vier kase", "4 kase", "vierkase", "four cheese") -> FoodIcon.GUSTAVO_FORMAGGI
+        has("margherita", "margarita") -> FoodIcon.GUSTAVO_MARGHERITA
+        else -> null
+    }
+}
 
 private fun ehrmannFlavour(text: String): FoodIcon? {
     fun has(vararg parts: String) = parts.any { it in text }
@@ -207,19 +238,36 @@ private fun ehrmannFlavour(text: String): FoodIcon? {
     }
 }
 
-/**
- * The picture [name] suggests, or null when no word of it says what it is. The head of the name first (before a comma
- * or a word like "mit"), then the whole name. See the top of this file for how words match and which one wins.
- */
-fun guessIcon(name: String, brand: String = "", barcode: String? = null): FoodIcon? {
-    ehrmannCup(barcode)?.let { return it }
+/** A known package takes precedence over a broad category on import. The brand may be part of a typed name. */
+internal fun packageIcon(name: String, brand: String, barcode: String?): FoodIcon? {
+    barcode?.let { packageIcons[it.removePrefix("0")] }?.let { return it }
+    val label = "$brand $name".lowercase(Locale.ROOT)
+    if ("andechs" !in label && "gustavo" !in label && "pudding" !in label) return null
+    val words = tokens(normalName(label)).map { it.text }
+    val product = words.joinToString(" ")
+    if (("andechs" in words || "andechser" in words) && ("skyr" in words || "bioskyr" in words)) {
+        return when {
+            "vanill" in product -> FoodIcon.ANDECHSER_VANILLA
+            "glas" in product || "jar" in words || "500g" in words || "500 g" in product -> FoodIcon.ANDECHSER_JAR
+            else -> FoodIcon.ANDECHSER_SKYR
+        }
+    }
+    if ("gustavo gusto" in product || "gustavogusto" in words) return gustavoPizza(product)
+    if ("ehrmann" in words) {
+        val head = words.takeWhile { it !in AFTER_THE_HEAD }.joinToString(" ")
+        if ("pudding" in head) return ehrmannFlavour(head)
+    }
+    return null
+}
+
+fun guessIcon(name: String, brand: String = "", barcode: String? = null): FoodIcon? =
+    packageIcon(name, brand, barcode) ?: guessCategory(name)
+
+/** Match the head of the name first, then the whole name. */
+private fun guessCategory(name: String): FoodIcon? {
     val text = normalName(name)
     val all = tokens(text)
     val cut = all.drop(1).firstOrNull { it.text in AFTER_THE_HEAD }?.start
-    if ("pudding" in text && (all.any { it.text == "ehrmann" } || brand.equals("Ehrmann", ignoreCase = true))) {
-        val product = all.takeWhile { cut == null || it.start < cut }.joinToString(" ") { it.text }
-        if ("pudding" in product) ehrmannFlavour(product)?.let { return it }
-    }
     val comma = text.indexOf(',').takeIf { it > 0 }
     val head = listOfNotNull(cut, comma).minOrNull()?.let { text.substring(0, it) }
     return head?.let(::guessIn) ?: guessIn(text)

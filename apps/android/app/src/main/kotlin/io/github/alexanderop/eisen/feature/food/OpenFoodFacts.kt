@@ -183,12 +183,9 @@ private fun foodOf(product: JsonObject, barcode: String, lang: String = "en"): F
     )
 }
 
-/** A named protein pudding is more specific than the dairy dessert or supplement category on a new import. */
 private fun productIcon(product: JsonObject, name: String, code: String): FoodIcon? {
-    ehrmannCup(code)?.let { return it }
-    if (name.contains("pudding", ignoreCase = true)) {
-        guessIcon(name, brandOf(product))?.takeIf { it.isProteinPudding }?.let { return it }
-    }
+    packageIcon(name, brandOf(product), code)?.let { return it }
+    if (name.contains("pudding", ignoreCase = true) && guessIcon(name) == FoodIcon.PROTEIN_PUDDING) return FoodIcon.PROTEIN_PUDDING
     return iconOfCategories(categoriesOf(product))
 }
 

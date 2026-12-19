@@ -1,6 +1,6 @@
 """Cuts the food icons out of their sheets.
 
-    python3 cut.py <folder with 0.png … 13.png> <res/drawable-nodpi>
+    python3 cut.py <folder with 0.png … 26.png> <res/drawable-nodpi>
 
 Sheets 0–6 have six icons in three columns and two rows on one flat dark colour.
 Single-icon sheets like 7.png are already padded squares with transparency.
@@ -26,6 +26,19 @@ SHEETS = [
     ["ehrmann_hazelnut"],
     ["ehrmann_pistachio"],
     ["ehrmann_white_choc"],
+    ["andechser_skyr"],
+    ["andechser_vanilla"],
+    ["andechser_jar"],
+    ["gustavo_margherita"],
+    ["gustavo_salame"],
+    ["gustavo_prosciutto"],
+    ["gustavo_tonno"],
+    ["gustavo_spinaci"],
+    ["gustavo_piccante"],
+    ["gustavo_formaggi"],
+    ["gustavo_due_salame"],
+    ["gustavo_new_york"],
+    ["gustavo_tricolore"],
 ]
 SIZE = 160      # the file's edge in pixels: 40 dp on the densest screens
 INSIDE = 148    # the icon's longer edge inside it

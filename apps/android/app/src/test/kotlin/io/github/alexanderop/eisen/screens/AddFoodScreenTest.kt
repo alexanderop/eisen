@@ -103,6 +103,32 @@ class AddFoodScreenTest {
         screen.has("Picture: Ehrmann White Choc")
     }
 
+    @Test fun `Andechs Skyr and Gustavo Gusto Salame keep their pictures in a shared meal`() = with(screen) {
+        fun add(name: String, picture: String, kcal: Int) {
+            tap("New food")
+            tap("Name")
+            type(name)
+            has("Picture: $picture")
+            tap("calories per 100 g 0 kcal")
+            type(kcal.toString())
+            tap("Save food")
+            tap("Add $kcal kcal to the plate")
+        }
+        tap("+ Add food")
+        add("Andechs Skyr", "Andechser Skyr", 60)
+        add("Gustavo Gusto Pizza Salame", "Gustavo Salame", 250)
+        tap("Log 310 kcal")
+        tap("10:00, 2 foods, 310 kcal")
+        tap("Andechs Skyr, 100 g, 60 kcal")
+        has("Picture: Andechser Skyr")
+        tap("Close")
+        tap("Gustavo Gusto Pizza Salame, 100 g, 250 kcal")
+        tap("Picture: Gustavo Salame")
+        has("Andechser Skyr jar", "Andechser Vanilla", "Gustavo Tricolore")
+        tap("Gustavo Piccante")
+        has("Picture: Gustavo Piccante")
+    }
+
     @Test fun `a food goes onto the plate and is logged in two taps`() {
         screen.tap("+ Add food")
         screen.tap("Put Banana on the plate")
