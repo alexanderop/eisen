@@ -12,6 +12,19 @@ import org.robolectric.annotation.Config
 class ProgressCardsScreenTest {
     @get:Rule val app = EisenApp("food")
 
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun firstWeighInAndTrendStayInViewAsTheCardCatalogGrows() = with(app.screen) {
+        tab("Progress")
+        tap("History")
+        tap("Summary")
+        tap("Body")
+        inView("Log weight")
+        tap("Log weight")
+        tap("Save 80 kg")
+        inView("Log weight", "Weight over time, 1 weight, trend 80 kg, from 80 kg today")
+        has("Pin Weight trend to Today", "Pin Carbs to Today", "Pin Fat to Today")
+    }
+
     @Test fun addReorderCancelAndRemoveEveryCard() = with(app.screen) {
         inView("Choose progress cards", "Start workout")
         gone("At a glance", "Customize")
