@@ -20,7 +20,7 @@ import io.github.alexanderop.eisen.core.ui.*
 internal fun CardMiniature(card: ProgressCard) {
     val mix = card.mix
     when {
-        card.insight is WorkoutDuration -> Sparkline(card, Modifier.width(64.dp).height(28.dp))
+        card.insight is WorkoutDuration || card.insight is MaxHistory -> Sparkline(card, Modifier.width(64.dp).height(28.dp))
         card.insight != null -> InsightMiniature(card.insight)
         mix == null -> Sparkline(card, Modifier.width(64.dp).height(28.dp))
         mix.total > 0 -> MixChart(mix, card.group == CardGroup.FOOD, Modifier.size(36.dp))

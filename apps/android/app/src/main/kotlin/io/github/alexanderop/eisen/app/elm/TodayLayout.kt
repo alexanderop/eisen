@@ -28,12 +28,13 @@ enum class TodayPreset(val label: String) {
     fun layout() = TodayLayout(when (this) {
         BALANCED -> listOf(listOf("@greeting"), listOf("@workout"), listOf("@food", "@week"),
             listOf("steps", "weight", "protein"), listOf("@planner"))
-        STRENGTH -> listOf(listOf("@workout"), listOf("volume", "sessions"), listOf("muscle-sets"),
+        STRENGTH -> listOf(listOf("@workout"), listOf("big-three"),
+            listOf("1rm:bench", "rep-records:bench"), listOf("volume", "sessions"), listOf("muscle-sets"),
             listOf("protein", "weight", "streak"), listOf("@planner"))
         CARDIO -> listOf(listOf("steps"), listOf("time", "@bonus"), listOf("training-mix"),
             listOf("running", "sessions", "streak"), listOf("@last"))
         FOOD -> listOf(listOf("@food"), listOf("protein", "weight"), listOf("@bonus", "steps", "@weigh"),
-            listOf("protein-sources"))
+            listOf("top-foods"), listOf("protein-sources"))
         BLANK -> emptyList()
     }, level = this != FOOD && this != BLANK)
 }

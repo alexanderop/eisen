@@ -118,6 +118,7 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
     val byId = exercises.associateBy { it.id }
     val byName = exercises.groupBy { it.name.trim().lowercase() }
     val history = model.state.history.filter { it.startedAt <= model.now }.sortedBy { it.startedAt }
+    val records = StrengthRecords(model.settings.unit)
     val groups = GROUPS.associateWith { MuscleWork(it, 0, null) }.toMutableMap()
     val ratings = MutableList(MAX_RIR + 1) { 0 }
     var total = 0
@@ -130,7 +131,9 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
     }
     for (workout in history) {
         val day = model.epochDay(workout.startedAt)
+        val session = StrengthSession(workout.startedAt, LocalDate.ofEpochDay(day), workout.name)
         for (log in workout.exercises) {
+            records.record(session, log, workout.unit)
             record(byId[log.id], day, log.sets.count { it != null })
             if (today - day < 28) for (i in log.sets.indices) {
                 if (!canRate(log, i)) continue
@@ -142,8 +145,13 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
     for (session in model.state.activitySessions) {
         if (session.loggedAt > model.now) continue
         val day = model.epochDay(session.loggedAt)
+        val activity = StrengthSession(session.loggedAt, LocalDate.ofEpochDay(day), session.routine.name)
         for (block in session.routine.blocks) for (set in block.metrics.sets) {
-            record(byName[set.exercise.trim().lowercase()]?.singleOrNull(), day, 1)
+            val exercise = byName[set.exercise.trim().lowercase()]?.singleOrNull()
+            record(exercise, day, 1)
+            if (exercise != null && canHaveLiftGoal(exercise)) {
+                records.record(activity, exercise.id, set.grams / 1000.0, WeightUnit.KG, set.reps)
+            }
         }
     }
 
@@ -167,6 +175,7 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
             val points = (insight as? WorkoutDuration)?.sessions.orEmpty()
             add(ProgressCard(key, title, group, if (insight is WorkoutDuration) "min" else "", description, points, insight = insight))
         }
+        addAll(records.cards(lifts))
         addCard("muscle-sets", "Sets by muscle group", "Working sets in the last 7 days. Each set counts once for its primary group. Unmatched exercises count as Other.",
             MuscleSets(groups.values.sortedByDescending { it.sets }))
         addCard("last-trained", "Last trained", "Days since each group’s last working set, longest gap first. Never means no set has been logged.",

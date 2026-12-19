@@ -159,7 +159,7 @@ private fun MetricReading(card: ProgressCard, point: CardPoint, change: String?,
 }
 
 @Composable
-private fun ReadingLines(card: ProgressCard, points: List<CardPoint>, index: Int, select: (Int) -> Unit) {
+internal fun ReadingLines(card: ProgressCard, points: List<CardPoint>, index: Int, select: (Int) -> Unit) {
     val readings = points.mapIndexedNotNull { i, p -> p.value?.let { ChartPoint(i.toLong(), it) } }
     val averages = card.averages.takeLast(points.size)
     val series = buildList {

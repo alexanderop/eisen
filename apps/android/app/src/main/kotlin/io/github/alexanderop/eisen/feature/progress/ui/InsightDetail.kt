@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -57,9 +58,13 @@ import kotlin.math.sin
  * card's question, the picture that shows it, then the numbers and rows behind it.
  */
 @Composable
-internal fun InsightDetail(model: Model, card: ProgressCard, insight: TrainingInsight, scroll: ScrollState) {
+internal fun InsightDetail(model: Model, card: ProgressCard, insight: TrainingInsight, scroll: ScrollState, addFood: (String?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (insight) {
+            is TopFoods -> FoodRankingDetail(model, insight, card.tint(), addFood)
+            is BigThree -> BigThreeDetail(insight)
+            is RepRecords -> RepRecordDetail(insight)
+            is MaxHistory -> MaxDetail(card, insight)
             is MuscleSets -> MuscleSetsDetail(insight)
             is LastTrained -> LastTrainedDetail(insight)
             is SetEffort -> EffortDetail(insight)
@@ -675,4 +680,96 @@ private fun FollowThroughDetail(insight: FollowThrough) {
         }
     }
     Caption("Filled: completed. Outlined: missed. Green: sessions beyond the plan.")
+}
+
+@Composable
+private fun FoodRankingDetail(model: Model, insight: TopFoods, tint: Color, add: (String?) -> Unit) {
+    val first = insight.foods.firstOrNull()
+    if (first == null) {
+        EmptyPanel("No foods in the last 28 days", "Choose a food in your diary to start your list.")
+        Button(onClick = { add(null) }, modifier = Modifier.fillMaxWidth()) { Text("Log food") }
+        return
+    }
+    var selected by rememberSaveable { mutableStateOf(first.id) }
+    val food = insight.foods.firstOrNull { it.id == selected } ?: first
+    Headline(food.name, food.days.toString(), if (food.days == 1) "day" else "days", "Last 28 days", tint)
+    InsightStats(listOf(
+        InsightStat("Times logged", food.logs.toString()),
+        InsightStat("Total kcal", food.kcal.toString()),
+        InsightStat("Total protein", "${formatNumber(roundTo(food.protein, .1))} g"),
+    ))
+    val currentName = food.currentName(model)
+    if (currentName != null) {
+        Button(onClick = { add(food.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text("Log $currentName again")
+        }
+    } else Caption("This food is no longer in your library.")
+    Column(Modifier.selectableGroup()) {
+        for (row in insight.foods) {
+            PickRow(food.id == row.id, { selected = row.id }, tint, row.name, counted(row.days, "day"),
+                detail = "Last logged · ${row.lastDay}", fraction = row.days.toFloat() / first.days)
+        }
+    }
+}
+
+@Composable
+private fun BigThreeDetail(insight: BigThree) {
+    InsightSection("Heaviest sets · All time")
+    for (lift in insight.lifts) {
+        val set = lift.heaviest
+        Column(Modifier.fillMaxWidth().clip(TileShape).background(EisenColors.Muted).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(lift.name, style = MaterialTheme.typography.titleMedium)
+            if (set == null) Caption("Log a weighted set of ${lift.name} to see it here.")
+            else {
+                Text(set.set, color = Mint, style = MaterialTheme.typography.titleLarge)
+                Caption("${set.workout} · ${set.date}")
+                lift.bestEstimate?.let {
+                    Text("Best estimated 1RM · ${it.estimatedWeight}", fontWeight = FontWeight.SemiBold)
+                    Caption("${it.set} · ${it.date}")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RepRecordDetail(insight: RepRecords) {
+    val first = insight.records.firstOrNull()
+    if (first == null) {
+        EmptyPanel(insight.subject, "Log a weighted set to see your rep records.")
+        return
+    }
+    var selected by rememberSaveable { mutableIntStateOf(first.reps) }
+    val set = insight.records.firstOrNull { it.reps == selected } ?: first
+    Headline("${insight.subject} · ${counted(set.reps, "rep")}", formatNumber(set.load), set.unit.label,
+        "${set.workout} · ${set.date}")
+    val peak = insight.records.maxOf { it.load }
+    Column(Modifier.selectableGroup()) {
+        for (row in insight.records) PickRow(row.reps == set.reps, { selected = row.reps }, Mint,
+            counted(row.reps, "rep"), row.weight, detail = row.date.toString(), fraction = (row.load / peak).toFloat())
+    }
+}
+
+@Composable
+private fun MaxDetail(card: ProgressCard, insight: MaxHistory) {
+    if (insight.sessions.isEmpty()) {
+        EmptyPanel(insight.subject, "Log a weighted set of 1–10 reps to see your estimate.")
+        return
+    }
+    var cursor by rememberSaveable { mutableIntStateOf(insight.sessions.lastIndex) }
+    val index = cursor.coerceIn(insight.sessions.indices)
+    val set = insight.sessions[index]
+    Headline(insight.subject, formatNumber(set.estimate), set.unit.label, "${set.set} · ${set.date}")
+    Text(set.workout, style = MaterialTheme.typography.titleMedium)
+    insight.best?.let { Caption("All-time best · ${it.estimatedWeight} from ${it.set} · ${it.date}") }
+    if (insight.sessions.size > 1) ReadingLines(card, card.points, index) { cursor = it }
+    InsightSection("Recent workouts")
+    Column(Modifier.selectableGroup()) {
+        for (i in insight.sessions.indices.reversed()) {
+            val row = insight.sessions[i]
+            PickRow(i == index, { cursor = i }, EisenColors.Primary, row.workout, row.estimatedWeight,
+                detail = "${row.date} · ${row.set}")
+        }
+    }
 }

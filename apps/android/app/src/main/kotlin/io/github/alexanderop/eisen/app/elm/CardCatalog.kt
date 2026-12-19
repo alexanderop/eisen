@@ -8,7 +8,7 @@ internal enum class CardShelf(val label: String) {
     fun includes(card: ProgressCard) = when (this) {
         ALL -> true
         TODAY -> false
-        CHARTS -> card.insight == null || card.insight is WorkoutDuration
+        CHARTS -> card.insight == null || card.insight is WorkoutDuration || card.insight is MaxHistory
         TRAINING -> card.group == CardGroup.TRAINING || card.group == CardGroup.VOLUME
         LIFTS -> card.group == CardGroup.LIFTS
         ACTIVITY -> card.group == CardGroup.ACTIVITY
@@ -38,6 +38,10 @@ internal fun ProgressCards.catalog(
                 "weight", "weight-trend" -> "scale weigh in"
                 "protein", "carbs", "fat" -> "nutrition macros"
                 "energy" -> "nutrition kcal"
+                "top-foods" -> "top five favorites favourites frequent"
+                "big-three" -> "benchmarks big 3 personal bests"
+                "1rm" -> "1 rm one rep maximum e1rm"
+                "rep-records" -> "personal bests pr"
                 "rir" -> "rir effort"
                 "sessions" -> "workouts"
                 "duration", "time" -> "minutes"

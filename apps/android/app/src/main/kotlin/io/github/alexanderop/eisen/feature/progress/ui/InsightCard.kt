@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.counted
@@ -69,6 +70,27 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
         CardTitle(card, small)
         insight.subject?.let { Text(it, color = EisenColors.MutedForeground, style = MaterialTheme.typography.labelLarge) }
         when (insight) {
+            is TopFoods -> FoodRanking(insight, small, card.tint())
+            is BigThree -> {
+                Note("Heaviest sets · All time")
+                for (lift in insight.lifts) {
+                    RecordRow(lift.name, lift.heaviest?.set ?: "No set yet", small)
+                }
+            }
+            is RepRecords -> {
+                if (insight.records.isEmpty()) Text("Log a weighted set to see your rep records.")
+                for (set in insight.records.take(4)) RecordRow(counted(set.reps, "rep"), set.weight, small)
+                if (insight.records.size > 4) Note("View all ${insight.records.size} records")
+            }
+            is MaxHistory -> {
+                val last = insight.sessions.lastOrNull()
+                if (last == null) Text(insight.headline) else {
+                    Metric(insight.headline)
+                    Note("${card.points.last().label} · ${last.set}")
+                    if (insight.sessions.size > 1) Sparkline(card, Modifier.fillMaxWidth().height(if (small) 42.dp else 68.dp), grid = !small)
+                    insight.best?.let { Note("All-time best · ${it.estimatedWeight}") }
+                }
+            }
             is MuscleSets -> {
                 val maximum = insight.groups.maxOfOrNull { it.sets }?.coerceAtLeast(1) ?: 1
                 val colors = listOf(EisenColors.Primary, Sky, Lilac, Mint)
@@ -203,6 +225,37 @@ internal fun InsightMiniature(insight: TrainingInsight) {
                 for (g in insight.groups.take(3)) ProgressTrack(g.sets.toFloat() / max, EisenColors.Primary, animate = false)
             }
         }
-        is WorkoutDuration, is SameLoad, is LastTrained -> Unit
+        is TopFoods -> Column(mini, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            for (food in insight.foods) ProgressTrack(food.days.toFloat() / insight.foods.first().days, Color(0xffffb780), animate = false)
+        }
+        is BigThree, is RepRecords, is MaxHistory, is WorkoutDuration, is SameLoad, is LastTrained -> Unit
+    }
+}
+
+@Composable
+private fun RecordRow(label: String, value: String, small: Boolean) {
+    if (small || largeText()) Column {
+        Note(label)
+        Text(value, fontWeight = FontWeight.SemiBold)
+    } else Reading(label, value, Mint)
+}
+
+@Composable
+private fun FoodRanking(insight: TopFoods, small: Boolean, color: Color) {
+    val first = insight.foods.firstOrNull()
+    if (first == null) {
+        Text("Log foods in your diary to see your favorites.")
+        return
+    }
+    Note("Days logged · Last 28 days")
+    for (food in insight.foods) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(food.name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
+                Text(food.days.toString(), color = color, fontWeight = FontWeight.Bold)
+            }
+            ProgressTrack(food.days.toFloat() / first.days, color, height = 4.dp, animate = false)
+        }
     }
 }

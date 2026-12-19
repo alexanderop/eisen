@@ -98,8 +98,10 @@ private fun ProgressCards.suggestions(draft: List<String>): List<ProgressCard> {
     val pinned = draft.toSet()
     return options.filter { card ->
         card.key !in pinned && variants(card).size == 1 &&
-            ((card.mix?.total ?: 0.0) > 0 || card.points.any { (it.value ?: 0.0) > 0 })
-    }.sortedByDescending { it.mix != null }
+            ((card.insight is TopFoods && card.insight.foods.isNotEmpty()) ||
+                (card.insight is BigThree && card.insight.logged > 0) ||
+                (card.mix?.total ?: 0.0) > 0 || card.points.any { (it.value ?: 0.0) > 0 })
+    }.sortedByDescending { it.mix != null || it.insight is TopFoods || it.insight is BigThree }
 }
 
 @Composable
@@ -116,7 +118,8 @@ private fun QuickAdd(suggestions: List<ProgressCard>, add: (ProgressCard) -> Uni
                     }
                     Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(card.reading(card.latest), Modifier.weight(1f), color = EisenColors.MutedForeground,
+                        Text(card.insight?.headline ?: card.reading(card.latest), Modifier.weight(1f), color = EisenColors.MutedForeground,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall)
                         CardMiniature(card)
                     }
