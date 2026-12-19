@@ -56,6 +56,8 @@ class MealArtTest {
             "Milchreis & pudding" to listOf("Ehrmann High Protein Pudding", "Zimt Milchreis", "Beeren", "Honig"),
             "Pudding & berries" to listOf("High Protein Pudding", "Blueberries", "Honey"),
             "Pudding & berries" to listOf("Dr. Oetker High Protein Pudding Schoko", "Beeren"),
+            "Pudding & berries" to listOf("Ehrmann High Protein Pudding Pistazie", "Himbeeren"),
+            "Milchreis & pudding" to listOf("Ehrmann High Protein White Choc Style Pudding", "Milchreis"),
             "Bread & cheese" to listOf("Alnatura Eiweißbrot", "Protein Käse"),
             "Bean & feta salad" to listOf("Kidneybohnen", "Tomaten gewürfelt", "Feta Light", "Eier", "Oliven", "Thunfisch"),
             "Salmon & cottage cheese" to listOf("Räucherlachs", "Körniger Frischkäse"),

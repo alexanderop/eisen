@@ -69,6 +69,7 @@ private fun ingredient(name: String, icon: FoodIcon): Ingredient {
     val text = normalName(name)
     fun has(vararg words: String) = words.any { it in text }
     // Scanned cereals and desserts can carry the broad category of protein supplements or rice.
+    if (icon.isProteinPudding) return PUDDING
     if (has("crispies", "crispys", "krispies") && has("protein", "eiweiss") &&
         icon in setOf(FoodIcon.CEREAL, FoodIcon.SHAKE, FoodIcon.PLATE)) return CRISPIES
     if (has("milchreis", "rice pudding") && icon in setOf(FoodIcon.RICE, FoodIcon.YOGURT, FoodIcon.PLATE)) return RICE_PUDDING
@@ -93,7 +94,6 @@ private fun ingredient(name: String, icon: FoodIcon): Ingredient {
         FoodIcon.NUTS -> NUT
         FoodIcon.BAR -> BAR
         FoodIcon.CHOCOLATE -> if (has("peanut butter cup", "erdnussbutter cup")) PEANUT_CUP else COCOA
-        FoodIcon.PROTEIN_PUDDING -> PUDDING
         FoodIcon.YOGURT -> when {
             has("skyr") -> SKYR
             has("pudding") -> PUDDING

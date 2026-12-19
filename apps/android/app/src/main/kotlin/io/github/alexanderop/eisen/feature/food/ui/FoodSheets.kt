@@ -395,7 +395,7 @@ private fun OwnSheet(sheet: FoodSheet.Own, editing: Food?, dispatch: (Msg) -> Un
     var serving by rememberSaveable(read) { mutableDoubleStateOf(editing?.serving ?: read?.serving ?: 0.0) }
     val unit = editing?.unit ?: read?.unit ?: FoodUnit.G
     // Until a picture is chosen, the one the name typed suggests.
-    val icon = sheet.icon ?: guessIcon(name) ?: FoodIcon.PLATE
+    val icon = sheet.icon ?: guessIcon(name, barcode = editing?.barcode ?: sheet.barcode) ?: FoodIcon.PLATE
     val focus = remember { FocusRequester() }
     // Filled from a photo: the name is what is left to type.
     LaunchedEffect(read) { if (read != null) focus.requestFocus() }

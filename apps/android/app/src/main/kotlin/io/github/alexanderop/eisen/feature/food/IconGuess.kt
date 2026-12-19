@@ -179,14 +179,47 @@ private fun guessIn(text: String): FoodIcon? {
         ?.word?.icon
 }
 
+// A scan sometimes says only "High Protein Pudding". The EAN of the individual 200 g cup identifies the flavour.
+private val ehrmannCups = mapOf(
+    "4002971243703" to FoodIcon.EHRMANN_CHOCOLATE,
+    "4002971243802" to FoodIcon.EHRMANN_VANILLA,
+    "4002971243901" to FoodIcon.EHRMANN_CARAMEL,
+    "4002971244403" to FoodIcon.EHRMANN_HAZELNUT,
+    "4002971280906" to FoodIcon.EHRMANN_PISTACHIO,
+    "4002971275902" to FoodIcon.EHRMANN_WHITE_CHOC,
+)
+
+internal val FoodIcon.isProteinPudding: Boolean
+    get() = this == FoodIcon.PROTEIN_PUDDING || this in ehrmannCups.values
+
+internal fun ehrmannCup(barcode: String?): FoodIcon? = barcode?.let { ehrmannCups[it.removePrefix("0")] }
+
+private fun ehrmannFlavour(text: String): FoodIcon? {
+    fun has(vararg parts: String) = parts.any { it in text }
+    return when {
+        has("white choc", "whitechoc", "weisse schoko", "weisseschoko") -> FoodIcon.EHRMANN_WHITE_CHOC
+        has("pistach", "pistaz") -> FoodIcon.EHRMANN_PISTACHIO
+        has("hazelnut", "haselnuss") -> FoodIcon.EHRMANN_HAZELNUT
+        has("caramel", "karamell") -> FoodIcon.EHRMANN_CARAMEL
+        has("vanill") -> FoodIcon.EHRMANN_VANILLA
+        has("choc", "schoko") -> FoodIcon.EHRMANN_CHOCOLATE
+        else -> null
+    }
+}
+
 /**
  * The picture [name] suggests, or null when no word of it says what it is. The head of the name first (before a comma
  * or a word like "mit"), then the whole name. See the top of this file for how words match and which one wins.
  */
-fun guessIcon(name: String): FoodIcon? {
+fun guessIcon(name: String, brand: String = "", barcode: String? = null): FoodIcon? {
+    ehrmannCup(barcode)?.let { return it }
     val text = normalName(name)
     val all = tokens(text)
     val cut = all.drop(1).firstOrNull { it.text in AFTER_THE_HEAD }?.start
+    if ("pudding" in text && (all.any { it.text == "ehrmann" } || brand.equals("Ehrmann", ignoreCase = true))) {
+        val product = all.takeWhile { cut == null || it.start < cut }.joinToString(" ") { it.text }
+        if ("pudding" in product) ehrmannFlavour(product)?.let { return it }
+    }
     val comma = text.indexOf(',').takeIf { it > 0 }
     val head = listOfNotNull(cut, comma).minOrNull()?.let { text.substring(0, it) }
     return head?.let(::guessIn) ?: guessIn(text)

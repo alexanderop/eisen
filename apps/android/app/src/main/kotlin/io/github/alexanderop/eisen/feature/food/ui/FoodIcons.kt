@@ -52,6 +52,12 @@ fun drawableOf(icon: FoodIcon): Int = when (icon) {
     FoodIcon.NUTS -> R.drawable.food_nuts
     FoodIcon.YOGURT -> R.drawable.food_yogurt
     FoodIcon.PROTEIN_PUDDING -> R.drawable.food_protein_pudding
+    FoodIcon.EHRMANN_CHOCOLATE -> R.drawable.food_ehrmann_chocolate
+    FoodIcon.EHRMANN_VANILLA -> R.drawable.food_ehrmann_vanilla
+    FoodIcon.EHRMANN_CARAMEL -> R.drawable.food_ehrmann_caramel
+    FoodIcon.EHRMANN_HAZELNUT -> R.drawable.food_ehrmann_hazelnut
+    FoodIcon.EHRMANN_PISTACHIO -> R.drawable.food_ehrmann_pistachio
+    FoodIcon.EHRMANN_WHITE_CHOC -> R.drawable.food_ehrmann_white_choc
     FoodIcon.CHEESE -> R.drawable.food_cheese
     FoodIcon.BUTTER -> R.drawable.food_butter
     FoodIcon.OIL -> R.drawable.food_oil

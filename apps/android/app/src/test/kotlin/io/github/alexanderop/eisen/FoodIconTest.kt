@@ -208,6 +208,48 @@ class FoodIconTest {
         "High Protein Shake Schoko" to FoodIcon.SHAKE,
     )
 
+    @Test fun `Ehrmann pudding flavours work in German and English without changing other products`() = guesses(
+        "Ehrmann High Protein Pudding Schoko" to FoodIcon.EHRMANN_CHOCOLATE,
+        "Ehrmann High Protein Pudding Schoko mit Vanillesoße" to FoodIcon.EHRMANN_CHOCOLATE,
+        "Ehrmann High Protein Shake mit Schokopudding" to FoodIcon.SHAKE,
+        "Ehrmann High Protein Chocolate Pudding" to FoodIcon.EHRMANN_CHOCOLATE,
+        "Ehrmann High Protein Vanillepudding" to FoodIcon.EHRMANN_VANILLA,
+        "Ehrmann High Protein Pudding, Vanilla" to FoodIcon.EHRMANN_VANILLA,
+        "Ehrmann High Protein Pudding Karamell" to FoodIcon.EHRMANN_CARAMEL,
+        "Ehrmann High Protein Caramel Style Pudding" to FoodIcon.EHRMANN_CARAMEL,
+        "Ehrmann High Protein Pudding Milky Haselnuss" to FoodIcon.EHRMANN_HAZELNUT,
+        "Ehrmann High Protein Hazelnut Pudding" to FoodIcon.EHRMANN_HAZELNUT,
+        "EHRMANN Proteinpudding Pistazie" to FoodIcon.EHRMANN_PISTACHIO,
+        "Ehrmann High Protein Pudding Pistachio Style" to FoodIcon.EHRMANN_PISTACHIO,
+        "Ehrmann High Protein Pudding Weiße Schokolade" to FoodIcon.EHRMANN_WHITE_CHOC,
+        "Ehrmann High Protein White-Choc Style Pudding" to FoodIcon.EHRMANN_WHITE_CHOC,
+        "Ehrmann High Protein Pudding" to FoodIcon.YOGURT,
+        "Ehrmann High Protein Shake Schoko" to FoodIcon.SHAKE,
+        "Dr. Oetker High Protein Pudding Schoko" to FoodIcon.PROTEIN_PUDDING,
+    )
+
+    @Test fun `a cup barcode works without a flavour and a separate brand works without a known barcode`() {
+        val cups = mapOf(
+            "4002971243703" to FoodIcon.EHRMANN_CHOCOLATE,
+            "4002971243802" to FoodIcon.EHRMANN_VANILLA,
+            "4002971243901" to FoodIcon.EHRMANN_CARAMEL,
+            "4002971244403" to FoodIcon.EHRMANN_HAZELNUT,
+            "4002971280906" to FoodIcon.EHRMANN_PISTACHIO,
+            "4002971275902" to FoodIcon.EHRMANN_WHITE_CHOC,
+        )
+        val body = """{"product":{"product_name":"High Protein Pudding","categories_tags":["en:dairy-desserts"],"nutriments":{"energy-kcal_100g":76}}}"""
+        for ((code, picture) in cups) {
+            val food = (productAnswer(code, 200, body) as ProductAnswer.Found).food
+            assertEquals(code, picture, iconOf(food))
+            assertEquals(picture, iconOf(food.copy(icon = null)))
+            assertEquals(FoodIcon.YOGURT, iconOf(food.copy(icon = FoodIcon.YOGURT)))
+        }
+        val search = """{"hits":[{"code":"4056489000006","brands":["xx:ehrmann"],"product_name":"High Protein Pudding Schoko","categories":["en:dairy-desserts"]}]}"""
+        val hit = (searchAnswer(200, search) as SearchAnswer.Found).hits.single()
+        assertEquals(FoodIcon.EHRMANN_CHOCOLATE, iconOfHit(hit))
+        assertEquals(FoodIcon.EHRMANN_VANILLA, iconOf(skyr.copy(brand = "Ehrmann", name = "High Protein Pudding Vanilla")))
+    }
+
     @Test fun `the Schoko cup wins over broad import categories but a chosen picture still wins`() {
         val fields = """"code":"4056489000006","product_name":"High Protein Pudding Schoko","categories_tags":["en:dairy-desserts"]"""
         val hit = (searchAnswer(200, """{"hits":[{$fields}]}""") as SearchAnswer.Found).hits.single()
@@ -366,7 +408,7 @@ class FoodIconTest {
         val script = File("../scripts/food-icons/cut.py").readText()
         val sheets = Regex("""SHEETS = \[(.*?)\n\]""", RegexOption.DOT_MATCHES_ALL).find(script)?.groupValues?.get(1).orEmpty()
         val cut = Regex(""""([a-z_]+)"""").findAll(sheets).map { it.groupValues[1] }.toList()
-        assertEquals(43, enum.size)
+        assertEquals(49, enum.size)
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)

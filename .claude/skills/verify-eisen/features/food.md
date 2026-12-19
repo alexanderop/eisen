@@ -100,7 +100,8 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   Nothing is saved or logged until `Save food`.
 - `food-icons` a picture of what each food is, left of its name: in the day's entries, the add screen's rows, the plate,
   the "Again" chips, and 64 dp on top of the add sheet. A scanned product normally uses its Open Food Facts category.
-  "High Protein Pudding Schoko" gets the red Protein pudding cup even under dairy desserts. A plain food has its own
+  "High Protein Pudding Schoko" gets the red Protein pudding cup even under dairy desserts. Ehrmann puddings use
+  the flavour on the cup, recognized by barcode or by brand and name. A plain food has its own
   picture. Otherwise the app guesses from the English or German name and falls back to a plate. Tap the picture on
   the add sheet or own food form to open the picture grid. The choice is kept.
 

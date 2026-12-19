@@ -36,6 +36,12 @@ enum class FoodIcon(val label: String) {
     @SerialName("nuts") NUTS("Nuts"),
     @SerialName("yogurt") YOGURT("Yogurt"),
     @SerialName("protein_pudding") PROTEIN_PUDDING("Protein pudding"),
+    @SerialName("ehrmann_chocolate") EHRMANN_CHOCOLATE("Ehrmann Chocolate"),
+    @SerialName("ehrmann_vanilla") EHRMANN_VANILLA("Ehrmann Vanilla"),
+    @SerialName("ehrmann_caramel") EHRMANN_CARAMEL("Ehrmann Caramel"),
+    @SerialName("ehrmann_hazelnut") EHRMANN_HAZELNUT("Ehrmann Hazelnut"),
+    @SerialName("ehrmann_pistachio") EHRMANN_PISTACHIO("Ehrmann Pistachio"),
+    @SerialName("ehrmann_white_choc") EHRMANN_WHITE_CHOC("Ehrmann White Choc"),
     @SerialName("cheese") CHEESE("Cheese"),
     @SerialName("butter") BUTTER("Butter"),
     @SerialName("oil") OIL("Oil"),
@@ -106,7 +112,7 @@ object FoodIconOrNone : KSerializer<FoodIcon?> {
 // Which picture a thing shows
 
 /** The picture of [food]: its own icon, else a guess from its name, else the plate. */
-fun iconOf(food: Food): FoodIcon = food.icon ?: guessIcon(food.name) ?: FoodIcon.PLATE
+fun iconOf(food: Food): FoodIcon = food.icon ?: guessIcon(food.name, food.brand, food.barcode) ?: FoodIcon.PLATE
 
 /**
  * The picture of an [entry] (of the log or the plate): the icon of its food while the phone knows that food ([food],
