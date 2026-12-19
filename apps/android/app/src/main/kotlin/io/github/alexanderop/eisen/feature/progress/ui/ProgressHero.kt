@@ -55,7 +55,7 @@ internal fun WeekPicker(week: ProgressWeek, offset: Int, change: (Int) -> Unit, 
 }
 
 @Composable
-internal fun ProgressHero(model: Model, week: ProgressWeek, show: (String) -> Unit) {
+internal fun ProgressHero(model: Model, week: ProgressWeek, show: (String) -> Unit, pin: @Composable () -> Unit) {
     val today = planningToday(model)
     val goal = model.state.weeklyGoals.workouts
     val done = week.report.sessions
@@ -69,20 +69,24 @@ internal fun ProgressHero(model: Model, week: ProgressWeek, show: (String) -> Un
         else -> "${goal - done} left this week"
     }
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xff10171a))) {
-        Mountains(Modifier.matchParentSize(), current && done >= goal)
+        if (!current || done >= goal) Mountains(Modifier.matchParentSize(), current)
+        else Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xff232c23), Color(0xff151c1d)))))
         Column {
-            Column(Modifier.fillMaxWidth().clickable { show("goals") }.padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
-                Text(if (current) "WEEKLY GOAL" else "WEEK IN REVIEW", fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, color = Color(0xffd9e8e8))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text("$done", fontSize = 46.sp, lineHeight = 53.sp, fontWeight = FontWeight.ExtraBold)
-                    if (current) Text("/ $goal", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                    Text(if (current || done != 1) "sessions" else "session", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth().padding(end = 6.dp)) {
+                Column(Modifier.weight(1f).clickable { show("goals") }.padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
+                    Text(if (current) "WEEKLY GOAL" else "WEEK IN REVIEW", fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, color = Color(0xffd9e8e8))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                        Text("$done", fontSize = 32.sp, lineHeight = 39.sp, fontWeight = FontWeight.ExtraBold)
+                        if (current) Text("/ $goal", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Text(if (current || done != 1) "sessions" else "session", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(message, Modifier.weight(1f, fill = false), fontSize = 14.sp)
+                        Icon(Icons.ChevronRight, null, Modifier.size(17.dp))
+                    }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(message, Modifier.weight(1f, fill = false), fontSize = 14.sp)
-                    Icon(Icons.ChevronRight, null, Modifier.size(17.dp))
-                }
+                pin()
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 9.dp, start = 2.dp, end = 2.dp)) {
                 for (plan in week.plans) {

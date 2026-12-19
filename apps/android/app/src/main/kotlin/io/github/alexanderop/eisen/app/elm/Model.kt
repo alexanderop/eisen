@@ -396,6 +396,8 @@ data class Navigation(
     val timerPage: TimerPage = TimerPage.WODS,
     /** Counts taps on the Timer tab while it shows, so its page scrolls back to the top. */
     val timerTop: Int = 0,
+    /** All progress from Today always opens the current week at the top. */
+    val progressTop: Int = 0,
     val exerciseLibrary: Boolean = false,
 )
 

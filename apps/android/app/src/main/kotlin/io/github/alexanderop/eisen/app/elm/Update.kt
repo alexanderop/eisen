@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.app.state.AppState
+import io.github.alexanderop.eisen.app.state.cleanTodayCards
 import io.github.alexanderop.eisen.feature.food.localDay
 import io.github.alexanderop.eisen.feature.timer.aligned
 import io.github.alexanderop.eisen.feature.workout.HOLD_LEAD_IN_SECONDS
@@ -61,6 +62,9 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
                 val followsToday = model.food.day == today(model) && today(model) != today(refreshed)
                 withDailies(if (followsToday) refreshed.food { it.copy(day = today(refreshed)) } else refreshed).only()
             }
+            is Msg.Home.SetCards -> model.withState {
+                it.copy(todayCards = cleanTodayCards(msg.keys))
+            }.only()
             is Msg.Home.Preferences -> model.withState {
                 it.copy(greetingName = msg.name.trim().take(24), morningWeighIn = msg.weighIn)
             }.only()
@@ -409,6 +413,7 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
         is Msg.Nav.ShowTimerPage -> nav
         is Msg.Nav.SelectTab -> nav.copy(tab = msg.tab)
         is Msg.Nav.ShowHistory -> nav.copy(history = msg.view)
+        Msg.Nav.OpenProgress -> nav.copy(tab = Tab.HISTORY, history = HistoryView.OVERVIEW, progressTop = nav.progressTop + 1)
         is Msg.Nav.ShowTrain -> nav.copy(tab = Tab.WORKOUTS, exerciseLibrary = msg.exerciseLibrary, routine = null)
         Msg.Nav.OpenTrainingLog -> nav.copy(tab = Tab.HISTORY, history = HistoryView.LOG)
         Msg.Nav.OpenMedals -> nav.copy(tab = Tab.HISTORY, history = HistoryView.MEDALS)

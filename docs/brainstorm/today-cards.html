@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eisen · Progress on Today</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#45484f);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:816px;margin:auto}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.phone{
+  --ink:#f4f5f7;--lime:#c8f031;--dim:#a4abb7;--line:#2b2f37;--panel:#17191e;--soft:#22252c;--bg:#0b0c0e;
+  --blue:#81c7ff;--violet:#c7a6ff;--peach:#ffb780;
+  color:var(--ink);background:var(--bg);color-scheme:dark;isolation:isolate;position:relative;
+  border-radius:28px;overflow:hidden;height:764px;display:flex;flex-direction:column;
+  font-variant-numeric:tabular-nums;letter-spacing:-.12px
+}
+.screen,.sheet-body{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 16px 16px}
+h1,h2,h3,p{margin:0;text-wrap:pretty}
+h1{font-size:30px;line-height:1.15;letter-spacing:-1.1px;font-weight:780}
+h2{font-size:21px;line-height:1.2;letter-spacing:-.55px}
+h3{font-size:16px;letter-spacing:-.25px}
+button,input{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;min-width:0}
+button{padding:0;min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-weight:600;touch-action:manipulation;transition:background-color .15s,filter .15s,transform .15s}
+button:hover{background-color:#ffffff0b}
+button:active{transform:scale(.976)}
+button:disabled{opacity:.28;pointer-events:none}
+button:focus-visible,input:focus-visible{outline:2px solid #6abaff;outline-offset:-2px}
+svg{width:21px;height:21px;flex:none;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.85}
+.row,.between,header,footer,.metric,.editrow,.days,.templates{display:flex;align-items:center;gap:10px}
+.between,header,.days{justify-content:space-between}
+.fill{flex:1;min-width:0;overflow-wrap:anywhere}
+.block{display:block;width:100%;text-align:left}
+.muted,small,p{color:var(--dim);font-weight:450}
+small{display:block;font-size:12px;line-height:1.45;margin-top:3px}
+.label{font-size:11px;letter-spacing:1.25px;font-weight:750;text-transform:uppercase}
+.lime,.text,.pin[aria-pressed=true]{color:var(--lime)}
+.text{font-size:13px;border-radius:12px;padding:0 4px}
+.text svg,.mini svg:not(.plot){width:17px;height:17px}
+.square,.pin{border-radius:50%;width:48px;flex:none}
+.primary,.soft{border-radius:14px;background:var(--soft);font-weight:700;padding:0 16px}
+.primary{color:#111508;background:var(--lime)}
+.phone .primary:hover,.phone button.card:hover,.phone .soft:hover{filter:brightness(1.13)}
+.card{background:var(--panel);border-radius:19px;overflow:hidden}
+.hero{height:166px;margin:0 -16px;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:6px 12px 6px 18px}
+.hero img,.hero:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;z-index:-2}
+.hero:after{content:"";z-index:-1;background:linear-gradient(#0006,transparent 42%,#0b0c0e45 60%,var(--bg))}
+.hero header{font-size:14px;font-weight:600;color:white;text-shadow:0 1px 5px #0008;gap:2px}
+.hero h1{text-shadow:0 2px 6px #0006}
+.level{font-size:12px;display:flex;align-items:center;gap:4px;padding:5px 9px;border-radius:24px;background:#11141bd6}
+.level svg{color:var(--lime);width:15px;height:15px}
+.plan{padding:14px 0 16px;margin-bottom:5px;border-bottom:1px solid var(--line)}
+.plan .primary{border-radius:16px;gap:5px}
+.plan svg{width:16px;height:16px;fill:currentColor}
+.plan h3{font-size:18px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:5px 0 8px}
+.wide,.mini:last-child:nth-child(even){grid-column:1/-1}
+.mini:last-child:nth-child(even){display:grid;grid-template-columns:1fr 44%;min-height:110px;gap:4px}
+.mini:last-child:nth-child(even) :is(.plot,.track){grid-area:1/2/4/3;align-self:center;height:auto}
+.mini:last-child:nth-child(even) .plot{height:42px}
+.feature,.mini{padding:15px;text-align:left;display:flex;align-items:stretch;flex-direction:column;justify-content:space-between;gap:7px}
+.feature{background:linear-gradient(115deg,color-mix(in srgb,var(--tone) 6%,var(--panel)),var(--panel) 70%)}
+.name{font-weight:650;font-size:15px;text-align:left;line-height:1.25}
+.name svg,.tone{color:var(--tone)}
+.value{font-size:34px;line-height:1.1;font-weight:750;letter-spacing:-1px}
+.unit{font-size:.61em;color:#c0c6d0;letter-spacing:-.25px;font-weight:550}
+.delta{font-size:13px;letter-spacing:.1px;font-weight:650;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;background:color-mix(in srgb,var(--tone) 10%,transparent);color:var(--tone);border-radius:8px}
+.delta svg{width:16px;height:16px}
+.axis{font-size:11px;color:var(--dim);font-weight:500;gap:4px}
+.plot{display:block;width:100%;height:62px;overflow:visible;color:var(--tone)}
+.mini{min-height:126px;padding:14px;gap:8px}
+.mini .name{font-size:13px;gap:6px}
+.mini .value{font-size:25px;letter-spacing:-.65px}
+.mini .plot{height:26px}
+.mini small{margin:0}
+.track{display:flex;gap:4px;margin:4px 0 2px}
+.track i{height:7px;background:#363a43;border-radius:5px;flex:1}
+.track i.done{background:var(--tone)}
+.more{margin:0 auto}
+.top{height:65px;gap:0;margin-right:-8px}
+.tabs{display:flex;gap:16px;margin:0 -16px;overflow:auto;scrollbar-width:none;padding:0 16px;border-bottom:1px solid var(--line)}
+.tabs button{position:relative;font-size:13px;min-height:41px;color:var(--dim)}
+.tabs button[aria-pressed=true]{color:var(--lime)}
+.tabs button[aria-pressed=true]:after{content:"";background:currentColor;height:3px;position:absolute;bottom:0;left:0;right:0;border-radius:5px 5px 0 0}
+.week{margin:16px 0 18px;background:linear-gradient(130deg,#232c23,#151c1d);padding:15px 16px;position:relative}
+.week .pin{margin:-8px -8px 0 0;align-self:start}
+.week .value{font-size:29px;margin-top:5px}
+.days{margin-top:16px;gap:2px}
+.day{font-size:11px;color:#c0c9c5;text-align:center;display:grid;gap:6px;justify-items:center}
+.dot{display:grid;place-items:center;border-radius:50%;height:28px;width:28px;font-size:12px;background:#ffffff13;font-weight:600}
+.dot svg{width:16px;height:16px;stroke-width:2.6}
+.done .dot{background:var(--lime);color:#161d0a}
+.current,.current .dot{color:var(--lime)}
+.current .dot{outline:1.5px solid var(--lime);outline-offset:2px}
+.hint{font-size:13px;margin:5px 0 13px}
+.group{margin:15px 0 9px;font-size:15px;font-weight:650}
+.metric,.editrow{padding:0 5px 0 13px;gap:0}
+.metric+.metric,.editrow+.editrow{border-top:1px solid var(--line)}
+.metric .open{min-height:69px;gap:9px;text-align:left;padding-right:6px}
+.metric .plot{width:29%;height:26px}
+.metric .name{font-size:14px}
+.metric small{font-weight:500;font-size:13px}
+.metric .tone{white-space:nowrap;margin-left:6px;font-size:12px}
+.group small{margin:0;font-size:12px;color:var(--dim)}
+.pin{color:#9097a3}
+.pin svg{width:19px;height:19px;transform:rotate(32deg)}
+.pin[aria-pressed=true] svg{fill:currentColor}
+footer{padding:7px 5px 10px;justify-content:space-around;gap:0;background:#15171b;border-top:1px solid #ffffff08}
+footer button{flex-direction:column;gap:3px;flex:1;color:var(--dim);font-size:11px;min-height:52px;font-weight:550}
+footer span{border-radius:16px;width:51px;height:30px;display:grid;place-items:center}
+footer .active{color:var(--lime)}
+footer .active span{background:var(--lime);color:#151804}
+footer .add{max-width:44px;background:var(--soft);border-radius:50%;min-height:44px;color:var(--ink)}
+.overlay{position:absolute;inset:0;background:#0009;display:flex;align-items:end;z-index:2}
+.sheet{display:flex;flex-direction:column;max-height:94%;width:100%;background:#15171b;border-radius:25px 25px 0 0;padding-top:10px;animation:open .18s ease-out}
+.sheet:before{content:"";margin:0 auto 6px;width:38px;min-height:4px;background:#535760;border-radius:10px}
+.sheet header{padding:0 9px 5px 17px}
+.sheet .card{background:#202329}
+.sheet .metric+.metric,.sheet .editrow+.editrow{border-color:#333741}
+.editrow{min-height:58px;font-size:14px;font-weight:600}
+.editrow .square{color:#d0d5df}
+.editrow .square:last-child{color:#ff9797}
+.search{width:100%;border-radius:14px;background:#0b0c0e;padding:0 14px;min-height:47px;margin-bottom:10px}
+.sheet .save{margin:10px 16px 18px}
+.detail{padding:16px;margin:8px 0 16px}
+.detail .plot{height:105px;margin:20px 0 9px}
+.segment{display:flex;background:var(--bg);border-radius:15px;padding:3px;gap:4px;margin-top:16px}
+.segment button{flex:1;font-size:13px;border-radius:13px;min-height:42px}
+.segment [aria-pressed=true]{background:#363a42}
+.reading{padding:14px 13px;font-weight:600}
+.reading+.reading{border-top:1px solid #ffffff13}
+.toast{position:absolute;bottom:84px;left:14px;right:14px;z-index:3;background:#e8ebf0;color:#14161a;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;box-shadow:0 4px 20px #0004}
+.toast{pointer-events:none}
+.toast:empty{display:none}
+.templates{margin:10px auto 0;justify-content:center;font-size:13px;flex-wrap:wrap;gap:3px 6px}
+.templates span{margin-right:5px;color:var(--muted-foreground,#757981)}
+.templates button{min-height:38px;padding:0 9px;border-radius:10px}
+.templates button:hover,.templates button[aria-pressed=true]{background:var(--secondary,#80808020)}
+@keyframes open{from{transform:translateY(25px);opacity:.5}}
+@media(max-width:639px){main{max-width:408px}.pair{display:block}.phone+.phone{display:none}.templates span{width:100%;text-align:center}}
+@media(max-width:345px){.screen,.sheet-body{padding-inline:12px}.hero,.tabs{margin-inline:-12px}.mini{padding:11px}.tabs{gap:12px}.editrow{padding-left:9px}.name{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main>
+  <div class="pair">
+    <section class="phone"></section>
+    <section class="phone"></section>
+  </div>
+  <div class="templates" aria-label="Sample dashboards"></div>
+</main>
+<script>
+
+const paths = {
+  home:'M3 11 12 3l9 8v9h-6v-6H9v6H3z', train:'M4 7v10M7 5v14M17 5v14M20 7v10M7 12h10M2 12h2M20 12h2',
+  food:'M4 3v6q0 3 4 3t4-3V3M8 3v18M19 3q-4 2-4 10h4M19 3v18', progress:'M5 20V10m7 10V4m7 16v-7',
+  pin:'M7 3h10v2l-2 1v5l4 4v1H5v-1l4-4V6L7 5zM12 16v6', plus:'M5 12h14M12 5v14',
+  edit:'M3 21l4-1L21 6l-3-3L4 17zM15 6l3 3', up:'M6 15l6-6 6 6', down:'M6 9l6 6 6-6',
+  close:'M6 6l12 12M6 18 18 6', right:'M9 6l6 6-6 6', check:'M4 12l5 5L20 6',
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',
+  clock:'M12 3a9 9 0 1 0 .1 0M12 7v5l3 2', scale:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM7 9q5-4 10 0m-5 3 2-4',
+  bolt:'M14 2 4 14h7l-1 8 10-12h-7z', play:'M6 4v16l13-8z', trend:'M3 17l6-6 4 4 8-9M15 6h6v6',
+  medal:'M8 11 3 3h6l3 5 3-5h6l-5 8M12 10a6 6 0 1 0 .1 0M12 14v4m-2-2h4',
+  share:'M18 3a3 3 0 1 0 .1 0M18 15a3 3 0 1 0 .1 0M6 9a3 3 0 1 0 .1 0M9 11l6-4M9 13l6 4',
+  sliders:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0'
+}
+const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`
+const action = (act, body, cls='', label='', attrs='') =>
+  `<button data-action="${act}" class="${cls}" ${label ? `aria-label="${label}"` : ''} ${attrs}>${body}</button>`
+const square = (act, symbol, label, disabled=false) => action(act,icon(symbol),'square',label,disabled?'disabled':'')
+const phones = [...document.querySelectorAll('.phone')]
+const examples = {
+  Balanced:['bench','sessions','weight'], Strength:['squat','bench','deadlift'],
+  Consistency:['sessions','streak','time'], Nutrition:['protein','energy','weight'], Empty:[]
+}
+const metrics = {
+  bench: ['Bench press','kg',[57.5,60,62.5,60,62.5,65,65,67.5,65,70,70,72.5],'train','lime','Heaviest completed set per session'],
+  squat: ['Squat','kg',[80,82.5,85,87.5,90,90,92.5,90,95,97.5,100,102.5],'train','lime','Heaviest completed set per session'],
+  deadlift: ['Deadlift','kg',[100,105,110,110,115,110,115,120,120,125,122.5,125],'train','lime','Heaviest completed set per session'],
+  pull: ['Pull-up','reps',[8,9,10,12,10,12,13,14,12,16,15,18],'train','lime','Total reps per session'],
+  plank: ['Plank','s',[30,30,35,40,45,50,45,50,50,55,60,65],'clock','lime','Longest hold per session'],
+  volume: ['Volume lifted','kg',[6450,7810,8220,9750,8200,9500,8800,10100,11400,10800,12500,9420],'progress','lime','Weight × reps each week'],
+  sessions: ['Weekly goal','sessions',[1,3,2,0,4,3,2,4,3,4,4,3],'calendar','blue','Sessions completed each week',4],
+  time: ['Training time','min',[45,120,90,0,190,144,82,196,160,185,210,155],'clock','blue','Total training time each week'],
+  streak: ['Week streak','weeks',[1,2,3,0,1,2,3,4,5,6,7,8],'bolt','blue','Consecutive weeks with a session'],
+  distance: ['Running','km',[3,5,3,0,4,7,5,6,4,8,7,5],'trend','blue','Distance run each week'],
+  weight: ['Body weight','kg',[79.2,79,79.1,78.8,79,78.6,78.8,78.4,78.6,78.2,78.4,78.1],'scale','violet','Morning weigh-ins'],
+  protein: ['Protein','g',[95,120,130,110,140,123,128,142,107,135,155,88],'food','peach','Daily protein intake',150],
+  energy: ['Calories','kcal',[2240,1900,2100,2350,2000,2350,1950,2140,2300,2100,2200,1240],'bolt','peach','Daily energy intake',2400]
+}
+const groups = {
+  Strength:['bench','squat','deadlift','pull','plank','volume'],
+  Activity:['sessions','time','streak','distance'], Body:['weight','protein','energy']
+}
+const storageKey = 'eisen.today-cards.demo.v1'
+let pins = [...examples.Balanced]
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey))
+  if (Array.isArray(saved) && saved.every(id=>Object.hasOwn(metrics,id))) pins = [...new Set(saved)]
+} catch {} // Some embedded previews only support in-memory changes.
+let tab = 'Overview', reversed = false, gradient = 0
+const nameOf = id => metrics[id][0]
+const fmt = n => n.toLocaleString('en-US',{maximumFractionDigits:1})
+function stat(id,count=8) {
+  const [name,unit,values,symbol,color,description,goal] = metrics[id]
+  const weekly = id==='volume' || groups.Activity.includes(id)
+  const daily = groups.Body.includes(id)
+  const period = weekly?'weeks':daily?'days':'sessions'
+  const series = values.slice(-count)
+  const last = series.at(-1), diff = +(last-series[0]).toFixed(1)
+  const change = diff===0?'No change':`${diff>0?'+':'−'}${fmt(Math.abs(diff))} ${unit}`
+  const offset = {squat:5,plank:5,deadlift:5,pull:1,bench:1}[id] || 0
+  const dates = series.map((_,i) => {
+    const index = count-i-1
+    // The sample lifter took one week off before the current eight-week streak.
+    const daysAgo = index*(daily?1:7) + offset + (weekly?5:0) + (period==='sessions'&&index>=8?7:0)
+    return new Date(Date.UTC(2026,11,19-daysAgo)).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
+  })
+  const note = weekly?'This week':id==='weight'?'Today':daily?`of ${fmt(goal)} ${unit} today`:dates.at(-1)
+  const number = `<div class="value">${fmt(last)} <span class="unit">${id==='sessions'?'/ 4':unit}</span></div>`
+  const text = `${fmt(last)} ${unit}`
+  const tone = `style="--tone:var(--${color})"`
+  return {id,name,unit,period,series,symbol,description,goal,last,diff,change,dates,note,number,tone,text}
+}
+function plot(s,small=false,detail=false) {
+  const data = s.series
+  const bars = s.period==='weeks' || (s.goal && s.period==='days')
+  const min = bars ? 0 : Math.min(...data)
+  const span = Math.max(...data,s.goal||0) - min || 1
+  const width = small?104:290, height = small?32:detail?110:68
+  const step = (width-12)/(data.length-1)
+  const points = data.map((v,i)=>[6+i*step,height-6-(v-min)/span*(height-12)])
+  const curve = points.map(p=>p.join(',')).join(' ')
+  const [x,y] = points.at(-1)
+  const gid = 'g'+(++gradient)
+  const grid = small?'':[6,height/2,height-6].map(y=>`<path d="M0 ${y}H${width}" stroke="#ffffff22" stroke-width="1" stroke-dasharray="2 5"/>`).join('')
+  const graph = bars ? points.map(([x,y],i)=>{
+    const slot = width/data.length
+    return `<rect x="${(i+.16)*slot}" y="${y}" width="${slot*.68}" height="${Math.max(1,height-y-5)}" rx="${small?1.8:4}" fill="currentColor" opacity="${i===data.length-1?1:.52}"/>`
+  }).join('') : `
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".26"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="6,${height} ${curve} ${x},${height}" fill="url(#${gid})"/>
+    <polyline points="${curve}" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-width="${small?1.8:2.7}" />
+    ${small?'':points.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="2.8" fill="currentColor"/>`).join('')}
+    <circle cx="${x}" cy="${y}" r="${small?3:5}" fill="currentColor" stroke="#15171b" stroke-width="2"/>`
+  return `<svg class="plot" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" stroke="none" style="stroke:none" aria-hidden="true">${grid}${graph}</svg>`
+}
+function axis(s) {
+  return `<div class="axis between"><span>${s.dates[0]}</span><span>${s.series.length} ${s.period}</span><span>${s.period==='weeks'?'This week':s.dates.at(-1)}</span></div>`
+}
+function result(s) {
+  const target = s.goal ? (s.id==='sessions'?'sessions':`of ${fmt(s.goal)} ${s.unit}`) : s.change
+  return `<div class="between">${s.number}<span class="delta">${s.diff>0&&!s.goal&&s.id!=='weight'?icon('trend'):''}${target}</span></div>`
+}
+function homeCard(id,i) {
+  const s = stat(id)
+  const title = `<div class="row name">${icon(s.symbol)}${s.name}</div>`
+  const content = i===0 ? `
+    <div class="between">${title}<span class="muted">${icon('right')}</span></div>
+    ${result(s)}${plot(s)}${axis(s)}` : `
+    ${title}${s.number}
+    ${id==='sessions'?`<div class="track">${[1,2,3,4].map(n=>`<i class="${n<=s.last?'done':''}"></i>`).join('')}</div>`:plot(s,true)}
+    <small>${s.note}</small>`
+  return action('detail:'+id,content,'card '+(i===0?'wide feature':'mini'),`${s.name}, ${s.text}, ${s.note}. View trend`,s.tone)
+}
+function today() {
+  return `
+    <div class="hero">
+      <img src="../../apps/android/app/src/main/res/drawable-nodpi/today_morning.webp" alt="">
+      <header><span class="fill">Saturday, Dec 19</span><span class="level">${icon('bolt')} Level 12</span>
+      ${square('edit','sliders','Customize Today')}</header>
+      <h1>Morning, Alex.</h1>
+    </div>
+    <div class="between plan">
+      ${action('workout','<h3>Lower body A</h3><small>5 exercises · 18 sets</small>','block fill')}
+      ${action('workout',icon('play')+'Start','primary')}
+    </div>
+    ${pins.length?`
+      <div class="between"><h2>At a glance</h2>${action('edit',icon('edit')+'Customize','text')}</div>
+      <div class="cards">${pins.map(homeCard).join('')}</div>
+      ${action('progress','All progress'+icon('right'),'text more')}`:
+      action('edit',icon('plus')+'Choose progress cards','text more')}
+    ${action('plan',icon('calendar')+'<span class="fill">Week planner</span>'+icon('right'),'block row soft','Week planner','style="display:flex"')}`
+}
+
+
+function pin(id) {
+  const on = pins.includes(id)
+  return action('pin:'+id,icon('pin'),'pin',on?`Unpin ${nameOf(id)} from Today`:`Pin ${nameOf(id)} to Today`,`aria-pressed="${on}"`)
+}
+function metric(id,choosing=false) {
+  const s = stat(id)
+  const comparison = s.period==='sessions'&&!choosing ? `<span class="tone">${s.change}</span>` : ''
+  const reading = s.goal ? `${fmt(s.last)} / ${fmt(s.goal)} ${s.unit}` : s.text
+  const summary = `<span class="fill"><span class="name">${s.name}</span><small>${reading}${comparison}</small></span>`
+  if (choosing) return action('add:'+id,summary+`<span class="lime">${icon('plus')}</span>`,'editrow block','Add '+s.name,`style="display:flex;padding-right:15px"`)
+  return `<div class="metric" ${s.tone}>
+    ${action('detail:'+id,summary+plot(s,true),'open fill',`${s.name}, ${s.text}. View trend`)}${pin(id)}
+  </div>`
+}
+const schedule = [
+  ['Mon','Full body','55 min'],['Tue','Rest'],['Wed','5 km run','35 min'],['Thu','Rest'],
+  ['Fri','Upper body A','65 min'],['Sat','Lower body A','Planned'],['Sun','Rest']
+]
+function week() {
+  const days = schedule.map(([short,title,info],i)=>{
+    const done = info?.endsWith('min')
+    return `<span class="day ${done?'done':i===5?'current':''}" aria-label="${short}, ${title}">${short}
+      <span class="dot">${done?icon('check'):14+i}</span></span>`
+  }).join('')
+  return `<div class="week card">
+    <div class="row">${action('detail:sessions',`<span class="label">This week · Dec 14–20</span>
+      <div class="value">3 / 4 <span class="unit">sessions</span></div>`,'block fill')}${pin('sessions')}</div>
+    ${action('plan',days,'days block','This week’s sessions','style="display:flex"')}
+  </div>`
+}
+function readings(rows) {
+  return `<div class="card">${rows.map(([date,value])=>`<div class="between reading"><span class="muted">${date}</span>${value}</div>`).join('')}</div>`
+}
+function history(all) {
+  return readings(schedule.flatMap(([day,title,info],i)=>
+    all || info?.endsWith('min') ? [[`${day} ${14+i}`,`<span style="text-align:right">${title}${info?`<small>${info}</small>`:''}</span>`]]:[]))
+}
+function progress() {
+  const tabs = ['Overview',...Object.keys(groups),'History'].map(t=>
+    action('tab:'+t,t,'','',`aria-pressed="${t===tab}"`)).join('')
+  const overview = tab==='Overview'
+  const top = `<header class="top"><h1 class="fill">Progress</h1>${square('medals','medal','Medals')}${square('share','share','Share recap')}</header>
+    <div class="tabs">${tabs}</div>`
+  if(tab==='History') return top+'<h2 style="margin:22px 0 14px">This week</h2>'+history(false)
+  const sections = Object.entries(groups).filter(([title])=>overview||title===tab).map(([title,ids])=>{
+    const visible = ids.filter(id=>(!overview||id!=='sessions')&&id!=='volume')
+    const label = title==='Body'?'Body & nutrition':title
+    const period = title==='Body'?'8 days':title==='Strength'?'8 sessions':'8 weeks'
+    const extra = title==='Strength' ? '<h3 class="group between">Training volume<small>8 weeks</small></h3><div class="card">'+metric('volume')+'</div>' : ''
+    return `<h3 class="group between">${overview?label:title==='Strength'?'Exercises':'Trends'}<small>Last ${period}</small></h3>
+      <div class="card">${visible.map(id=>metric(id)).join('')}</div>${extra}`
+  }).join('')
+  return `${top}${overview?week():''}
+    <h2 style="margin-top:18px">${overview?'Your stats':tab==='Body'?'Body & nutrition':tab}</h2>
+    <p class="hint">Tap a pin to show a stat on Today.</p>
+    ${sections}`
+}
+function navbar(view) {
+  const nav = [['today','home','Today'],['train','train','Train'],['quick','plus','Quick add'],['food','food','Food'],['progress','progress','Progress']]
+  return nav.map(([act,symbol,label])=>act==='quick'?action(act,icon(symbol),'add',label):
+    action(act,`<span>${icon(symbol)}</span>${label}`,act===view?'active':'',label,act===view?'aria-current="page"':'')).join('')
+}
+function render(reset=false) {
+  phones.forEach((phone,i)=>{
+    const view = Boolean(i)===reversed ? 'today':'progress'
+    const old = phone.querySelector('.screen')
+    const scroll = reset?0:old?.scrollTop||0
+    const horizontal = reset?0:phone.querySelector('.tabs')?.scrollLeft||0
+    phone.dataset.view = view
+    phone.setAttribute('aria-label',view==='today'?'Today':'Progress')
+    phone.innerHTML = `<div class="screen">${view==='today'?today():progress()}</div><footer>${navbar(view)}</footer><div class="toast" role="status"></div>`
+    phone.querySelector('.screen').scrollTop = scroll
+    const tabs = phone.querySelector('.tabs')
+    if(tabs) tabs.scrollLeft = horizontal
+  })
+  document.querySelector('.templates').innerHTML = '<span>Try a layout</span>'+Object.entries(examples).map(([label,list])=>
+    action('example:'+label,label,'','',`aria-pressed="${pins.join()===list.join()}"`)).join('')
+}
+function update(next, reset=false) {
+  pins = next
+  try { localStorage.setItem(storageKey,JSON.stringify(pins)) } catch {}
+  render(reset)
+}
+function toast(phone,message) {
+  const box = phone.querySelector('.toast')
+  box.textContent = message
+  clearTimeout(phone.timeout)
+  phone.timeout = setTimeout(()=>box.textContent='',2100)
+}
+let opener
+function closeSheet() {
+  document.querySelector('.overlay')?.remove()
+  document.querySelectorAll('.phone [inert]').forEach(node=>node.inert=false)
+  opener?.focus({preventScroll:true})
+}
+function sheet(phone,title,body,button='') {
+  const old = document.querySelector('.overlay')
+  if(!old) opener = document.activeElement
+  old?.remove()
+  phone.querySelectorAll('.screen,footer').forEach(node=>node.inert=true)
+  phone.querySelector('.toast').textContent=''
+  phone.insertAdjacentHTML('beforeend',`<div class="overlay">
+    <section class="sheet" role="dialog" aria-label="${title}">
+      <header><h2>${title}</h2>${square('close','close','Close')}</header>
+      <div class="sheet-body">${body}</div>${button}
+    </section>
+  </div>`)
+  phone.querySelector('.sheet header button').focus({preventScroll:true})
+}
+function detail(phone,id,count=8) {
+  const s = stat(id,count)
+  const on = pins.includes(id)
+  const ranges = [4,8,12].map(n=>action(`range:${id}:${n}`,`${n} ${s.period}`,'','',`aria-pressed="${n===count}"`)).join('')
+  const rows = s.series.map((v,i)=>[s.dates[i],`${fmt(v)} ${s.unit}`]).reverse()
+  sheet(phone,s.name,`
+    <p class="hint">${s.description}${s.period==='weeks'?' · Weeks start Monday':''}</p>
+    <div class="detail card" ${s.tone}>${result(s)}${plot(s,false,true)}${axis(s)}
+      <div class="segment">${ranges}</div>
+    </div>
+    <h3 class="group">Recent results</h3>${readings(rows)}`,
+    action('pin:'+id,icon('pin')+(on?'Remove from Today':'Pin to Today'),`save ${on?'soft':'primary'}`))
+}
+let draft = []
+function edit(phone) {
+  draft = pins.slice()
+  sheet(phone,'Customize Today',`
+    <p class="hint">The first card gets a full-width chart.</p>
+    <div id="order"></div>
+    <h3 class="group">Add cards</h3>
+    <input class="search" type="search" placeholder="Find an exercise or stat" aria-label="Find an exercise or stat">
+    <div id="options"></div>`,
+    action('save','Save layout','primary save'))
+  paintEditor()
+  phone.querySelector('input').oninput = paintOptions
+}
+function paintEditor() {
+  document.querySelector('#order').innerHTML = draft.length?`<div class="card">${draft.map((id,i)=>`
+    <div class="editrow"><span class="fill">${nameOf(id)}${i===0?'<small class="lime">Featured</small>':''}</span>
+      ${square('up:'+id,'up','Move '+nameOf(id)+' up',i===0)}
+      ${square('down:'+id,'down','Move '+nameOf(id)+' down',i===draft.length-1)}
+      ${square('remove:'+id,'close','Remove '+nameOf(id))}
+    </div>`).join('')}</div>`:'<p>No cards selected. Today will keep your workout and planner.</p>'
+  paintOptions()
+}
+function paintOptions() {
+  const query = document.querySelector('.search').value.toLowerCase().trim()
+  const choices = Object.entries(groups).map(([group,ids])=>{
+    const matches = ids.filter(id=>!draft.includes(id)&&`${nameOf(id)} ${group} ${metrics[id][5]}`.toLowerCase().includes(query))
+    return matches.length?`<h3 class="group">${group==='Body'?'Body & nutrition':group}</h3>
+      <div class="card">${matches.map(id=>metric(id,true)).join('')}</div>`:''
+  }).join('')
+  document.querySelector('#options').innerHTML = choices || `<p>${draft.length===Object.keys(metrics).length?'All cards selected.':'No matching cards to add.'}</p>`
+}
+
+
+function focusAction(phone,key) {
+  phone.querySelector(`[data-action="${key}"]:not(:disabled)`)?.focus({preventScroll:true})
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet() })
+document.addEventListener('click',e=>{
+  if(e.target.matches('.overlay')) return closeSheet()
+  const button = e.target.closest('button')
+  if(!button) return
+  const phone = button.closest('.phone')
+  const [act,id,num] = button.dataset.action.split(':')
+  if(document.querySelector('.overlay')&&!button.closest('.sheet')) closeSheet()
+  switch(act) {
+    case 'example':
+      reversed=false
+      tab='Overview'
+      update(examples[id].slice(),true)
+      focusAction(document,button.dataset.action)
+      break
+    case 'today': case 'progress':
+      if(phone.dataset.view!==act) reversed=!reversed
+      if(act==='progress') tab='Overview'
+      render(true)
+      focusAction(phone,act)
+      break
+    case 'tab':
+      tab=id
+      render()
+      phone.querySelector('.screen').scrollTop=0
+      phone.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})
+      focusAction(phone,'tab:'+tab)
+      break
+    case 'detail': case 'range':
+      detail(phone,id,num?Number(num):8)
+      if(num) focusAction(phone,button.dataset.action)
+      break
+    case 'pin': {
+      const was = pins.includes(id)
+      const fromDetail = button.closest('.sheet')
+      const next = was ? pins.filter(x=>x!==id) : [...pins,id]
+      closeSheet()
+      update(next)
+      const home = document.querySelector('[data-view=today] .screen')
+      const card = home.querySelector(`[data-action="detail:${id}"]`)
+      if(card) home.scrollTop = Math.max(0,card.offsetTop+card.offsetHeight-home.clientHeight+18)
+      toast(phone,`${nameOf(id)} ${was?'removed from':'pinned to'} Today`)
+      focusAction(phone,fromDetail&&phone.dataset.view==='today'?'edit':'pin:'+id)
+      break
+    }
+    case 'edit': edit(phone); break
+    case 'close': closeSheet(); break
+    case 'up': case 'down': case 'add': case 'remove': {
+      const i = draft.indexOf(id)
+      const scroller = phone.querySelector('.sheet-body')
+      if(act==='add') {
+        draft.push(id)
+        phone.querySelector('input').value=''
+      } else if(act==='remove') draft.splice(i,1)
+      else draft.splice(i+(act==='up'?-1:1),0,draft.splice(i,1)[0])
+      paintEditor()
+      const target = phone.querySelector(`#order [data-action="${act}:${id}"]:not(:disabled)`) ||
+        phone.querySelector(`#order [data-action="remove:${act==='remove'?draft[Math.min(i,draft.length-1)]:id}"]`) ||
+        phone.querySelector('input')
+      target.focus({preventScroll:true})
+      if(act==='add') scroller.scrollTop=Math.max(0,target.offsetTop-scroller.offsetTop-scroller.clientHeight+150)
+      else target.scrollIntoView({block:'nearest'})
+      break
+    }
+    case 'save':
+      closeSheet()
+      update(draft.slice())
+      phone.querySelector('.screen').scrollTop=0
+      focusAction(phone,'edit')
+      toast(phone,'Today updated')
+      break
+    case 'plan': sheet(phone,'Dec 14–20',history(true)); break
+    case 'workout': case 'train':
+      sheet(phone,'Lower body A',`<p class="hint">Planned today · 18 sets</p>${readings([['Squat','5 × 5'],['Deadlift','3 × 5'],['Leg press','4 × 8'],['Leg curl','3 × 10'],['Plank','3 × 60 s']])}<p style="margin-top:16px">Workout logging is outside this preview.</p>`);break
+    case 'food': sheet(phone,'Food today',metric('protein')+metric('energy'));break
+    case 'quick': sheet(phone,'Quick actions',action('edit','Customize Today','primary block','', 'style="text-align:center"')+action('plan','Week planner','block','', 'style="text-align:center"'));break
+    case 'medals': sheet(phone,'Medals',readings([['Consistency','8 weeks'],['Bench press','72.5 kg'],['Squat','102.5 kg']]));break
+    case 'share': sheet(phone,'Recap preview','<p class="hint">Dec 14–20 · Sample data</p>'+readings([['Sessions','3'],['Training time','155 min'],['Volume lifted','9,420 kg']]));break
+  }
+})
+render()
+
+</script>
+</html>

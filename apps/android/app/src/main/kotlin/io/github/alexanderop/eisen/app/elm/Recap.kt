@@ -66,6 +66,8 @@ data class RecapDay(
     val sports: Map<String, Long>,
     val kcal: Int?,
     val protein: Double?,
+    val volume: Double = 0.0,
+    val runningMeters: Long = 0,
 ) {
     val label = date.label("EEE, MMM d")
     val sessions = workouts + timers + activities
@@ -150,6 +152,8 @@ internal fun recap(model: Model, range: RecapRange): Recap {
     var volume = 0.0
     var meters = 0L
     val days = generateSequence(range.start) { it.plusDays(1) }.takeWhile { it <= range.end }.map { day ->
+        var dayVolume = 0.0
+        var runningMeters = 0L
         val totals = linkedMapOf<String, Long>()
         fun add(sport: String, seconds: Long) {
             val name = totals.keys.firstOrNull { it.equals(sport, ignoreCase = true) } ?: sport
@@ -161,7 +165,7 @@ internal fun recap(model: Model, range: RecapRange): Recap {
             val stats = sharedStats(toShared(it))
             sets += stats.sets
             reps += stats.reps
-            volume += convert(stats.volume, it.unit, unit)
+            dayVolume += convert(stats.volume, it.unit, unit)
         }
         val runs = timers[day].orEmpty()
         runs.forEach { add(it.activity?.label ?: "Intervals", it.seconds.toLong()) }
@@ -170,17 +174,19 @@ internal fun recap(model: Model, range: RecapRange): Recap {
             session.routine.blocks.forEach { block ->
                 add(block.sport, block.durationSeconds.toLong())
                 meters += block.metrics.distanceMeters ?: 0
+                if (block.sport.equals("Running", true)) runningMeters += block.metrics.distanceMeters ?: 0
                 sets += block.metrics.sets.size
                 reps += block.metrics.sets.sumOf { it.reps.toLong() }
-                volume += convert(block.metrics.sets.sumOf { it.grams / 1000.0 * it.reps }, WeightUnit.KG, unit)
+                dayVolume += convert(block.metrics.sets.sumOf { it.grams / 1000.0 * it.reps }, WeightUnit.KG, unit)
             }
         }
+        volume += dayVolume
         val kg = weights[day.toString()]
         val previous = weights[day.minusDays(1).toString()]
         val nutrition = food[day.toString()]?.let(::totalsOf)
         RecapDay(day, kg, kg?.let { bodyText(it, unit) },
             if (kg != null && previous != null) changeText(kg - previous, unit) else null,
-            workouts.size, runs.size, activities.size, totals, nutrition?.kcal, nutrition?.protein)
+            workouts.size, runs.size, activities.size, totals, nutrition?.kcal, nutrition?.protein, dayVolume, runningMeters)
     }.toList()
     val lifting = if (sets == 0) null else counted(sets, "set") +
         if (volume > 0) " · ${String.format(Locale.US, "%,d", volume.roundToLong())} ${unit.label} lifted" else ""

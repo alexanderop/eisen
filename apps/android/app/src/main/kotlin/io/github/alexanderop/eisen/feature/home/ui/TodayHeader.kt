@@ -89,7 +89,7 @@ internal fun TodayHeader(model: Model, view: TodayView, dispatch: (Msg) -> Unit)
         )))
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp)) {
             TodayBar(model, dispatch)
-            Spacer(Modifier.height(if (compact) 63.dp else 112.dp))
+            Spacer(Modifier.height(if (compact) 48.dp else 68.dp))
             Text(title, Modifier.semantics { heading() }, fontWeight = FontWeight.ExtraBold,
                 fontSize = if (compact) 28.sp else 32.sp, lineHeight = 37.sp, letterSpacing = (-1).sp)
             description?.let { Text(it, Modifier.padding(top = 5.dp), color = EisenColors.Foreground) }

@@ -22,6 +22,7 @@ import java.util.Locale
 @Composable
 fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, offset: Int, change: (Int) -> Unit) {
     val view = model.nav.history
+    val cards = rememberProgressCards(model)
     var panel by rememberSaveable(week.first, view) { mutableStateOf<String?>(null) }
     val show: (String) -> Unit = { panel = it }
     val header: @Composable () -> Unit = {
@@ -54,6 +55,7 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                     if (model.state.history.isNotEmpty()) WeekHeading("Long-term trends")
                 }
                 HistoryView.ACTIVITIES -> {
+                    if (offset == 0) StatList(cards, dispatch, listOf(CardGroup.ACTIVITY))
                     WeekHeading("Time by sport", recapTime(week.report.seconds))
                     if (week.visits.isEmpty()) EmptyWeek(dispatch)
                     else {
@@ -84,7 +86,10 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                     }
                 }
                 else -> {
-                    ProgressHero(model, week, show)
+                    ProgressHero(model, week, show) {
+                        if (offset == 0) cards.byKey["sessions"]?.let { PinButton(it, cards, dispatch) }
+                    }
+                    if (offset == 0) StatList(cards, dispatch, showGoal = false)
                     if (week.highlights.isNotEmpty()) {
                         WeekHeading("Highlights", if (offset == 0) "vs last week" else "vs previous week")
                         Results(week.highlights, week.first, show)
@@ -104,7 +109,7 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
         }
     }
     if (view == HistoryView.STRENGTH) {
-        StrengthScreen(model, dispatch, week.lifts.isNotEmpty(), header)
+        StrengthScreen(model, dispatch, week.lifts.isNotEmpty(), cards, header)
     } else {
         key(view, week.first) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = ScreenBottom)) { header() }

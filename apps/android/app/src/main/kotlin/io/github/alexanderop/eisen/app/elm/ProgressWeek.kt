@@ -103,6 +103,35 @@ private fun nextLift(model: Model, lines: List<ResultLine>): NextLift? {
     return candidates.maxByOrNull { it.misses }
 }
 
+/** A card and the weekly report must compare the same sets, including manual strength blocks. */
+internal data class LiftReading(val key: String, val name: String, val measure: Measure, val value: Double)
+
+internal fun liftMeasure(equipment: Equipment, timed: Boolean) = when {
+    equipment != Equipment.BODYWEIGHT -> Measure.LOAD
+    timed -> Measure.HOLD
+    else -> Measure.REPS
+}
+
+internal fun liftKey(id: String, equipment: Equipment, timed: Boolean) = "lift:$id:${liftMeasure(equipment, timed)}"
+
+internal fun liftReading(log: ExerciseLog, from: WeightUnit, unit: WeightUnit): LiftReading {
+    val measure = liftMeasure(log.equipment, log.timed)
+    val value = when (measure) {
+        Measure.LOAD -> liftIn(convert(log.completedLoad(), from, WeightUnit.KG), unit)
+        Measure.HOLD -> longestHold(log).toDouble()
+        else -> totalReps(log).toDouble()
+    }
+    return LiftReading("lift:${log.id}:$measure", log.name, measure, value)
+}
+
+internal fun manualReading(key: String, group: List<StrengthSet>, match: Exercise?, unit: WeightUnit): LiftReading {
+    val loaded = group.any { it.grams > 0 } && match?.equipment != Equipment.BODYWEIGHT
+    val measure = if (loaded) Measure.LOAD else Measure.REPS
+    val value = if (loaded) liftIn(group.minOf { it.grams } / 1000.0, unit) else group.sumOf { it.reps }.toDouble()
+    val series = match?.let { "lift:${it.id}" } ?: "manual:$key"
+    return LiftReading("$series:$measure", match?.name ?: group.first().exercise, measure, value)
+}
+
 fun progressWeek(model: Model, report: Recap): ProgressWeek {
     val first = report.range.start.toEpochDay()
     val end = report.range.end.toEpochDay()
@@ -129,22 +158,13 @@ fun progressWeek(model: Model, report: Recap): ProgressWeek {
             val exercise = findExercise(model, log.id)
             val loads = log.sets.indices.filter { log.sets[it] != null }.map { log.weightAt(it) }
             val mixed = loads.distinct().size > 1
-            val measure = when {
-                log.equipment != Equipment.BODYWEIGHT -> Measure.LOAD
-                log.timed -> Measure.HOLD
-                else -> Measure.REPS
-            }
-            val value = when (measure) {
-                Measure.LOAD -> liftIn(convert(log.completedLoad(), workout.unit, WeightUnit.KG), unit)
-                Measure.HOLD -> longestHold(log).toDouble()
-                else -> totalReps(log).toDouble()
-            }
+            val (key, name, measure, value) = liftReading(log, workout.unit, unit)
             val sets = log.loadRuns().filter { part -> part.sets.any { it != null } }.joinToString(" · ") { part ->
                 loadText(part, workout.unit) + " × " + part.sets.joinToString(" ") { it?.let { count -> setText(count, part.timed) } ?: "–" }
             }
             val detail = listOfNotNull(sets, rirLine(log), if (mixed) "Top set ${formatWeight(loads.max(), workout.unit)}" else null).joinToString(" · ")
             details.add("${log.name} · $detail")
-            add("lift:${log.id}:$measure", log.name, "Strength", measure,
+            add(key, name, "Strength", measure,
                 ResultPoint(at, day, value, detail, outcome(log) == Outcome.FAIL, mixed, session = id), exercise?.image, log.id)
         }
         if (day >= first) visits.add(ProgressVisit(id, at, day, workout.name, listOf("Strength"),
@@ -165,13 +185,10 @@ fun progressWeek(model: Model, report: Recap): ProgressWeek {
         val sets = blocks.flatMap { it.metrics.sets }
         for ((key, group) in sets.groupBy { it.exercise.trim().lowercase() }) {
             val match = catalogue[key]?.singleOrNull()?.takeUnless { it.timed }
-            val loaded = group.any { it.grams > 0 } && match?.equipment != Equipment.BODYWEIGHT
-            val measure = if (loaded) Measure.LOAD else Measure.REPS
-            val value = if (loaded) liftIn(group.minOf { it.grams } / 1000.0, unit) else group.sumOf { it.reps }.toDouble()
+            val (series, name, measure, value) = manualReading(key, group, match, unit)
             val info = group.joinToString(" · ") { it.summary(unit) }
-            val top = if (loaded) " · Top set ${formatWeight(liftIn(group.maxOf { it.grams } / 1000.0, unit), unit)}" else ""
-            val series = match?.let { "lift:${it.id}" } ?: "manual:$key"
-            add("$series:$measure", match?.name ?: group.first().exercise, "Strength", measure,
+            val top = if (measure == Measure.LOAD) " · Top set ${formatWeight(liftIn(group.maxOf { it.grams } / 1000.0, unit), unit)}" else ""
+            add(series, name, "Strength", measure,
                 ResultPoint(at, day, value, "Activity sets · $info$top", mixed = group.map { it.grams }.distinct().size > 1, session = id),
                 match?.image, match?.id)
         }

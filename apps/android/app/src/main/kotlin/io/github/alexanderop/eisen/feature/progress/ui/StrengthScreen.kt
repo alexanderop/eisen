@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import io.github.alexanderop.eisen.app.elm.ProgressCards
+import io.github.alexanderop.eisen.app.elm.liftKey
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.exercises
@@ -98,7 +100,7 @@ private val SERIES_COLORS = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StrengthScreen(
-    model: Model, dispatch: (Msg) -> Unit, hasWeeklyLifts: Boolean, header: @Composable () -> Unit,
+    model: Model, dispatch: (Msg) -> Unit, hasWeeklyLifts: Boolean, cards: ProgressCards, header: @Composable () -> Unit,
 ) {
     val state = model.state
     val unit = state.settings.unit
@@ -159,7 +161,7 @@ internal fun StrengthScreen(
                         Text(it, color = if (change.increased) EisenColors.Primary else EisenColors.Foreground,
                             style = MaterialTheme.typography.labelLarge)
                     }
-                    Icon(Icons.ChevronRight, null, tint = EisenColors.MutedForeground)
+                    cards.byKey[liftKey(option.id, option.equipment, option.timed)]?.let { PinButton(it, cards, dispatch) }
                 }
             }
         }

@@ -112,6 +112,7 @@ sealed interface Msg {
 
         /** The Progress tabs and the log or summary within History. */
         data class ShowHistory(val view: HistoryView) : Nav
+        data object OpenProgress : Nav
 
         /** The level chip on Today: Progress opens on its medal case. */
         data object OpenMedals : Nav
@@ -140,6 +141,7 @@ sealed interface Msg {
         data class LogFinishMeal(val ids: List<String>, val halves: Int) : Home
         data object UndoFinishMeal : Home
         data object DismissSummary : Home
+        data class SetCards(val keys: List<String>) : Home
         data class Preferences(val name: String, val weighIn: Boolean) : Home
         data object Refresh : Home
     }

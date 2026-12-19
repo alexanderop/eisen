@@ -80,7 +80,27 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
             }
         }
     }
+    var expanded by rememberSaveable(occurrence.planId) { mutableStateOf(false) }
+    if (strength != null && !expanded && !largeText()) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).clickable { expanded = true }.heightIn(min = 48.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(option.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold)
+                    Icon(Icons.ChevronDown, "View exercises")
+                }
+                Text("${counted(strength.slots.size, "exercise")} · ${counted(strength.slots.sumOf { it.sets }, "set")}",
+                    color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            }
+            Button(onClick = start, modifier = Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) {
+                Text("Start planned workout")
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (expanded) TextButton(onClick = { expanded = false }) { Text("Hide exercises") }
         if (ready && routine != null) SessionArt(routine.blocks.map { it.sport }, Modifier.fillMaxWidth().height(192.dp))
         if (ready && strength != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {

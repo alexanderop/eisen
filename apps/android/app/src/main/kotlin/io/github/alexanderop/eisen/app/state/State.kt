@@ -165,6 +165,8 @@ data class AppState(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val goalMarks: List<GoalMark> = emptyList(),
     /** Saved interval timers, in the order the Timer tab shows them. */
     val timerPresets: List<TimerPreset> = emptyList(),
+    /** Null follows the starter layout. An empty list deliberately hides every progress card. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val todayCards: List<String>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val greetingName: String = "",
     @EncodeDefault(EncodeDefault.Mode.NEVER) val morningWeighIn: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: List<TrainingPlan> = emptyList(),
@@ -288,6 +290,9 @@ fun loadState(json: String): Loaded {
     }
 }
 
+internal fun cleanTodayCards(keys: List<String>): List<String> =
+    keys.filter { it.isNotBlank() && it.length <= 256 }.distinct()
+
 private const val REASON_LENGTH = 140
 
 /** The state of a stored state or a backup of any version. Null when [loadState] has none. */
@@ -305,6 +310,7 @@ private fun inLimits(state: AppState): AppState {
         weeklyGoals = state.weeklyGoals.withinLimits(),
         liftGoals = liftGoalsWithin(state.liftGoals),
         wods = ownWods(state.wods),
+        todayCards = state.todayCards?.let(::cleanTodayCards),
         knownCombos = state.knownCombos.validated(),
         timerConfigs = state.timerConfigs.mapValues { (_, config) -> boxing(config) },
         timerPresets = state.timerPresets.map { it.copy(config = boxing(it.config)) },
