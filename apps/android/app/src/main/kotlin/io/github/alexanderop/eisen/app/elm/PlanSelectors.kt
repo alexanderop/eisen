@@ -38,8 +38,10 @@ import kotlin.math.abs
  */
 
 /** The goal of [day] in [state]: the calorie goal (null: none) and the direction of the weight goal. */
-fun goalOfDay(state: AppState, day: String): Pair<Int?, GoalDirection> =
-    goalOn(state.goalMarks, day, state.foodGoal.kcal to state.weightGoal.direction)
+fun goalOfDay(state: AppState, day: String): Pair<Int?, GoalDirection> {
+    val (base, direction) = goalOn(state.goalMarks, day, state.foodGoal.kcal to state.weightGoal.direction)
+    return base?.plus(state.workoutBonuses[day] ?: 0) to direction
+}
 
 /** What was eaten on each day with food logged, by day. */
 internal fun eatenByDay(state: AppState): Map<String, Int> =
@@ -207,9 +209,12 @@ fun weekPlan(model: Model): WeekPlan? {
     val excess = off.sumOf { it.excess }
     val left = days.count { it.day >= now }.coerceAtLeast(1)
     val share = excess.toDouble() / left
+    // Only today's allowance includes today's training. Later days start from the base again.
+    val bonus = state.workoutBonuses[now] ?: 0
+    val base = goal - bonus
     val cap = when (direction) {
-        GoalDirection.LOSE -> roundToStep(goal - share, 10).coerceAtLeast(MIN_TARGET_KCAL.coerceAtMost(goal))
-        GoalDirection.GAIN -> roundToStep(goal + share, 10).coerceAtMost(MAX_GOAL_KCAL)
+        GoalDirection.LOSE -> roundToStep(base - share, 10).coerceAtLeast(MIN_TARGET_KCAL.coerceAtMost(base)) + bonus
+        GoalDirection.GAIN -> roundToStep(base + share, 10).coerceAtMost(MAX_GOAL_KCAL) + bonus
         GoalDirection.MAINTAIN -> goal
     }
     val unit = state.settings.unit
@@ -221,7 +226,7 @@ fun weekPlan(model: Model): WeekPlan? {
             when (day.state) {
                 PlanDayState.ON, PlanDayState.OFF -> day.eaten ?: goal
                 PlanDayState.TODAY -> maxOf(day.eaten ?: 0, goal)
-                PlanDayState.OPEN, PlanDayState.TO_COME -> day.goal ?: goal
+                PlanDayState.OPEN, PlanDayState.TO_COME -> day.goal ?: base
             }
         }
         (total - it * 7) / KCAL_PER_KG
@@ -238,11 +243,14 @@ fun weekPlan(model: Model): WeekPlan? {
         excess = excess,
         cap = cap,
         goal = goal,
-        nudge = nudgeOf(off, on, excess, cap, goal, direction, course, days.firstOrNull { it.state == PlanDayState.TODAY }?.eaten ?: 0),
+        nudge = nudgeOf(off, on, excess, cap, bonus, now == week.last(), goal, direction, course,
+            days.firstOrNull { it.state == PlanDayState.TODAY }?.eaten ?: 0),
         planned = if (burn == null) null else if (direction == GoalDirection.MAINTAIN) "0 ${unit.label}" else changeText(planned, unit),
         onCourse = course,
         onTrack = onTrack,
-        label = "This week against a plan of ${kcalText(goal)} kcal: ${counted(on, "day")} on plan, ${counted(off.size, "day")} off" +
+        label = "This week against a plan of ${kcalText(base)} kcal" +
+            (if (days.any { it.day in state.workoutBonuses }) " plus workout bonuses" else "") +
+            ": ${counted(on, "day")} on plan, ${counted(off.size, "day")} off" +
             (course?.let { ", on course for $it" } ?: ""),
     )
 }
@@ -261,8 +269,17 @@ private fun capText(cap: Int, direction: GoalDirection): String = when (directio
     GoalDirection.MAINTAIN -> "Stay near ${kcalText(cap)}"
 }
 
-private fun nudgeOf(off: List<PlanWeekDay>, on: Int, excess: Int, cap: Int, goal: Int, direction: GoalDirection, course: String?, todayEaten: Int): Nudge? {
+private fun nudgeOf(
+    off: List<PlanWeekDay>, on: Int, excess: Int, cap: Int, bonus: Int, sunday: Boolean,
+    goal: Int, direction: GoalDirection, course: String?, todayEaten: Int,
+): Nudge? {
     val way = wrongWay(direction)
+    val dailyCap = when {
+        bonus == 0 && off.size == 1 -> "${capText(cap, direction)} today and each day until Sunday"
+        bonus == 0 -> "${capText(cap, direction)} each day until Sunday"
+        sunday -> "${capText(cap, direction)} today"
+        else -> "${capText(cap, direction)} today, then ${capText(cap - bonus, direction).lowercase()} each day until Sunday"
+    }
     val ending = course?.let { ", or this week ends at $it" }.orEmpty()
     return when (off.size) {
         0 -> if (on == 0) null else Nudge(
@@ -277,14 +294,14 @@ private fun nudgeOf(off: List<PlanWeekDay>, on: Int, excess: Int, cap: Int, goal
             Nudge(
                 NudgeLevel.CALM, "One day $way",
                 "$name went ${kcalText(day.excess)} $way. Easy to make back.",
-                "${capText(cap, direction)} today and each day until Sunday, and the week still lands on plan.",
+                "$dailyCap, and the week still lands on plan.",
                 false,
             )
         }
         2 -> Nudge(
             NudgeLevel.FIRM, "Second day $way",
             "Your week is slipping.",
-            "You're ${kcalText(excess)} $way plan. ${capText(cap, direction)} each day until Sunday$ending.",
+            "You're ${kcalText(excess)} $way plan. $dailyCap$ending.",
             false,
         )
         else -> Nudge(

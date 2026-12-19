@@ -4,6 +4,8 @@ import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.feature.timer.ACTIVITIES
 import io.github.alexanderop.eisen.feature.workout.boxingTabata
 import io.github.alexanderop.eisen.feature.workout.withTabata
+import io.github.alexanderop.eisen.feature.food.localDay
+import io.github.alexanderop.eisen.feature.workout.WorkoutCalories
 import io.github.alexanderop.eisen.feature.workout.ActivityBlock
 import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
 import io.github.alexanderop.eisen.feature.workout.ActivitySession
@@ -22,6 +24,7 @@ data class ActivityDraft(
     val routineSource: String? = null,
     val voice: Boolean? = null,
     val planning: Boolean = false,
+    val calories: WorkoutCalories? = null,
 )
 
 data class ActivityChoices(val recent: List<ActivityBlock>, val other: List<ActivityBlock>)
@@ -53,6 +56,7 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
     }
 
     return when (msg) {
+        is Msg.Activities.SetCalories -> setWorkoutCalories(model, msg).only()
         Msg.Activities.Plan -> if (draft != null || state.active != null || state.liveTraining != null) model.only()
             else model.copy(activityDraft = ActivityDraft(planning = true)).only()
         Msg.Activities.CardioBoxing -> {
@@ -106,6 +110,7 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
             val session = ActivitySession(
                 env.newId(), draft.startedAt ?: env.now, routine,
                 startedAt = draft.startedAt, finishedAt = draft.finishedAt, routineSource = draft.routineSource ?: name,
+                calories = draft.calories?.copy(day = localDay(env.now, env.zone)),
             )
             if (state.activitySessions.any { it.id == session.id }) return model.only()
             val saved = model.copy(activityDraft = null, now = env.now).withState {

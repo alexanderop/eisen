@@ -58,12 +58,16 @@ data class FoodDay(
     val canGoForward: Boolean,
     /** The entries grouped by when they were eaten, see [timeline]. */
     val groups: List<TimeGroup> = emptyList(),
+    val bonus: Int = 0,
 )
 
 fun foodDay(model: Model, day: String): FoodDay {
     val now = today(model)
     val entries = entriesOf(model.state.foodLog, day)
-    return FoodDay(day, dayTitle(day, now), entries, totalsOf(entries), model.state.foodGoal, isPastOrToday(dayAfter(day), now), timeline(entries, model.zone))
+    val goal = model.state.foodGoal.copy(kcal = goalOfDay(model.state, day).first)
+    val bonus = if (goal.kcal != null) model.state.workoutBonuses[day] ?: 0 else 0
+    return FoodDay(day, dayTitle(day, now), entries, totalsOf(entries), goal,
+        isPastOrToday(dayAfter(day), now), timeline(entries, model.zone), bonus)
 }
 
 /** The day the Food screen shows, while it is open. */
@@ -111,7 +115,7 @@ internal fun usualMealsToday(model: Model): List<UsualMeal> {
     val ends = state.history.mapNotNull { it.finishedAt } + state.activitySessions.mapNotNull { it.finishedAt } +
         state.timerSessions.map { it.finishedAt }
     return usualMeals(state.foodLog, model.now, model.zone, { knownFood(model, it) }, ends,
-        state.mealPreferences, state.meals, plannedToday(model), state.foodGoal).map { usual ->
+        state.mealPreferences, state.meals, plannedToday(model), foodToday(model).goal).map { usual ->
         val look = mealLook(model, usual.meal.items)
         if (look.art == null) usual else usual.copy(meal = usual.meal.copy(name = look.title))
     }
@@ -152,7 +156,7 @@ fun kcalLine(kcal: Int, goal: Int?): String = when {
 
 /** Days in a row on the calorie goal as of today, held in the direction of the weight goal. */
 fun foodStreak(model: Model): Streak =
-    kcalStreak(model.state.foodLog, model.state.foodGoal.kcal, model.state.weightGoal.direction, today(model))
+    kcalStreak(model.state.foodLog, today(model)) { day, kcal -> onPlan(model.state, day, kcal) }
 
 /** The streak line under the calories, or null without a calorie goal. */
 fun foodStreakText(model: Model): String? = foodStreak(model).takeIf { it.days > 0 }?.let { streakText(it, model.state.foodGoal.kcal) }
@@ -191,7 +195,7 @@ fun suggestedMealName(model: Model, entries: List<FoodEntry> = emptyList()): Str
  * A day of the week strip over the Food tab: its calories, whether anything was logged, whether it is today, still to
  * come (not tappable) or the day shown.
  */
-data class StripDay(val day: String, val name: String, val date: Int, val kcal: Int, val logged: Boolean, val today: Boolean, val future: Boolean, val shown: Boolean)
+data class StripDay(val day: String, val name: String, val date: Int, val kcal: Int, val logged: Boolean, val today: Boolean, val future: Boolean, val shown: Boolean, val goal: Int? = null)
 
 /** The week of the day shown, Monday first, against the calorie goal. [canGoForward]: a later week has a day that is not to come. */
 data class WeekStrip(val days: List<StripDay>, val goalKcal: Int?, val canGoForward: Boolean)
@@ -202,7 +206,7 @@ fun weekStrip(model: Model): WeekStrip? {
     val now = today(model)
     val days = weekOf(shown).map { day ->
         val entries = entriesOf(model.state.foodLog, day)
-        StripDay(day, weekdayName(day), dayOfMonth(day), totalsOf(entries).kcal, entries.isNotEmpty(), day == now, !isPastOrToday(day, now), day == shown)
+        StripDay(day, weekdayName(day), dayOfMonth(day), totalsOf(entries).kcal, entries.isNotEmpty(), day == now, !isPastOrToday(day, now), day == shown, goalOfDay(model.state, day).first)
     }
     return WeekStrip(days, model.state.foodGoal.kcal, days.none { it.today || it.future })
 }
@@ -211,7 +215,7 @@ fun weekStrip(model: Model): WeekStrip? {
 const val FOOD_WEEK_DAYS = 7
 
 /** A day of the week of food: its calories and protein, whether anything was logged, and its short name ("Thu"). */
-data class WeekDay(val day: String, val name: String, val kcal: Int, val protein: Double, val logged: Boolean)
+data class WeekDay(val day: String, val name: String, val kcal: Int, val protein: Double, val logged: Boolean, val goal: Int? = null)
 
 /**
  * The last [FOOD_WEEK_DAYS] days of food for Progress, oldest first. The averages count only the days with something
@@ -236,7 +240,7 @@ fun foodWeek(model: Model): FoodWeek? {
     val days = dates.map { date ->
         val entries = entriesOf(log, date)
         val totals = totalsOf(entries)
-        WeekDay(date, weekdayName(date), totals.kcal, totals.protein, entries.isNotEmpty())
+        WeekDay(date, weekdayName(date), totals.kcal, totals.protein, entries.isNotEmpty(), goalOfDay(model.state, date).first)
     }
     val logged = days.filter { it.logged }
     val goal = model.state.foodGoal

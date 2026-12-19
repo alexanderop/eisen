@@ -201,6 +201,13 @@ data class ExerciseLog(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val setWeights: List<Double?> = emptyList(),
 )
 
+/** The local diary date stays fixed when the lifter travels or edits a session later. */
+@Serializable
+data class WorkoutCalories(val day: String, val kcal: Int, val addToGoal: Boolean)
+
+const val MAX_WORKOUT_KCAL = 10_000
+
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Workout(
     val id: String,
@@ -210,6 +217,7 @@ data class Workout(
     val startedAt: Long,
     val finishedAt: Long?,
     val exercises: List<ExerciseLog>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val calories: WorkoutCalories? = null,
 )
 
 enum class Outcome { SUCCESS, FAIL, SKIPPED }

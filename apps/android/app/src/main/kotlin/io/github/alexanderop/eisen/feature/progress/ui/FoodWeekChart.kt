@@ -44,37 +44,23 @@ private fun kcal(value: Int): String = "%,d".format(Locale.US, value)
  */
 @Composable
 internal fun FoodWeekBars(week: FoodWeek, onOpen: (String) -> Unit) {
-    val most = maxOf(week.days.maxOf { it.kcal }, week.goalKcal ?: 0).coerceAtLeast(1)
+    val most = week.days.maxOf { maxOf(it.kcal, it.goal ?: 0) }.coerceAtLeast(1)
     // The top of the scale is a round number above the highest bar and the goal, as the other charts do it.
     val top = niceTicks(0.0, most * 1.05, target = 3).last().coerceAtLeast(1.0)
-    val goal = week.goalKcal
-    val primary = EisenColors.Primary
+    val varying = week.days.any { it.goal != week.goalKcal }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (goal != null) Text("Goal ${kcal(goal)} kcal", color = EisenColors.MutedForeground, fontSize = 12.sp)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .drawWithContent {
-                    drawContent()
-                    if (goal != null) {
-                        val y = BAR_AREA.toPx() * (1f - (goal / top).toFloat())
-                        drawLine(
-                            primary,
-                            Offset(0f, y),
-                            Offset(size.width, y),
-                            strokeWidth = 2.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())),
-                        )
-                    }
-                },
-        ) {
-            for (day in week.days) Bar(day, top, goal, Modifier.weight(1f)) { onOpen(day.day) }
+        if (varying) Text("Daily calorie goals", color = EisenColors.MutedForeground, fontSize = 12.sp)
+        else week.goalKcal?.let { Text("Goal ${kcal(it)} kcal", color = EisenColors.MutedForeground, fontSize = 12.sp) }
+        Row(Modifier.fillMaxWidth()) {
+            for (day in week.days) Bar(day, top, Modifier.weight(1f)) { onOpen(day.day) }
         }
     }
 }
 
 @Composable
-private fun Bar(day: WeekDay, top: Double, goal: Int?, modifier: Modifier, onOpen: () -> Unit) {
+private fun Bar(day: WeekDay, top: Double, modifier: Modifier, onOpen: () -> Unit) {
+    val goal = day.goal
+    val primary = EisenColors.Primary
     val over = goal != null && day.kcal > goal
     val said = if (day.logged) "${kcal(day.kcal)} kcal, ${Math.round(day.protein)} g protein" else "nothing logged"
     Column(
@@ -84,7 +70,14 @@ private fun Bar(day: WeekDay, top: Double, goal: Int?, modifier: Modifier, onOpe
             .semantics(mergeDescendants = true) { contentDescription = "${day.name}, $said" },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth().height(BAR_AREA).padding(horizontal = 5.dp), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxWidth().height(BAR_AREA).drawWithContent {
+            drawContent()
+            if (goal != null) {
+                val y = size.height * (1f - (goal / top).toFloat())
+                drawLine(primary, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
+            }
+        }.padding(horizontal = 5.dp), contentAlignment = Alignment.BottomCenter) {
             val fraction = (day.kcal / top).toFloat().coerceIn(0f, 1f)
             if (fraction > 0f) {
                 Box(

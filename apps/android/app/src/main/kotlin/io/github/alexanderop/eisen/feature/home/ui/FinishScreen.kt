@@ -23,6 +23,7 @@ import io.github.alexanderop.eisen.core.*
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.awards.ui.SavedAwardsReveal
 import io.github.alexanderop.eisen.feature.food.ui.FinishFood
+import io.github.alexanderop.eisen.feature.food.ui.WorkoutCaloriesAction
 import io.github.alexanderop.eisen.feature.food.ui.TimeButton
 import io.github.alexanderop.eisen.feature.share.ui.FinishShare
 import io.github.alexanderop.eisen.feature.workout.*
@@ -81,6 +82,7 @@ private fun FinishContent(model: Model, finish: FinishState, dispatch: (Msg) -> 
                         Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = EisenColors.Primary)
                     }
                 }
+                recap.calorieSession?.let { WorkoutCaloriesAction(model, it, dispatch, recap = true) }
                 FinishWeek(model, next)
                 HorizontalDivider(color = EisenColors.Border)
                 NextVisitRow(model, next) { panel = if (next == null) Panel.PLANNER else Panel.VISIT }

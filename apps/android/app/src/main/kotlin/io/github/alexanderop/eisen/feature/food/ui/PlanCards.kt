@@ -149,7 +149,7 @@ internal fun WeekPlanCard(week: WeekPlan, dispatch: (Msg) -> Unit) {
 
 @Composable
 private fun WeekBars(week: WeekPlan) {
-    val top = maxOf(week.goal * 3 / 2, week.days.maxOf { it.eaten ?: 0 }, 1)
+    val top = maxOf(week.days.maxOf { it.goal ?: 0 } * 3 / 2, week.days.maxOf { it.eaten ?: 0 }, 1)
     val height = 110.dp
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = week.label }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().height(height)) {
@@ -168,9 +168,13 @@ private fun WeekBars(week: WeekPlan) {
                     )
                 }
             }
-            // The plan line: the goal of today across the week.
-            val line = (week.goal.toFloat() / top).coerceIn(0f, 1f)
-            Box(Modifier.fillMaxWidth().padding(top = height * (1f - line)).height(2.dp).background(EisenColors.MutedForeground.copy(alpha = 0.6f)))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (day in week.days) {
+                    val line = (day.goal ?: 0).toFloat() / top
+                    Box(Modifier.weight(1f).padding(top = height * (1f - line)).height(2.dp)
+                        .background(if (day.goal == null) Color.Transparent else EisenColors.MutedForeground.copy(alpha = 0.6f)))
+                }
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (day in week.days) {

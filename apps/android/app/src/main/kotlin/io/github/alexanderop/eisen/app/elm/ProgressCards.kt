@@ -187,7 +187,7 @@ fun progressCards(model: Model): ProgressCards {
         ProgressCard("protein-sources", "Protein sources", CardGroup.FOOD, "g", "Logged protein by food",
             emptyList(), mix = sources),
         ProgressCard("energy", "Calories", CardGroup.FOOD, "kcal", "Daily energy intake",
-            recent.map { CardPoint(it.date, it.kcal?.toDouble()) }, state.foodGoal.kcal?.takeIf { it > 0 }),
+            recent.map { CardPoint(it.date, it.kcal?.toDouble()) }, goalOfDay(state, today.toString()).first?.takeIf { it > 0 }),
     )
     return ProgressCards(cards, state.todayCards)
 }

@@ -624,7 +624,9 @@ fun goalReport(model: Model): GoalReport? {
             Reason("Kept", "Your goal stays as it is", "Nothing changes until the numbers are back.", true),
         )
     } else {
-        val goal = model.state.foodGoal.kcal
+        // Compare the average eaten with the target for those same logged days, including workouts.
+        val goals = eaten.keys.mapNotNull { goalOfDay(model.state, it).first }
+        val goal = goals.takeIf { it.isNotEmpty() && it.size == eaten.size }?.let { roundKcal(it.average()) }
         val food = if (goal != null && intake != null) {
             val diff = intake - goal
             val hurts = if (losing) diff > 0 else diff < 0

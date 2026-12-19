@@ -227,7 +227,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             (checkIn(model) as? CheckIn.Shown)?.let { shown -> item(key = "check-in") { CheckInCard(shown, model.state.settings.unit, dispatch) } }
             val onToday = day.day == today(model)
             if (onToday) planMismatch(model)?.let { mismatch -> item(key = "plan-mismatch") { PlanMismatchCard(mismatch, dispatch) } }
-            item(key = "summary") { DaySummary(day, firstVisit, streak = if (onToday) foodStreakText(model) else null, onGoal = { dispatch(Msg.Food.OpenGoal) }) }
+            item(key = "summary") { DaySummary(model, day, firstVisit, if (onToday) foodStreakText(model) else null, dispatch) }
             if (suggestions.isNotEmpty() && !picking) {
                 item(key = "usual") { UsualMeals(model, suggestions, dispatch) }
             }
@@ -334,7 +334,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     listOf(
                         DiaryTool("Meals", if (meals.isEmpty()) "None yet" else "${meals.size} saved") { dispatch(Msg.Food.OpenMeals) },
                         DiaryTool("Daily foods", if (dailies.isEmpty()) "None yet" else "${dailies.count { it.on }} on") { dispatch(Msg.Food.OpenDailies) },
-                        DiaryTool("Goals", day.goal.kcal?.let { "${kcalText(it)} kcal" } ?: "Not set") { dispatch(Msg.Food.OpenGoal) },
+                        DiaryTool("Goals", model.state.foodGoal.kcal?.let { "${kcalText(it)} kcal" } ?: "Not set") { dispatch(Msg.Food.OpenGoal) },
                     ),
                 )
             }
@@ -369,7 +369,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
 @Composable
 private fun WeekStripRow(strip: WeekStrip, dispatch: (Msg) -> Unit) {
     Column {
-        val scale = (strip.goalKcal ?: strip.days.maxOf { it.kcal }).coerceAtLeast(1)
+        val scale = strip.days.maxOf { it.kcal }.coerceAtLeast(1)
         var dragged by remember { mutableFloatStateOf(0f) }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth >= StripCellWidth * strip.days.size) {
@@ -415,7 +415,7 @@ private fun StripCell(day: StripDay, scale: Int, modifier: Modifier, onOpen: () 
     ) {
         Text(day.name.take(1), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (day.today) EisenColors.Primary else EisenColors.MutedForeground)
         Box(Modifier.width(10.dp).height(28.dp).clip(RoundedCornerShape(5.dp)).background(EisenColors.Muted), contentAlignment = Alignment.BottomCenter) {
-            val fraction = (day.kcal.toFloat() / scale).coerceIn(0f, 1f)
+            val fraction = (day.kcal.toFloat() / (day.goal ?: scale)).coerceIn(0f, 1f)
             if (fraction > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(fraction).clip(RoundedCornerShape(5.dp)).background(if (day.future) EisenColors.Muted else EisenColors.Primary))
         }
         Text(day.date.toString(), fontSize = 13.sp, fontWeight = if (day.shown) FontWeight.Bold else FontWeight.Normal, color = if (day.future) EisenColors.MutedForeground else EisenColors.Foreground)
@@ -427,7 +427,7 @@ private val StripCellWidth = 48.dp
 
 /** The two daily numbers first. The remaining macros are one tap away. */
 @Composable
-private fun DaySummary(day: FoodDay, firstVisit: Boolean, streak: String?, onGoal: () -> Unit) {
+private fun DaySummary(model: Model, day: FoodDay, firstVisit: Boolean, streak: String?, dispatch: (Msg) -> Unit) {
     var detailed by rememberSaveable { mutableStateOf(false) }
     val goal = day.goal
     val totals = day.totals
@@ -441,6 +441,7 @@ private fun DaySummary(day: FoodDay, firstVisit: Boolean, streak: String?, onGoa
             }
         }
         if (goal.kcal != null || detailed) Bar("Calories", totals.kcal.toDouble(), goal.kcal?.toDouble(), kcalLine(totals.kcal, goal.kcal))
+        WorkoutBonus(model, day, dispatch)
         if (goal.protein != null || totals.protein > 0 || detailed) {
             Bar("Protein", totals.protein, goal.protein?.toDouble(), macroText(totals.protein, goal.protein),
                 goal.protein?.let { proteinStatus(totals.protein, it) } ?: "Protein")
@@ -451,7 +452,7 @@ private fun DaySummary(day: FoodDay, firstVisit: Boolean, streak: String?, onGoa
         }
         streak?.let { StreakLine(it) }
         if (!firstVisit && (goal == FoodGoal() || detailed)) {
-            TextButton(onClick = onGoal, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(if (goal == FoodGoal()) "Set a goal" else "Change goal")
             }
         }

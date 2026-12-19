@@ -35,6 +35,8 @@ import io.github.alexanderop.eisen.feature.workout.Progress
 import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.feature.workout.slotWithin
 import io.github.alexanderop.eisen.feature.workout.Workout
+import io.github.alexanderop.eisen.feature.workout.WorkoutCalories
+import io.github.alexanderop.eisen.feature.workout.MAX_WORKOUT_KCAL
 import io.github.alexanderop.eisen.feature.workout.defaultRoutines
 import io.github.alexanderop.eisen.feature.workout.nextRoutineId
 import io.github.alexanderop.eisen.feature.workout.startProgress
@@ -193,7 +195,15 @@ data class AppState(
      * such field and older builds ignore it: no migration. Not written while empty, so a file without medals stays as it was.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val seenMedals: List<String> = emptyList(),
-)
+) {
+    /** Derived once per snapshot. Streaks and medals can look up many days in one pass. */
+    val workoutBonuses: Map<String, Int> by lazy {
+        val logged = history.asSequence().mapNotNull { it.calories } + activitySessions.asSequence().mapNotNull { it.calories }
+        logged.filter { it.addToGoal }.groupingBy { it.day }.fold(0) { total, entry ->
+            (total + entry.kcal).coerceAtMost(1_000_000)
+        }
+    }
+}
 
 const val STATE_VERSION = 9
 
@@ -306,11 +316,15 @@ fun decodeState(json: String): AppState? = (loadState(json) as? Loaded.Ok)?.stat
 
 /** What a file holds that has limits of its own: the WODs, boxing plans with one round per round, the foods, what was eaten, the goal and the meals, and the weights with their goal. */
 private fun inLimits(state: AppState): AppState {
+    fun validCalories(value: WorkoutCalories?) = value?.takeIf { it.kcal in 1..MAX_WORKOUT_KCAL && it.day.length == 10 && weekdayOf(it.day) != null }
     fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING) timerConfig(config) else config
     return state.copy(
         greetingName = state.greetingName.trim().take(24),
         liveTraining = state.liveTraining?.takeIf { it.valid() },
-        activitySessions = state.activitySessions.filter { it.valid() }.distinctBy { it.id },
+        active = state.active?.copy(calories = null),
+        history = state.history.map { it.copy(calories = validCalories(it.calories)) },
+        activitySessions = state.activitySessions.filter { it.valid() }.distinctBy { it.id }
+            .map { it.copy(calories = validCalories(it.calories)) },
         activityRoutines = state.activityRoutines.filter { it.valid() }.distinctBy { it.name.lowercase() },
         plan = state.plan.mapNotNull { it.withinLimits() }.distinctBy { it.id },
         weeklyGoals = state.weeklyGoals.withinLimits(),

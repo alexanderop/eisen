@@ -27,7 +27,7 @@ import io.github.alexanderop.eisen.feature.workout.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
+fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable () -> Unit) {
     val draft = model.activityDraft ?: return
     val blocks = draft.blocks
     val total = blocks.sumOf { it.durationSeconds }
@@ -162,7 +162,9 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                     PlanRow(part, details = { details = i }, duration = { editing = i },
                         timer = if (reviewing || resolvedMode(part) == TrainingMode.STRENGTH) null else ({ timing = i }))
                 }
-                if (!reviewing && blocks.all { it.metrics == SportMetrics() }) {
+                if (!reviewing && !draft.planning) calories()
+                val canStart = !reviewing && draft.calories == null && blocks.all { it.metrics == SportMetrics() }
+                if (canStart) {
                     SessionVoice(model, dispatch, preview = true)
                 }
                 if (remaining > 0 && !reviewing) {
@@ -179,7 +181,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                     )
                     if (duplicate) Text("This name is taken. Choose a new name.", color = EisenColors.Warn)
                 }
-                if (naming && !reviewing && blocks.all { it.metrics == SportMetrics() }) {
+                if (naming && canStart) {
                     OutlinedButton(
                         onClick = { dispatch(Msg.Activities.Save(name, routineOnly = true)) },
                         enabled = validActivityName(name.trim()) && !duplicate, modifier = Modifier.fillMaxWidth(),
@@ -190,7 +192,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit) {
                     enabled = !naming || (validActivityName(name.trim()) && !duplicate),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { Text(if (naming) "Save session and routine" else "Save session") }
-                if (!naming && !reviewing && blocks.all { it.metrics == SportMetrics() }) {
+                if (!naming && canStart) {
                     if (model.state.active == null) {
                         Button(onClick = { dispatch(Msg.Live.Start) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
                             Text(if (draft.planning) "Start session" else "Start training")

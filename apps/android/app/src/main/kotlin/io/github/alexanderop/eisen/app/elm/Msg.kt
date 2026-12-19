@@ -62,6 +62,8 @@ sealed interface Msg {
     }
 
     sealed interface Activities : Msg {
+        /** A null value clears the entry. A draft affects the diary only once saved. */
+        data class SetCalories(val session: CalorieSession, val kcal: Int?, val addToGoal: Boolean) : Activities
         data object Open : Activities
         data object Plan : Activities
         data object CardioBoxing : Activities

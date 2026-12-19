@@ -1,9 +1,7 @@
 package io.github.alexanderop.eisen.feature.food
 
 /*
- * The calorie streak: days in a row the lifter landed on the calorie goal. Pure: today comes in. Every day is held
- * against the goal as it is now, the way the week strip and the week of food in Progress hold it: the app keeps no
- * history of goals.
+ * The calorie streak counts days in a row on goal. The diary supplies each day's target and direction.
  */
 
 /** How far from the goal a day may land and still count: a tenth of it. */
@@ -36,8 +34,12 @@ data class Streak(val days: Int, val today: Boolean, val best: Int)
 /** The streak of [log] against a goal of [goal] kcal as of [today]; nothing without a goal. */
 fun kcalStreak(log: List<FoodEntry>, goal: Int?, direction: GoalDirection, today: String): Streak {
     if (goal == null || goal <= 0) return Streak(0, false, 0)
+    return kcalStreak(log, today) { _, kcal -> onGoal(kcal, goal, direction) }
+}
+
+fun kcalStreak(log: List<FoodEntry>, today: String, onTarget: (String, Int) -> Boolean): Streak {
     val hit = log.filter { it.day <= today }.groupBy { it.day }
-        .filterValues { entries -> onGoal(entries.sumOf { it.kcal }, goal, direction) }.keys
+        .filter { (day, entries) -> onTarget(day, entries.sumOf { it.kcal }) }.keys
     val onToday = today in hit
     var day = if (onToday) today else dayBefore(today)
     var days = 0

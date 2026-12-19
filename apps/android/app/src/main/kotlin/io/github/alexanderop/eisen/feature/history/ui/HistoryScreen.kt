@@ -114,6 +114,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import io.github.alexanderop.eisen.feature.workout.durationMinutes
+import io.github.alexanderop.eisen.app.elm.CalorieSession
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.feature.workout.HOLD_STEP_SECONDS
@@ -175,7 +176,7 @@ private val MedalIcon = pathIcon("Medal", "M4 3h6l4 7M20 3h-6l-4 7", "M6 15a6 6 
 private val PreviousIcon = pathIcon("Previous", "m15 18-6-6 6-6")
 
 @Composable
-fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
+fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (CalorieSession) -> Unit) {
     var sharing by rememberSaveable { mutableStateOf(false) }
     var period by rememberSaveable { mutableStateOf(RecapPeriod.WEEK) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
@@ -220,7 +221,7 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit) {
         }
         ViewSwitch(model.nav.history) { dispatch(Msg.Nav.ShowHistory(it)) }
         when (model.nav.history) {
-            HistoryView.LOG -> HistoryLog(model, dispatch, weekOffset)
+            HistoryView.LOG -> HistoryLog(model, dispatch, weekOffset, calories)
             HistoryView.PROGRESS -> ProgressScreen(model, dispatch, report, picker)
             HistoryView.STRENGTH, HistoryView.ACTIVITIES, HistoryView.OVERVIEW -> {
                 val week = remember(model.state, today(model), model.zone, weekOffset) {
@@ -293,7 +294,7 @@ private sealed interface LogItem {
  * corrections typed into the edit sheet before "Save changes" stay here: nothing else depends on them.
  */
 @Composable
-private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int) {
+private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, calories: @Composable (CalorieSession) -> Unit) {
     val history = model.state.history
     val timers = model.state.timerSessions
     // Per workout, the exercises that set a record on that day.
@@ -381,6 +382,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int) {
                             block.metrics.sets.forEach { Text(it.summary(model.state.settings.unit), color = EisenColors.MutedForeground) }
                             if (block.metrics.notes.isNotBlank()) Text(block.metrics.notes, color = EisenColors.MutedForeground)
                         }
+                        calories(CalorieSession.Activity(session.id))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { dispatch(Msg.Activities.Repeat(session.id)) }) { Text("Repeat") }
                             ConfirmButton("Delete", "Confirm delete", { dispatch(Msg.Activities.Delete(session.id)) }, ghost = true)
@@ -393,6 +395,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int) {
                         WorkoutCard(
                             workout = workout,
                             records = item.records,
+                            calories = { calories(CalorieSession.Lift(workout.id)) },
                             onShare = { sharing = workout.id },
                             onEdit = { draft = workout },
                             onDelete = { deleting = workout.id },
@@ -587,6 +590,7 @@ private fun ActivitySheet(session: TimerSession, dispatch: (Msg) -> Unit) {
 private fun WorkoutCard(
     workout: Workout,
     records: Set<String>,
+    calories: @Composable () -> Unit,
     onShare: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -614,7 +618,7 @@ private fun WorkoutCard(
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        calories()
         for (log in workout.exercises) {
             HorizontalDivider(color = EisenColors.Border)
             for ((part, record) in log.loadRows(log.id in records)) LogRow(part, workout, record)

@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import io.github.alexanderop.eisen.core.ui.LocalHapticsEnabled
 import android.Manifest
 import androidx.compose.runtime.key
+import io.github.alexanderop.eisen.app.elm.CalorieSession
 import io.github.alexanderop.eisen.app.elm.PendingPhoto
 import io.github.alexanderop.eisen.app.elm.waitingForPhoto
 import io.github.alexanderop.eisen.app.state.StateJson
@@ -66,6 +67,7 @@ import io.github.alexanderop.eisen.app.elm.handlesBack
 import io.github.alexanderop.eisen.app.elm.showsWorkout
 import io.github.alexanderop.eisen.app.elm.showsFood
 import io.github.alexanderop.eisen.feature.food.ui.FoodScreen
+import io.github.alexanderop.eisen.feature.food.ui.WorkoutCaloriesAction
 import io.github.alexanderop.eisen.feature.food.ui.AddFoodScreen
 import io.github.alexanderop.eisen.feature.food.ui.TargetSheet
 import io.github.alexanderop.eisen.feature.food.ui.WeightSheet
@@ -266,7 +268,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
         return
     }
 
-    ActivitySheet(model, dispatch)
+    ActivitySheet(model, dispatch) { WorkoutCaloriesAction(model, CalorieSession.Draft, dispatch) }
     val tab = model.nav.tab
     val screens = rememberSaveableStateHolder()
     Scaffold(
@@ -316,7 +318,9 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
                     Tab.WORKOUTS -> WorkoutsScreen(model, dispatch) { Planner(model, dispatch, null) }
                     Tab.TIMER -> TimerScreen(model, dispatch)
                     Tab.FOOD -> FoodScreen(model, dispatch)
-                    Tab.HISTORY -> androidx.compose.runtime.key(model.nav.progressTop) { HistoryScreen(model, dispatch) }
+                    Tab.HISTORY -> androidx.compose.runtime.key(model.nav.progressTop) {
+                        HistoryScreen(model, dispatch) { WorkoutCaloriesAction(model, it, dispatch) }
+                    }
                     Tab.SETTINGS -> SettingsScreen(if (saved) model else model.copy(dataNotice = null), dispatch)
                 }
             }

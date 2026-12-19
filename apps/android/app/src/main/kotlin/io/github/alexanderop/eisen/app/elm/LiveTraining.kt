@@ -147,7 +147,7 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
     if (msg == Msg.Live.Start) {
         val draft = model.activityDraft ?: return model.only()
         if (live != null || model.state.active != null || model.timer != null || model.pendingStart != null ||
-            !validBlocks(draft.blocks) ||
+            draft.calories != null || !validBlocks(draft.blocks) ||
             draft.blocks.any { it.metrics != SportMetrics() }) return model.only()
         val run = LiveTraining(draft.blocks, draft.title, now, env.newSeed(), routineSource = draft.routineSource, voice = draft.voice)
         val (stopped, stop) = stopRest(model)

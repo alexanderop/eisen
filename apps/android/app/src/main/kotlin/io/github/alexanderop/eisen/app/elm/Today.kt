@@ -32,6 +32,7 @@ data class VisitRecap(
     val previousBlocks: List<ActivityBlock> = emptyList(),
     val endedAt: Long = 0,
     val short: Boolean = false,
+    val calorieSession: CalorieSession? = null,
 )
 
 data class TodayView(
@@ -58,7 +59,7 @@ private fun latestVisit(model: Model, day: Long): VisitRecap? {
 
 internal fun strengthRecap(workout: Workout) = VisitRecap(
     workout.name, (durationMinutes(workout) ?: 1).toInt() * 60, workout = workout,
-    endedAt = workout.finishedAt ?: workout.startedAt,
+    endedAt = workout.finishedAt ?: workout.startedAt, calorieSession = CalorieSession.Lift(workout.id),
     short = workout.exercises.any { log -> log.sets.any { it == null } },
 )
 
@@ -70,7 +71,7 @@ internal fun activityRecap(model: Model, session: ActivitySession, short: Boolea
     fun seconds(s: ActivitySession) = s.routine.blocks.sumOf { it.durationSeconds }
     return VisitRecap(session.routine.name, seconds(session), prior?.let(::seconds), session.routine.blocks,
         previousBlocks = prior?.routine?.blocks.orEmpty(), endedAt = session.finishedAt ?: session.loggedAt,
-        short = short || seconds(session) < 20 * 60)
+        short = short || seconds(session) < 20 * 60, calorieSession = CalorieSession.Activity(session.id))
 }
 
 // Include moved dates even when the original series is over, and skip only the edited occurrences.

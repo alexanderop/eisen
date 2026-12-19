@@ -35,6 +35,7 @@ data class ActivitySession(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val finishedAt: Long? = null,
     /** Explicit provenance. A matching display name by itself does not complete a planned routine. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val routineSource: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val calories: WorkoutCalories? = null,
 )
 
 fun validActivityName(name: String): Boolean =
