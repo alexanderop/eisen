@@ -102,6 +102,7 @@ class WodsScreenTest {
         has("Continue")
         tab("Today")
         tap("Settings")
+        tap("Backups and reset")
         tap("Erase all data")
         tap("Erase everything")
         has("All data erased.")

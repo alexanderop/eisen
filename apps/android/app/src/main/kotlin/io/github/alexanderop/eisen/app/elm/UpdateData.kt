@@ -221,11 +221,14 @@ private fun restoreWorkout(model: Model, workout: io.github.alexanderop.eisen.fe
 
 // Settings
 
-internal fun settings(msg: Msg.Settings, model: Model): Next {
+internal fun settings(msg: Msg.Settings, model: Model, env: Env): Next {
     fun edit(change: (io.github.alexanderop.eisen.app.state.Settings) -> io.github.alexanderop.eisen.app.state.Settings): Model =
         model.withState { it.settings(change) }
     return when (msg) {
         is Msg.Settings.SetUnit -> setUnit(model, msg)
+        is Msg.Settings.SaveNutrition -> if (model.nav.tab == Tab.SETTINGS) {
+            saveNutritionGoal(model.copy(now = env.now, zone = env.zone), msg.goal).only()
+        } else model.only()
         is Msg.Settings.SetBar -> edit { it.copy(bar = msg.bar.coerceIn(0.0, MAX_BAR)) }.only()
         is Msg.Settings.SetRestDone -> edit { it.copy(restDone = msg.seconds.coerceIn(0, MAX_REST_SECONDS)) }.only()
         is Msg.Settings.SetRestMissed -> edit { it.copy(restMissed = msg.seconds.coerceIn(0, MAX_REST_SECONDS)) }.only()

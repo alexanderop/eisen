@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The settings list: the accent colour, picked from its sheet. */
+/** Settings through the Today gear, including the editors shared with other tabs. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class SettingsScreenTest {
@@ -35,5 +35,121 @@ class SettingsScreenTest {
 
         app.restart()
         assertEquals(Accent.VIOLET, Eisen.model.state.settings.accent)
+    }
+
+    @Test fun searchFindsNestedSettingsAndBackRestoresTheResults() = with(screen) {
+        tap("Settings")
+        has("Search settings", "Today and goals", "Training", "App preferences", "Your data", "About Eisen")
+        gone("Working weights", "Erase all data", "Play sample")
+        type("  Lb  ")
+        has("Weights", "Unit", "Clear search")
+        gone("Rest timer", "Accent colour")
+        tap("Weights")
+        has("Unit", "Kilograms", "Bar weight", "Working weights", "Track reps in reserve")
+        tap("Unit")
+        tap("Pounds")
+        has("Pounds")
+        back()
+        has("Weights", "Unit", "Clear search")
+        gone("Rest timer")
+        tap("Clear search")
+        type("zzzz")
+        has("No settings found")
+        tap("Show all settings")
+        tap("Rest timer")
+        has("After a full set", "After missed reps", "Sound when rest ends")
+        gone("Track reps in reserve", "Vibrate on taps")
+        tap("Back")
+        tap("Timer voice")
+        has("Halfway", "3-2-1 beeps", "Play sample")
+        back()
+        back()
+        has("Start workout")
+        assertEquals("lb", persistedState().settings.unit.label)
+    }
+
+    @Test @Fixture("food") fun goalsUseTheSameSavedValuesAsFoodAndProgress() = with(screen) {
+        tap("Settings")
+        type("protein")
+        has("Goals", "Nutrition goals")
+        tap("Goals")
+        tap("Weekly goals")
+        tap("Increase Workouts")
+        tap("Save weekly goals")
+        has("4 workouts per week")
+        tap("Daily step goal")
+        tap("Steps per day")
+        type("8200")
+        tap("Save goal")
+        has("8,200 steps per day")
+        tap("Nutrition goals")
+        tap("Increase calorie goal")
+        tap("Save goal")
+        has("Nutrition goals")
+        assertEquals(4, persistedState().weeklyGoals.workouts)
+        assertEquals(8200, persistedState().stepGoal)
+        assertEquals(2450, persistedState().foodGoal.kcal)
+        app.restart()
+        tab("Food")
+        tap("Goals")
+        has("calorie goal 2,450 kcal")
+    }
+
+    @Test fun layoutAndResetCanBeCancelledWithoutChangingToday() = with(screen) {
+        tap("Settings")
+        tap("Today layout")
+        tap("Blank")
+        tap("Cancel editing")
+        has("Today layout")
+        tap("Backups and reset")
+        tap("Erase all data")
+        has("Erase all data?", "Erase everything")
+        tap("Cancel")
+        tap("Back")
+        tap("Back")
+        has("Start workout", "Settings")
+    }
+
+    @Test fun searchCanBeClearedWithBackAndFindsAlternativeSpellings() = with(screen) {
+        tap("Settings")
+        type("color")
+        has("Accent colour")
+        gone("Weights")
+        back()
+        has("Weights", "Search settings")
+        type("haptics")
+        tap("Vibrate on taps")
+        assertEquals(false, persistedState().settings.haptics)
+        tap("Back")
+        has("Search settings")
+        tap("About Eisen")
+        has("Version", "Build", "Check for updates")
+    }
+
+    @Test @Fixture("food") fun aWorkingWeightCanBeFoundByExerciseName() = with(screen) {
+        tap("Settings")
+        type("squat hack")
+        has("Working weights", "Hack Squat", "80kg")
+        gone("Bench Press", "Rest timer")
+        tap("Hack Squat")
+        has("Add after all reps")
+        tap("Increase Hack Squat weight")
+        tap("Done")
+        has("82.5kg")
+        tap("Clear search")
+        tap("Weights")
+        has("Hack Squat", "82.5kg")
+    }
+
+    @Test @Config(fontScale = 2f, qualifiers = "w360dp-h760dp-xhdpi")
+    fun largeTextKeepsValuesAndNavigationReachable() = with(screen) {
+        tap("Settings")
+        inView("Back", "Search settings", "Personalise Today")
+        tap("Weights")
+        inView("Unit", "Kilograms", "Bar weight", "20kg")
+        tap("Back")
+        tap("Backups and reset")
+        find("Erase all data")
+        inView("Back", "Erase all data")
     }
 }

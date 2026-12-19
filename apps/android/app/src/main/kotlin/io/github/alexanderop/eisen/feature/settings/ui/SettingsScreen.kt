@@ -1,6 +1,9 @@
 package io.github.alexanderop.eisen.feature.settings.ui
 
-import io.github.alexanderop.eisen.core.ui.DetailHeader
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import io.github.alexanderop.eisen.app.elm.HealthAvailability
+import io.github.alexanderop.eisen.core.ui.largeText
 import io.github.alexanderop.eisen.feature.workout.MAX_REST_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_BAR
 import io.github.alexanderop.eisen.feature.workout.MAX_INCREMENT
@@ -22,9 +25,7 @@ import androidx.compose.ui.draw.clip
 import io.github.alexanderop.eisen.core.Accent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,7 +71,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.BuildConfig
@@ -110,7 +111,9 @@ import io.github.alexanderop.eisen.feature.timer.ui.TimerCallsControls
 import kotlinx.coroutines.launch
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
 
-// The Lucide icons of the PWA's settings. Circles and rectangles are written as paths.
+private val LayoutIcon = pathIcon("Layout", "M3 3h18v7H3z", "M3 14h7v7H3z", "M14 14h7v7h-7z")
+private val GoalIcon = pathIcon("Goal", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0", "M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0", "M12 12h.01")
+private val HeartIcon = pathIcon("Heart", "M12 21 3.5 12.5C-2 6.5 6 0 12 6c6-6 14 0.5 8.5 6.5Z")
 private val ScaleIcon = pathIcon(
     "Scale",
     "M12 3v18",
@@ -178,7 +181,7 @@ private val PaletteIcon = pathIcon(
     "M6 12.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0-1 0",
     "M8 7.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0-1 0",
 )
-private val CommitIcon =pathIcon("Commit", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M3 12h6", "M15 12h6")
+private val CommitIcon = pathIcon("Commit", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M3 12h6", "M15 12h6")
 
 private const val RELEASES_URL = "https://github.com/alexanderop/eisen/releases"
 
@@ -190,8 +193,6 @@ private const val BAR_SNAP = 0.5
 /** A rest is typed in seconds, because a number keyboard has no ":". */
 private const val REST_TYPED_IN = " sec"
 private const val REST_SNAP = 5
-
-/** An hour. Only there so a slip of the thumb (9000 instead of 90) does not set a rest of hours. */
 
 /** What the open sheet changes. Kept over a rotation as a short text, see [EditingSaver]. */
 private sealed interface Editing {
@@ -245,21 +246,21 @@ private fun workoutExercises(model: Model): List<Exercise> =
  * them, but they only hand the picked file on: the runtime reads and writes it.
  */
 @Composable
-fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
+internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (SettingsEditor) -> Unit) {
     val settings = model.settings
     val uriHandler = LocalUriHandler.current
     val haptics = rememberHaptics()
     var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Editing?>(null) }
     var personalising by rememberSaveable { mutableStateOf(false) }
-    if (personalising) Sheet("Personalise Today", { personalising = false }) { close ->
+    if (personalising) Sheet(Entry.PERSONAL.title, { personalising = false }) { close ->
         var name by rememberSaveable { mutableStateOf(model.state.greetingName) }
         var weighIn by rememberSaveable { mutableStateOf(model.state.morningWeighIn) }
-        androidx.compose.material3.OutlinedTextField(
+        OutlinedTextField(
             name, { name = it.take(24) }, label = { Text("First name (optional)") },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
         )
         SwitchRow(ScaleIcon, "Morning weigh-in", weighIn, { weighIn = !weighIn })
-        androidx.compose.material3.Button(onClick = {
+        Button(onClick = {
             dispatch(Msg.Home.Preferences(name, weighIn))
             close()
         }, modifier = Modifier.fillMaxWidth()) { Text("Save preferences") }
@@ -294,132 +295,156 @@ fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
         haptics.toggle(!settings.haptics)
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        DetailHeader("Settings") { dispatch(Msg.Nav.Back) }
-
-        Section("Weights", first = true) {
-            SettingRow(
-                icon = ScaleIcon,
-                label = "Unit",
-                description = if (workoutRunning(model)) "Finish the current workout to change it." else null,
-                value = UNITS.first { it.first == settings.unit }.second,
-                enabled = !workoutRunning(model),
-                onClick = { editing = Editing.WeightUnit },
-            )
-            SettingRow(icon = WeightIcon, label = "Bar weight", value = fmt(settings.bar, settings.unit), onClick = { editing = Editing.Bar })
-        }
-
-        Section("Today") {
-            SettingRow(icon = TagIcon, label = "Personalise Today",
-                description = "Greeting and optional morning weigh-in", onClick = { personalising = true })
-        }
-
-        Section("Working weights") {
-            val exercises = workoutExercises(model)
-            if (exercises.isEmpty()) Note("No exercises in your workouts.")
-            for (exercise in exercises) {
-                SettingRow(
-                    leading = { ExerciseTile(exercise.image, exercise.name, size = 36.dp) },
-                    label = exercise.name,
-                    value = fmtLoad(exercise.equipment, progressOf(model, exercise.id).weight, settings.unit),
-                    onClick = { editing = Editing.Exercise(exercise.id) },
-                )
-            }
-        }
-
-        Section("Rest timer") {
-            SettingRow(icon = TimerIcon, label = "After a full set", value = formatClock(settings.restDone), onClick = { editing = Editing.RestDone })
-            SettingRow(
-                icon = HourglassIcon,
-                label = "After missed reps",
-                value = formatClock(settings.restMissed),
-                onClick = { editing = Editing.RestMissed },
-            )
-            SwitchRow(icon = HourglassIcon, label = "Full-screen rest timer", checked = settings.restFullScreen, onToggle = ::toggleRestFullScreen)
-            SwitchRow(
-                icon = GaugeIcon,
-                label = "Track reps in reserve",
-                description = "Rate a set with one tap after it. $RIR_BOOST_FROM or more left on your last set doubles the next weight jump.",
-                checked = settings.trackRir,
-                onToggle = ::toggleTrackRir,
-            )
-            SwitchRow(icon = VolumeIcon, label = "Sound when rest ends", checked = settings.sound, onToggle = ::toggleSound)
-            SwitchRow(icon = VibrateIcon, label = "Vibrate on taps", checked = settings.haptics, onToggle = ::toggleHaptics)
-        }
-
-        // One setting for all interval timers, the same controls as the "Voice" sheet of a timer's setup.
-        Section("Timer voice") {
-            TimerCallsControls(settings.timerCalls, dispatch)
-        }
-
-        Section("Look") {
-            SettingRow(
-                icon = PaletteIcon,
-                label = "Accent colour",
-                value = settings.accent.label,
-                swatch = Color(settings.accent.color),
-                onClick = { editing = Editing.Accent },
-            )
-        }
-
-        Section("Your data") {
-            // The PWA downloads one file. A phone can either keep it in a folder the lifter picks
-            // (Downloads, Drive) or hand it straight to another app, so both are offered.
-            SettingRow(
-                icon = DownloadIcon,
-                label = "Save backup",
-                description = "Save a copy of your log and settings. Android may also back up this data to your Google account.",
-                trailing = Trailing.NONE,
-                onClick = { save.launch(backupFileName(model.now)) },
-            )
-            SettingRow(
-                icon = ShareIcon,
-                label = "Send backup",
-                description = "Email it or keep it in another app.",
-                trailing = Trailing.NONE,
-                onClick = { dispatch(Msg.Data.SendBackup) },
-            )
-            SettingRow(
-                icon = UploadIcon,
-                label = "Restore backup",
-                trailing = Trailing.NONE,
-                // Some file managers do not call a .json file JSON, so any file can be picked and is checked after.
-                onClick = { restore.launch(arrayOf("application/json", "*/*")) },
-            )
-            HealthConnectRows(model.health, dispatch)
-            SettingRow(
-                icon = TrashIcon,
-                label = "Erase all data",
-                tone = EisenColors.Destructive,
-                trailing = Trailing.NONE,
-                onClick = { erasing = true },
-            )
-            model.dataNotice?.let { Note(it, live = true) }
-        }
-
-        Section("About") {
-            // An APK has no service worker to update itself. New versions are published as releases.
-            SettingRow(
-                icon = UpdateIcon,
-                label = "Check for updates",
-                description = "Opens GitHub, where new versions of the app are downloaded.",
-                trailing = Trailing.EXTERNAL,
-                onClick = { runCatching { uriHandler.openUri(RELEASES_URL) } },
-            )
-            SettingRow(icon = TagIcon, label = "Version", value = BuildConfig.VERSION_NAME, trailing = Trailing.NONE)
-            SettingRow(icon = CommitIcon, label = "Build", value = BuildConfig.COMMIT, trailing = Trailing.NONE)
-        }
-
-        Band()
-        Text(
-            "Eisen 5×5",
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 8.dp),
-            textAlign = TextAlign.Center,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.5.sp,
-            color = EisenColors.MutedForeground,
+    val exercises = remember(model.state.routines, model.state.customExercises) { workoutExercises(model) }
+    val exerciseRow: @Composable (Exercise) -> Unit = { exercise ->
+        SettingRow(
+            leading = { ExerciseTile(exercise.image, exercise.name, size = 36.dp) },
+            label = exercise.name,
+            value = fmtLoad(exercise.equipment, progressOf(model, exercise.id).weight, settings.unit),
+            onClick = { editing = Editing.Exercise(exercise.id) },
         )
+    }
+    SettingsDirectory(
+        onExit = { dispatch(Msg.Nav.Back) },
+        exercises = exercises,
+        exerciseRow = exerciseRow,
+        row = { entry, match, open ->
+            when (entry) {
+                Entry.PERSONAL -> SettingRow(entry.title, Icons.Home, description = "Greeting and morning weigh-in", onClick = { personalising = true })
+                Entry.LAYOUT -> SettingRow(entry.title, LayoutIcon, description = "Choose and arrange cards", onClick = { edit(SettingsEditor.LAYOUT) })
+                Entry.GOALS -> SettingRow(entry.title, GoalIcon, description = match ?: "Weekly activity, steps and nutrition", onClick = open)
+                Entry.WEIGHTS -> SettingRow(
+                    entry.title, WeightIcon,
+                    description = match ?: "${UNITS.first { it.first == settings.unit }.second} · ${fmt(settings.bar, settings.unit)} bar",
+                    onClick = open,
+                )
+                Entry.REST -> SettingRow(
+                    entry.title, TimerIcon,
+                    description = match ?: "${formatClock(settings.restDone)} after a set · ${formatClock(settings.restMissed)} after a miss",
+                    onClick = open,
+                )
+                Entry.VOICE -> SettingRow(entry.title, VolumeIcon, description = match ?: "Interval announcements and beeps", onClick = open)
+                Entry.ACCENT -> SettingRow(
+                    entry.title, PaletteIcon, value = settings.accent.label, swatch = Color(settings.accent.color),
+                    onClick = { editing = Editing.Accent },
+                )
+                Entry.HAPTICS -> SwitchRow(VibrateIcon, entry.title, settings.haptics, ::toggleHaptics)
+                Entry.HEALTH -> SettingRow(
+                    entry.title, HeartIcon,
+                    description = when (model.health.availability) {
+                        HealthAvailability.AVAILABLE -> if (model.health.enabled) "Workout sync on" else "Import or sync workouts"
+                        HealthAvailability.NEEDS_INSTALL -> "Install or update Health Connect"
+                        HealthAvailability.UNAVAILABLE -> "Unavailable on this phone"
+                    },
+                    onClick = open,
+                )
+                Entry.BACKUPS -> SettingRow(entry.title, DownloadIcon, description = match ?: "Save, send or restore a backup", onClick = open)
+                Entry.ABOUT -> SettingRow(entry.title, TagIcon, description = "Version ${BuildConfig.VERSION_NAME} · Check for updates", onClick = open)
+            }
+        },
+    ) { page ->
+        when (page) {
+            Entry.GOALS -> Section {
+                SettingRow(
+                    "Weekly goals", GoalIcon,
+                    description = counted(model.state.weeklyGoals.workouts, "workout") + " per week",
+                    onClick = { edit(SettingsEditor.WEEKLY) },
+                )
+                SettingRow(
+                    "Daily step goal", Icons.Progress,
+                    description = model.state.stepGoal?.let { "%,d steps per day".format(java.util.Locale.US, it) } ?: "No target set",
+                    onClick = { edit(SettingsEditor.STEPS) },
+                )
+                SettingRow("Nutrition goals", Icons.Food, description = "Calories, macros and weight plan", onClick = { edit(SettingsEditor.NUTRITION) })
+            }
+            Entry.WEIGHTS -> {
+                Section("Equipment") {
+                    SettingRow(
+                        icon = ScaleIcon,
+                        label = "Unit",
+                        description = if (workoutRunning(model)) "Finish the current workout to change it." else null,
+                        value = UNITS.first { it.first == settings.unit }.second,
+                        enabled = !workoutRunning(model),
+                        onClick = { editing = Editing.WeightUnit },
+                    )
+                    SettingRow(icon = WeightIcon, label = "Bar weight", value = fmt(settings.bar, settings.unit), onClick = { editing = Editing.Bar })
+                }
+                Section("Progression") {
+                    SwitchRow(
+                        icon = GaugeIcon,
+                        label = "Track reps in reserve",
+                        description = "Rate a set with one tap after it. $RIR_BOOST_FROM or more left on your last set doubles the next weight jump.",
+                        checked = settings.trackRir,
+                        onToggle = ::toggleTrackRir,
+                    )
+                }
+                Section("Working weights") {
+                    if (exercises.isEmpty()) Note("No exercises in your workouts.")
+                    for (exercise in exercises) exerciseRow(exercise)
+                }
+            }
+            Entry.REST -> Section {
+                SettingRow(icon = TimerIcon, label = "After a full set", value = formatClock(settings.restDone), onClick = { editing = Editing.RestDone })
+                SettingRow(
+                    icon = HourglassIcon,
+                    label = "After missed reps",
+                    value = formatClock(settings.restMissed),
+                    onClick = { editing = Editing.RestMissed },
+                )
+                SwitchRow(icon = HourglassIcon, label = "Full-screen rest timer", checked = settings.restFullScreen, onToggle = ::toggleRestFullScreen)
+                SwitchRow(icon = VolumeIcon, label = "Sound when rest ends", checked = settings.sound, onToggle = ::toggleSound)
+            }
+            Entry.VOICE -> Section { TimerCallsControls(settings.timerCalls, dispatch) }
+            Entry.HEALTH -> Section { HealthConnectRows(model.health, dispatch) }
+            Entry.BACKUPS -> {
+                Section("Backups") {
+                    model.dataNotice?.let { Note(it, live = true) }
+                    SettingRow(
+                        icon = DownloadIcon,
+                        label = "Save backup",
+                        description = "Save a copy of your log and settings. Android may also back up this data to your Google account.",
+                        trailing = Trailing.NONE,
+                        onClick = { save.launch(backupFileName(model.now)) },
+                    )
+                    SettingRow(
+                        icon = ShareIcon,
+                        label = "Send backup",
+                        description = "Email it or keep it in another app.",
+                        trailing = Trailing.NONE,
+                        onClick = { dispatch(Msg.Data.SendBackup) },
+                    )
+                    SettingRow(
+                        icon = UploadIcon,
+                        label = "Restore backup",
+                        trailing = Trailing.NONE,
+                        // Some file managers do not call a .json file JSON, so any file can be picked and is checked after.
+                        onClick = { restore.launch(arrayOf("application/json", "*/*")) },
+                    )
+                }
+                Section("Reset") {
+                    SettingRow(
+                        icon = TrashIcon,
+                        label = "Erase all data",
+                        tone = EisenColors.Destructive,
+                        trailing = Trailing.NONE,
+                        onClick = { erasing = true },
+                    )
+                }
+            }
+            Entry.ABOUT -> Section {
+                SettingRow(
+                    icon = UpdateIcon,
+                    label = "Check for updates",
+                    description = "Opens GitHub, where new versions of the app are downloaded.",
+                    trailing = Trailing.EXTERNAL,
+                    onClick = { runCatching { uriHandler.openUri(RELEASES_URL) } },
+                )
+                SettingRow(icon = TagIcon, label = "Version", value = BuildConfig.VERSION_NAME, trailing = Trailing.NONE)
+                SettingRow(icon = CommitIcon, label = "Build", value = BuildConfig.COMMIT, trailing = Trailing.NONE)
+            }
+            // These controls are edited directly in the directory.
+            Entry.PERSONAL, Entry.LAYOUT, Entry.ACCENT, Entry.HAPTICS -> Unit
+        }
     }
 
     when (val target = editing) {
@@ -556,27 +581,6 @@ fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
     }
 }
 
-/** The 6dp strip of card colour the PWA puts between sections. */
-@Composable
-private fun Band() {
-    Box(Modifier.fillMaxWidth().height(6.dp).background(EisenColors.Card))
-}
-
-@Composable
-private fun Section(title: String, first: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    if (!first) Band()
-    Column(Modifier.padding(top = if (first) 0.dp else 10.dp, bottom = 10.dp)) {
-        Text(
-            title,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp).semantics { heading() },
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = EisenColors.MutedForeground,
-        )
-        content()
-    }
-}
-
 @Composable
 private fun Note(text: String, live: Boolean = false) {
     Text(
@@ -605,17 +609,19 @@ private fun SettingRow(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
+    val stacked = largeText() && value != null
+    val supporting = listOfNotNull(value?.takeIf { stacked }, description).joinToString("\n")
     val action = if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier
     ListItem(
-        headlineContent = { Text(label, fontSize = 16.sp) },
+        headlineContent = { Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium) },
         modifier = action.heightIn(min = 56.dp).alpha(if (enabled) 1f else 0.5f),
-        supportingContent = description?.let { { Text(it, fontSize = 13.sp) } },
+        supportingContent = if (supporting.isEmpty()) null else { { Text(supporting, style = MaterialTheme.typography.bodyMedium) } },
         leadingContent = leading ?: icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(24.dp)) } },
-        trailingContent = if (value == null && trailing == Trailing.NONE) null else {
+        trailingContent = if ((value == null || stacked) && trailing == Trailing.NONE) null else {
             {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (value != null) {
-                        Text(value, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = EisenColors.MutedForeground)
+                    if (value != null && !stacked) {
+                        Text(value, fontSize = 15.sp, color = EisenColors.MutedForeground)
                     }
                     if (swatch != null) {
                         Spacer(Modifier.width(10.dp))
@@ -646,7 +652,7 @@ private fun SettingRow(
 @Composable
 private fun SwitchRow(icon: ImageVector, label: String, checked: Boolean, onToggle: () -> Unit, description: String? = null) {
     ListItem(
-        headlineContent = { Text(label, fontSize = 16.sp) },
+        headlineContent = { Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium) },
         supportingContent = description?.let { { Text(it, fontSize = 13.sp, color = EisenColors.MutedForeground) } },
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = { onToggle() }).heightIn(min = 56.dp),
         leadingContent = { Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp)) },
@@ -716,7 +722,7 @@ private fun UnitSheet(current: WeightUnit, onPick: (WeightUnit) -> Unit, onClose
  */
 @Composable
 private fun AccentSheet(current: Accent, onPick: (Accent) -> Unit, onClose: () -> Unit) {
-    Sheet("Accent colour", onClose) { close ->
+    Sheet(Entry.ACCENT.title, onClose) { close ->
         FlowRow(
             Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.SpaceEvenly,

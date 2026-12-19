@@ -120,7 +120,9 @@ class HistoryScreenTest {
 
     @Test fun `Settings lists saving, sending and restoring a backup`() {
         screen.tap("Settings")
-        screen.has("Weights", "Your data", "Save backup", "Send backup", "Restore backup")
+        screen.has("Weights", "Your data")
+        screen.tap("Backups and reset")
+        screen.has("Save backup", "Send backup", "Restore backup")
     }
 
     @Test @Fixture("food-weight") fun `scale readings are distinct from trend and dates reopen the right entry`() = with(screen) {

@@ -80,6 +80,15 @@ internal fun Model.followToday(env: Env): Model {
     return if (food.day == day) this else copy(now = env.now, zone = env.zone, food = food.copy(day = day))
 }
 
+/** Both entry points apply the same limits and reconcile the weight plan with today's trend. */
+internal fun saveNutritionGoal(model: Model, msg: Msg.Food.SaveGoal): Model {
+    val plan = msg.weight?.let {
+        weightGoalWithin(model.state.weightGoal.copy(direction = it.direction, pace = it.pace, adjust = it.adjust), maxPace(trendNow(model)))
+    }
+    val goal = goalWithin(FoodGoal(msg.kcal, msg.protein, msg.carbs, msg.fat))
+    return model.withState { withGoalChange(model, it.copy(foodGoal = goal, weightGoal = plan ?: it.weightGoal)) }
+}
+
 private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
     val timed = model.copy(now = env.now, zone = env.zone)
     val today = localDay(env.now, env.zone)
@@ -200,10 +209,7 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         Msg.Food.OpenGoal -> if (!open || add != null) model.only() else timed.food { it.copy(sheet = FoodSheet.Goal) }.only()
         is Msg.Food.SaveGoal -> {
             if (model.food.sheet != FoodSheet.Goal) return model.only()
-            // The pace is kept within 1 % of the trend weight a week, the check-in's switch as it was set.
-            val plan = msg.weight?.let { weightGoalWithin(model.state.weightGoal.copy(direction = it.direction, pace = it.pace, adjust = it.adjust), maxPace(trendNow(model))) }
-            timed.withState { withGoalChange(timed, it.copy(foodGoal = goalWithin(FoodGoal(msg.kcal, msg.protein, msg.carbs, msg.fat)), weightGoal = plan ?: it.weightGoal)) }
-                .food { it.copy(sheet = null) }.only()
+            saveNutritionGoal(timed, msg).food { it.copy(sheet = null) }.only()
         }
         is Msg.Food.FixPlan -> {
             val mismatch = planMismatch(model) ?: return model.only()

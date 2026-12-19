@@ -86,7 +86,7 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
         is Msg.Routines -> routines(msg, model, env)
         is Msg.Exercises -> exercises(msg, model, env)
         is Msg.History -> history(msg, model)
-        is Msg.Settings -> settings(msg, model)
+        is Msg.Settings -> settings(msg, model, env)
         is Msg.Data -> data(msg, model, env)
         is Msg.Hold -> hold(msg, model, env)
         is Msg.Timer -> timer(msg, model, env)

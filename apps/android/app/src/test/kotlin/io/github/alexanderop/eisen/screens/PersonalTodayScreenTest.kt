@@ -98,6 +98,7 @@ class PersonalTodayScreenTest {
     @Test fun personalPreferencesAreOptionalAndPersisted() = with(app.screen) {
         tap("Settings")
         tap("Personalise Today")
+        tap("First name (optional)")
         type("Alex")
         tap("Morning weigh-in")
         tap("Save preferences")

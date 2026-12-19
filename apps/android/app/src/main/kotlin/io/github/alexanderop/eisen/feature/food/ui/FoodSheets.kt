@@ -153,7 +153,7 @@ internal fun FoodSheets(model: Model, dispatch: (Msg) -> Unit) {
         is FoodSheet.Amount -> AmountSheet(model, sheet, dispatch, close)
         is FoodSheet.Quick -> QuickSheet(sheet.target, changing(model, sheet.target), minuteOfDay(model.now, model.zone), model.zone, dispatch, close)
         is FoodSheet.Own -> OwnSheet(sheet, sheet.id?.let { id -> model.state.foods.firstOrNull { it.id == id } }, dispatch, close)
-        FoodSheet.Goal -> GoalSheet(model, dispatch, close)
+        FoodSheet.Goal -> NutritionGoalSheet(model, dispatch, close)
         is FoodSheet.Barcode -> BarcodeSheet(sheet.note, dispatch, close)
         is FoodSheet.LookingUp -> LookupSheet(sheet.lookup, dispatch, close)
         FoodSheet.Credit -> CreditSheet(close)
@@ -533,7 +533,7 @@ internal fun Waiting(text: String) {
  * pace takes from what the lifter burns, and "Adjust my target each week" for the weekly check-in.
  */
 @Composable
-private fun GoalSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) {
+internal fun NutritionGoalSheet(model: Model, onSave: (Msg.Food.SaveGoal) -> Unit, close: () -> Unit) {
     val goal = model.state.foodGoal
     val plan = model.state.weightGoal
     val weight = goalWeightView(model)
@@ -616,7 +616,7 @@ private fun GoalSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) 
             }
             Switch(checked = adjust, onCheckedChange = null)
         }
-        PrimaryButton("Save goal") { dispatch(Msg.Food.SaveGoal(kcal, protein, carbs, fat, chosen)) }
+        PrimaryButton("Save goal") { onSave(Msg.Food.SaveGoal(kcal, protein, carbs, fat, chosen)) }
     }
 }
 

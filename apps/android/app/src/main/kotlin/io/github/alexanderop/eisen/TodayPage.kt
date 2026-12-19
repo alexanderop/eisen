@@ -28,10 +28,17 @@ internal fun TodayPage(model: Model, dispatch: (Msg) -> Unit, selectedExercise: 
         cards.pinned.getOrNull(index)?.let { CardDetail(model, it, cards, dispatch, index) { selected = null } }
     }
     editing?.let { focus ->
-        TodayEditor(model, cards, focus, dispatch, close = { editing = null }) { draft ->
-            HomeScreen(model, {}, selectedExercise, cards, draft, null, {}) { card, columns, _ ->
-                EisenCard(if (columns == 1) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) { TodayStat(card, columns) }
-            }
+        TodayLayoutEditor(model, cards, focus, dispatch, selectedExercise) { editing = null }
+    }
+}
+
+@Composable
+internal fun TodayLayoutEditor(
+    model: Model, cards: ProgressCards, focus: String, dispatch: (Msg) -> Unit, selectedExercise: String?, close: () -> Unit,
+) {
+    TodayEditor(model, cards, focus, dispatch, close) { draft ->
+        HomeScreen(model, {}, selectedExercise, cards, draft, null, {}) { card, columns, _ ->
+            EisenCard(if (columns == 1) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) { TodayStat(card, columns) }
         }
     }
 }

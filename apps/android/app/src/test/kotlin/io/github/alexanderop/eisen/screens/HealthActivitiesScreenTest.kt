@@ -22,9 +22,12 @@ class HealthActivitiesScreenTest {
 
     @Test fun `import is offered independently of write sync and restored workouts show their source`() = with(app.screen) {
         tap("Settings")
+        tap("Health Connect")
         // Robolectric has no Health Connect provider. Supply the adapter's availability answer.
         runOnUiThread { Eisen.dispatch(Msg.Health.Availability(HealthAvailability.AVAILABLE)) }
         has("Import workouts", "Sync workouts to Health Connect")
+        back()
+        tap("Backups and reset")
         val run = ActivityBlock("Running", 25, metrics = SportMetrics(heartRate = 143))
         val workout = ActivitySession("hc:watch:run", NOW - 1_500_000, ActivityRoutine("Park run", listOf(run)), origin = "watch", startedAt = NOW - 1_500_000, finishedAt = NOW)
         val backup = encodeState(freshState().copy(activitySessions = listOf(workout)))
@@ -37,6 +40,9 @@ class HealthActivitiesScreenTest {
         await("Replace data on this device?")
         tap("Replace local data")
         await("Backup restored.")
+        back()
+        tap("Weights")
+        gone("Backup restored.")
         app.restart()
         tab("Progress")
         tap("History")

@@ -244,6 +244,7 @@ sealed interface Msg {
     sealed interface Settings : Msg {
         /** Converts the working weights. Ignored during a workout and while a discard can be undone. */
         data class SetUnit(val unit: WeightUnit) : Settings
+        data class SaveNutrition(val goal: Food.SaveGoal) : Settings
         data class SetBar(val bar: Double) : Settings
         data class SetRestDone(val seconds: Int) : Settings
         data class SetRestMissed(val seconds: Int) : Settings

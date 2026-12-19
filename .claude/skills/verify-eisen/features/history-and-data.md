@@ -32,7 +32,7 @@ and leave Health Connect records alone. A second restore or an erase also cancel
 ## How to get to it (user POV)
 
 - Progress opens on `Overview`, with `Strength`, `Activities`, `Body` and `History` beside it. The header opens Medals and Share recap.
-- Settings (the gear `Settings` at the top right of Home), scrolled to `Your data`: `Save backup`, `Send backup`,
+- Open Settings with the gear on Today. Under `Your data`, open `Backups and reset` for `Save backup`, `Send backup` and
   `Restore backup`.
 - Installing a new build over the old app.
 
@@ -91,12 +91,14 @@ eisenctl tap "Share recap" && eisenctl wait "Week" && eisenctl tap "Year" && eis
 eisenctl has "Share Markdown" "Previous year" && eisenctl shot 03b-recap && eisenctl tap "Close"
 ```
 
-**Settings, data** (`data-save`, `data-restore`: entry points only). `Your data` lists
+**Settings, data** (`data-save`, `data-restore`: entry points only). `Backups and reset` lists
 `Save backup`, `Send backup`, `Restore backup`.
 
 ```sh
-eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Weights" && eisenctl scroll down && eisenctl scroll down && eisenctl wait "Restore backup"
-eisenctl has "Your data" "Save backup" "Send backup" && eisenctl shot 04-data
+eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Personalise Today"
+for i in 1 2 3 4; do eisenctl visible "Backups and reset" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Backups and reset" && eisenctl wait "Restore backup"
+eisenctl has "Backups" "Save backup" "Send backup" && eisenctl shot 04-data
 eisenctl doctor && eisenctl cleanup
 ```
 
@@ -120,9 +122,8 @@ eisenctl doctor && eisenctl cleanup
   are not Eisen's and change with the system image. They are not mapped; a refused import is covered
   by unit tests (`UpdateTest`, `DomainTest`), not by a journey here.
 - Settings is no tab: the gear on Home (described `Settings`) opens it, `Back` at its top or the system back goes
-  home. It is long. `Your data` needs two `scroll down`; a tap right after a swipe only
-  stops the list, which is why `scroll` waits.
-- With a workout running, `Unit` in Settings reads `Finish the current workout to change it.`
+  home. From a detail page, Back first returns to the list. Back clears a search before leaving Settings.
+- With a workout running, `Unit` under `Weights` reads `Finish the current workout to change it.`
 - `data-update` is only as good as the old data on the emulator. `cleanup` restores that data, so
   it stays available for the next run. A fixture is no stand-in: it is at the current version, so
   it proves no migration.

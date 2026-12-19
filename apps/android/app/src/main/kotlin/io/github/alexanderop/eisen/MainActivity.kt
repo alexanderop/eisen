@@ -97,7 +97,6 @@ import io.github.alexanderop.eisen.feature.home.ui.Planner
 import io.github.alexanderop.eisen.feature.timer.ui.TimerOverlay
 import io.github.alexanderop.eisen.feature.timer.ui.TimerScreen
 import io.github.alexanderop.eisen.core.ui.rememberHaptics
-import io.github.alexanderop.eisen.feature.settings.ui.SettingsScreen
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutScreen
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutSessionHost
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutsScreen
@@ -319,7 +318,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
                     Tab.HISTORY -> androidx.compose.runtime.key(model.nav.progressTop) {
                         HistoryScreen(model, dispatch) { WorkoutCaloriesAction(model, it, dispatch) }
                     }
-                    Tab.SETTINGS -> SettingsScreen(if (saved) model else model.copy(dataNotice = null), dispatch)
+                    Tab.SETTINGS -> SettingsPage(if (saved) model else model.copy(dataNotice = null), dispatch, selectedExercise)
                 }
             }
             // The weight is logged from the Food diary, from Progress and from Today.
