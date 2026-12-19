@@ -214,8 +214,15 @@ fun Screen.find(handle: String): SemanticsNodeInteraction = find(matcher(handle)
 /** The first node whose whole text or description matches [pattern], scrolled into view first when it is in a list. */
 fun Screen.find(pattern: Regex): SemanticsNodeInteraction = find(matcher(pattern), pattern)
 
-private fun Screen.find(matcher: SemanticsMatcher, handle: Any): SemanticsNodeInteraction {
+/** Compose can be idle while the writer still holds the recap behind its progress indicator.
+ * Drain the actual write, then let the main thread render its success or failure before looking for a control. */
+private fun Screen.awaitSavedUi() {
+    Eisen.awaitWrites()
     waitForIdle()
+}
+
+private fun Screen.find(matcher: SemanticsMatcher, handle: Any): SemanticsNodeInteraction {
+    awaitSavedUi()
     check(reach(matcher)) { missing(handle) }
     // A lazy list composes rows near the screen that it has not placed: a tap there lands on nothing. Scroll to it.
     if (runCatching { onAllNodes(matcher).onFirst().assertIsDisplayed() }.isFailure) scrollTo(matcher)
@@ -234,7 +241,7 @@ fun Screen.tap(pattern: Regex) {
 
 /** The [index]-th node (from 0) with [handle], as `eisenctl tap "5" 2` taps the second: the set circles all read `5`. */
 fun Screen.tap(handle: String, index: Int) {
-    waitForIdle()
+    awaitSavedUi()
     onAllNodes(matcher(handle))[index].performClick()
     waitForIdle()
 }
@@ -390,14 +397,13 @@ private fun Screen.scrollTo(matcher: SemanticsMatcher): Boolean {
 
 /** Each handle is on the screen (as text or as a description), scrolled to when it is in a list. */
 fun Screen.has(vararg handles: String) {
-    Eisen.awaitWrites()
-    waitForIdle()
+    awaitSavedUi()
     for (handle in handles) check(reach(matcher(handle))) { missing(handle) }
 }
 
 /** Something on screen matches each pattern whole, as eisenctl's handles do. */
 fun Screen.has(vararg patterns: Regex) {
-    waitForIdle()
+    awaitSavedUi()
     for (pattern in patterns) check(reach(matcher(pattern))) { missing(pattern) }
 }
 
