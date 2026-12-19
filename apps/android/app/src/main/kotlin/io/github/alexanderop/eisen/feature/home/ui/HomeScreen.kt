@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -129,7 +130,8 @@ internal fun HomeScreen(
     val artwork = layout?.artwork ?: true
     val active = moment == TodayMoment.ACTIVE
     val morning = localMinute(model) < 720 && moment == TodayMoment.PLAN
-    val source = layout ?: originalToday(model.state.todayCards.orEmpty(), model.state.morningWeighIn, morning)
+    val original = layout ?: originalToday(model.state.todayCards.orEmpty(), model.state.morningWeighIn, morning)
+    val source = editing?.drag?.preview?.layout ?: original
     val header = source.rows.firstOrNull() == listOf("@greeting")
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val columns = when {
@@ -161,10 +163,16 @@ internal fun HomeScreen(
     }
     // On the adaptive page the shortcut to customize pins sits just after the workout, even with no pins.
     val progressStart = if (layout == null) rows.indexOfFirst { it.first().row >= 2 } else -1
-    TodayList(scroll, source, cards, edit, editing) { drag ->
+    TodayList(scroll, original, cards, edit, editing) { drag ->
         item("header") {
-            if (header) TodayTile(Modifier, drag, editing, TodaySlot(0, 0), TodaySection.GREETING.title) {
-                TodayHeader(model, view, dispatch, artwork, level, top = true, edit = editPage)
+            if (header) Column {
+                if (editing != null) RowHandles(editing, 0)
+                Box {
+                    TodayTile(Modifier, drag, editing, TodaySlot(0, 0), TodaySection.GREETING.title) {
+                        TodayHeader(model, view, dispatch, artwork, level, top = true, edit = editPage)
+                    }
+                    if (editing != null && drag.preview == null) BesideHandle(editing, listOf(TodaySlot(0, 0)))
+                }
             } else FixedTodayItem(editing) {
                 Box(Modifier.padding(start = 16.dp, end = 8.dp)) { TodayBar(model, dispatch, level, editPage) }
             }
@@ -181,41 +189,52 @@ internal fun HomeScreen(
             val row = slots.map { source[it] }
             val first = pin
             pin += row.count { it in cards.byKey }
-            item("today-$index-${row.joinToString()}") {
+            item(if (editing == null) "today-$index-${row.joinToString()}" else "editor-$index") {
                 val inset = if (row == listOf("@greeting")) 0.dp else 16.dp
-                val padding = if (row == listOf("@workout")) 6.dp else 10.dp
+                val firstLine = rows.getOrNull(index - 1)?.first()?.row != slots.first().row
+                val padding = when {
+                    editing != null && firstLine -> 0.dp
+                    row == listOf("@workout") -> 6.dp
+                    else -> 10.dp
+                }
                 val pinRow = layout == null && row.first() in cards.byKey
-                Row(Modifier.fillMaxWidth().padding(horizontal = inset).padding(top = padding, bottom = if (pinRow) 0.dp else padding)
-                    .then(if (row.size == 1) Modifier else Modifier.height(IntrinsicSize.Min)),
-                    horizontalArrangement = Arrangement.spacedBy(if (pinRow) 10.dp else 8.dp)) {
-                    var position = first
-                    for (slot in slots) {
-                        val key = source[slot]
-                        val section = TodaySection.of(key)
-                        val card = cards.byKey[key]
-                        val title = section?.title ?: card?.title ?: if (key.isEmpty()) "" else "Unavailable"
-                        val modifier = Modifier.weight(1f).then(if (row.size == 1) Modifier else Modifier.fillMaxHeight())
-                        val cardIndex = position
-                        if (card != null) position++
-                        TodayTile(modifier, drag, editing, slot, title) {
-                            when {
-                                key.isEmpty() -> EmptyTodaySlot()
-                                !visible(key) -> HiddenTodaySlot(title)
-                                card != null -> stat(card, if (pinRow && cardIndex > 0) 2 else row.size, cardIndex)
-                                section == null -> Unit
-                                row.size == 1 -> HomeSection(section, model, view, dispatch, artwork, morning, openPlanner)
-                                else -> CompactSection(Modifier.fillMaxSize(), section, model, view) {
-                                    when (section) {
-                                        TodaySection.FOOD, TodaySection.BONUS -> dispatch(Msg.Food.Open)
-                                        TodaySection.WEIGH -> dispatch(Msg.Weight.Open())
-                                        TodaySection.WEEK -> dispatch(Msg.Nav.OpenTrainingLog)
-                                        TodaySection.PLANNER, TodaySection.OPEN -> planner = true
-                                        TodaySection.PROGRESS -> dispatch(Msg.Nav.OpenProgress)
-                                        else -> expanded = section
+                Column(if (editing == null) Modifier else Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())) {
+                    if (editing != null && firstLine) RowHandles(editing, slots.first().row)
+                    Box {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = inset).padding(top = padding, bottom = if (pinRow) 0.dp else padding)
+                            .then(if (row.size == 1) Modifier else Modifier.height(IntrinsicSize.Min)),
+                            horizontalArrangement = Arrangement.spacedBy(if (pinRow) 10.dp else 8.dp)) {
+                            var position = first
+                            for (slot in slots) {
+                                val key = source[slot]
+                                val section = TodaySection.of(key)
+                                val card = cards.byKey[key]
+                                val title = section?.title ?: card?.title ?: if (key.isEmpty()) "" else "Unavailable"
+                                val modifier = Modifier.weight(1f).then(if (row.size == 1) Modifier else Modifier.fillMaxHeight())
+                                val cardIndex = position
+                                if (card != null) position++
+                                TodayTile(modifier, drag, editing, slot, title) {
+                                    when {
+                                        key.isEmpty() -> EmptyTodaySlot()
+                                        !visible(key) -> HiddenTodaySlot(title)
+                                        card != null -> stat(card, if (pinRow && cardIndex > 0) 2 else row.size, cardIndex)
+                                        section == null -> Unit
+                                        row.size == 1 -> HomeSection(section, model, view, dispatch, artwork, morning, openPlanner)
+                                        else -> CompactSection(Modifier.fillMaxSize(), section, model, view) {
+                                            when (section) {
+                                                TodaySection.FOOD, TodaySection.BONUS -> dispatch(Msg.Food.Open)
+                                                TodaySection.WEIGH -> dispatch(Msg.Weight.Open())
+                                                TodaySection.WEEK -> dispatch(Msg.Nav.OpenTrainingLog)
+                                                TodaySection.PLANNER, TodaySection.OPEN -> planner = true
+                                                TodaySection.PROGRESS -> dispatch(Msg.Nav.OpenProgress)
+                                                else -> expanded = section
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
+                        if (editing != null && drag.preview == null) BesideHandle(editing, slots)
                     }
                 }
             }

@@ -51,6 +51,17 @@ fun drawableOf(icon: FoodIcon): Int = when (icon) {
     FoodIcon.BANANA -> R.drawable.food_banana
     FoodIcon.NUTS -> R.drawable.food_nuts
     FoodIcon.YOGURT -> R.drawable.food_yogurt
+    FoodIcon.ANDECHSER_SKYR -> R.drawable.food_andechser_skyr
+    FoodIcon.ANDECHSER_VANILLA -> R.drawable.food_andechser_vanilla
+    FoodIcon.ANDECHSER_JAR -> R.drawable.food_andechser_jar
+    FoodIcon.PROTEIN_PUDDING -> R.drawable.food_protein_pudding
+    FoodIcon.MILCHREIS_ZIMT -> R.drawable.food_milchreis_zimt
+    FoodIcon.EHRMANN_CHOCOLATE -> R.drawable.food_ehrmann_chocolate
+    FoodIcon.EHRMANN_VANILLA -> R.drawable.food_ehrmann_vanilla
+    FoodIcon.EHRMANN_CARAMEL -> R.drawable.food_ehrmann_caramel
+    FoodIcon.EHRMANN_HAZELNUT -> R.drawable.food_ehrmann_hazelnut
+    FoodIcon.EHRMANN_PISTACHIO -> R.drawable.food_ehrmann_pistachio
+    FoodIcon.EHRMANN_WHITE_CHOC -> R.drawable.food_ehrmann_white_choc
     FoodIcon.CHEESE -> R.drawable.food_cheese
     FoodIcon.BUTTER -> R.drawable.food_butter
     FoodIcon.OIL -> R.drawable.food_oil
@@ -68,6 +79,16 @@ fun drawableOf(icon: FoodIcon): Int = when (icon) {
     FoodIcon.POTATO -> R.drawable.food_potato
     FoodIcon.PASTRY -> R.drawable.food_pastry
     FoodIcon.PIZZA -> R.drawable.food_pizza
+    FoodIcon.GUSTAVO_MARGHERITA -> R.drawable.food_gustavo_margherita
+    FoodIcon.GUSTAVO_SALAME -> R.drawable.food_gustavo_salame
+    FoodIcon.GUSTAVO_PROSCIUTTO -> R.drawable.food_gustavo_prosciutto
+    FoodIcon.GUSTAVO_TONNO -> R.drawable.food_gustavo_tonno
+    FoodIcon.GUSTAVO_SPINACI -> R.drawable.food_gustavo_spinaci
+    FoodIcon.GUSTAVO_PICCANTE -> R.drawable.food_gustavo_piccante
+    FoodIcon.GUSTAVO_FORMAGGI -> R.drawable.food_gustavo_formaggi
+    FoodIcon.GUSTAVO_DUE_SALAME -> R.drawable.food_gustavo_due_salame
+    FoodIcon.GUSTAVO_NEW_YORK -> R.drawable.food_gustavo_new_york
+    FoodIcon.GUSTAVO_TRICOLORE -> R.drawable.food_gustavo_tricolore
     FoodIcon.FRUIT -> R.drawable.food_fruit
     FoodIcon.BERRIES -> R.drawable.food_berries
     FoodIcon.VEGETABLE -> R.drawable.food_vegetable

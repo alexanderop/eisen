@@ -35,6 +35,17 @@ enum class FoodIcon(val label: String) {
     @SerialName("banana") BANANA("Banana"),
     @SerialName("nuts") NUTS("Nuts"),
     @SerialName("yogurt") YOGURT("Yogurt"),
+    @SerialName("andechser_skyr") ANDECHSER_SKYR("Andechser Skyr"),
+    @SerialName("andechser_vanilla") ANDECHSER_VANILLA("Andechser Vanilla"),
+    @SerialName("andechser_jar") ANDECHSER_JAR("Andechser Skyr jar"),
+    @SerialName("protein_pudding") PROTEIN_PUDDING("Protein pudding"),
+    @SerialName("milchreis_zimt") MILCHREIS_ZIMT("Milchreis Zimt"),
+    @SerialName("ehrmann_chocolate") EHRMANN_CHOCOLATE("Ehrmann Chocolate"),
+    @SerialName("ehrmann_vanilla") EHRMANN_VANILLA("Ehrmann Vanilla"),
+    @SerialName("ehrmann_caramel") EHRMANN_CARAMEL("Ehrmann Caramel"),
+    @SerialName("ehrmann_hazelnut") EHRMANN_HAZELNUT("Ehrmann Hazelnut"),
+    @SerialName("ehrmann_pistachio") EHRMANN_PISTACHIO("Ehrmann Pistachio"),
+    @SerialName("ehrmann_white_choc") EHRMANN_WHITE_CHOC("Ehrmann White Choc"),
     @SerialName("cheese") CHEESE("Cheese"),
     @SerialName("butter") BUTTER("Butter"),
     @SerialName("oil") OIL("Oil"),
@@ -52,6 +63,16 @@ enum class FoodIcon(val label: String) {
     @SerialName("potato") POTATO("Potato"),
     @SerialName("pastry") PASTRY("Pastry"),
     @SerialName("pizza") PIZZA("Pizza"),
+    @SerialName("gustavo_margherita") GUSTAVO_MARGHERITA("Gustavo Margherita"),
+    @SerialName("gustavo_salame") GUSTAVO_SALAME("Gustavo Salame"),
+    @SerialName("gustavo_prosciutto") GUSTAVO_PROSCIUTTO("Gustavo Prosciutto e Funghi"),
+    @SerialName("gustavo_tonno") GUSTAVO_TONNO("Gustavo Tonno"),
+    @SerialName("gustavo_spinaci") GUSTAVO_SPINACI("Gustavo Spinaci"),
+    @SerialName("gustavo_piccante") GUSTAVO_PICCANTE("Gustavo Piccante"),
+    @SerialName("gustavo_formaggi") GUSTAVO_FORMAGGI("Gustavo Quattro Formaggi"),
+    @SerialName("gustavo_due_salame") GUSTAVO_DUE_SALAME("Gustavo Due Salame"),
+    @SerialName("gustavo_new_york") GUSTAVO_NEW_YORK("Gustavo New York"),
+    @SerialName("gustavo_tricolore") GUSTAVO_TRICOLORE("Gustavo Tricolore"),
     @SerialName("fruit") FRUIT("Fruit"),
     @SerialName("berries") BERRIES("Berries"),
     @SerialName("vegetable") VEGETABLE("Vegetables"),
@@ -105,7 +126,7 @@ object FoodIconOrNone : KSerializer<FoodIcon?> {
 // Which picture a thing shows
 
 /** The picture of [food]: its own icon, else a guess from its name, else the plate. */
-fun iconOf(food: Food): FoodIcon = food.icon ?: guessIcon(food.name) ?: FoodIcon.PLATE
+fun iconOf(food: Food): FoodIcon = food.icon ?: guessIcon(food.name, food.brand, food.barcode) ?: FoodIcon.PLATE
 
 /**
  * The picture of an [entry] (of the log or the plate): the icon of its food while the phone knows that food ([food],

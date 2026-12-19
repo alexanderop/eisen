@@ -63,7 +63,7 @@ data class SearchHit(val barcode: String, val name: String, val brand: String, v
 }
 
 /** The picture of a hit: its food's, else its categories', else the guess from its name, else the plate. */
-fun iconOfHit(hit: SearchHit): FoodIcon = hit.food?.let(::iconOf) ?: hit.icon ?: guessIcon(hit.name) ?: FoodIcon.PLATE
+fun iconOfHit(hit: SearchHit): FoodIcon = hit.food?.let(::iconOf) ?: hit.icon ?: guessIcon(hit.name, hit.brand, hit.barcode) ?: FoodIcon.PLATE
 
 /** A food as a search hit with its numbers. */
 fun hitOf(food: Food): SearchHit = SearchHit(food.barcode ?: food.id.removePrefix("off:"), food.name, food.brand, food, food.icon)
@@ -145,7 +145,7 @@ fun searchAnswer(status: Int, body: String?, lang: String = "en"): SearchAnswer 
         val code = product["code"].text()?.let(::normalBarcode)?.takeIf { barcodeProblem(it) == null } ?: return@mapNotNull null
         val name = nameOf(product, lang).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
         val food = foodOf(product, code, lang)
-        SearchHit(code, food?.name ?: name, food?.brand ?: brandOf(product), food, iconOfCategories(categoriesOf(product)))
+        if (food != null) hitOf(food) else SearchHit(code, name, brandOf(product), null, productIcon(product, name, code))
     }
     return SearchAnswer.Found(hits.distinctBy { it.barcode }.take(SEARCH_PAGE_SIZE))
 }
@@ -178,9 +178,15 @@ private fun foodOf(product: JsonObject, barcode: String, lang: String = "en"): F
             serving = inUnit(product["serving_quantity"].number(), servingUnit),
             pack = inUnit(product["product_quantity"].number(), packUnit),
             source = FoodSource.SCANNED,
-            icon = iconOfCategories(categoriesOf(product)),
+            icon = productIcon(product, name, code),
         ),
     )
+}
+
+private fun productIcon(product: JsonObject, name: String, code: String): FoodIcon? {
+    packageIcon(name, brandOf(product), code)?.let { return it }
+    if (name.contains("pudding", ignoreCase = true) && guessIcon(name) == FoodIcon.PROTEIN_PUDDING) return FoodIcon.PROTEIN_PUDDING
+    return iconOfCategories(categoriesOf(product))
 }
 
 /**

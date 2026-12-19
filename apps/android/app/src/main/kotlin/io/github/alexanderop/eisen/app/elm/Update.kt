@@ -2,6 +2,7 @@ package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.app.state.cleanTodayCards
+import io.github.alexanderop.eisen.app.state.cleanLayouts
 import io.github.alexanderop.eisen.feature.food.localDay
 import io.github.alexanderop.eisen.core.TimerEpoch
 import io.github.alexanderop.eisen.feature.timer.aligned
@@ -82,7 +83,8 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
             }.only()
             is Msg.Home.SetLayout -> model.withState {
                 val layout = msg.layout.cleaned()
-                it.copy(todayLayout = layout, todayCards = null, morningWeighIn = layout.hasWeighIn)
+                it.copy(todayLayout = layout, todayCards = null, morningWeighIn = layout.hasWeighIn,
+                    todayPresets = msg.presets?.cleanLayouts() ?: it.todayPresets)
             }.only()
             is Msg.Home.Preferences -> model.withState {
                 val layout = it.todayLayout?.withWeighIn(msg.weighIn)

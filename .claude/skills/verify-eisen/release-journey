@@ -74,8 +74,9 @@ type "Smoke Milch"
 hide-keyboard
 wait "Picture: Milk"
 tap "Picture: Milk"
-wait "Ice cream"
+wait "Milchreis Zimt"
 shot 07b-pictures
+reach "Oats and muesli"
 tap "Oats and muesli"
 wait "Picture: Oats and muesli"
 tap "Save food"

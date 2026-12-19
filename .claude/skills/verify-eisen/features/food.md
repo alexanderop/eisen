@@ -99,9 +99,13 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   value marked `read` or `check` (calm, no warning colour); "No nutrition table found" with `Try again` and `Type it in`.
   Nothing is saved or logged until `Save food`.
 - `food-icons` a picture of what each food is, left of its name: in the day's entries, the add screen's rows, the plate,
-  the "Again" chips, and 64 dp on top of the add sheet. A scanned product takes the picture of its Open Food Facts category,
-  a plain food its own, anything else the guess from its name (English and German), else a plate. A tap on the add sheet's
-  picture (or the own food form's) opens a grid of all 42; the choice is kept.
+  the "Again" chips, and 64 dp on top of the add sheet. A scanned product normally uses its Open Food Facts category.
+  "High Protein Pudding Schoko" gets the red Protein pudding cup even under dairy desserts.
+  "High Protein Milchreis Zimt" gets the brown rice pudding cup, also by barcode. Ehrmann puddings use
+  the flavour on the cup. Andechser Skyr and Gustavo Gusto pizzas also match by barcode or by brand and name.
+  "Andechs Skyr" means the plain cup. A plain food has its own
+  picture. Otherwise the app guesses from the English or German name and falls back to a plate. Tap the picture on
+  the add sheet or own food form to open the picture grid. The choice is kept.
 
 ## How to get to it (user POV)
 
@@ -423,15 +427,19 @@ eisenctl type 4056489000006 && eisenctl tap "Look up" && eisenctl wait "Skyr Nat
 eisenctl tap "Plate, 2 foods · 910 kcal" && eisenctl wait "Milch, 1000 ml, 640 kcal" && eisenctl shot 58-plate-pictures
 eisenctl tap "Milch, 1000 ml, 640 kcal" && eisenctl wait "Save 640 kcal" && eisenctl visible "Picture: Milk" "Save 640 kcal" && eisenctl shot 59-milk-sheet && eisenctl tap "Close"
 eisenctl wait "Skyr Natur, 450 g, 270 kcal" && eisenctl tap "Skyr Natur, 450 g, 270 kcal" && eisenctl wait "Save 270 kcal" && eisenctl has "Picture: Yogurt"
-eisenctl tap "Picture: Yogurt" && eisenctl wait "Ice cream" && eisenctl visible "Picture" "Close" "Ice cream" && eisenctl has "Milk" "Yogurt" "Cookie" && eisenctl small && eisenctl shot 60-picker
-eisenctl back && eisenctl wait "Save 270 kcal" && eisenctl has "Picture: Yogurt" && eisenctl tap "Picture: Yogurt" && eisenctl wait "Ice cream" && eisenctl tap "Ice cream"
+eisenctl tap "Picture: Yogurt" && eisenctl wait "Picture" && eisenctl visible "Picture" "Close" && eisenctl has "Milk" "Yogurt" "Milchreis Zimt" && eisenctl small && eisenctl shot 60-picker
+eisenctl back && eisenctl wait "Save 270 kcal" && eisenctl has "Picture: Yogurt" && eisenctl tap "Picture: Yogurt" && eisenctl wait "Picture"
+for i in 1 2 3 4; do eisenctl visible "Ice cream" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Ice cream" && eisenctl has "Cookie" && eisenctl tap "Ice cream"
 eisenctl wait "Picture: Ice cream" && eisenctl has "Save 270 kcal" && eisenctl shot 61-picked && eisenctl tap "Close"
 jq -e '(.foods | map(select(.id == "off:4311501065525"))[0].icon == "milk") and (.foods | map(select(.id == "off:4056489000006"))[0].icon == "ice_cream")' "$(eisenctl state 62-state)"
 eisenctl wait "Log 910 kcal" && eisenctl tap "Plate, 2 foods · 910 kcal" && eisenctl wait "Clear"
 for i in 1 2 3 4; do eisenctl visible "New food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "New food" && eisenctl wait "Save food" && eisenctl has "Picture: Plate"
 eisenctl tap "Name" && eisenctl type "Hafermilch" && eisenctl back && eisenctl wait "Picture: Milk" && eisenctl shot 63-own-follows-name
-eisenctl tap "Picture: Milk" && eisenctl wait "Oats and muesli" && eisenctl tap "Oats and muesli" && eisenctl wait "Picture: Oats and muesli"
+eisenctl tap "Picture: Milk" && eisenctl wait "Picture"
+for i in 1 2 3 4; do eisenctl visible "Oats and muesli" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Oats and muesli" && eisenctl wait "Picture: Oats and muesli"
 eisenctl tap "calories per 100 g 0 kcal" && eisenctl type 45 && eisenctl back && eisenctl tap "Save food" && eisenctl wait "Add 45 kcal to the plate" && eisenctl has "Picture: Oats and muesli" && eisenctl tap "Close"
 eisenctl wait "Log 910 kcal" && eisenctl tap "Log 910 kcal" && eisenctl wait "Logged 2 foods"
 jq -e '.foods | map(select(.source == "own" and .name == "Hafermilch"))[0].icon == "cereal"' "$(eisenctl state 64-state)"

@@ -53,6 +53,95 @@ class AddFoodScreenTest {
         assertEquals(json("""[["Skyr Natur", 225, 135]]"""), savedRows("foodLog", "name", "amount", "kcal"))
     }
 
+    @Test fun `the Schoko cup follows a new food into the diary and can be picked again`() {
+        val name = "Dr. Oetker High Protein Pudding Schoko"
+        screen.tap("+ Add food")
+        screen.tap("New food")
+        screen.tap("Name")
+        screen.type(name)
+        screen.has("Picture: Protein pudding")
+        screen.tap("calories per 100 g 0 kcal")
+        screen.type("80")
+        screen.tap("Save food")
+        screen.tap("Add 80 kcal to the plate")
+        screen.tap("Log 80 kcal")
+        screen.tap("$name, 100 g, 80 kcal")
+        screen.tap("Picture: Protein pudding")
+        screen.tap("Yogurt")
+        screen.tap("Picture: Yogurt")
+        screen.tap("Protein pudding")
+        screen.has("Picture: Protein pudding")
+        screen.tap("Close")
+        app.restart()
+        screen.tab("Food")
+        screen.tap("$name, 100 g, 80 kcal")
+        screen.has("Picture: Protein pudding")
+    }
+
+    @Test fun `Milchreis Zimt has a separate picture from the Schoko cup`() = with(screen) {
+        tap("+ Add food")
+        tap("New food")
+        tap("Name")
+        type("Dr. Oetker High Protein Milchreis Zimt")
+        tap("Picture: Milchreis Zimt")
+        has("Milchreis Zimt", "Protein pudding")
+        tap("Protein pudding")
+        tap("Picture: Protein pudding")
+        tap("Milchreis Zimt")
+        has("Picture: Milchreis Zimt")
+    }
+
+    @Test fun `Ehrmann pudding has its own flavour pictures in the picker and diary`() {
+        val name = "Ehrmann High Protein Pudding Schoko"
+        screen.tap("+ Add food")
+        screen.tap("New food")
+        screen.tap("Name")
+        screen.type(name)
+        screen.tap("Picture: Ehrmann Chocolate")
+        screen.has("Ehrmann Chocolate", "Ehrmann Vanilla", "Ehrmann Caramel",
+            "Ehrmann Hazelnut", "Ehrmann Pistachio", "Ehrmann White Choc")
+        screen.back()
+        screen.tap("calories per 100 g 0 kcal")
+        screen.type("76")
+        screen.tap("Save food")
+        screen.tap("Add 76 kcal to the plate")
+        screen.tap("Log 76 kcal")
+        screen.tap("$name, 100 g, 76 kcal")
+        screen.tap("Picture: Ehrmann Chocolate")
+        screen.tap("Ehrmann White Choc")
+        screen.tap("Close")
+        app.restart()
+        screen.tab("Food")
+        screen.tap("$name, 100 g, 76 kcal")
+        screen.has("Picture: Ehrmann White Choc")
+    }
+
+    @Test fun `Andechs Skyr and Gustavo Gusto Salame keep their pictures in a shared meal`() = with(screen) {
+        fun add(name: String, picture: String, kcal: Int) {
+            tap("New food")
+            tap("Name")
+            type(name)
+            has("Picture: $picture")
+            tap("calories per 100 g 0 kcal")
+            type(kcal.toString())
+            tap("Save food")
+            tap("Add $kcal kcal to the plate")
+        }
+        tap("+ Add food")
+        add("Andechs Skyr", "Andechser Skyr", 60)
+        add("Gustavo Gusto Pizza Salame", "Gustavo Salame", 250)
+        tap("Log 310 kcal")
+        tap("10:00, 2 foods, 310 kcal")
+        tap("Andechs Skyr, 100 g, 60 kcal")
+        has("Picture: Andechser Skyr")
+        tap("Close")
+        tap("Gustavo Gusto Pizza Salame, 100 g, 250 kcal")
+        tap("Picture: Gustavo Salame")
+        has("Andechser Skyr jar", "Andechser Vanilla", "Gustavo Tricolore")
+        tap("Gustavo Piccante")
+        has("Picture: Gustavo Piccante")
+    }
+
     @Test fun `a food goes onto the plate and is logged in two taps`() {
         screen.tap("+ Add food")
         screen.tap("Put Banana on the plate")

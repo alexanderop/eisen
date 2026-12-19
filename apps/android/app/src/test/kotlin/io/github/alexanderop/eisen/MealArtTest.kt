@@ -34,6 +34,9 @@ class MealArtTest {
         for (size in 2..chicken.size) assertEquals(MealArt.CHICKEN_RICE, recognizeMeal(chicken.take(size)))
         assertEquals(MealArt.OATS, recognizeMeal(items("Oats", "Milk")))
         assertEquals(MealArt.SKYR, recognizeMeal(items("Skyr", "Banana", "Blueberries", "Oats")))
+        assertEquals(MealArt.SKYR, recognizeMeal(items("Andechs Skyr", "Beeren", "Haferflocken")))
+        assertEquals(MealArt.BANANA_YOGURT, recognizeMeal(items("Andechser Skyr Vanille", "Banane")))
+        assertNull(recognizeMeal(items("Gustavo Gusto Spinaci e Ricotta", "Andechser Skyr im Glas")))
         assertNull(recognizeMeal(items("Turkey", "Rice")))
         assertNull(recognizeMeal(items("Chicken", "Quinoa")))
         assertEquals(MealArt.BAR_MILK, recognizeMeal(items("Milk", "Protein bar")))
@@ -55,6 +58,10 @@ class MealArtTest {
             "Skyr bowl" to listOf("Skyr Himbeer-Cranberry", "Beeren", "Erdnussbutter"),
             "Milchreis & pudding" to listOf("Ehrmann High Protein Pudding", "Zimt Milchreis", "Beeren", "Honig"),
             "Pudding & berries" to listOf("High Protein Pudding", "Blueberries", "Honey"),
+            "Pudding & berries" to listOf("Dr. Oetker High Protein Pudding Schoko", "Beeren"),
+            "Pudding & berries" to listOf("Ehrmann High Protein Pudding Pistazie", "Himbeeren"),
+            "Milchreis & pudding" to listOf("Dr. Oetker High Protein Milchreis Zimt", "Ehrmann High Protein Vanilla Pudding"),
+            "Milchreis & pudding" to listOf("Ehrmann High Protein White Choc Style Pudding", "Milchreis"),
             "Bread & cheese" to listOf("Alnatura Eiweißbrot", "Protein Käse"),
             "Bean & feta salad" to listOf("Kidneybohnen", "Tomaten gewürfelt", "Feta Light", "Eier", "Oliven", "Thunfisch"),
             "Salmon & cottage cheese" to listOf("Räucherlachs", "Körniger Frischkäse"),
