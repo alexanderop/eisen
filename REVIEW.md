@@ -56,8 +56,9 @@ Each item: the trigger you can read from a diff, the check, and where it comes f
    sees that a change edited its own judge. A test that fails sometimes is not retried, slept past or
    skipped: find the cause, or delete the test and write down why.
 9. **Texts on screen.** Trigger: a string a user reads, or a content description, changes. Check:
-   the journeys in `.claude/skills/verify-eisen/features/` use these texts as handles; the feature
-   file is fixed in the same change.
+   the journeys in `.claude/skills/verify-eisen/features/` and `eisenctl release-smoke` use these
+   texts as handles; they are fixed in the same change (`SmokeHandlesTest` checks the release journey,
+   nothing checks the feature files). From: `b67b8a9` ("+ Add" became "+ Add food", every release failed).
 10. **Build and dependencies.** Trigger: `build.gradle.kts`, `libs.versions.toml`, ProGuard rules.
     Check: the signed release build (`assembleRelease`, R8) succeeds, not only debug; a new
     dependency has a reason a small in-repo implementation cannot meet.

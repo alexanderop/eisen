@@ -24,6 +24,13 @@ bin/check     # unit tests with the architecture and purity rules, then the debu
 
 - **Cheap checks first.** A Stop hook (`.claude/hooks/stop-check.sh`) runs `bin/check` when the
   Android sources changed and refuses to end the turn on a failure.
+- **Main stays green.** After a push to `main`, check the run of `Android APK`
+  (`gh run list --workflow=android.yml -L 1`) and fix a red one before the next push: a failed
+  release journey publishes no release. In December 2026 three pushes went out on a red `main` because
+  nobody looked.
+- **The release journey runs only in CI**, on the signed APK, and finds its buttons by their whole text.
+  `SmokeHandlesTest` holds every text of `eisenctl release-smoke` against the app's strings, so a
+  renamed button fails `bin/check` instead of the release. Rename a button, fix the journey with it.
 - **Three rounds, then a person.** If the checks still fail after three fixes, stop and tell the
   owner which check fails, what you tried and what you think the cause is.
 - **A flaky test is a bug.** Do not retry it, sleep past it or skip it. Find the cause, or delete the
