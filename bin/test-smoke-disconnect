@@ -1,0 +1,46 @@
+#!/bin/bash
+# Exercise the release journey's failure path with a fake SDK. No emulator or signing key needed.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export ANDROID_HOME="$tmp/sdk" EISEN_AVD=eisen-smoke
+skill=.claude/skills/verify-eisen
+mkdir -p "$tmp/$skill/bin" "$tmp/$skill/fixtures/labels" "$tmp/apps/android/app/src/main/res/drawable-nodpi" \
+  "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/build-tools/37"
+cp "$skill/bin/eisenctl" "$tmp/$skill/bin/"
+cd "$tmp"
+touch "$skill/fixtures/labels/vanille-eis.jpg" eisen.apk
+printf '#!/bin/sh\necho resources\n' > "$ANDROID_HOME/build-tools/37/aapt2"
+cat > "$ANDROID_HOME/platform-tools/adb" <<'ADB'
+#!/bin/bash
+case "$*" in
+  devices)
+    echo 'List of devices attached'
+    if [ ! -e disconnected ]; then echo 'emulator-5558 device'; fi ;;
+  'shell getprop sys.boot_completed') echo 1 ;;
+  'emu avd name') echo eisen-smoke ;;
+  'shell sha256sum '*) shasum -a 256 eisen.apk ;;
+  'shell logcat -v threadtime') echo 'before device loss' ;;
+  'exec-out uiautomator dump /dev/tty')
+    if [ ! -e disconnected ]; then
+      echo '<node text="Start workout" bounds="[10,10][50,50]"/>'
+      touch disconnected
+    fi ;;
+  'logcat -d'*|'shell logcat -d'*) touch waited-for-missing-device; exit 1 ;;
+esac
+ADB
+chmod +x "$ANDROID_HOME/platform-tools/adb" "$ANDROID_HOME/build-tools/37/aapt2"
+if "$skill/bin/eisenctl" release-smoke --apk eisen.apk > result 2>&1; then
+  echo 'A lost device must fail the release' >&2
+  exit 1
+fi
+if ! grep -q 'release-smoke: FAILED' result || ! grep -q 'disconnected during the journey' result; then
+  cat result >&2
+  exit 1
+fi
+test -e disconnected
+test ! -e waited-for-missing-device
+grep -q 'before device loss' verify/android/*-release-eisen-smoke/logcat-live.txt
+test ! -d verify/android/.state-eisen-smoke
+echo "smoke-disconnect: ok"

@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}"
 export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
 before="$(eisen_source_hash)"
+bin/test-smoke-disconnect || exit 1
 if ! (cd apps/android && ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain -q); then
   # Gradle only says that tests failed. Which ones, and with what, is in its result files.
   grep -h -A1 '<testcase' apps/android/app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null \

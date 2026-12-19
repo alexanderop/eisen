@@ -601,10 +601,17 @@ $(echo "$ignored" | cut -c1-160)"
       /bin/rm -rf "$STATE"
       echo "evidence kept in $run"
     }
+    # adb logcat waits for a new device if the emulator disappears. Bound diagnostics even
+    # when the transport drops between the device check and the command (Android build 83).
+    diagnostic() { perl -e 'alarm 15; exec @ARGV or die $!' "$ADB" "$@"; }
     fail() {
       echo "release-smoke: FAILED: $*" >&2
-      "$ADB" logcat -d -v threadtime > "$run/logcat.txt"
-      "$ADB" exec-out screencap -p > "$run/failure.png"
+      if [ -n "$(device)" ]; then
+        diagnostic shell logcat -d -v threadtime > "$run/logcat.txt"
+        diagnostic exec-out screencap -p > "$run/failure.png"
+      else
+        echo "release-smoke: $AVD disconnected during the journey" >&2
+      fi
       restore
       exit 1
     }
@@ -619,7 +626,13 @@ $(echo "$ignored" | cut -c1-160)"
     "$ADB" shell cmd audio set-volume 3 0 > /dev/null 2>&1
     "$ADB" shell input keyevent KEYCODE_WAKEUP
     "$ADB" shell wm dismiss-keyguard
-    "$ADB" logcat -c
+    diagnostic shell logcat -c || fail "could not clear the device log"
+    if [ "$AVD" = eisen-smoke ]; then
+      # Keep the last messages even when the disposable emulator dies before the final dump.
+      "$ADB" shell logcat -v threadtime > "$run/logcat-live.txt" 2>&1 &
+      logger_pid=$!
+      trap 'kill "$logger_pid" 2>/dev/null || true; wait "$logger_pid" 2>/dev/null || true' EXIT
+    fi
     "$ADB" shell am start -n $PKG/.MainActivity > /dev/null
     # Every step reads the screen itself: this run also sends input the kept read does not know of.
     go() { touched; "$self" "$@" || fail "$*"; }
@@ -674,7 +687,9 @@ $(echo "$ignored" | cut -c1-160)"
     # The Body tab starts the trend from the first measurement.
     go tap "Body" && go wait "Log weight"
     go tap "Log weight" && go wait "Save 80 kg" && go tap "Save 80 kg" && go wait "Weight over time, 1 weight, trend 80 kg.*" && go shot 11-weight && seen
-    "$ADB" logcat -d -v threadtime > "$run/logcat.txt"
+    if ! diagnostic shell logcat -d -v threadtime > "$run/logcat.txt" || [ ! -s "$run/logcat.txt" ]; then
+      fail "could not read the device log"
+    fi
     # What breaks under R8: a crash, an ANR, a class or a method it took away, ML Kit's components not found, a native
     # method it renamed.
     pids="$(echo $pids | tr ' ' '\n' | grep -E '^[0-9]+$' | sort -u | tr '\n' ' ')"
