@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.feature.workout.Occurrence
+import io.github.alexanderop.eisen.app.state.Loaded
 import io.github.alexanderop.eisen.feature.workout.PlanChange
 import io.github.alexanderop.eisen.feature.workout.PlanTarget
 import io.github.alexanderop.eisen.feature.workout.WeeklyGoals
@@ -251,8 +252,9 @@ sealed interface Msg {
         /** A file the lifter picked to restore. The runtime reads it and answers with [BackupRead]. */
         data class Restore(val uri: String) : Data
 
-        /** Null when the file could not be read. */
-        data class BackupRead(val text: String?, val id: String) : Data
+        data class BackupRead(val result: Loaded, val id: String) : Data
+        data class ConfirmRestore(val id: String) : Data
+        data class CancelRestore(val id: String) : Data
 
         /** A file the lifter created with the "Save backup" picker, named [backupFileName]. */
         data class WriteBackup(val uri: String) : Data
@@ -647,6 +649,9 @@ sealed interface Msg {
         /** Deletes an own food. What was logged of it keeps its numbers. */
         data class DeleteOwn(val id: String) : Food
 
+        data class ResumePhoto(val request: PendingPhoto) : Food
+        data class PhotoResult(val id: String, val answer: Food) : Food
+
         // The photo of a label, see [LabelStep]
 
         /**
@@ -902,11 +907,18 @@ sealed interface Msg {
         data object CloseTarget : Weight
 
         /**
-         * "Save weight goal" on the target sheet of Progress › Body weight: reach [value] (in the unit of the settings) by [day],
+         * "Save goal" on the target sheet of Progress › Body weight: reach [value] (in the unit of the settings) by [day],
          * a day after today. The goal pace follows: the direction and the kilograms a week that get there, at most what
-         * a pace may be.
+         * a pace may be. With what the lifter burns known, the calories a day of that pace become the calorie goal, as
+         * the sheet showed them ([goalPlan]).
          */
         data class SetTarget(val value: Double, val day: String) : Weight
+
+        /** "Keep <day> · eat <kcal> kcal" on a goal that fell behind: the calories that still reach it by its day ([GoalReport.catchUpKcal]). */
+        data object CatchUp : Weight
+
+        /** "Move the day to <day>" on a goal that fell behind: its day becomes the forecast's ([GoalReport.moveTo]). */
+        data object MoveDay : Weight
 
         /** "Remove weight goal": no weight to reach any more. The pace stays as it is. */
         data object ClearTarget : Weight
@@ -967,6 +979,7 @@ sealed interface Msg {
     }
 
     sealed interface Health : Msg {
+        data class NutritionWritten(val entries: List<io.github.alexanderop.eisen.feature.food.FoodEntry>) : Health
         data object ImportWorkouts : Health
         data class AskToImport(val id: String) : Health
         data class ImportPermission(val id: String, val granted: Boolean) : Health

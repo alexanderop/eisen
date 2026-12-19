@@ -28,16 +28,20 @@ import io.github.alexanderop.eisen.feature.home.platform.WorkoutLaunch
  */
 class NextWorkoutWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        // The process may have been started only for the widget: init sends the first content.
-        Eisen.init(context.applicationContext)
-        val content = HomeSurfaces.latest?.widget ?: return
-        for (id in ids) render(context, manager, id, content)
+        val pending = goAsync()
+        Eisen.begin(context)
+        Eisen.afterOpen {
+            try {
+                val content = HomeSurfaces.latest?.widget ?: return@afterOpen
+                for (id in ids) render(context, manager, id, content)
+            } finally {
+                pending?.finish()
+            }
+        }
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
-        Eisen.init(context.applicationContext)
-        val content = HomeSurfaces.latest?.widget ?: return
-        render(context, manager, id, content)
+        onUpdate(context, manager, intArrayOf(id))
     }
 
     companion object {

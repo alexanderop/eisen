@@ -688,7 +688,7 @@ private fun CreditSheet(close: () -> Unit) {
                 append(", in the public domain.")
             },
         )
-        Text("A barcode you scan or type, and a search you send, go to Open Food Facts. Nothing else leaves the phone: what you eat stays on it. With Health Connect sync on in Settings, it is also written to Health Connect, on this phone.")
+        Text("A barcode you scan or type, and a search you send, go to Open Food Facts. Android may back up your food log to your Google account. It is included in backups you share and written to Health Connect if you enable food sync.")
         Text("A photo of a label is read on this phone and then thrown away: it is not kept, and not sent anywhere.")
         Text("A photo of a dish is shown to Gemini Nano, the model Android keeps on this phone, and then thrown away: it is not kept, and not sent anywhere. The model names the foods and guesses their amounts; the calories come from the foods on this phone.")
     }

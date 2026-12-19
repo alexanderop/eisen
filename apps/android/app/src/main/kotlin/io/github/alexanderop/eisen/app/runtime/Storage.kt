@@ -3,159 +3,21 @@ package io.github.alexanderop.eisen.app.runtime
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.app.state.Loaded
-import io.github.alexanderop.eisen.app.state.StateJson
-import io.github.alexanderop.eisen.feature.timer.TimerRun
+import io.github.alexanderop.eisen.app.state.backupJson
 import io.github.alexanderop.eisen.app.state.loadState
 import io.github.alexanderop.eisen.app.elm.RestState
 import io.github.alexanderop.eisen.app.elm.TimerPage
-import io.github.alexanderop.eisen.app.elm.WodDraft
-import io.github.alexanderop.eisen.app.elm.decodeDrafts
-import io.github.alexanderop.eisen.app.elm.encodeDrafts
-import io.github.alexanderop.eisen.app.elm.decodePlate
-import io.github.alexanderop.eisen.app.elm.encodePlate
-import io.github.alexanderop.eisen.feature.food.PlateItem
-import io.github.alexanderop.eisen.app.state.encodeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.io.File
-import java.io.FileOutputStream
-import java.util.concurrent.Executors
-
-/**
- * Replaces this file with [text]: written next to it, flushed to the disk and renamed, so neither a crash
- * mid-write nor a power cut right after the rename can leave half a file or an empty one.
- */
-private fun File.replaceWith(text: String) {
-    val draft = File(parentFile, "$name.tmp")
-    FileOutputStream(draft).use { out ->
-        out.write(text.toByteArray())
-        out.fd.sync()
-    }
-    if (!draft.renameTo(this)) writeText(text)
-}
-
-/** The state file in the app's private storage. The same JSON the PWA exports. */
-internal object StateFile {
-    private const val NAME = "eisen.json"
-    private val writer = Executors.newSingleThreadExecutor()
-
-    private const val UNREADABLE = "eisen.unreadable.json"
-
-    /**
-     * Null when there is no file yet or it cannot be read. What then happens is `init`'s business:
-     * it starts fresh and the next write goes over this file, so what it held is kept beside it.
-     */
-    fun read(context: Context): AppState? {
-        val text = runCatching { File(context.filesDir, NAME).readText() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
-        return when (val loaded = loadState(text)) {
-            is Loaded.Ok -> loaded.state
-            else -> {
-                runCatching {
-                    val copy = File(context.filesDir, UNREADABLE)
-                    // An earlier unreadable file is kept under its date, never written over.
-                    if (copy.exists() && copy.readText() != text) copy.renameTo(File(context.filesDir, "eisen.unreadable.${copy.lastModified()}.json"))
-                    copy.writeText(text)
-                }
-                null
-            }
-        }
-    }
-
-    /** Off the main thread, one write after the other, so the newest state is the one that stays. */
-    fun write(context: Context, state: AppState) {
-        val target = File(context.filesDir, NAME)
-        writer.execute {
-            runCatching { target.replaceWith(encodeState(state)) }
-        }
-    }
-}
-
-/**
- * The running interval timer, in a small file next to the state. Not part of the state or of backups:
- * it only brings a run back after the process ended.
- */
-internal object TimerFile {
-    private const val NAME = "timer-run.json"
-    private val writer = Executors.newSingleThreadExecutor()
-
-    fun read(context: Context): TimerRun? =
-        runCatching { StateJson.decodeFromString(TimerRun.serializer(), File(context.filesDir, NAME).readText()) }.getOrNull()
-
-    /** Off the main thread, in order. Null deletes the file. */
-    fun write(context: Context, run: TimerRun?) {
-        val target = File(context.filesDir, NAME)
-        writer.execute {
-            runCatching {
-                if (run == null) {
-                    target.delete()
-                } else {
-                    target.replaceWith(StateJson.encodeToString(TimerRun.serializer(), run))
-                }
-            }
-        }
-    }
-}
-
-/**
- * The WOD builder's drafts, in a small file next to the state, so a draft survives the end of the
- * process. Not part of the state or of backups. Its shape is in `encodeDrafts`.
- */
-internal object DraftFile {
-    private const val NAME = "wod-draft.json"
-    private val writer = Executors.newSingleThreadExecutor()
-
-    fun read(context: Context): List<WodDraft> =
-        runCatching { decodeDrafts(File(context.filesDir, NAME).readText()) }.getOrDefault(emptyList())
-
-    /** Off the main thread, in order. No drafts deletes the file. */
-    fun write(context: Context, drafts: List<WodDraft>) {
-        val target = File(context.filesDir, NAME)
-        writer.execute {
-            runCatching {
-                val text = encodeDrafts(drafts)
-                if (text == null) {
-                    target.delete()
-                } else {
-                    target.replaceWith(text)
-                }
-            }
-        }
-    }
-}
-
-/**
- * What is on the plate of the add screen, in a small file next to the state, so it survives the end of the process.
- * Not part of the state or of backups. Its shape is in `encodePlate`.
- */
-internal object PlateFile {
-    private const val NAME = "plate.json"
-    private val writer = Executors.newSingleThreadExecutor()
-
-    fun read(context: Context): List<PlateItem> =
-        runCatching { decodePlate(File(context.filesDir, NAME).readText()) }.getOrDefault(emptyList())
-
-    /** Off the main thread, in order. An empty plate deletes the file. */
-    fun write(context: Context, plate: List<PlateItem>) {
-        val target = File(context.filesDir, NAME)
-        writer.execute {
-            runCatching {
-                val text = encodePlate(plate)
-                if (text == null) {
-                    target.delete()
-                } else {
-                    target.replaceWith(text)
-                }
-            }
-        }
-    }
-}
+import java.io.InputStream
+import java.io.ByteArrayOutputStream
 
 /**
  * Android-only preferences. Their names and keys are the ones earlier versions used, so an update
@@ -217,16 +79,41 @@ internal object Prefs {
 internal object Backups {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun read(context: Context, uri: String, done: (String?) -> Unit) {
+    // Bound the bytes actually delivered. A document provider may not know the length.
+    const val MAX_BYTES = 16 * 1024 * 1024
+
+    fun decode(stream: InputStream, limit: Int = MAX_BYTES): Loaded {
+        val bytes = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = stream.read(buffer, 0, minOf(buffer.size, limit - bytes.size() + 1))
+            if (count < 0) break
+            if (bytes.size() + count > limit) return Loaded.Broken("file exceeds the backup size limit")
+            bytes.write(buffer, 0, count)
+        }
+        return loadState(bytes.toString("UTF-8"))
+    }
+
+    fun read(context: Context, uri: String, done: (Loaded) -> Unit) {
         scope.launch {
-            done(runCatching { context.contentResolver.openInputStream(Uri.parse(uri))?.use { it.readBytes().decodeToString() } }.getOrNull())
+            val loaded = try {
+                context.contentResolver.openInputStream(uri.toUri())?.use { decode(it) } ?: Loaded.NotJson
+            } catch (_: Exception) {
+                Loaded.NotJson
+            }
+            done(loaded)
         }
     }
 
-    fun write(context: Context, uri: String, json: String, done: (Boolean) -> Unit) {
+    fun encode(state: AppState): ByteArray = backupJson(state).toByteArray().also { check(it.size <= MAX_BYTES) }
+
+    fun write(context: Context, uri: String, state: AppState, done: (Boolean) -> Unit) {
         scope.launch {
             // "wt" empties the file first, so a shorter backup over an old one leaves no tail behind.
-            done(runCatching { context.contentResolver.openOutputStream(Uri.parse(uri), "wt")?.use { it.write(json.toByteArray()) } != null }.getOrDefault(false))
+            done(runCatching {
+                val bytes = encode(state)
+                context.contentResolver.openOutputStream(uri.toUri(), "wt")?.use { it.write(bytes) } != null
+            }.getOrDefault(false))
         }
     }
 }

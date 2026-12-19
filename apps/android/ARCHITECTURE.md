@@ -173,7 +173,13 @@ Run `./gradlew :app:testDebugUnitTest` from `apps/android`.
 ## Threads
 
 `Eisen.dispatch` may be called from any thread. It hops to the main thread and takes Msgs one after
-the other in the order they arrive. On the main thread it runs at once, so the model is new when it
-returns. The process can start without an activity (an alarm, the countdown service, the widget):
-`EisenApp` calls `Eisen.init` before any of them, and `init` sends the first widget content, so the
-widget can draw right away.
+the other in arrival order. At startup `EisenApp` calls `Eisen.begin`. A worker recovers any
+interrupted commit, reads the files and builds the initial model. Events wait until it is ready.
+Receivers use `goAsync` and `Eisen.afterOpen`. A sticky service can show a temporary notification
+while the files open. Once open, main-thread dispatch updates the model synchronously.
+
+`Persistence` sends each batch of snapshots to one writer. `LocalFiles` stages replacements in the
+same directory and publishes a replayable commit marker for multi-file changes. The UI acknowledges
+a save only after the latest batch succeeds. Read failures leave existing data untouched. A failed
+write retains the latest snapshots for retry. The screen harness waits for this writer and reads
+the committed file for assertions.

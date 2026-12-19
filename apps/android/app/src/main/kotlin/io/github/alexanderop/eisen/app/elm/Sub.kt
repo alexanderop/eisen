@@ -35,6 +35,7 @@ sealed interface Sub {
     /** Sends [Msg.Food.DailyTime] once at [at] on the wall clock: the time of the next daily that logs itself today. */
     data class DailyClock(val at: Long) : Sub
     data class TodayAt(val at: Long) : Sub
+    data class Midnight(val at: Long) : Sub
 }
 
 /**
@@ -65,6 +66,10 @@ fun subscriptions(model: Model): Set<Sub> = buildSet {
             add(Sub.TodayAt((model.now / interval + 1) * interval))
         }
         nextDailyAt(model)?.let { add(Sub.DailyClock(it)) }
+        if (model.food.day != null || model.state.dailies.isNotEmpty()) {
+            val tomorrow = java.time.Instant.ofEpochMilli(model.now).atZone(model.zone).toLocalDate().plusDays(1)
+            add(Sub.Midnight(tomorrow.atStartOfDay(model.zone).toInstant().toEpochMilli()))
+        }
     }
 }
 

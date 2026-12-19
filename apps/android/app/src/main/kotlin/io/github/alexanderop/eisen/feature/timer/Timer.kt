@@ -495,6 +495,10 @@ fun presetActivity(session: TimerSession, earlier: List<TimerSession>): Activity
     else -> earlier.firstOrNull { it.id != session.id && it.wodId == null && it.name == session.name && it.config.mode == session.config.mode }?.activity
 }
 
+/** Wall time at elapsedRealtime zero. A new boot invalidates the monotonic reference. */
+@Serializable
+data class TimerEpoch(val boot: Int, val origin: Long)
+
 /** A timer that is running or paused. Timestamps, so it stays right while the app sleeps. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -518,7 +522,18 @@ data class TimerRun(
     val restSkipped: Int? = null,
     /** Picks the combinations of a boxing run, so a reload calls the same ones. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val seed: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val epoch: TimerEpoch? = null,
 )
+
+/** Shift both ends of a pause together. Small sampling jitter must not cause a write on every tick. */
+fun TimerRun.aligned(clock: TimerEpoch?): TimerRun {
+    if (clock == null) return this
+    val previous = epoch
+    if (previous == null || previous.boot != clock.boot) return copy(epoch = clock)
+    val shift = clock.origin - previous.origin
+    if (shift in -50L..50L) return this
+    return copy(startedAt = startedAt + shift, pausedAt = pausedAt?.plus(shift), epoch = clock)
+}
 
 /** Seconds into the work of a run, to one decimal: the time a tap at [now] is filed under. */
 fun splitTime(run: TimerRun, now: Long): Double =

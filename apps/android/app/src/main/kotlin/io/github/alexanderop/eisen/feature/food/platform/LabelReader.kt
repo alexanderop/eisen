@@ -35,14 +35,11 @@ object LabelReader {
     private val main = Handler(Looper.getMainLooper())
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
-    /** The file the camera app writes the photo to, in the app's cache; one at a time. */
-    private fun cameraFile(context: Context): File = File(File(context.cacheDir, "labels").apply { mkdirs() }, "label.jpg")
+    /** The file the camera app writes the photo to, in the app's cache; one per request. */
+    private fun cameraFile(context: Context, id: String): File = File(File(context.cacheDir, "labels").apply { mkdirs() }, "$id.jpg")
 
     /** Where the camera app may write the photo: shared with it by the app's FileProvider, for this one photo. */
-    fun cameraUri(context: Context): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", cameraFile(context))
-
-    /** [cameraUri] with no photo of an earlier time in it. */
-    fun newCameraUri(context: Context): Uri = cameraFile(context).let { it.delete(); cameraUri(context) }
+    fun cameraUri(context: Context, id: String): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", cameraFile(context, id))
 
     /** Reads the photo at [uri]; [done] gets the text on the main thread, or null when the photo could not be read. */
     fun read(context: Context, uri: Uri, done: (LabelText?) -> Unit) {
@@ -60,7 +57,7 @@ object LabelReader {
                 }
             } catch (error: Exception) {
                 Log.w(TAG, "label photo could not be opened", error)
-                finish(app) { done(null) }
+                main.post { done(null) }
                 return@execute
             }
             try {
@@ -69,30 +66,23 @@ object LabelReader {
                         val label = labelText(text)
                         Log.i(TAG, "label photo read: ${bitmap.width}x${bitmap.height}, ${label.lines.size} lines in ${System.currentTimeMillis() - started} ms")
                         bitmap.recycle()
-                        finish(app) { done(label) }
+                        main.post { done(label) }
                     }
                     .addOnFailureListener(work) { error ->
                         Log.w(TAG, "label photo could not be read", error)
                         bitmap.recycle()
-                        finish(app) { done(null) }
+                        main.post { done(null) }
                     }
             } catch (error: RuntimeException) {
                 Log.w(TAG, "text recognition could not start", error)
                 bitmap.recycle()
-                finish(app) { done(null) }
+                main.post { done(null) }
             }
         }
     }
 
-    /** The camera's photo goes, read or not; the answer goes to the main thread. */
-    private fun finish(context: Context, answer: () -> Unit) {
-        cameraFile(context).delete()
-        main.post(answer)
-    }
-
-    /** Throws the camera's photo away, when the camera app was left without one or the app was not there to read it. */
-    fun discard(context: Context) {
-        work.execute { cameraFile(context.applicationContext).delete() }
+    fun discard(context: Context, id: String) {
+        work.execute { cameraFile(context.applicationContext, id).delete() }
     }
 
     private fun labelText(text: Text): LabelText = LabelText(

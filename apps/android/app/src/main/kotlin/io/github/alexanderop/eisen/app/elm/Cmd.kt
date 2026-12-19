@@ -61,7 +61,7 @@ sealed interface Cmd {
     data class ReadBackup(val uri: String, val id: String) : Cmd
 
     /** Writes [json] into a picked file and answers with [Msg.Data.BackupWritten]. */
-    data class WriteBackup(val uri: String, val json: String) : Cmd
+    data class WriteBackup(val uri: String, val state: AppState) : Cmd
 
     /** Keeps the running interval timer in a file of its own, so it survives the end of the process. Null deletes it. */
     data class SaveTimer(val run: TimerRun?) : Cmd
@@ -173,6 +173,7 @@ sealed interface UiEvent {
         val millis: Long = SNACKBAR_SHORT_MS,
         /** Lets a later [DismissSnackbar] take this one away. */
         val tag: String? = null,
+        val afterSave: Boolean = false,
     ) : UiEvent
 
     /** Takes the snackbar with [tag] away, if it still shows. Its [Snackbar.onDismiss] is sent. */
@@ -188,7 +189,7 @@ sealed interface UiEvent {
     data class RequestImportPermission(val id: String) : UiEvent
 
     /** Writes [json] to a file named [fileName] and opens the share sheet with it. Fails with [Msg.Data.SendFailed]. */
-    data class ShareBackup(val fileName: String, val json: String) : UiEvent
+    data class ShareBackup(val fileName: String, val state: AppState) : UiEvent
 
     /** Puts [text] on the clipboard. */
     data class CopyText(val text: String) : UiEvent

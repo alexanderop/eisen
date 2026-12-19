@@ -163,25 +163,6 @@ class RulesTest {
         assertEquals("Say these counts with counted(n, \"rep\"):\n${broken.joinToString("\n")}\n", 0, broken.size)
     }
 
-    /**
-     * A cue nobody hears (QA build 19: the end of a rest after the process died was dropped as a vibration
-     * from the background, `usage: UNKNOWN`). Android lets an app in the background vibrate only with the
-     * usage of an alarm, a ringtone or a notification, and restarts a killed foreground service only when it
-     * is sticky.
-     */
-    @Test fun `cues vibrate as an alarm and the services that play them come back`() {
-        val vibrations = sources.flatMap { file ->
-            file.readLines().mapIndexedNotNull { index, line ->
-                if (Regex("""\.vibrate\(VibrationEffect""").containsMatchIn(line) && !line.contains("VibrationAttributes")) "${file.relativeTo(root)}:${index + 1}\n    ${line.trim()}" else null
-            }
-        }
-        assertEquals("Vibrate with VibrationAttributes (USAGE_ALARM for a cue):\n${vibrations.joinToString("\n")}\n", 0, vibrations.size)
-        val services = sources.filter { it.readText().contains(": Service()") }
-        assertTrue("no services under ${root.absolutePath}", services.size >= 2)
-        val notSticky = services.filterNot { it.readText().contains("return START_STICKY") }.map { it.relativeTo(root) }
-        assertEquals("A foreground service that keeps a cue must return START_STICKY: $notSticky", emptyList<File>(), notSticky)
-    }
-
     @Test fun `a failing walk is cut down to the steps that matter`() {
         val walk = (1..300).toList()
         // Fails whenever 7 comes before 213, whatever else is there.

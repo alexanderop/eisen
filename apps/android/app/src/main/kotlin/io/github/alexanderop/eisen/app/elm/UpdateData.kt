@@ -274,19 +274,23 @@ fun refusal(loaded: Loaded): String? = when (loaded) {
 const val BACKUP_RESTORED = "Backup restored."
 
 internal fun data(msg: Msg.Data, model: Model, env: Env): Next = when (msg) {
-    is Msg.Data.Import -> import(model.copy(restoreId = null), msg.json)
+    is Msg.Data.Import -> import(model.copy(restoreId = null, restorePreview = null), loadState(msg.json))
     is Msg.Data.Restore -> {
         val id = env.newId()
-        model.copy(restoreId = id, dataNotice = null) and Cmd.ReadBackup(msg.uri, id)
+        model.copy(restoreId = id, restorePreview = null, dataNotice = null) and Cmd.ReadBackup(msg.uri, id)
     }
     is Msg.Data.BackupRead -> when {
-        msg.id != model.restoreId -> model.only()
-        msg.text == null -> model.copy(restoreId = null, dataNotice = NOT_A_BACKUP).only()
-        else -> import(model.copy(restoreId = null), msg.text)
+        msg.id != model.restoreId || model.restorePreview != null -> model.only()
+        msg.result !is Loaded.Ok -> model.copy(restoreId = null, dataNotice = refusal(msg.result)).only()
+        else -> model.copy(restorePreview = msg.result.state).only()
     }
-    is Msg.Data.WriteBackup -> model and Cmd.WriteBackup(msg.uri, exportJson(model))
+    is Msg.Data.CancelRestore -> if (msg.id != model.restoreId) model.only()
+        else model.copy(restoreId = null, restorePreview = null).only()
+    is Msg.Data.ConfirmRestore -> if (msg.id != model.restoreId || model.restorePreview == null) model.only()
+        else import(model.copy(restoreId = null, restorePreview = null), Loaded.Ok(model.restorePreview))
+    is Msg.Data.WriteBackup -> model and Cmd.WriteBackup(msg.uri, model.state)
     is Msg.Data.BackupWritten -> model.copy(dataNotice = if (msg.ok) "Backup saved." else "Could not save the backup.").only()
-    Msg.Data.SendBackup -> model and Cmd.Ui(UiEvent.ShareBackup(backupFileName(env.now), exportJson(model)))
+    Msg.Data.SendBackup -> model and Cmd.Ui(UiEvent.ShareBackup(backupFileName(env.now), model.state))
     Msg.Data.SendFailed -> model.copy(dataNotice = "Could not create the backup.").only()
     Msg.Data.Reset -> {
         val (stopped, cmds) = stopRest(model)
@@ -305,37 +309,27 @@ internal fun data(msg: Msg.Data, model: Model, env: Env): Next = when (msg) {
             food = model.food.copy(plate = emptyList(), add = null, sheet = null),
             activityDraft = null,
             weight = WeightModel(),
-            health = model.health.copy(importId = null, notice = null),
+            health = HealthModel(availability = model.health.availability),
             restoreId = null,
+            restorePreview = null,
             dataNotice = "All data erased.",
-        ) and cmds
+        ) and cmds + disableSync(model)
     }
 }
 
-// Duplicate keys break Compose lists and make edits by id ambiguous. Refuse the
-// entire import before replacing any local data, including an active workout.
-private fun AppState.hasDuplicateKeys(): Boolean =
-    routines.distinctBy { it.id }.size != routines.size ||
-        routines.any { routine -> routine.slots.distinctBy { it.exerciseId }.size != routine.slots.size } ||
-        history.distinctBy { it.id }.size != history.size ||
-        timerSessions.distinctBy { it.id }.size != timerSessions.size ||
-        timerPresets.distinctBy { it.id }.size != timerPresets.size ||
-        active?.exercises?.let { logs -> logs.distinctBy { it.id }.size != logs.size } == true
+private fun disableSync(model: Model): List<Cmd> = if (model.health.enabled) listOf(Cmd.SaveHealthEnabled(false)) else emptyList()
 
 /** A backup's workout replaces the running one, its rest goes, and a discarded one can no longer come back. */
-private fun import(model: Model, json: String): Next {
-    val parsed = when (val loaded = loadState(json)) {
+private fun import(model: Model, loaded: Loaded): Next {
+    val parsed = when (loaded) {
         is Loaded.Ok -> loaded.state
         else -> return model.copy(dataNotice = refusal(loaded)).only()
-    }
-    if (parsed.hasDuplicateKeys()) {
-        return model.copy(dataNotice = refusal(Loaded.Broken("duplicate workout or timer IDs"))).only()
     }
     val (stopped, cmds) = stopRest(model)
     val routine = stopped.nav.routine?.takeIf { id -> parsed.routines.any { it.id == id } }
     return stopped.nav { it.copy(routine = routine) }.copy(
         // Importing an old backup must never start live cues or a foreground service.
-        state = parsed.copy(liveTraining = null),
+        state = parsed.copy(liveTraining = null, pendingNutrition = emptySet()),
         session = Session.restore(parsed),
         lastChanges = null,
         lastAwards = null,
@@ -344,9 +338,9 @@ private fun import(model: Model, json: String): Next {
         undo = Undo(),
         activityDraft = null,
         weight = WeightModel(),
-        health = model.health.copy(importId = null, notice = null),
+        health = HealthModel(availability = model.health.availability),
         dataNotice = BACKUP_RESTORED,
-    ) and cmds
+    ) and cmds + disableSync(model)
 }
 
 
@@ -370,7 +364,14 @@ internal fun health(msg: Msg.Health, model: Model, env: Env): Next {
     }
     fun allowed(food: Boolean, weight: Boolean, next: Next): Next =
         if (next.first.health.food == food && next.first.health.weight == weight) next else next.first.health { it.copy(food = food, weight = weight) } to next.second
-    return when (msg) {
+    val result = when (msg) {
+        is Msg.Health.NutritionWritten -> {
+            val pending = model.state.pendingNutrition
+            if (pending.isEmpty()) return model.only()
+            val written = msg.entries.associateBy { it.id }
+            val remaining = model.state.foodLog.filter { it.id in pending && written[it.id] != it }.map { it.id }.toSet()
+            model.withState { it.copy(pendingNutrition = remaining) }.only()
+        }
         Msg.Health.ImportWorkouts -> {
             if (health.importId != null || health.availability != HealthAvailability.AVAILABLE) return model.only()
             val id = env.newId()
@@ -434,4 +435,9 @@ internal fun health(msg: Msg.Health, model: Model, env: Env): Next {
             if (msg.availability == health.availability) model.only()
             else model.health { it.copy(availability = msg.availability) }.only()
     }
+    val (next, commands) = result
+    if (msg !is Msg.Health.PermissionChecked && msg !is Msg.Health.PermissionResult) return result
+    if (!next.health.enabled || !next.health.food || next.state.pendingNutrition.isEmpty()) return result
+    val entries = next.state.foodLog.filter { it.id in next.state.pendingNutrition }
+    return if (entries.isEmpty()) result else next and commands + Cmd.Health(HealthJob.Upsert(emptyList(), food = entries))
 }

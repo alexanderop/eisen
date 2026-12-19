@@ -269,7 +269,7 @@ data class Transition(val session: Session, val state: AppState, val effects: Li
  * [newSeed] gives a number from 0 to [Int.MAX_VALUE]; a test that does not pass one gets one made of the clock.
  * [zone] is the phone's time zone, which decides the day food is logged for; a test that does not pass one is in UTC.
  */
-class Env(val now: Long, val newSeed: () -> Int = { (now xor (now ushr 29)).toInt() and Int.MAX_VALUE }, val zone: java.time.ZoneId = java.time.ZoneOffset.UTC, val newId: () -> String)
+class Env(val now: Long, val newSeed: () -> Int = { (now xor (now ushr 29)).toInt() and Int.MAX_VALUE }, val zone: java.time.ZoneId = java.time.ZoneOffset.UTC, val epoch: io.github.alexanderop.eisen.feature.timer.TimerEpoch? = null, val newId: () -> String)
 
 fun transition(session: Session, state: AppState, event: WorkoutEvent, env: Env, planned: Routine? = null): Transition {
     val next = when {

@@ -32,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 import java.time.ZoneId
 
 /**
@@ -41,24 +42,28 @@ import java.time.ZoneId
  * Health Connect can disappear, be updated or have its permission taken away at any time. Every call
  * is made off the main thread and any failure just skips the write: losing a sync is better than a crash.
  */
-object HealthSync {
-    val WRITE_PERMISSION: String = HealthPermission.getWritePermission(ExerciseSessionRecord::class)
+internal class HealthSync(private val app: Context, private val dispatch: (Msg) -> Unit) {
+    companion object {
+        val WRITE_PERMISSION: String = HealthPermission.getWritePermission(ExerciseSessionRecord::class)
 
-    /** `android.permission.health.WRITE_NUTRITION`: what was eaten, asked for together with the workouts. */
-    val FOOD_PERMISSION: String = HealthPermission.getWritePermission(NutritionRecord::class)
+        /** `android.permission.health.WRITE_NUTRITION`: what was eaten, asked for together with the workouts. */
+        val FOOD_PERMISSION: String = HealthPermission.getWritePermission(NutritionRecord::class)
 
-    /** `android.permission.health.WRITE_WEIGHT`: the weights of the log, asked for together with the rest. */
-    val WEIGHT_PERMISSION: String = HealthPermission.getWritePermission(WeightRecord::class)
-    val PERMISSIONS: Set<String> = setOf(WRITE_PERMISSION, FOOD_PERMISSION, WEIGHT_PERMISSION)
+        /** `android.permission.health.WRITE_WEIGHT`: the weights of the log, asked for together with the rest. */
+        val WEIGHT_PERMISSION: String = HealthPermission.getWritePermission(WeightRecord::class)
+        val PERMISSIONS: Set<String> = setOf(WRITE_PERMISSION, FOOD_PERMISSION, WEIGHT_PERMISSION)
 
-    // Import is opt-in. The normal sync switch never asks to read from other apps.
-    val READ_EXERCISE = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
-    val READ_HEART = HealthPermission.getReadPermission(HeartRateRecord::class)
-    val READ_DISTANCE = HealthPermission.getReadPermission(DistanceRecord::class)
-    val IMPORT_PERMISSIONS = setOf(READ_EXERCISE, READ_HEART, READ_DISTANCE)
+        // Import is opt-in. The normal sync switch never asks to read from other apps.
+        val READ_EXERCISE = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+        val READ_HEART = HealthPermission.getReadPermission(HeartRateRecord::class)
+        val READ_DISTANCE = HealthPermission.getReadPermission(DistanceRecord::class)
+        val IMPORT_PERMISSIONS = setOf(READ_EXERCISE, READ_HEART, READ_DISTANCE)
 
-    private lateinit var app: Context
-    private lateinit var dispatch: (Msg) -> Unit
+        private const val TAG = "EisenHealth"
+        // Keep binder calls small even for years of history.
+        private const val BATCH = 100
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
@@ -67,9 +72,12 @@ object HealthSync {
      */
     private val jobs = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
-    fun start(context: Context, dispatch: (Msg) -> Unit) {
-        app = context.applicationContext
-        this.dispatch = dispatch
+    fun close() {
+        jobs.cancel()
+        scope.cancel()
+    }
+
+    init {
         scope.launch {
             for (job in jobs) {
                 // One job that fails in a way [guarded] does not catch must not end the queue: every later
@@ -92,7 +100,12 @@ object HealthSync {
         when (job) {
             // Not queued behind a long sync: the switch should answer at once.
             is HealthJob.CheckPermission -> scope.launch {
-                val granted = granted()
+                val granted = guarded { client()?.permissionController?.getGrantedPermissions() }
+                if (granted == null) {
+                    // An unavailable provider is not a revocation. Keep pending automatic entries.
+                    if (job.purpose == io.github.alexanderop.eisen.app.elm.PermissionCheck.TOGGLE) dispatch(Msg.Health.PermissionRequestFailed)
+                    return@launch
+                }
                 dispatch(Msg.Health.PermissionChecked(job.purpose, WRITE_PERMISSION in granted, FOOD_PERMISSION in granted, WEIGHT_PERMISSION in granted))
             }
             is HealthJob.ReadWorkouts -> enqueue { importWorkouts(job) }
@@ -141,8 +154,6 @@ object HealthSync {
         if (status(app) == HealthConnectClient.SDK_AVAILABLE) runCatching { HealthConnectClient.getOrCreate(app) }.getOrNull()
         else null
 
-    private suspend fun granted(): Set<String> = guarded { client()?.permissionController?.getGrantedPermissions() }.orEmpty()
-
     /**
      * Runs [block], reporting a revoked permission and swallowing every other failure, an [Error] from
      * the Health Connect library too: a sync that cannot run is skipped, and a past sync still answers.
@@ -159,7 +170,6 @@ object HealthSync {
         null
     }
 
-    private const val TAG = "EisenHealth"
 
     /** How many records one upsert wrote: workouts and timers, food entries, weights. */
     private data class Written(val workouts: Int, val foods: Int, val weights: Int)
@@ -229,6 +239,9 @@ object HealthSync {
         val zone = ZoneId.systemDefault()
         val records = food.mapNotNull { entry -> runCatching { nutritionFields(entry, zone)?.let { nutrition(entry.id, version, it) } }.getOrNull() }
         for (batch in records.chunked(BATCH)) client.insertRecords(batch)
+        val sent = records.mapTo(mutableSetOf()) { it.metadata.clientRecordId }
+        val automatic = food.filter { it.daily != null && it.id in sent }
+        if (automatic.isNotEmpty()) dispatch(Msg.Health.NutritionWritten(automatic))
         if (BuildConfig.DEBUG) logReadBack(client, records)
         return records.size
     }
@@ -291,6 +304,4 @@ object HealthSync {
         segments = fields.segments.map { ExerciseSegment(it.start, it.end, it.type, it.repetitions) },
     )
 
-    /** A history of years is several hundred workouts. Smaller calls keep each binder message small. */
-    private const val BATCH = 100
 }

@@ -57,7 +57,9 @@ class HealthActivitiesTest {
         assertEquals(listOf(Cmd.Health(HealthJob.SyncPast(emptyList(), activities = listOf(manual)))), step.send(Msg.Health.SyncPast).cmds)
         assertFalse(step.send(Msg.Activities.Delete(external.id)).cmds.any { it is Cmd.Health })
         val restored = available(true).send(Msg.Data.Import(encodeState(state)))
-        assertEquals(expected, restored.cmds.filterIsInstance<Cmd.Health>())
+        assertFalse(restored.model.health.enabled)
+        assertTrue(Cmd.SaveHealthEnabled(false) in restored.cmds)
+        assertTrue(restored.cmds.none { it is Cmd.Health })
     }
 
     @Test fun `a restored session needs a coherent source identity and timeline`() {

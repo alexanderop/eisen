@@ -5,7 +5,9 @@ training calendar and charts. Settings can save all data to a file, send it, and
 that is not a backup, is from a newer version, or is damaged is refused with the reason and changes
 nothing. Duplicate workout or timer IDs count as damage. If saved data changes while the file
 is loading, Settings shows “Restore cancelled because your data changed. Choose the backup again
-to restore it.” A second restore or an erase also cancels the earlier read.
+to restore it.” A valid backup up to 16 MiB opens “Replace data on this device?” with the counts.
+“Cancel” keeps the current data. “Replace local data” and “Erase everything” both turn sync off
+and leave Health Connect records alone. A second restore or an erase also cancels the earlier read.
 
 ## Sub-features
 
@@ -101,13 +103,12 @@ eisenctl doctor && eisenctl cleanup
 **An update keeps the data** (`data-update`). Without `--fresh` or `--state`, `launch` installs the
 new build over the data the emulator's app has; `eisenctl backup eisen.json` prints where that
 file as it was before the install. Every workout and session is still there, nothing is running
-that was not, and the app wrote no `files/eisen.unreadable.json`. Skip it, and say so, when the
+that was not. Skip it, and say so, when the
 emulator's app has no data (`backup/eisen.json` is missing).
 
 ```sh
 eisenctl launch && test -s "$(eisenctl backup eisen.json)" && eisenctl shot 05-after-update
 after="$(eisenctl state 06-after-update)" && jq -e --slurpfile before "$(eisenctl backup eisen.json)" '([.history[].id] == [$before[0].history[].id]) and ([.timerSessions[].id] == [$before[0].timerSessions[].id]) and (.active.id == $before[0].active.id) and (.version == 9)' "$after"
-! eisenctl adb shell "run-as io.github.alexanderop.eisen ls files" | grep -q "eisen.unreadable.json"
 eisenctl doctor && eisenctl cleanup
 ```
 

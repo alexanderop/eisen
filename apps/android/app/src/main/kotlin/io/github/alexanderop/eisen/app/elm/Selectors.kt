@@ -26,7 +26,7 @@ import io.github.alexanderop.eisen.feature.timer.wod.distanceText
 import io.github.alexanderop.eisen.core.formatWeight
 import io.github.alexanderop.eisen.feature.timer.wod.loadIn
 import io.github.alexanderop.eisen.feature.workout.canRate
-import io.github.alexanderop.eisen.app.state.encodeState
+import io.github.alexanderop.eisen.app.state.backupJson
 import io.github.alexanderop.eisen.feature.workout.startProgress
 import io.github.alexanderop.eisen.feature.timer.wod.WodSuggestion
 import io.github.alexanderop.eisen.core.motionOf
@@ -99,7 +99,7 @@ fun showsFood(model: Model): Boolean = model.nav.tab == Tab.FOOD && model.food.d
 fun workoutRunning(model: Model): Boolean = model.session.active != null
 
 /** The whole state as JSON. The PWA reads the same file. */
-fun exportJson(model: Model): String = encodeState(model.state, pretty = true)
+fun exportJson(model: Model): String = backupJson(model.state)
 
 /** The same name the PWA gives its download, so backups from both apps sort together. */
 fun backupFileName(now: Long): String = "eisen-backup-${Instant.ofEpochMilli(now).atZone(ZoneOffset.UTC).toLocalDate()}.json"

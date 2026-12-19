@@ -8,6 +8,14 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.alexanderop.eisen.core.ui.LocalHapticsEnabled
 import android.Manifest
+import androidx.compose.runtime.key
+import io.github.alexanderop.eisen.app.elm.PendingPhoto
+import io.github.alexanderop.eisen.app.elm.waitingForPhoto
+import io.github.alexanderop.eisen.app.state.StateJson
+import io.github.alexanderop.eisen.app.runtime.Backups
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import io.github.alexanderop.eisen.app.runtime.StorageStatus
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -36,6 +44,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -97,6 +106,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+private const val SAVED_PHOTO = "pendingPhoto"
 private const val SAVED_TAB = "tab"
 private const val SAVED_WORKOUT_OPEN = "workoutOpen"
 private const val SAVED_ROUTINE = "routine"
@@ -113,7 +123,7 @@ private const val SAVED_FOOD = "food"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Eisen.init(applicationContext)
+        Eisen.begin(applicationContext)
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         // After the process ended, the model starts over; the tab and the open workout come back from here.
@@ -127,13 +137,32 @@ class MainActivity : ComponentActivity() {
                     exerciseLibrary = saved.getBoolean(SAVED_EXERCISES),
                 ),
             )
+            saved.getString(SAVED_PHOTO)?.let { json ->
+                runCatching { StateJson.decodeFromString(PendingPhoto.serializer(), json) }
+                    .getOrNull()?.let { Eisen.dispatch(Msg.Food.ResumePhoto(it)) }
+            }
         }
         // The widget or a launcher shortcut may have opened the app to start a workout.
         WorkoutLaunch.message(intent, restored = savedInstanceState != null)?.let(Eisen.dispatch)
         setContent {
             EisenTheme(Eisen.model.state.settings.accent) {
                 CompositionLocalProvider(LocalHapticsEnabled provides Eisen.model.state.settings.haptics) {
-                    App(Eisen.model, Eisen.dispatch)
+                    val status = Eisen.storageStatus
+                    if (status != StorageStatus.LOADING && status != StorageStatus.READ_FAILED) {
+                        App(Eisen.model, Eisen.dispatch, status == StorageStatus.SAVED)
+                    }
+                    if (status == StorageStatus.WRITE_FAILED || status == StorageStatus.READ_FAILED) {
+                        val writing = status == StorageStatus.WRITE_FAILED
+                        AlertDialog(
+                            onDismissRequest = {},
+                            title = { Text(if (writing) "Changes not saved" else "Cannot open your data") },
+                            text = {
+                                Text(if (writing) "Keep Eisen open. Free up storage and retry to save your changes."
+                                    else "Your files have been left in place. Check your storage and try again.")
+                            },
+                            confirmButton = { TextButton(onClick = Eisen::retryStorage) { Text("Retry") } },
+                        )
+                    }
                 }
             }
         }
@@ -158,6 +187,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        val food = Eisen.model.food
+        food.photo?.takeIf { food.waitingForPhoto() }?.let {
+            outState.putString(SAVED_PHOTO, StateJson.encodeToString(PendingPhoto.serializer(), it))
+        }
         val nav = Eisen.model.nav
         outState.putString(SAVED_TAB, nav.tab.name)
         outState.putBoolean(SAVED_WORKOUT_OPEN, nav.workoutOpen)
@@ -188,7 +221,7 @@ private val Tab.icon: ImageVector
     }
 
 @Composable
-private fun App(model: Model, dispatch: (Msg) -> Unit) {
+private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     UiEvents(dispatch)
     // First of all back handlers, so the ones further in (a screen's own) come before it.
     // Back closes the workout (it keeps running), then goes home from any other tab.
@@ -221,7 +254,8 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
     }
 
     if (model.finish != null) {
-        FinishScreen(model, model.finish, dispatch)
+        if (saved) FinishScreen(model, model.finish, dispatch)
+        else androidx.compose.material3.LinearProgressIndicator()
         return
     }
 
@@ -282,7 +316,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
                     Tab.TIMER -> TimerScreen(model, dispatch)
                     Tab.FOOD -> FoodScreen(model, dispatch)
                     Tab.HISTORY -> HistoryScreen(model, dispatch)
-                    Tab.SETTINGS -> SettingsScreen(model, dispatch)
+                    Tab.SETTINGS -> SettingsScreen(if (saved) model else model.copy(dataNotice = null), dispatch)
                 }
             }
             // The weight is logged from the Food diary, from Progress and from Today.
@@ -301,7 +335,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit) {
 private fun UiEvents(dispatch: (Msg) -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
-    val haptics = rememberHaptics()
+    val haptics by rememberUpdatedState(rememberHaptics())
     val scope = rememberCoroutineScope()
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         dispatch(Msg.Rest.NotificationPermission(granted))
@@ -314,32 +348,10 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
         importId?.let { dispatch(Msg.Health.ImportPermission(it, HealthSync.READ_EXERCISE in granted)) }
         importId = null
     }
-    // A photo of a label: read on the phone, the text goes to the program, the photo is thrown away.
-    // What the photo being taken is for. Kept across a recreated activity: the camera app may push this one out of memory.
-    var photoFor by rememberSaveable { mutableStateOf(PhotoFor.LABEL) }
-    fun readPhoto(uri: Uri) {
-        dispatch(Msg.Food.PhotoChosen)
-        when (photoFor) {
-            PhotoFor.LABEL -> LabelReader.read(context, uri) { text -> dispatch(if (text != null) Msg.Food.LabelRecognized(text) else Msg.Food.LabelFailed(PhotoFailure.UNREADABLE)) }
-            // A photo of a dish: shown to the phone's model, what it wrote goes to the program, the photo is thrown away.
-            PhotoFor.DISH -> DishReader.read(
-                context,
-                uri,
-                done = { dispatch(Msg.Food.DishRead(it)) },
-                unreadable = { dispatch(Msg.Food.DishFailed(DishFailure.UNREADABLE)) },
-                failed = { dispatch(Msg.Food.DishFailed(DishFailure.MODEL)) },
-            )
-        }
-    }
-    // The system's camera app: no camera permission. The photo picker: no storage permission.
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
-        if (taken) readPhoto(LabelReader.cameraUri(context)) else {
-            LabelReader.discard(context)
-            dispatch(Msg.Food.PhotoCancelled)
-        }
-    }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) readPhoto(uri) else dispatch(Msg.Food.PhotoCancelled)
+    var photoId by rememberSaveable { mutableStateOf<String?>(null) }
+    val request = Eisen.model.food.photo
+    if (request != null && request.id == photoId && Eisen.model.food.waitingForPhoto()) {
+        key(request.id) { PhotoLauncher(request, dispatch) }
     }
     LaunchedEffect(Unit) {
         Eisen.uiEvents.collect { event ->
@@ -356,7 +368,7 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
                 UiEvent.RequestHealthPermission ->
                     runCatching { health.launch(HealthSync.PERMISSIONS) }.onFailure { dispatch(Msg.Health.PermissionRequestFailed) }
                 is UiEvent.ShareBackup -> scope.launch {
-                    runCatching { shareBackup(context, event.fileName, event.json) }.onFailure { dispatch(Msg.Data.SendFailed) }
+                    runCatching { shareBackup(context, event.fileName, event.state) }.onFailure { dispatch(Msg.Data.SendFailed) }
                 }
                 is UiEvent.CopyText -> runCatching {
                     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Eisen", event.text))
@@ -366,16 +378,51 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
                     context.startActivity(Intent.createChooser(send, null))
                 }
                 UiEvent.ScanBarcode -> activity?.let { BarcodeScanner.scan(it, dispatch) } ?: dispatch(Msg.Food.ScanFailed(ScanFailure.UNAVAILABLE))
-                is UiEvent.TakePhoto -> {
-                    photoFor = event.purpose
-                    val noApp = if (event.purpose == PhotoFor.DISH) Msg.Food.DishFailed(DishFailure.NO_APP) else Msg.Food.LabelFailed(PhotoFailure.NO_APP)
-                    when (event.source) {
-                        PhotoSource.CAMERA -> runCatching { camera.launch(LabelReader.newCameraUri(context)) }.onFailure { dispatch(noApp) }
-                        PhotoSource.PICKER -> runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.onFailure { dispatch(noApp) }
-                    }
-                }
+                is UiEvent.TakePhoto -> photoId = Eisen.model.food.photo?.id
                 is UiEvent.Snackbar, is UiEvent.DismissSnackbar -> Unit
             }
+        }
+    }
+}
+
+/** A separate activity-result registration for each request, restored without launching twice. */
+@Composable
+private fun PhotoLauncher(request: PendingPhoto, dispatch: (Msg) -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val id = request.id
+    fun finish(answer: Msg.Food) {
+        if (request.source == PhotoSource.CAMERA) LabelReader.discard(context, id)
+        dispatch(Msg.Food.PhotoResult(id, answer))
+    }
+    fun read(uri: Uri?) {
+        if (uri == null) return finish(Msg.Food.PhotoCancelled)
+        dispatch(Msg.Food.PhotoResult(id, Msg.Food.PhotoChosen))
+        when (request.purpose) {
+            PhotoFor.LABEL -> LabelReader.read(context, uri) { text ->
+                finish(if (text != null) Msg.Food.LabelRecognized(text) else Msg.Food.LabelFailed(PhotoFailure.UNREADABLE))
+            }
+            PhotoFor.DISH -> DishReader.read(
+                context, uri, done = { finish(Msg.Food.DishRead(it)) },
+                unreadable = { finish(Msg.Food.DishFailed(DishFailure.UNREADABLE)) },
+                failed = { finish(Msg.Food.DishFailed(DishFailure.MODEL)) },
+            )
+        }
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        read(if (taken) LabelReader.cameraUri(context, id) else null)
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), ::read)
+    var launched by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        if (launched) return@LaunchedEffect
+        launched = true
+        runCatching {
+            when (request.source) {
+                PhotoSource.CAMERA -> camera.launch(LabelReader.cameraUri(context, id))
+                PhotoSource.PICKER -> picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+        }.onFailure {
+            finish(if (request.purpose == PhotoFor.DISH) Msg.Food.DishFailed(DishFailure.NO_APP) else Msg.Food.LabelFailed(PhotoFailure.NO_APP))
         }
     }
 }
@@ -388,13 +435,13 @@ private fun Feel.haptic(): Haptic = when (this) {
 }
 
 /** Writes the backup into the folder the FileProvider shares and opens the share sheet with it. */
-private suspend fun shareBackup(context: Context, name: String, json: String) {
+private suspend fun shareBackup(context: Context, name: String, state: io.github.alexanderop.eisen.app.state.AppState) {
     val file = withContext(Dispatchers.IO) {
         val folder = File(context.cacheDir, "backups")
         // Only the newest file is kept, so old backups do not pile up in the cache.
         folder.mkdirs()
         folder.listFiles()?.forEach { it.delete() }
-        File(folder, name).apply { writeText(json) }
+        File(folder, name).apply { writeBytes(Backups.encode(state)) }
     }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND).apply {

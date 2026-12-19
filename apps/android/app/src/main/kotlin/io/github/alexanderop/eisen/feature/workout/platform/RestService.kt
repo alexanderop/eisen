@@ -17,7 +17,7 @@ class RestService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Eisen.init(applicationContext)
+        Eisen.begin(applicationContext)
         if (intent?.action == ACTION_STOP) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             // Only when no start came after this stop, see `TimerService`.
@@ -30,9 +30,11 @@ class RestService : Service() {
         val shown = runCatching {
             ServiceCompat.startForeground(this, RUNNING_ID, RestSystem.countdownNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         }.isSuccess
-        if (!shown || RestSystem.countdown == null) stopSelfResult(startId)
+        // A sticky restart can arrive before storage opens. Show the stand-in immediately.
+        if (!shown) stopSelfResult(startId)
+        else Eisen.afterOpen { if (RestSystem.countdown == null) stopSelfResult(startId) }
         // Sticky: when Android ends the process during a rest it starts the service again, with a null
-        // intent, which is how it gets here. `Eisen.init` above restored the rest from the preferences and put
+        // intent, which is how it gets here. `Eisen.begin` above restored the rest from the preferences and put
         // its countdown back, which this start shows. Android's restriction on starting a foreground service
         // from the background does not apply to the restart of a sticky one (`Service.START_STICKY`).
         return START_STICKY

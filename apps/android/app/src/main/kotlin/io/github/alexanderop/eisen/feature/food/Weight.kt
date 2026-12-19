@@ -43,8 +43,16 @@ data class CheckInAnswer(val week: String, val took: Boolean, val target: Int, v
  * [kg]. [from] is kept rather than read from the log again: a weight logged later on the day of [since] moves that
  * day's trend, and what it moved is progress.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class WeightTarget(val kg: Double, val day: String, val since: String, val from: Double? = null)
+data class WeightTarget(
+    val kg: Double,
+    val day: String,
+    val since: String,
+    val from: Double? = null,
+    /** What the lifter burned when the target was chosen, null when it was not known yet. Left out of the file while null. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val burn: Int? = null,
+)
 
 /**
  * Where the weight should go: [direction] at [pace] kilograms a week (0 for maintain). [adjust]: the weekly check-in offers
@@ -310,7 +318,92 @@ fun targetWithin(target: WeightTarget): WeightTarget? {
     val day = date(target.day) ?: return null
     if (!day.isAfter(since)) return null
     val last = since.plusDays(MAX_TARGET_DAYS)
-    return WeightTarget(bodyKg(target.kg), (if (day.isAfter(last)) last else day).toString(), since.toString(), target.from?.let(::bodyKg))
+    return WeightTarget(bodyKg(target.kg), (if (day.isAfter(last)) last else day).toString(), since.toString(), target.from?.let(::bodyKg), target.burn?.coerceIn(MIN_EXPENDITURE, MAX_EXPENDITURE))
+}
+
+// How hard a pace is
+
+/** Losing: up to 0.5 % of the body weight a week is comfortable, up to 1 % ambitious, past that it costs muscle (Helms et al. 2014). */
+const val LOSE_EASY_SHARE = 0.005
+const val LOSE_FIRM_SHARE = 0.01
+
+/** Gaining: up to 0.25 % a week can be mostly muscle, up to 0.5 % works for a beginner, past that it is mostly fat. */
+const val GAIN_EASY_SHARE = 0.0025
+const val GAIN_FIRM_SHARE = 0.005
+
+/** The three zones of a pace: easy to hold, hard but fine for weeks, and too fast to plan for. */
+enum class PaceZone { EASY, FIRM, TOO_FAST }
+
+/** The upper ends of [PaceZone.EASY] and [PaceZone.FIRM] for [direction], as shares of the body weight a week. */
+fun zoneLimits(direction: GoalDirection): Pair<Double, Double> =
+    if (direction == GoalDirection.GAIN) GAIN_EASY_SHARE to GAIN_FIRM_SHARE else LOSE_EASY_SHARE to LOSE_FIRM_SHARE
+
+/** The fastest pace a plan may have in [direction] at [trendKg]: the end of [PaceZone.FIRM], never past [MAX_PACE_KG]. */
+fun firmPace(direction: GoalDirection, trendKg: Double): Double = (finite(trendKg) * zoneLimits(direction).second).coerceIn(0.0, MAX_PACE_KG)
+
+/** The zone of [pace] kilograms a week in [direction] at [trendKg]. */
+fun zoneOf(direction: GoalDirection, pace: Double, trendKg: Double): PaceZone = when {
+    direction == GoalDirection.MAINTAIN || pace <= finite(trendKg) * zoneLimits(direction).first + 1e-9 -> PaceZone.EASY
+    pace <= firmPace(direction, trendKg) + 1e-9 -> PaceZone.FIRM
+    else -> PaceZone.TOO_FAST
+}
+
+/** The calories a day [kgPerWeek] takes from [expenditure], not rounded nor kept in limits: to see whether a limit is hit. */
+fun rawTargetOf(expenditure: Int, kgPerWeek: Double): Double = expenditure + finite(kgPerWeek) * KCAL_PER_KG / 7
+
+/** The fastest pace in [direction] whose target stays from [MIN_TARGET_KCAL] to [MAX_GOAL_KCAL], from [expenditure]. */
+fun paceByCalories(expenditure: Int, direction: GoalDirection): Double = when (direction) {
+    GoalDirection.LOSE -> (expenditure - MIN_TARGET_KCAL).toDouble()
+    GoalDirection.GAIN -> (MAX_GOAL_KCAL - expenditure).toDouble()
+    GoalDirection.MAINTAIN -> 0.0
+}.coerceAtLeast(0.0) * 7 / KCAL_PER_KG
+
+/** Whether [pace] in [direction] from [expenditure] takes a target past [MIN_TARGET_KCAL]..[MAX_GOAL_KCAL]. */
+fun pastCalorieLimit(expenditure: Int, direction: GoalDirection, pace: Double): Boolean {
+    val raw = rawTargetOf(expenditure, if (direction == GoalDirection.LOSE) -pace else pace)
+    return raw < MIN_TARGET_KCAL - 1e-6 || raw > MAX_GOAL_KCAL + 1e-6
+}
+
+/**
+ * The first day from [today] that reaches a weight [leftKg] away at no more than [most] kilograms a week; null when
+ * [most] is none or the day is more than [MAX_TARGET_DAYS] away.
+ */
+fun earliestDay(today: String, leftKg: Double, most: Double): String? {
+    if (!(most > 0.0) || !leftKg.isFinite()) return null
+    val days = kotlin.math.ceil(kotlin.math.abs(leftKg) / most * 7 - 1e-9).toLong().coerceAtLeast(1)
+    return if (days > MAX_TARGET_DAYS) null else plusDays(today, days)
+}
+
+// The forecast
+
+/** The days the forecast takes the trend's pace over, and the fewest it needs. */
+const val FORECAST_DAYS = 28L
+const val MIN_FORECAST_DAYS = 14L
+
+/** Under this many kilograms a week towards a target the trend does not get there: no forecast. */
+const val MIN_FORECAST_PACE = 0.02
+
+/**
+ * How fast the trend moved up to [day], in kilograms a week with its sign: over the last [FORECAST_DAYS] days (at most
+ * [most]: the days since a goal was set), or since it started when that is shorter; null with less than [MIN_FORECAST_DAYS] days of trend.
+ */
+fun recentPace(trend: List<TrendDay>, day: String, most: Long = FORECAST_DAYS): Double? {
+    val first = trend.firstOrNull()?.day ?: return null
+    val span = minOf(FORECAST_DAYS, most, daysBetween(first, day))
+    if (span < MIN_FORECAST_DAYS) return null
+    return (trendChange(trend, day, span) ?: return null) / span * 7
+}
+
+/**
+ * The day the trend gets from [nowKg] to [targetKg] at [perWeek] kilograms a week (with its sign), counted from [today];
+ * today when it is there, null when it moves the other way, barely moves, or would take more than [MAX_TARGET_DAYS].
+ */
+fun forecastDay(nowKg: Double, targetKg: Double, perWeek: Double, today: String): String? {
+    val left = finite(targetKg) - finite(nowKg)
+    if (kotlin.math.abs(left) < TARGET_REACHED_KG) return today
+    if (perWeek * left <= 0 || kotlin.math.abs(perWeek) < MIN_FORECAST_PACE) return null
+    val days = kotlin.math.ceil(left / perWeek * 7).toLong()
+    return if (days > MAX_TARGET_DAYS) null else plusDays(today, days)
 }
 
 /** A weight this close to the target has reached it: half a tenth, what the screens round away. */

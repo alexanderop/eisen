@@ -1,6 +1,18 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.draw.clip
+import io.github.alexanderop.eisen.app.elm.Choice
+import io.github.alexanderop.eisen.app.elm.GoalReport
+import io.github.alexanderop.eisen.app.elm.Reason
+import io.github.alexanderop.eisen.app.elm.Tone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -45,7 +57,7 @@ import io.github.alexanderop.eisen.app.elm.WeekRow
 import io.github.alexanderop.eisen.app.elm.burnSpanText
 import io.github.alexanderop.eisen.feature.food.ui.BurnPanel
 import io.github.alexanderop.eisen.app.elm.latestReading
-import io.github.alexanderop.eisen.app.elm.targetCard
+import io.github.alexanderop.eisen.app.elm.goalReport
 import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.app.elm.weightChart
 import io.github.alexanderop.eisen.core.counted
@@ -61,7 +73,7 @@ import java.util.Locale
 @Composable
 fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @Composable () -> Unit) {
     var range by rememberSaveable { mutableStateOf(Range.THREE_MONTHS) }
-    val chart = remember(model.state.weights, model.state.foodLog, model.state.settings.unit, range, today(model), model.zone) {
+    val chart = remember(model.state.weights, model.state.foodLog, model.state.weightGoal, model.state.foodGoal, model.state.settings.unit, range, today(model), model.zone) {
         weightChart(model, range.days)
     }
     Column(
@@ -91,7 +103,9 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                 listOf(
                     ChartSeries("weights", "Weights", EisenColors.MutedForeground, chart.weights.map { ChartPoint(it.first, it.second) }, dots = true),
                     ChartSeries("trend", "Trend", primary, chart.trend.map { ChartPoint(it.first, it.second) }),
-                )
+                    ChartSeries("plan", "Plan", EisenColors.MutedForeground, chart.plan.map { ChartPoint(it.first, it.second) }, style = LineStyle.DASHED),
+                    ChartSeries("forecast", "Forecast", EisenColors.Warn, chart.forecast.map { ChartPoint(it.first, it.second) }, style = LineStyle.DOTTED),
+                ).filter { it.points.isNotEmpty() }
             }
             val unit = model.state.settings.unit
             // The day under the crosshair: its weight (if one was logged) and its trend.
@@ -110,6 +124,7 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                 formatTime = ::formatShortDate,
                 label = chart.summary,
             )
+            if (chart.plan.isNotEmpty()) Legend(primary, forecast = chart.forecast.isNotEmpty())
             Stats(
                 listOf(
                     Stat("Trend", chart.trendText ?: "–"),
@@ -118,18 +133,7 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                 ),
             )
         }
-        Section {
-            val goal = targetCard(model)
-            Text("Goal", Modifier.semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-            if (goal == null) {
-                Text("Pick a weight and a day to reach it by, and follow how far you are.", Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
-            } else {
-                GoalWay(goal, "Log a weight to see your progress.")
-            }
-            OutlinedButton(onClick = { dispatch(Msg.Weight.OpenTarget) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(if (goal == null) "Set a weight goal" else "Change weight goal")
-            }
-        }
+        GoalSection(goalReport(model), dispatch)
         Section {
             SectionHead("Weigh-ins", counted(report.measured.size, "reading"))
             picker()
@@ -209,4 +213,139 @@ private fun WeekByWeek(weeks: List<WeekRow>, average: String?) {
             }
         }
     }
+}
+
+/** The legend under the weight chart while a goal draws its plan: trend, plan, forecast, weights. */
+@Composable
+private fun Legend(trend: androidx.compose.ui.graphics.Color, forecast: Boolean) {
+    FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp).clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LegendItem("Trend", trend, LineStyle.SOLID)
+        LegendItem("Plan", EisenColors.MutedForeground, LineStyle.DASHED)
+        if (forecast) LegendItem("Forecast", EisenColors.Warn, LineStyle.DOTTED)
+        LegendItem("Weights", EisenColors.MutedForeground, null)
+    }
+}
+
+@Composable
+private fun LegendItem(name: String, color: androidx.compose.ui.graphics.Color, style: LineStyle?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.size(width = 16.dp, height = 8.dp)) {
+            val y = size.height / 2
+            when (style) {
+                null -> drawCircle(color, 3.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width / 2, y))
+                else -> drawLine(
+                    color, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y),
+                    strokeWidth = (if (style == LineStyle.DOTTED) 3 else 2).dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    pathEffect = when (style) {
+                        LineStyle.SOLID -> null
+                        LineStyle.DASHED -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+                        LineStyle.DOTTED -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(0.1f, 5.dp.toPx()))
+                    },
+                )
+            }
+        }
+        Text(name, color = EisenColors.MutedForeground, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun toneColor(tone: Tone): androidx.compose.ui.graphics.Color = when (tone) {
+    Tone.GOOD -> EisenColors.Primary
+    Tone.WARN -> EisenColors.Warn
+    Tone.UNSURE -> EisenColors.MutedForeground
+}
+
+/**
+ * The goal on Progress › Body: without one, what it is for and "Set a weight goal". With one, the goal card (its
+ * status, the way done and the forecast), the card that says why it is ahead or behind, and when it is late the two
+ * ways back. "Change weight goal" under all of it.
+ */
+@Composable
+private fun GoalSection(report: GoalReport?, dispatch: (Msg) -> Unit) {
+    Section {
+        Text("Goal", Modifier.semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+        if (report == null) {
+            Text("Pick a weight and a day to reach it by, and follow how far you are.", Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
+        } else {
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp).clearAndSetSemantics { contentDescription = report.label }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
+                    Text(report.title, style = MaterialTheme.typography.headlineSmall)
+                    Text(report.status, color = toneColor(report.tone), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
+                val fraction = report.fraction
+                if (fraction != null) {
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier.fillMaxWidth().height(8.dp),
+                        color = EisenColors.Primary,
+                        trackColor = EisenColors.Border,
+                        drawStopIndicator = {},
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(report.way.orEmpty(), Modifier.weight(1f), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                        Text(report.percent.orEmpty(), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                    }
+                } else {
+                    Text("Log a weight to see your progress.", color = EisenColors.MutedForeground)
+                }
+                if (report.forecast != null) {
+                    HorizontalDivider(color = EisenColors.Border)
+                    Text(report.forecastHead.orEmpty(), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                    Text(report.forecast, style = MaterialTheme.typography.headlineSmall)
+                    report.forecastNote?.let { Text(it, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
+            if (report.reasons.isNotEmpty()) {
+                HorizontalDivider(color = EisenColors.Border)
+                Text(report.whyHead.orEmpty(), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                for (reason in report.reasons) ReasonRow(reason)
+            }
+            if (report.keep != null || report.move != null) {
+                Text("Pick one", Modifier.padding(top = 12.dp, bottom = 8.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                report.keep?.let { ChoiceButton(it, primary = true) { dispatch(Msg.Weight.CatchUp) } }
+                report.move?.let { ChoiceButton(it, primary = report.keep == null) { dispatch(Msg.Weight.MoveDay) } }
+            }
+            if (report.logToday) {
+                Button(onClick = { dispatch(Msg.Weight.Open()) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp)) {
+                    Text("Log today's weight", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        OutlinedButton(onClick = { dispatch(Msg.Weight.OpenTarget) }, modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp)) {
+            Text(if (report == null) "Set a weight goal" else "Change weight goal")
+        }
+    }
+}
+
+@Composable
+private fun ReasonRow(reason: Reason) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+        Text(
+            reason.tag,
+            Modifier.widthIn(min = 64.dp).clip(RoundedCornerShape(8.dp)).background(EisenColors.Muted).padding(horizontal = 8.dp, vertical = 5.dp),
+            color = if (reason.good) EisenColors.Primary else EisenColors.Warn,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(reason.title, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text(reason.detail, color = EisenColors.MutedForeground, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun ChoiceButton(choice: Choice, primary: Boolean, onClick: () -> Unit) {
+    val colors = if (primary) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(contentColor = EisenColors.Foreground)
+    val content: @Composable RowScope.() -> Unit = {
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(choice.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(choice.detail, fontSize = 13.sp)
+        }
+    }
+    val modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 56.dp)
+    val shape = RoundedCornerShape(18.dp)
+    if (primary) Button(onClick = onClick, modifier = modifier, shape = shape, colors = colors, content = content)
+    else OutlinedButton(onClick = onClick, modifier = modifier, shape = shape, colors = colors, border = androidx.compose.foundation.BorderStroke(1.dp, EisenColors.Border), content = content)
 }

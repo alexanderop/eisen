@@ -41,9 +41,13 @@ private val PARAGRAPHS = listOf(
         "If you allow it, Eisen also reads distance and average heart rate for each session from the recording app.",
     "Imports stay in local history and backups, including the source app. Deleting an import in Eisen leaves the original alone. " +
         "Eisen never sends imported sessions back to Health Connect. Revoke access at any time in Health Connect.",
-    "Nothing leaves your phone except through Health Connect. Eisen has no account and no server. " +
+    "Android may back up your log and settings to your Google account and transfer them to a new device. " +
+        "Backups you save or share also include your log and settings.",
+    "Looking up a barcode or submitting an online food search sends the barcode or search terms to Open Food Facts. " +
+        "Photos are processed on your phone.",
+    "Eisen has no account and no server. " +
         "Which apps can read your workouts is up to you, in the Health Connect settings.",
-    "Turn sync off any time in Eisen's settings.",
+    "Turn sync off any time in Eisen's settings. Erasing local data or restoring a backup turns sync off and keeps existing Health Connect records.",
 )
 
 /**

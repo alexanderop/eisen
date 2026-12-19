@@ -32,7 +32,6 @@ import androidx.test.ext.junit.rules.ActivityScenarioRule
 import io.github.alexanderop.eisen.MainActivity
 import io.github.alexanderop.eisen.app.runtime.Eisen
 import io.github.alexanderop.eisen.app.state.Loaded
-import io.github.alexanderop.eisen.app.state.encodeState
 import io.github.alexanderop.eisen.app.state.loadState
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -111,6 +110,7 @@ class EisenApp(private val state: String? = null) : TestRule {
             org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
             // Every recording plays for a second, so the timer's voice runs its course and logs what it said.
             ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(1_000, 0) }
+            Eisen.awaitWrites()
             files.deleteRecursively()
             files.mkdirs()
             val saved = File(files, "eisen.json")
@@ -120,6 +120,7 @@ class EisenApp(private val state: String? = null) : TestRule {
         }
 
         override fun after() {
+            Eisen.awaitWrites()
             TimeZone.setDefault(zone)
         }
     }
@@ -150,7 +151,8 @@ class EisenApp(private val state: String? = null) : TestRule {
     fun restart() {
         val state = File(files, "eisen.json")
         // The app writes its file off the main thread: the new process reads what the old one wrote last.
-        screen.waitUntil(5_000) { state.isFile && (loadState(state.readText()) as? Loaded.Ok)?.state == Eisen.model.state }
+        Eisen.awaitWrites()
+        check((loadState(state.readText()) as? Loaded.Ok)?.state == Eisen.model.state) { "Saved state differs from the model" }
         screen.runOnUiThread { Eisen.restart(context) }
         screen.activityRule.scenario.recreate()
         screen.waitForIdle()
@@ -158,17 +160,27 @@ class EisenApp(private val state: String? = null) : TestRule {
 }
 
 /**
- * What the app would write to `eisen.json` now, at [path] (`active.exercises.0.sets`; empty: all of it): what a recipe
+ * What the writer actually committed to `eisen.json` now, at [path] (`active.exercises.0.sets`; empty: all of it): what a recipe
  * reads with `eisenctl state` and jq. A key that is not there is [JsonNull].
  */
-fun saved(path: String = ""): JsonElement =
-    path.split('.').filter { it.isNotEmpty() }.fold(json(encodeState(Eisen.model.state))) { at, key ->
+fun saved(path: String = ""): JsonElement {
+    val disk = savedFile()
+    return path.split('.').filter { it.isNotEmpty() }.fold(json(disk)) { at, key ->
         when (at) {
             is JsonObject -> at[key] ?: JsonNull
             JsonNull -> JsonNull
             else -> key.toIntOrNull()?.let { at.jsonArray.getOrNull(it) } ?: JsonNull
         }
     }
+}
+
+private fun savedFile(): String {
+    Eisen.awaitWrites()
+    return File(RuntimeEnvironment.getApplication().filesDir, "eisen.json").readText()
+}
+
+/** Optional fields with defaults can be absent on disk. Check their decoded value. */
+fun persistedState() = (loadState(savedFile()) as Loaded.Ok).state
 
 /** Each element of the array at [path] cut down to [keys], as jq's `map([.name, .amount, .kcal])`. */
 fun savedRows(path: String, vararg keys: String): JsonElement =
@@ -332,15 +344,16 @@ fun Screen.await(pattern: Regex) {
 /** The recordings the timer's voice said (`EisenTimer: said <sound>`), in order: what `eisenctl said` reads in logcat. */
 fun said(): List<String> = ShadowLog.getLogsForTag("EisenTimer").map { it.msg }.filter { it.startsWith("said ") }.map { it.removePrefix("said ") }
 
-/** The voice said each of [sounds], in this order (other lines between them). */
+/** Check both order and multiplicity of the named cues within this run. */
 fun assertSaid(vararg sounds: String) {
     val lines = said()
-    var from = 0
-    for (sound in sounds) {
-        val at = lines.subList(from, lines.size).indexOf(sound)
-        check(at >= 0) { "the voice did not say $sound (after ${sounds.takeWhile { it != sound }}). It said: $lines" }
-        from += at + 1
-    }
+    check(lines.filter { it in sounds } == sounds.toList()) { "Expected ${sounds.toList()} exactly once in order. Heard $lines" }
+}
+
+/** Check the whole lazy list after deletion, including rows outside the viewport. */
+fun Screen.absentFromList(handle: String) {
+    waitForIdle()
+    check(!reach(matcher(handle))) { "'$handle' is still in the list" }
 }
 
 /** A tab of the bar: "Today", "Train", "Food" or "Progress" (the last of the same text on screen). */
@@ -377,6 +390,7 @@ private fun Screen.scrollTo(matcher: SemanticsMatcher): Boolean {
 
 /** Each handle is on the screen (as text or as a description), scrolled to when it is in a list. */
 fun Screen.has(vararg handles: String) {
+    Eisen.awaitWrites()
     waitForIdle()
     for (handle in handles) check(reach(matcher(handle))) { missing(handle) }
 }

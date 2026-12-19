@@ -418,7 +418,7 @@ class UpdateTest {
         assertSame(before.state, refused.state)
         assertEquals(NOT_A_BACKUP, refused.model.dataNotice)
         assertTrue(refused.cmds.isEmpty())
-        assertEquals(NOT_A_BACKUP, before.send(Msg.Data.Restore("content://bad")).send(Msg.Data.BackupRead(null, "w2")).model.dataNotice)
+        assertEquals(NOT_A_BACKUP, before.send(Msg.Data.Restore("content://bad")).send(Msg.Data.BackupRead(io.github.alexanderop.eisen.app.state.Loaded.NotJson, "w2")).model.dataNotice)
     }
 
     @Test fun `a backup that is too new or damaged changes no data and says which`() {
@@ -435,12 +435,12 @@ class UpdateTest {
     @Test fun `backup files are read, written and shared through Cmds`() {
         val step = stepOf()
         assertEquals(listOf(Cmd.ReadBackup("content://a", "w2")), step.send(Msg.Data.Restore("content://a")).cmds)
-        assertEquals(BACKUP_RESTORED, step.send(Msg.Data.Restore("content://a")).send(Msg.Data.BackupRead(encodeState(freshState()), "w2")).model.dataNotice)
-        assertEquals(listOf(Cmd.WriteBackup("content://b", exportJson(step.model))), step.send(Msg.Data.WriteBackup("content://b")).cmds)
+        assertEquals(BACKUP_RESTORED, step.send(Msg.Data.Restore("content://a")).send(Msg.Data.BackupRead(io.github.alexanderop.eisen.app.state.Loaded.Ok(freshState()), "w2")).send(Msg.Data.ConfirmRestore("w2")).model.dataNotice)
+        assertEquals(listOf(Cmd.WriteBackup("content://b", step.state)), step.send(Msg.Data.WriteBackup("content://b")).cmds)
         assertEquals("Backup saved.", step.send(Msg.Data.BackupWritten(true)).model.dataNotice)
         assertEquals("Could not save the backup.", step.send(Msg.Data.BackupWritten(false)).model.dataNotice)
         val shared = step.send(Msg.Data.SendBackup, now = 0)
-        assertEquals(listOf(UiEvent.ShareBackup("eisen-backup-1970-01-01.json", exportJson(step.model))), shared.uiEvents)
+        assertEquals(listOf(UiEvent.ShareBackup("eisen-backup-1970-01-01.json", step.state)), shared.uiEvents)
         assertEquals("eisen-backup-1970-01-01.json", backupFileName(0))
         assertEquals("Could not create the backup.", step.send(Msg.Data.SendFailed).model.dataNotice)
     }
@@ -1529,8 +1529,8 @@ class UpdateTest {
             }
             // The calorie target changes only by a tap on Take or by the goal sheet's Save (or a backup, a Reset); the
             // goal pace and the check-in's answer only by those and by Keep.
-            if (after.state.foodGoal != step.state.foodGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Food.FixPlan || msg is Msg.Data)
-            if (after.state.weightGoal != step.state.weightGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg == Msg.Weight.KeepCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Food.FixPlan || msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg is Msg.Data)
+            if (after.state.foodGoal != step.state.foodGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Food.FixPlan || msg is Msg.Weight.SetTarget || msg == Msg.Weight.CatchUp || msg is Msg.Data)
+            if (after.state.weightGoal != step.state.weightGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg == Msg.Weight.KeepCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Food.FixPlan || msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg == Msg.Weight.CatchUp || msg == Msg.Weight.MoveDay || msg is Msg.Data)
             // The goal of a day is kept from the moment it changes: a change of the calorie goal or its direction leaves
             // a mark of today, so the days before keep the goal they were logged under.
             if (msg !is Msg.Data && (after.state.foodGoal.kcal != step.state.foodGoal.kcal || after.state.weightGoal.direction != step.state.weightGoal.direction)) {
@@ -1546,7 +1546,7 @@ class UpdateTest {
             for (id in after.state.liftGoals.keys - step.state.liftGoals.keys) if (msg is Msg.LiftGoals) assertTrue(where, io.github.alexanderop.eisen.app.elm.findExercise(after.model, id)?.let { io.github.alexanderop.eisen.feature.workout.canHaveLiftGoal(it) } == true)
             // The weight to reach changes only by its sheet's Save and Remove (or a backup, a Reset), and is always a day
             // to come as of the day it was chosen.
-            if (after.state.weightGoal.target != step.state.weightGoal.target) assertTrue(where, msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg is Msg.Data)
+            if (after.state.weightGoal.target != step.state.weightGoal.target) assertTrue(where, msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg == Msg.Weight.MoveDay || msg is Msg.Data)
             if (msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget) assertFalse(where, after.model.weight.target)
             if (msg is Msg.Weight.SetTarget && after.state.weightGoal.target != step.state.weightGoal.target) targetsSet++
             // The target sheet never lies under the weight sheet's, and goes with the screen it lay over.
@@ -1936,7 +1936,9 @@ class UpdateTest {
         fun <T> pick(items: List<T>): T = items[dice.nextInt(items.size)]
         val today = io.github.alexanderop.eisen.app.elm.today(model)
         val lift = pick(listOf("bench", "hackSquat", "row", "dips", "plank", "no such exercise"))
-        return when (dice.nextInt(9)) {
+        return when (dice.nextInt(11)) {
+            9 -> Msg.Weight.CatchUp
+            10 -> Msg.Weight.MoveDay
             6, 7 -> Msg.LiftGoals.Set(lift, pick(listOf(110.0, 62.5, 1e9, 0.0, -3.0, Double.NaN)), pick(listOf(plusDays(today, 90), plusDays(today, 1), today, "2999-01-01", "not a day")))
             8 -> Msg.LiftGoals.Clear(lift)
             0 -> Msg.Weight.OpenTarget
@@ -2178,7 +2180,7 @@ class UpdateTest {
             { Msg.Data.Import(exportJson(model)) },
             { Msg.Data.Import("not a backup") },
             { Msg.Data.Restore("content://backup") },
-            { Msg.Data.BackupRead(if (random.nextBoolean()) null else "{}", model.restoreId ?: "stale") },
+            { Msg.Data.BackupRead(if (random.nextBoolean()) io.github.alexanderop.eisen.app.state.Loaded.NotJson else io.github.alexanderop.eisen.app.state.Loaded.NotEisen, model.restoreId ?: "stale") },
             { Msg.Data.WriteBackup("content://backup") },
             { Msg.Data.BackupWritten(random.nextBoolean()) },
             { Msg.Data.SendBackup },

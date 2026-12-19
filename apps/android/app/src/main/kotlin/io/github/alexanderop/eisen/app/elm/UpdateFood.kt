@@ -56,9 +56,28 @@ import io.github.alexanderop.eisen.feature.food.quickPlateItem
  */
 
 internal fun food(msg: Msg.Food, model: Model, env: Env): Next {
-    val (next, cmds) = foodStep(msg, model, env)
-    // A Msg that changes nothing but the clock it read gives the same model back, as every ignored Msg does.
-    return if (cmds.isEmpty() && next !== model && next.copy(now = model.now, zone = model.zone) == model) model.only() else next to cmds
+    val current = model.followToday(env)
+    val (next, cmds) = foodStep(msg, current, env)
+    if (msg is Msg.Food.ChoosePhoto) {
+        val event = (cmds.singleOrNull() as? Cmd.Ui)?.event as? UiEvent.TakePhoto
+        val food = next.food
+        if (event != null && food.day != null) {
+            val form = (food.sheet as? FoodSheet.Photo)?.form
+            val request = PendingPhoto(env.newId(), event.purpose, event.source, food.day, food.followToday,
+                food.add?.query, form?.name, form?.barcode, form?.direct == true, form?.icon, form?.note)
+            return next.food { it.copy(photo = request) } and cmds
+        }
+    }
+    // Ignore stale taps even when the clock crossed midnight. The midnight alarm itself always advances the day.
+    if (msg != Msg.Food.DailyTime && msg != Msg.Food.Open && cmds.isEmpty() &&
+        (next === current || next.copy(now = current.now, zone = current.zone) == current)) return model.only()
+    return next to cmds
+}
+
+internal fun Model.followToday(env: Env): Model {
+    if (food.day == null || !food.followToday) return this
+    val day = localDay(env.now, env.zone)
+    return if (food.day == day) this else copy(now = env.now, zone = env.zone, food = food.copy(day = day))
 }
 
 private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
@@ -67,18 +86,26 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
     val open = model.food.day != null
     val add = model.food.add
     return when (msg) {
-        Msg.Food.Open -> timed.onFoodTab(today).food { it.copy(day = today, add = null, sheet = null) }.only()
+        is Msg.Food.ResumePhoto -> if (!open || model.food.sheet != null || add != null) model.only()
+            else timed.food(msg.request::resume).followToday(env).only()
+        is Msg.Food.PhotoResult -> if (msg.id != model.food.photo?.id) model.only()
+            else when (val answer = msg.answer) {
+                Msg.Food.PhotoChosen, Msg.Food.PhotoCancelled, is Msg.Food.LabelRecognized, is Msg.Food.LabelFailed,
+                is Msg.Food.DishRead, is Msg.Food.DishFailed -> foodStep(answer, model, env)
+                else -> model.only()
+            }
+        Msg.Food.Open -> timed.onFoodTab(today).food { it.copy(day = today, followToday = true, add = null, sheet = null) }.only()
         // The phone is asked for its model each time: it may have come, or gone, since the last one.
         Msg.Food.OpenAdd -> addAfter(AddEvent.Open, timed.onFoodTab(today)).let { (next, cmds) -> if (next.food.add == null) next and cmds else next and cmds + Cmd.CheckDishAi }
-        Msg.Food.OpenScan -> timed.onFoodTab(today).food { it.copy(day = today, add = null, sheet = null) } and Cmd.Ui(UiEvent.ScanBarcode)
+        Msg.Food.OpenScan -> timed.onFoodTab(today).food { it.copy(day = today, followToday = true, add = null, sheet = null) } and Cmd.Ui(UiEvent.ScanBarcode)
         Msg.Food.CloseAdd -> addAfter(AddEvent.Close, model)
-        Msg.Food.PreviousWeek -> if (add != null) model.only() else model.food.day?.let { day -> timed.food { it.copy(day = plusDays(day, -7)) }.only() } ?: model.only()
+        Msg.Food.PreviousWeek -> if (add != null) model.only() else model.food.day?.let { day -> timed.food { it.copy(day = plusDays(day, -7), followToday = false) }.only() } ?: model.only()
         // The week after, on the same weekday, or on today when that is still to come. Nothing from the week of today.
         Msg.Food.NextWeek -> {
             val day = model.food.day ?: return model.only()
             if (add != null || today in weekOf(day)) return model.only()
             val next = plusDays(day, 7)
-            timed.food { it.copy(day = if (isPastOrToday(next, today)) next else today) }.only()
+            timed.food { it.copy(day = if (isPastOrToday(next, today)) next else today, followToday = next >= today) }.only()
         }
         Msg.Food.Scan -> when {
             add != null -> addAfter(AddEvent.Scan, timed)
@@ -217,7 +244,7 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         }
         Msg.Food.CloseSheet -> if (model.food.sheet == null) model.only() else addAfter(AddEvent.SheetClosed, model.food { it.copy(sheet = null) })
         // A bar of the week: that day, never one to come.
-        is Msg.Food.OpenDay -> if (!isPastOrToday(msg.day, today)) model.only() else timed.onFoodTab(today).food { it.copy(day = msg.day, add = null, sheet = null) }.only()
+        is Msg.Food.OpenDay -> if (!isPastOrToday(msg.day, today)) model.only() else timed.onFoodTab(today).food { it.copy(day = msg.day, followToday = msg.day == today, add = null, sheet = null) }.only()
         is Msg.Food.PlateMeal -> {
             val meal = model.state.meals.firstOrNull { it.id == msg.id }
             if (add == null || meal == null) return model.only()

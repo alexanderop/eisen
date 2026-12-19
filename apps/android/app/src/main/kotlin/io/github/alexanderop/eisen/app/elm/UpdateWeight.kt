@@ -114,14 +114,36 @@ private fun weightStep(msg: Msg.Weight, model: Model, env: Env): Next {
             // The same target again keeps the day and the trend it was chosen at, and with them the progress made since.
             val kept = old.target?.takeIf { it.kg == kg && it.day == msg.day }
             val trend = trendNow(timed)
-            val target = targetWithin(kept ?: WeightTarget(kg, msg.day, today, trend))?.takeIf { it.day > today } ?: return closed.only()
+            val burned = (burnNow(timed) as? Estimate.Ready)?.kcal
+            val target = targetWithin(kept ?: WeightTarget(kg, msg.day, today, trend, burned))?.takeIf { it.day > today } ?: return closed.only()
             // The pace follows the target, from the trend of now; without a weight there is nothing to work it out from.
             val paced = trend?.let { paceFor(it, target.kg, daysBetween(today, target.day)) }
             val goal = weightGoalWithin(old.copy(target = target, direction = paced?.first ?: old.direction, pace = paced?.second ?: old.pace), maxPace(trend))
-            if (goal == old) return closed.only()
+            // The calories the sheet showed for it, the same function: none while it blocks the save or knows no burn.
+            val kcal = goalPlan(timed, msg.value, msg.day).kcal
+            val food = kcal?.let { withKcal(model.state.foodGoal, it) } ?: model.state.foodGoal
+            if (goal == old && food == model.state.foodGoal) return closed.only()
+            val said = "Goal: ${bodyText(target.kg, unit)} by ${shortDay(target.day, today)}" + (kcal?.let { " · ${kcalText(it)} kcal a day" } ?: "")
             val now = closed.copy(now = env.now, zone = env.zone)
-            now.withState { withGoalChange(now, it.copy(weightGoal = goal)) } and
-                Cmd.Ui(UiEvent.Snackbar("Goal: ${bodyText(target.kg, unit)} by ${shortDay(target.day, today)}", tag = WEIGHT_SNACKBAR))
+            now.withState { withGoalChange(now, it.copy(weightGoal = goal, foodGoal = food)) } and Cmd.Ui(UiEvent.Snackbar(said, tag = WEIGHT_SNACKBAR))
+        }
+        Msg.Weight.CatchUp -> {
+            val report = goalReport(timed) ?: return model.only()
+            val kcal = report.catchUpKcal ?: return model.only()
+            val (direction, pace) = report.catchUpPace ?: return model.only()
+            val goal = weightGoalWithin(model.state.weightGoal.copy(direction = direction, pace = pace), maxPace(trendNow(timed)))
+            timed.withState { withGoalChange(timed, it.copy(foodGoal = withKcal(it.foodGoal, kcal), weightGoal = goal)) } and
+                Cmd.Ui(UiEvent.Snackbar("Target: ${kcalText(kcal)} kcal a day for ${report.title}", tag = WEIGHT_SNACKBAR))
+        }
+        Msg.Weight.MoveDay -> {
+            val day = goalReport(timed)?.moveTo ?: return model.only()
+            val old = model.state.weightGoal
+            val target = old.target?.copy(day = day)?.let(::targetWithin) ?: return model.only()
+            val trend = trendNow(timed)
+            val paced = trend?.let { paceFor(it, target.kg, daysBetween(today, target.day)) }
+            val goal = weightGoalWithin(old.copy(target = target, direction = paced?.first ?: old.direction, pace = paced?.second ?: old.pace), maxPace(trend))
+            timed.withState { withGoalChange(timed, it.copy(weightGoal = goal)) } and
+                Cmd.Ui(UiEvent.Snackbar("Goal: ${bodyText(target.kg, model.state.settings.unit)} by ${shortDay(target.day, today)}", tag = WEIGHT_SNACKBAR))
         }
         Msg.Weight.ClearTarget -> {
             val closed = model.weight { it.copy(target = false) }
@@ -130,6 +152,12 @@ private fun weightStep(msg: Msg.Weight, model: Model, env: Env): Next {
         Msg.Weight.TakeCheckIn -> checkInAfter(timed, CheckInEvent.TAKE)
         Msg.Weight.KeepCheckIn -> checkInAfter(timed, CheckInEvent.KEEP)
     }
+}
+
+/** [goal] with [kcal] as its calories; carbs and fat that were set are filled from the rest again, as the check-in does. */
+private fun withKcal(goal: io.github.alexanderop.eisen.feature.food.FoodGoal, kcal: Int): io.github.alexanderop.eisen.feature.food.FoodGoal {
+    val fill = if (goal.carbs != null && goal.fat != null) carbsAndFatFor(kcal, goal.protein ?: 0) else null
+    return goalWithin(goal.copy(kcal = kcal, carbs = fill?.first ?: goal.carbs, fat = fill?.second ?: goal.fat))
 }
 
 /** [kg] as the sheet shows it: in the unit of the settings, to a hundredth. */
@@ -203,9 +231,7 @@ internal fun checkInAfter(model: Model, event: CheckInEvent): Next {
         CheckInEvent.TAKE -> {
             if (now !is CheckIn.Shown) return model.only()
             val offer = now.offer
-            val goal = model.state.foodGoal
-            val fill = if (goal.carbs != null && goal.fat != null) carbsAndFatFor(offer.target, goal.protein ?: 0) else null
-            val taken = goalWithin(goal.copy(kcal = offer.target, carbs = fill?.first ?: goal.carbs, fat = fill?.second ?: goal.fat))
+            val taken = withKcal(model.state.foodGoal, offer.target)
             model.withState { withGoalChange(model, it.copy(foodGoal = taken, weightGoal = it.weightGoal.copy(checkIn = CheckInAnswer(now.week, took = true, target = offer.target, was = offer.was)))) } and
                 Cmd.Ui(UiEvent.Snackbar("Target this week: ${kcalText(offer.target)} kcal", tag = WEIGHT_SNACKBAR))
         }

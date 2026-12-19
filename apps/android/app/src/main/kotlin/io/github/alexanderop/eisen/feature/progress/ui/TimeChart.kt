@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -54,8 +55,11 @@ data class ChartPoint(
     val record: Boolean = false,
 )
 
+/** How a line is drawn: whole, in dashes (a plan) or in dots (a forecast). Only a whole line marks its last point. */
+enum class LineStyle { SOLID, DASHED, DOTTED }
+
 /** [dots]: every point as a dot and no line between them, as the weights under their trend. */
-data class ChartSeries(val id: String, val name: String, val color: Color, val points: List<ChartPoint>, val dots: Boolean = false)
+data class ChartSeries(val id: String, val name: String, val color: Color, val points: List<ChartPoint>, val dots: Boolean = false, val style: LineStyle = LineStyle.SOLID)
 
 /** The web chart's viewBox. The chart keeps its shape at any width. */
 private const val ASPECT = 328f / 196f
@@ -235,7 +239,13 @@ private fun DrawScope.drawSeries(line: ChartSeries, frame: Frame, events: Boolea
         val measure = PathMeasure().apply { setPath(path, false) }
         Path().also { measure.getSegment(0f, measure.length * drawn, it, true) }
     }
-    drawPath(visible, line.color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    val effect = when (line.style) {
+        LineStyle.SOLID -> null
+        LineStyle.DASHED -> PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
+        LineStyle.DOTTED -> PathEffect.dashPathEffect(floatArrayOf(0.1f, 6.dp.toPx()))
+    }
+    drawPath(visible, line.color, style = Stroke(if (line.style == LineStyle.DOTTED) 3.dp.toPx() else 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect))
+    if (line.style != LineStyle.SOLID) return
 
     val lastIndex = line.points.lastIndex
     val dense = line.points.size > DENSE

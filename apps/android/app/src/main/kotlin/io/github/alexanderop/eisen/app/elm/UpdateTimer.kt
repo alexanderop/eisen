@@ -391,7 +391,11 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
         Msg.Timer.Resume -> {
             val run = running?.run ?: return model.only()
             val pausedAt = run.pausedAt ?: return model.only()
-            val resumed = run.copy(pausedAt = null, paused = run.paused + maxOf(0, env.now - pausedAt))
+            val gap = env.now - pausedAt
+            val resumed = run.copy(
+                startedAt = run.startedAt + minOf(0L, gap),
+                pausedAt = null, paused = run.paused + maxOf(0L, gap),
+            )
             model.copy(timer = running.copy(run = resumed), now = env.now) and
                 listOf(Cmd.SaveTimer(resumed), schedule(model, resumed, env.now), Cmd.ShowTimer(timerNotice(resumed, env.now, model.state)))
         }
@@ -701,7 +705,7 @@ private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env
     // A boxing run picks its combinations with a seed of its own, so a reload calls the same ones and "Again" others.
     val seed = if (config.mode == TimerMode.BOXING) env.newSeed() else null
     val sessionConfig = model.state.knownCombos.forSession(config)
-    val run = TimerRun(id = env.newId(), name = name, config = sessionConfig, calls = model.state.settings.timerCalls, startedAt = env.now, wod = wod, seed = seed)
+    val run = TimerRun(id = env.newId(), name = name, config = sessionConfig, calls = model.state.settings.timerCalls, startedAt = env.now, wod = wod, seed = seed, epoch = env.epoch)
     val (stopped, stopCmds) = stopRest(model)
     val running = stopped.copy(timer = TimerState.Running(run), now = env.now)
     // Again receives the previous run's filtered snapshot. Keep the unfiltered setup for the next edit.
@@ -1120,6 +1124,7 @@ private fun seconds(millis: Long): Int = (millis / 1000).toInt()
  */
 internal fun restoreTimer(model: Model, saved: TimerRun?, now: Long): Next {
     if (saved == null) return model.only()
+    if (model.state.timerSessions.any { it.id == saved.id }) return model and Cmd.SaveTimer(null)
     if (isTimerOver(saved, now)) {
         val session = timerSession(saved, timerEndsAt(saved), finished = true) ?: return model and Cmd.SaveTimer(null)
         val filed = fileRun(model, session, saved, timerEndsAt(saved), now)

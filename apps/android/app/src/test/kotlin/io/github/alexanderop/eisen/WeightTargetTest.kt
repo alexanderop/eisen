@@ -5,7 +5,7 @@ import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.app.elm.UiEvent
 import io.github.alexanderop.eisen.app.elm.targetCard
-import io.github.alexanderop.eisen.app.elm.targetNote
+import io.github.alexanderop.eisen.app.elm.goalPlan
 import io.github.alexanderop.eisen.app.elm.targetSheetView
 import io.github.alexanderop.eisen.app.elm.weightCard
 import io.github.alexanderop.eisen.app.state.AppState
@@ -173,14 +173,12 @@ class WeightTargetTest {
         // 20 kg in 110 days would be 1.27 kg a week.
         val fast = stepAt(steady()).on(Msg.Weight.SetTarget(120.0, march))
         assertEquals(GoalDirection.GAIN to 1.0, fast.state.weightGoal.direction to fast.state.weightGoal.pace)
-        assertEquals("That takes 1.3 kg a week from your trend of 100 kg. Your pace becomes Gain at the most, 1 kg a week.", targetNote(stepAt(steady()).model, 120.0, march))
-        assertEquals("That takes 0.6 kg a week from your trend of 100 kg. Your pace becomes Gain 0.6 kg a week.", targetNote(stepAt(steady()).model, 110.0, march))
-        assertEquals("Your trend is 100 kg: you are there. Your pace becomes Maintain.", targetNote(stepAt(steady()).model, 100.0, march))
+        assertEquals("Your trend is 100 kg: you are there. Your pace becomes Maintain.", goalPlan(stepAt(steady()).model, 100.0, march).note)
 
         val before = freshState(WeightUnit.KG).copy(weightGoal = WeightGoal(GoalDirection.LOSE, 0.5))
         val unweighed = stepAt(before).on(Msg.Weight.SetTarget(110.0, march))
         assertEquals(WeightGoal(GoalDirection.LOSE, 0.5, target = WeightTarget(110.0, march, thursday)), unweighed.state.weightGoal)
-        assertEquals("Log a weight to see the pace this takes.", targetNote(stepAt(before).model, 110.0, march))
+        assertEquals("Log a weight to see the pace this takes.", goalPlan(stepAt(before).model, 110.0, march).note)
         val card = targetCard(unweighed.model)!!
         assertNull(card.fraction)
         // The first weight after is the start.

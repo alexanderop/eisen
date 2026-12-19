@@ -121,9 +121,17 @@ week`), `Adjust my target each week`. `Progress` › `Body`: `3 months`, `1 year
 `Weight over time, N weights, trend ...`), `Trend`, `Change`, `You burn`, `Log weight`. Its `Goal` card: `Set a weight goal`
 (then `Change weight goal`) opens `Weight goal` with the number (described `goal weight 80 kg`, a tap types it), the day
 (`Tue, Mar 16, 2027`, a tap opens the system's `Select date` with `Change to next month`, days described `Tuesday, March
-16, 2027`, `OK`), `Save weight goal` and `Remove weight goal`; with a goal the card is described `Goal 80 kg by Mar 16, 2027,
-9% of the way, From 83.3 kg, now 82.9 kg, 2.9 kg to go, 111 days left, Takes −0.2 kg a week, 0.3 kg ahead of pace`. The
-screen test `a weight to reach by a day, ...` (`FoodScreenTest`) walks it; only the picker's look needs a phone.
+16, 2027`, `OK`) with `Two weeks earlier`, `Two weeks later`, `3 months`, `6 months`, `12 months`. Under them the verdict,
+described `−0.21 kg a week. 0.25% of your weight. Comfortable. ... Eat about X kcal a day. Y kcal under what you burn.`
+(`Comfortable`/`Ambitious`/`Too fast`, gaining `Lean gain`/`Fast gain`/`Mostly fat`); then `Save goal · eat X kcal`
+(it sets the calorie goal too), or for a pace too fast `Move the day to Feb 2, 2027` in its place; `Remove weight goal`.
+With a goal the chart adds a dashed plan (summary `..., dashed: the plan to 80 kg by Mar 16, 2027`) and a dotted forecast,
+and the card is described `Goal 80 kg by Mar 16, 2027, <status>, 9% of the way, 83.3 kg → 82.9 kg, 2.9 kg to go, ...`:
+`Just started` and `Forecast` `From <day>` for its first two weeks, then `On plan`, `0.4 kg behind plan`, `Trend is
+unsure`, a forecast day, `Why you are behind` / `What is working` / `Why there is no forecast`, and when late `Pick one`
+with `Keep <day> · eat X kcal` and `Move the day to <day>`. The screen test `a weight to reach by a day, ...`
+(`FoodScreenTest`) walks the sheet; `GoalPlanTest` the forecast and the two ways back (a goal falls behind only after
+weeks, so no journey reaches it); only the picker's look needs a phone.
 
 The photo of a label: on the add screen, `Label` under the search; the sheet
 `Photo of the label` with `Take a photo` and `Choose a photo`; the picker's photos described `Photo taken on Nov 27,
@@ -438,7 +446,8 @@ eisenctl doctor && eisenctl cleanup
 (`food-label`, `food-own`, `food-plate`, `food-credit`). The photos are real ones of Open Food Facts (CC BY-SA), in
 `fixtures/labels/`: Gut & Günstig's Vanille Eis (a grid of 100 g and a portion of 50 g), Spaghetti with the head of its table
 cut off (so every value is to check), and the front of a Nutella jar. Each is pushed to the emulator's pictures and picked in
-the system's photo picker, as the lifter picks one from the gallery; the camera app is not driven (the emulator's is a virtual
+the system's photo picker. The first pick backgrounds the task and kills Eisen with the picker open to check that
+the result reaches the restored form. The camera app is not driven (the emulator's is a virtual
 scene). The ice cream fills the form with 200 kcal, 1.6 g protein, 25.5 g carbs, 10.1 g fat and a serving of 50 g, each
 `read`; named and saved, its amount for the plate starts at the serving, and the plate logs it.
 
@@ -449,7 +458,17 @@ eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add foo
 for i in 1 2 3 4 5; do eisenctl visible "Label" "New food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Type a barcode" "Label" "New food" && eisenctl small && eisenctl shot 66-label-entry
 eisenctl tap "Label" && eisenctl wait "Choose a photo" && eisenctl visible "Photo of the label" "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 67-label-choice
-eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Calories read from the photo" 20
+eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*"
+# The picker is translucent. Home stops the underlying activity so Android saves its state.
+eisenctl adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
+# Home can be drawn before Eisen has stopped. Kill only after the system holds its saved bundle.
+for i in 1 2 3 4 5 6 7 8 9 10; do state="$(eisenctl adb shell dumpsys activity activities | grep -A38 'Hist.*io.github.alexanderop.eisen/.MainActivity')"; echo "$state" | grep -q 'mHaveState=true' && break; done
+echo "$state" | grep -q 'mHaveState=true'
+before="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')" && test -n "$before"
+eisenctl adb shell "run-as io.github.alexanderop.eisen kill -9 $before"
+eisenctl adb shell am start -W -n io.github.alexanderop.eisen/.MainActivity && eisenctl wait "Photo taken on .*"
+eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Calories read from the photo" 20
+after="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')" && test -n "$after" && test "$after" != "$before"
 eisenctl has "New food" "Read from the photo of the label." "Read another photo" "Calories read from the photo" "Protein read from the photo" "calories per 100 g 200 kcal" "protein per 100 g 1.6 g" && eisenctl shot 68-label-read
 grep -q "EisenFood: label photo read" "$(eisenctl log)"
 eisenctl type "Vanille Eis" && eisenctl back && eisenctl wait "Picture: Ice cream" && for i in 1 2 3; do eisenctl visible "Save food" 2> /dev/null && break; eisenctl scroll down; done

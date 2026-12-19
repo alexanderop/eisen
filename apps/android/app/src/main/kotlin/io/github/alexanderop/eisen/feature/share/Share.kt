@@ -246,7 +246,7 @@ private fun isCount(value: Double?, max: Double): Boolean =
 
 /** What `String.prototype.trim` removes, which is not quite what Kotlin's `trim` removes. */
 private fun isJsSpace(char: Char): Boolean =
-    char in "\t\n\u000B\u000C\r       　﻿" || char in ' '..' '
+    char in "\t\n\u000B\u000C\r       　\uFEFF" || char in ' '..' '
 
 private fun nameOf(element: JsonElement?): String? {
     if (element !is JsonPrimitive || !element.isString) return null

@@ -33,6 +33,7 @@ import io.github.alexanderop.eisen.core.unitDefaults
 import io.github.alexanderop.eisen.feature.workout.ExerciseProgress
 import io.github.alexanderop.eisen.feature.workout.Progress
 import io.github.alexanderop.eisen.feature.workout.Routine
+import io.github.alexanderop.eisen.feature.workout.slotWithin
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.feature.workout.defaultRoutines
 import io.github.alexanderop.eisen.feature.workout.nextRoutineId
@@ -130,6 +131,8 @@ data class AppState(
     val plainIcons: Map<String, String> = emptyMap(),
     /** What was eaten, in the order it was logged. Each entry keeps its own numbers. */
     val foodLog: List<FoodEntry> = emptyList(),
+    /** Automatic entries awaiting a successful Health Connect write. Never exported. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pendingNutrition: Set<String> = emptySet(),
     /** The calories and protein a day should reach; either may be missing. */
     val foodGoal: FoodGoal = FoodGoal(),
     /**
@@ -225,6 +228,8 @@ val StateJson = Json {
 
 private val PrettyJson = Json(StateJson) { prettyPrint = true }
 
+fun backupJson(state: AppState): String = encodeState(state.copy(pendingNutrition = emptySet()), pretty = true)
+
 fun encodeState(state: AppState, pretty: Boolean = false): String =
     (if (pretty) PrettyJson else StateJson).encodeToString(AppState.serializer(), state)
 
@@ -245,6 +250,16 @@ sealed interface Loaded {
     data class Broken(val reason: String) : Loaded
 }
 
+// Duplicate keys break Compose lists and make edits by id ambiguous. Refuse the
+// entire import before replacing any local data, including an active workout.
+private fun AppState.hasDuplicateKeys(): Boolean =
+    routines.distinctBy { it.id }.size != routines.size ||
+        routines.any { routine -> routine.slots.distinctBy { it.exerciseId }.size != routine.slots.size } ||
+        history.distinctBy { it.id }.size != history.size ||
+        timerSessions.distinctBy { it.id }.size != timerSessions.size ||
+        timerPresets.distinctBy { it.id }.size != timerPresets.size ||
+        active?.exercises?.let { logs -> logs.distinctBy { it.id }.size != logs.size } == true
+
 /** Reads a stored state or a backup of any version, and says why when it cannot. */
 fun loadState(json: String): Loaded {
     val element = try {
@@ -256,7 +271,18 @@ fun loadState(json: String): Loaded {
     if (version > STATE_VERSION) return Loaded.TooNew(version)
     return try {
         val migrated = migrate(element)
-        if (isAppState(migrated)) Loaded.Ok(inLimits(StateJson.decodeFromJsonElement<AppState>(migrated))) else Loaded.NotEisen
+        if (!isAppState(migrated)) return Loaded.NotEisen
+        val state = StateJson.decodeFromJsonElement<AppState>(migrated)
+        if (state.hasDuplicateKeys()) return Loaded.Broken("duplicate workout or timer IDs")
+        val custom = state.customExercises.associateBy { it.id }
+        if (custom.size != state.customExercises.size || custom.keys.any { catalogExercise(it) != null }) {
+            return Loaded.Broken("duplicate exercise IDs")
+        }
+        for (routine in state.routines) for (slot in routine.slots) {
+            val exercise = catalogExercise(slot.exerciseId) ?: custom[slot.exerciseId]
+            if (slot != slotWithin(slot, exercise?.timed == true)) return Loaded.Broken("invalid sets or reps in a routine")
+        }
+        Loaded.Ok(inLimits(state))
     } catch (error: Exception) {
         Loaded.Broken(error.message.orEmpty().lineSequence().first().take(REASON_LENGTH))
     }

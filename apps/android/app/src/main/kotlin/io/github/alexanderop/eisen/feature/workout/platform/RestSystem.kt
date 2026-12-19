@@ -140,8 +140,15 @@ internal object RestSystem {
     }
 
     private fun schedule(alarms: AlarmManager, at: Long, intent: PendingIntent) {
-        if (alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
-        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        if (alarms.canScheduleExactAlarms()) {
+            try {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+                return
+            } catch (_: SecurityException) {
+                // Permission can change between the check and scheduling.
+            }
+        }
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
     }
 
     private fun broadcast(action: String): PendingIntent = PendingIntent.getBroadcast(

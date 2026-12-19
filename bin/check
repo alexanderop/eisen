@@ -1,5 +1,5 @@
 #!/bin/bash
-# The cheap checks: unit tests (with the architecture and purity rules) and the debug build.
+# The cheap checks: unit tests (with the architecture and purity rules) Android lint and the debug build.
 # On success it stamps the sources as tested, which the commit hook writes into the commit.
 set -u
 exec < /dev/null
@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}"
 export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
 before="$(eisen_source_hash)"
-if ! (cd apps/android && ./gradlew testDebugUnitTest assembleDebug --console=plain -q); then
+if ! (cd apps/android && ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain -q); then
   # Gradle only says that tests failed. Which ones, and with what, is in its result files.
   grep -h -A1 '<testcase' apps/android/app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null \
     | grep -B1 '<failure' | grep -oE 'testcase name="[^"]+" classname="[^"]+"|<failure message="[^"]{0,200}' \

@@ -226,7 +226,7 @@ class TimerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Eisen.init(applicationContext)
+        Eisen.begin(applicationContext)
         if (TimerSystem.isStop(intent)) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             // Only when no start came after this stop: End and Start tapped fast send START, STOP, START,
@@ -240,8 +240,10 @@ class TimerService : Service() {
         val shown = runCatching {
             ServiceCompat.startForeground(this, TimerSystem.ID, TimerSystem.notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         }.isSuccess
-        if (!shown || TimerSystem.notice == null) stopSelfResult(startId)
-        // Sticky, like `RestService`: a run the process died in comes back with its sounds (`Eisen.init`).
+        // A sticky restart can arrive before storage opens. Show the stand-in immediately.
+        if (!shown) stopSelfResult(startId)
+        else Eisen.afterOpen { if (TimerSystem.notice == null) stopSelfResult(startId) }
+        // Sticky, like `RestService`: a run the process died in comes back with its sounds (`Eisen.begin`).
         return START_STICKY
     }
 
@@ -254,7 +256,10 @@ class TimerService : Service() {
 /** The Pause, Resume and End buttons of the timer's notification end up here, as Msgs. */
 class TimerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Eisen.init(context.applicationContext)
-        TimerSystem.message(intent.action)?.let(Eisen.dispatch)
+        val msg = TimerSystem.message(intent.action) ?: return
+        val pending = goAsync()
+        Eisen.begin(context)
+        Eisen.dispatch(msg)
+        Eisen.afterOpen { pending?.finish() }
     }
 }

@@ -65,6 +65,8 @@ class ActivitiesScreenTest {
         tap("Delete")
         tap("Confirm delete")
         has("Nothing logged yet")
+        absentFromList("Bouldering")
+        check(persistedState().activitySessions.isEmpty())
     }
 
     @Test fun `indoor cycling is a sport to log, with its picture on Today`() = with(app.screen) {

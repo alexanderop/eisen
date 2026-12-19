@@ -84,6 +84,7 @@ data class Model(
     val dataNotice: String? = null,
     /** Only this file read may still replace the saved data. */
     val restoreId: String? = null,
+    val restorePreview: AppState? = null,
     /** True while the activity is on screen. Decides which [subscriptions] run. */
     val visible: Boolean = false,
     /**
@@ -441,6 +442,7 @@ data class SkippedDaily(val id: String, val done: String?)
  */
 data class HealthModel(
     val enabled: Boolean = false,
+    val retryNutritionOnReturn: Boolean = false,
     /**
      * Food may be written as well (the `WRITE_NUTRITION` permission, as last checked). A lifter who turned sync on before
      * food existed has only the workouts' permission: Settings offers "Write food too", nothing asks at the start.
@@ -502,7 +504,7 @@ data class Flags(
 fun init(flags: Flags): Pair<Model, List<Cmd>> {
     val state = flags.state ?: freshState()
     val model = Model(
-        // A first start, or storage that cannot be read: a fresh start instead of a blocked app.
+        // Only a missing file is a first start. The runtime reports read failures separately.
         state = state,
         nav = Navigation(workoutOpen = state.active != null, timerPage = flags.timerPage),
         wods = WodsModel(builder = Builder.Closed(flags.savedDrafts)),

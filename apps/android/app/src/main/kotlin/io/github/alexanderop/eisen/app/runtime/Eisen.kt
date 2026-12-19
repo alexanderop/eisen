@@ -9,10 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.alexanderop.eisen.app.elm.Env
 import io.github.alexanderop.eisen.app.elm.Cmd
-import io.github.alexanderop.eisen.app.elm.Flags
+import io.github.alexanderop.eisen.app.elm.Next
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
-import io.github.alexanderop.eisen.app.elm.Notifications
 import io.github.alexanderop.eisen.app.elm.Sub
 import io.github.alexanderop.eisen.app.elm.UiEvent
 import io.github.alexanderop.eisen.app.elm.subscriptions
@@ -27,7 +26,6 @@ import io.github.alexanderop.eisen.feature.home.platform.HomeSurfaces
 import io.github.alexanderop.eisen.feature.food.DishAi
 import io.github.alexanderop.eisen.feature.food.platform.DishReader
 import io.github.alexanderop.eisen.feature.food.platform.OpenFoodFactsClient
-import io.github.alexanderop.eisen.feature.food.platform.PlainFoodAsset
 import java.time.ZoneId
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -35,7 +33,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import java.util.UUID
 import kotlin.random.Random
-import io.github.alexanderop.eisen.app.elm.init as initialModel
 
 /**
  * The runtime of The Elm Architecture, and the only impure part of the app's logic:
@@ -58,7 +55,7 @@ import io.github.alexanderop.eisen.app.elm.init as initialModel
  *
  * Screens never read this object. `MainActivity` passes them the model (or the part they need) and
  * [dispatch]. Entry points without a screen (the rest alarms, the countdown service, the widget,
- * the launcher shortcuts) call [init] and then only [dispatch].
+ * the launcher shortcuts) use [afterOpen] for a cold start.
  */
 object Eisen {
     /** The current model. Only [dispatch] changes it, always on the main thread. */
@@ -86,45 +83,94 @@ object Eisen {
     /** The same function every time, so a composable that takes it is skipped when nothing else changed. */
     val dispatch: (Msg) -> Unit = { msg -> dispatch(msg) }
 
-    /** Safe to call again: a broadcast, the service or the widget can start the process without the activity. */
-    fun init(context: Context) {
+    private lateinit var health: HealthSync
+    private lateinit var storage: Persistence
+    private var opening: java.util.concurrent.Future<Result<Next>>? = null
+    private val waiting = ArrayDeque<() -> Unit>()
+    private lateinit var answer: (Msg) -> Unit
+    private var savedNotice: UiEvent.Snackbar? = null
+    internal val storageStatus get() = storage.status
+
+    /** Activities can draw a loading screen. Events wait in their original order. */
+    fun begin(context: Context) {
         if (::app.isInitialized) return
-        start(context)
-    }
-
-    /**
-     * Reads everything again from the files, as a new process would. Only the screen tests call it: under Robolectric
-     * one JVM runs many tests, each with the files its fixture wrote, and this object would otherwise keep the first.
-     */
-    @androidx.annotation.VisibleForTesting
-    fun restart(context: Context) {
-        queue.clear()
-        start(context)
-    }
-
-    private fun start(context: Context) {
         app = context.applicationContext
         snackbars = Snackbars(app, dispatch)
         RestSystem.init(app)
         TimerSystem.init(app)
-        HealthSync.start(app, dispatch)
-        val flags = Flags(
-            state = StateFile.read(app),
-            savedRest = Prefs.rest(app),
-            healthEnabled = Prefs.healthEnabled(app),
-            notifications = Notifications(granted = Prefs.notificationsGranted(app), asked = Prefs.notificationsAsked(app)),
-            now = System.currentTimeMillis(),
-            savedTimer = TimerFile.read(app),
-            timerPage = Prefs.timerPage(app),
-            savedDrafts = DraftFile.read(app),
-            savedPlate = PlateFile.read(app),
-            plainFoods = PlainFoodAsset.read(app),
-            zone = ZoneId.systemDefault(),
-        )
-        val (first, cmds) = initialModel(flags)
-        model = first
-        cmds.forEach(::execute)
-        syncSources()
+        answer = sessionDispatch()
+        health = HealthSync(app, answer)
+        open()
+    }
+
+    private var generation = 0L
+
+    private fun sessionDispatch(): (Msg) -> Unit {
+        val session = ++generation
+        return { msg ->
+            if (Looper.myLooper() === Looper.getMainLooper()) {
+                if (session == generation) dispatch(msg)
+            } else main.post { if (session == generation) dispatch(msg) }
+        }
+    }
+
+    private fun open() {
+        storage = Persistence(app)
+        opening = storage.read(::finishOpening)
+    }
+
+    /** Receivers keep their pending result until startup finishes, without waiting on the main thread. */
+    fun afterOpen(block: () -> Unit) {
+        if (opening == null) block() else waiting.addLast(block)
+    }
+
+    private fun finishOpening() {
+        val task = opening ?: return
+        opening = null
+        val initial = task.get().getOrNull()
+        storage.opened(initial != null)
+        if (initial != null) {
+            model = initial.first
+            runCommands(initial.second)
+            syncSources()
+            drainQueue()
+        }
+        while (waiting.isNotEmpty()) waiting.removeFirst().invoke()
+    }
+
+    internal fun retryStorage() {
+        if (storage.status == StorageStatus.READ_FAILED) {
+            storage.reopening()
+            opening = storage.read(::finishOpening)
+        } else storage.retry()
+    }
+
+    @androidx.annotation.VisibleForTesting
+    internal fun awaitWrites() = storage.drain()
+
+    @androidx.annotation.VisibleForTesting
+    fun restart(context: Context) {
+        if (::app.isInitialized) {
+            storage.close()
+            sources.values.forEach { it() }
+            sources.clear()
+            main.removeCallbacksAndMessages(null)
+            TimerSystem.hide()
+            health.close()
+            snackbars.close()
+            savedNotice = null
+            while (events.tryReceive().isSuccess) Unit
+        }
+        queue.clear()
+        waiting.clear()
+        app = context.applicationContext
+        snackbars = Snackbars(app, dispatch)
+        RestSystem.init(app)
+        TimerSystem.init(app)
+        answer = sessionDispatch()
+        health = HealthSync(app, answer)
+        open()
+        finishOpening()
     }
 
     /**
@@ -139,14 +185,20 @@ object Eisen {
             return
         }
         queue.addLast(msg)
+        if (opening == null && storage.status != StorageStatus.READ_FAILED) drainQueue()
+    }
+
+    private fun drainQueue() {
         if (running) return
         running = true
         try {
             while (true) {
                 val next = queue.removeFirstOrNull() ?: break
-                val (updated, cmds) = update(next, model, Env(System.currentTimeMillis(), newSeed = { Random.nextInt(0, Int.MAX_VALUE) }, zone = ZoneId.systemDefault(), newId = ::newId))
+                val now = System.currentTimeMillis()
+                val env = Env(now, newSeed = { Random.nextInt(0, Int.MAX_VALUE) }, zone = ZoneId.systemDefault(), epoch = storage.epoch(now), newId = ::newId)
+                val (updated, cmds) = update(next, model, env)
                 model = updated
-                cmds.forEach(::execute)
+                runCommands(cmds)
                 syncSources()
             }
         } finally {
@@ -156,11 +208,20 @@ object Eisen {
 
     private fun newId(): String = UUID.randomUUID().toString()
 
+    private fun runCommands(commands: List<Cmd>) {
+        storage.save(commands) {
+            savedNotice?.let(snackbars::show)
+            savedNotice = null
+        }
+        commands.forEach(::execute)
+    }
+
     private fun execute(cmd: Cmd) {
+        val dispatch = answer
         // One failing adapter must not take the others, or the app, down with it.
         runCatching {
             when (cmd) {
-                is Cmd.Save -> StateFile.write(app, cmd.state)
+                is Cmd.Save, is Cmd.SaveTimer, is Cmd.SaveDraft, is Cmd.SavePlate -> Unit // One batch in runCommands.
                 is Cmd.SaveRest -> Prefs.saveRest(app, cmd.rest)
                 is Cmd.ScheduleRestAlarms -> RestSystem.schedule(cmd.tenAt, cmd.overAt)
                 Cmd.CancelRestAlarms -> RestSystem.cancelAlarms()
@@ -174,26 +235,25 @@ object Eisen {
                 is Cmd.After -> main.postDelayed({ dispatch(cmd.msg) }, cmd.millis)
                 Cmd.MarkNotificationsAsked -> Prefs.markNotificationsAsked(app)
                 is Cmd.SaveHealthEnabled -> Prefs.saveHealthEnabled(app, cmd.enabled)
-                is Cmd.Health -> HealthSync.run(cmd.job)
+                is Cmd.Health -> health.run(cmd.job)
                 is Cmd.RefreshHomeSurfaces -> HomeSurfaces.refresh(app, cmd)
                 is Cmd.ReadBackup -> Backups.read(app, cmd.uri) { dispatch(Msg.Data.BackupRead(it, cmd.id)) }
-                is Cmd.WriteBackup -> Backups.write(app, cmd.uri, cmd.json) { dispatch(Msg.Data.BackupWritten(it)) }
-                is Cmd.SaveTimer -> TimerFile.write(app, cmd.run)
+                is Cmd.WriteBackup -> Backups.write(app, cmd.uri, cmd.state) { dispatch(Msg.Data.BackupWritten(it)) }
                 is Cmd.ScheduleTimer -> TimerSystem.schedule(cmd)
                 is Cmd.ShowTimer -> TimerSystem.show(cmd.notice)
                 Cmd.HideTimer -> TimerSystem.hide()
                 is Cmd.PlayTimerSound -> TimerSounds.play(app, cmd.sound, cmd.fallback)
                 is Cmd.PlayTimerSounds -> TimerSounds.playAll(app, cmd.sounds.map { it.at to it.sound }, cmd.fallback)
                 is Cmd.SaveTimerPage -> Prefs.saveTimerPage(app, cmd.page)
-                is Cmd.SaveDraft -> DraftFile.write(app, cmd.drafts)
-                is Cmd.SavePlate -> PlateFile.write(app, cmd.plate)
                 is Cmd.LookUpProduct -> OpenFoodFactsClient.product(app, cmd.barcode) { dispatch(Msg.Food.Looked(cmd.barcode, it)) }
                 is Cmd.SearchFoods -> OpenFoodFactsClient.search(app, cmd.query) { dispatch(Msg.Food.Searched(cmd.query, it)) }
                 Cmd.CheckDishAi -> DishReader.check(app) { dispatch(Msg.Food.DishAiChecked(it)) }
                 Cmd.DownloadDishAi -> DishReader.download { ready -> dispatch(if (ready) Msg.Food.DishAiChecked(DishAi.READY) else Msg.Food.DishAiDownloadFailed) }
                 // Listed one by one, so a new UiEvent does not compile until it says where it goes.
                 is Cmd.Ui -> when (val event = cmd.event) {
-                    is UiEvent.Snackbar -> snackbars.show(event)
+                    is UiEvent.Snackbar -> if (event.afterSave && storage.status != StorageStatus.SAVED) {
+                        savedNotice = event
+                    } else snackbars.show(event)
                     is UiEvent.DismissSnackbar -> snackbars.dismiss(event.tag)
                     is UiEvent.Haptic,
                     UiEvent.RequestNotificationPermission,
@@ -226,6 +286,7 @@ object Eisen {
         is Sub.TimerClock -> everySecond(sub.anchor, Msg.Timer.Tick, sub.every)
         is Sub.TimerCue -> once(sub.at, Msg.Timer.Tick)
         is Sub.TodayAt -> once(sub.at, Msg.Home.Refresh)
+        is Sub.Midnight -> once(sub.at, Msg.Food.DailyTime)
         is Sub.DailyClock -> once(sub.at, Msg.Food.DailyTime)
     }
 
@@ -238,14 +299,18 @@ object Eisen {
 
     /** Sends [msg] each time a whole second (or [every] milliseconds) counted from [anchor] passes. Returns what stops it. */
     private fun everySecond(anchor: Long, msg: Msg, every: Long = 1000): () -> Unit {
+        var cancelled = false
         val tick = object : Runnable {
             override fun run() {
                 dispatch(msg)
-                main.postDelayed(this, untilNextSecond(anchor, every))
+                if (!cancelled) main.postDelayed(this, untilNextSecond(anchor, every))
             }
         }
         main.postDelayed(tick, untilNextSecond(anchor, every))
-        return { main.removeCallbacks(tick) }
+        return {
+            cancelled = true
+            main.removeCallbacks(tick)
+        }
     }
 
     /**

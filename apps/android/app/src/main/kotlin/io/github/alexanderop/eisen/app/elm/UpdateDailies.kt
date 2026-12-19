@@ -39,7 +39,8 @@ internal fun withDailies(model: Model): Model {
     val ids = state.foodLog.map { it.id }.toSet()
     val entries = due.filter { it.id !in ids }
     if (entries.isEmpty() && done == state.dailyDone) return model
-    return model.withState { it.copy(foodLog = it.foodLog + entries, dailyDone = done) }
+    val pending = if (model.health.enabled) state.pendingNutrition + entries.map { it.id } else state.pendingNutrition
+    return model.withState { it.copy(foodLog = it.foodLog + entries, dailyDone = done, pendingNutrition = pending) }
 }
 
 /** The dailies still to come today, as the Food tab shows them on today. */

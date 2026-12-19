@@ -118,7 +118,7 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
                 val early = routine.blocks.sumOf { it.durationSeconds } < live.plan.sumOf { it.durationSeconds }
                 return saved.showFinish(activityRecap(model, session, early), env).only()
             }
-            saved and Cmd.Ui(UiEvent.Snackbar("Session saved · ${activityDuration(routine.blocks.sumOf { it.durationSeconds })}", "History", Msg.Nav.OpenTrainingLog))
+            saved and Cmd.Ui(UiEvent.Snackbar("Session saved · ${activityDuration(routine.blocks.sumOf { it.durationSeconds })}", "History", Msg.Nav.OpenTrainingLog, afterSave = true))
         }
         is Msg.Activities.Delete -> model.withState { it.copy(activitySessions = it.activitySessions.filterNot { s -> s.id == msg.id }) }.only()
         is Msg.Activities.Forget -> model.withState {

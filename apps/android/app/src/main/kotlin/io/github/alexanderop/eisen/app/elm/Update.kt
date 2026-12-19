@@ -2,6 +2,7 @@ package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.feature.food.localDay
+import io.github.alexanderop.eisen.feature.timer.aligned
 import io.github.alexanderop.eisen.feature.workout.HOLD_LEAD_IN_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_HELD_SECONDS
 import io.github.alexanderop.eisen.feature.workout.canRate
@@ -25,6 +26,27 @@ internal infix fun Model.and(cmds: List<Cmd>): Next = this to cmds
 internal infix fun Model.and(cmd: Cmd): Next = this to listOf(cmd)
 
 fun update(msg: Msg, model: Model, env: Env): Next {
+    val running = model.timer as? TimerState.Running
+    if (running != null) {
+        val run = running.run.aligned(env.epoch)
+        if (run !== running.run) {
+            // The audio schedule is already relative. Move the display, notification and
+            // persisted timestamps onto that same timeline before interpreting any input.
+            val shift = run.startedAt - running.run.startedAt
+            val adjusted = running.copy(run = run, tappedAt = running.tappedAt?.plus(shift))
+            val (next, commands) = reduce(msg, model.copy(timer = adjusted, now = env.now), env)
+            val current = next.timerRun ?: return next and commands
+            val extra = buildList {
+                if (commands.none { it is Cmd.SaveTimer }) add(Cmd.SaveTimer(current))
+                if (commands.none { it is Cmd.ShowTimer }) add(Cmd.ShowTimer(timerNotice(current, env.now, next.state)))
+            }
+            return next and commands + extra
+        }
+    }
+    return reduce(msg, model, env)
+}
+
+private fun reduce(msg: Msg, model: Model, env: Env): Next {
     val (next, cmds) = when (msg) {
         is Msg.Live -> liveUpdate(msg, model, env)
         is Msg.Activities -> activities(msg, model, env)
@@ -98,6 +120,9 @@ const val DISCARD_UNDO_MS = 6_000L
 private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
     // The workout belongs to the session. Nothing else may put a different one on disk.
     var model = if (after.state.active == after.session.active) after else after.withState { it.copy(active = after.session.active) }
+    if (model.food.photo != null && !model.food.waitingForPhoto() && !model.food.readingPhoto()) {
+        model = model.food { it.copy(photo = null) }
+    }
     val extra = mutableListOf<Cmd>()
     // Foreground or a set edit can cross the deadline and unsubscribe the clock before its final tick.
     val live = model.state.liveTraining
@@ -136,10 +161,14 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
     if (before.session is Session.Discarded && model.session !is Session.Discarded) {
         extra += Cmd.Ui(UiEvent.DismissSnackbar(DISCARD_SNACKBAR))
     }
+    if (model.state.pendingNutrition.isNotEmpty() && (model.state.foodLog !== before.state.foodLog || !model.health.enabled)) {
+        val ids = if (model.health.enabled) model.state.foodLog.mapTo(mutableSetOf()) { it.id } else emptySet()
+        model = model.withState { it.copy(pendingNutrition = it.pendingNutrition.intersect(ids)) }
+    }
     if (model.state !== before.state && model.state != before.state) {
         // A slow file picker provider must never overwrite edits made after Restore.
         if (model.restoreId != null) {
-            model = model.copy(restoreId = null, dataNotice = "Restore cancelled because your data changed. Choose the backup again to restore it.")
+            model = model.copy(restoreId = null, restorePreview = null, dataNotice = "Restore cancelled because your data changed. Choose the backup again to restore it.")
         }
         extra += Cmd.Save(model.state)
         val followed = model.state.activitySessions !== before.state.activitySessions ||
@@ -154,7 +183,7 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>): Next {
 
 /**
  * Health Connect follows the history: a new or edited workout is written, a deleted one removed.
- * A finished workout is new in the history, so it is written here too. So is a restored backup.
+ * A finished workout is new in the history, so it is written here too. Restoring a backup disables sync.
  * Finished interval timers are followed the same way, and, when [food] may be written, the food log: a new or changed
  * entry is written as a nutrition record, a deleted one removed; when [weight] may be written, the weights the same way, by
  * their day.
@@ -443,8 +472,8 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
  * leaves no day and no sheet behind. What is on the plate stays.
  */
 private fun foodWithTab(food: FoodModel, tab: Tab, retapped: Boolean, today: String): FoodModel = when {
-    tab == Tab.FOOD && (food.day == null || retapped) -> food.copy(day = today, sheet = null)
-    tab != Tab.FOOD && food.day != null -> food.copy(day = null, add = null, sheet = null)
+    tab == Tab.FOOD && (food.day == null || retapped) -> food.copy(day = today, followToday = true, sheet = null)
+    tab != Tab.FOOD && food.day != null -> food.copy(day = null, followToday = true, add = null, sheet = null)
     else -> food
 }
 
@@ -624,15 +653,19 @@ private fun app(msg: Msg.App, model: Model, env: Env): Next = when (msg) {
     // A hold that ended while the app was away is logged now.
     is Msg.App.Foreground -> {
         // The phone may be in another time zone now: "today" of the food log follows it.
-        val was = localDay(model.now, model.zone)
-        val today = localDay(env.now, env.zone)
-        val shown = model.notifications { it.copy(granted = msg.notificationsGranted) }.copy(visible = true, now = env.now, zone = env.zone)
-            // A Food tab left open on today shows the new today, or breakfast is logged on yesterday. A day picked on purpose stays.
-            .food { if (it.day == was && today != was) it.copy(day = today) else it }
+        val shown = model.notifications { it.copy(granted = msg.notificationsGranted) }
+            .copy(visible = true, now = env.now, zone = env.zone).followToday(env)
         val (checked, cmds) = holdClock(shown, env)
-        checked and listOf<Cmd>(Cmd.Health(HealthJob.CheckAvailability)) + cmds
+        val checks = buildList {
+            add(Cmd.Health(HealthJob.CheckAvailability))
+            if (checked.health.retryNutritionOnReturn && checked.health.enabled && checked.state.pendingNutrition.isNotEmpty()) {
+                add(Cmd.Health(HealthJob.CheckPermission(PermissionCheck.ROWS)))
+            }
+        }
+        checked.health { it.copy(retryNutritionOnReturn = false) } and checks + cmds
     }
-    Msg.App.Background -> model.copy(visible = false).only()
+    Msg.App.Background -> model.copy(visible = false)
+        .health { it.copy(retryNutritionOnReturn = it.enabled && model.state.pendingNutrition.isNotEmpty()) }.only()
     is Msg.App.LaunchWorkout -> launch(msg, model, env)
 }
 

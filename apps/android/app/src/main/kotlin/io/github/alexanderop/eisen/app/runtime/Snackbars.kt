@@ -9,6 +9,7 @@ import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.UiEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -43,6 +44,8 @@ class Snackbars internal constructor(private val context: Context, private val d
         shown[job] = snackbar.tag
         job.invokeOnCompletion { shown.remove(job) }
     }
+
+    internal fun close() = scope.cancel()
 
     internal fun dismiss(tag: String) {
         shown.filterValues { it == tag }.keys.toList().forEach { it.cancel() }

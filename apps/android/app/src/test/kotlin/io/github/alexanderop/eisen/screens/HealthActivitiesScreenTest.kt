@@ -30,6 +30,12 @@ class HealthActivitiesScreenTest {
         val backup = encodeState(freshState().copy(activitySessions = listOf(workout)))
         val file = app.files.resolve("workouts.json").apply { writeText(backup) }
         runOnUiThread { Eisen.dispatch(Msg.Data.Restore(file.toURI().toString())) }
+        await("Replace data on this device?")
+        tap("Cancel")
+        check(Eisen.model.state.activitySessions.isEmpty())
+        runOnUiThread { Eisen.dispatch(Msg.Data.Restore(file.toURI().toString())) }
+        await("Replace data on this device?")
+        tap("Replace local data")
         await("Backup restored.")
         app.restart()
         tab("Progress")
@@ -38,5 +44,7 @@ class HealthActivitiesScreenTest {
         tap("Delete")
         tap("Confirm delete")
         has("Nothing logged yet")
+        absentFromList("Park run")
+        check(persistedState().activitySessions.isEmpty())
     }
 }

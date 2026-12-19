@@ -21,6 +21,8 @@ import io.github.alexanderop.eisen.feature.food.SearchHit
  */
 data class FoodModel(
     val day: String? = null,
+    val followToday: Boolean = true,
+    val photo: PendingPhoto? = null,
     val add: AddScreen? = null,
     val sheet: FoodSheet? = null,
     val plate: List<PlateItem> = emptyList(),
@@ -364,3 +366,34 @@ const val FOOD_SNACKBAR = "food"
 
 /** How long a food snackbar offers Undo: a phone in one hand in a kitchen needs a moment to see it. */
 const val FOOD_UNDO_MS = 8_000L
+
+/** Only this small request crosses the activity boundary. The photo itself stays with its provider. */
+@kotlinx.serialization.Serializable
+data class PendingPhoto(
+    val id: String,
+    val purpose: PhotoFor,
+    val source: PhotoSource,
+    val day: String,
+    val followToday: Boolean,
+    val query: String?,
+    val name: String?,
+    val barcode: String?,
+    val direct: Boolean,
+    val icon: FoodIcon?,
+    val note: String?,
+) {
+    fun resume(food: FoodModel): FoodModel {
+        val form = name?.let { FoodSheet.Own(name = it, barcode = barcode, direct = direct, icon = icon, note = note) }
+        val sheet = when (purpose) {
+            PhotoFor.LABEL -> FoodSheet.Photo(LabelStep.Waiting(source), form)
+            PhotoFor.DISH -> FoodSheet.Dish(DishStep.Waiting(source))
+        }
+        return food.copy(day = day, followToday = followToday, add = query?.let { AddScreen(it) }, sheet = sheet, photo = this)
+    }
+}
+
+internal fun FoodModel.waitingForPhoto() =
+    (sheet as? FoodSheet.Photo)?.step is LabelStep.Waiting || (sheet as? FoodSheet.Dish)?.step is DishStep.Waiting
+
+internal fun FoodModel.readingPhoto() =
+    (sheet as? FoodSheet.Photo)?.step == LabelStep.Reading || (sheet as? FoodSheet.Dish)?.step == DishStep.Reading

@@ -112,7 +112,6 @@ object DishReader {
                 }
             } catch (error: Exception) {
                 Log.w(TAG, "dish photo could not be opened", error)
-                LabelReader.discard(app)
                 main.post(unreadable)
                 return@launch
             }
@@ -125,7 +124,6 @@ object DishReader {
             Log.i(TAG, "dish photo read: ${bitmap.width}x${bitmap.height}, ${answer?.lines()?.size ?: 0} lines in ${System.currentTimeMillis() - started} ms")
             if (BuildConfig.DEBUG && answer != null) Log.d(TAG, "dish model wrote: $answer")
             bitmap.recycle()
-            LabelReader.discard(app)
             main.post { if (answer != null) done(answer) else failed() }
         }
     }

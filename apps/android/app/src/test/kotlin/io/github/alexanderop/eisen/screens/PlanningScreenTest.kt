@@ -64,7 +64,7 @@ class PlanningScreenTest {
         tap("Week planner")
         has("Run mix · Done")
         tap("Next week")
-        gone("Run mix · Every 2 weeks")
+        absentFromList("Run mix · Every 2 weeks")
         tap("Next week")
         has("Run mix · Every 2 weeks")
     }

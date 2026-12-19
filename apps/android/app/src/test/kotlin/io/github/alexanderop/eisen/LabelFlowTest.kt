@@ -50,6 +50,24 @@ class LabelFlowTest {
     private fun addScreen() = Step(Model(freshState(WeightUnit.KG), now = noon)).food(Msg.Food.OpenAdd)
     private fun choosing() = addScreen().food(Msg.Food.ReadLabel())
     private fun waiting(source: PhotoSource = PhotoSource.PICKER) = choosing().food(Msg.Food.ChoosePhoto(source))
+    @Test fun restoredPhotoKeepsItsFormAndRejectsLateAnswers() {
+        val waiting = addScreen().food(Msg.Food.CloseAdd).food(Msg.Food.OpenDay("2026-11-25"))
+            .food(Msg.Food.NewOwn("Milk")).food(Msg.Food.ReadLabel("Milk"))
+            .food(Msg.Food.ChoosePhoto(PhotoSource.CAMERA), "first")
+        val request = requireNotNull(waiting.model.food.photo)
+        val restored = stepOf().food(Msg.Food.Open).food(Msg.Food.ResumePhoto(request))
+        assertEquals(waiting.sheet, restored.sheet)
+        assertEquals("2026-11-25", restored.model.food.day)
+        val cancelled = restored.food(Msg.Food.PhotoResult("first", Msg.Food.PhotoCancelled))
+        assertEquals(FoodSheet.Own(name = "Milk"), cancelled.sheet)
+        val second = cancelled.food(Msg.Food.ReadLabel("Milk")).food(Msg.Food.ChoosePhoto(PhotoSource.PICKER), "second")
+            .food(Msg.Food.PhotoResult("second", Msg.Food.PhotoChosen))
+        second.ignores(Msg.Food.PhotoResult("first", Msg.Food.LabelRecognized(ice)))
+        assertNotNullReading(second.food(Msg.Food.PhotoResult("second", Msg.Food.LabelRecognized(ice))))
+    }
+
+    private fun assertNotNullReading(step: Step) = assertTrue((step.sheet as FoodSheet.Own).read != null)
+
     private fun reading() = waiting().food(Msg.Food.PhotoChosen)
 
     @Test fun `closed to Choose, Photo of the label on the add screen`() {

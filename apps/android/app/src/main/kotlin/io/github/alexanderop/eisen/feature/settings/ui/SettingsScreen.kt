@@ -82,6 +82,7 @@ import io.github.alexanderop.eisen.app.elm.WorkoutEvent
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.backupFileName
+import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.app.elm.findExercise
 import io.github.alexanderop.eisen.app.elm.progressOf
 import io.github.alexanderop.eisen.app.elm.settings
@@ -367,7 +368,7 @@ fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
             SettingRow(
                 icon = DownloadIcon,
                 label = "Save backup",
-                description = "Everything is stored on this device only.",
+                description = "Save a copy of your log and settings. Android may also back up this data to your Google account.",
                 trailing = Trailing.NONE,
                 onClick = { save.launch(backupFileName(model.now)) },
             )
@@ -506,13 +507,36 @@ fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit) {
         }
     }
 
+    val preview = model.restorePreview
+    val request = model.restoreId
+    if (preview != null && request != null) {
+        val current = model.state
+        val workouts = current.history.size + current.timerSessions.size + current.activitySessions.size
+        val incoming = preview.history.size + preview.timerSessions.size + preview.activitySessions.size
+        val cancel = { dispatch(Msg.Data.CancelRestore(request)) }
+        AlertDialog(
+            onDismissRequest = cancel,
+            title = { Text("Replace data on this device?") },
+            text = {
+                Text(
+                    "Replace your workouts ($workouts), food entries (${current.foodLog.size}), weights (${current.weights.size}), routines and settings " +
+                        "with the backup (${counted(incoming, "workout")}, ${counted(preview.foodLog.size, "food entry", "food entries")}, ${counted(preview.weights.size, "weight")}). " +
+                        (if (current.active != null) "Your current workout will be replaced. " else "") +
+                        "Sync will turn off. Health Connect records will stay unchanged. This cannot be undone.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { dispatch(Msg.Data.ConfirmRestore(request)) }) { Text("Replace local data") } },
+            dismissButton = { TextButton(onClick = cancel) { Text("Cancel") } },
+        )
+    }
+
     if (erasing) {
         AlertDialog(
             onDismissRequest = { erasing = false },
             title = { Text("Erase all data?") },
             text = {
                 Text(
-                    "This deletes every workout, your weights and your settings from this device. It cannot be undone. " +
+                    "This erases your log, routines and settings on this device. Sync will turn off. Health Connect records and existing backups stay unchanged. This cannot be undone. " +
                         "Save a backup first if you might want them back.",
                 )
             },

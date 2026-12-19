@@ -6,6 +6,6 @@ class EisenApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // Before any receiver, service or activity: they all read and dispatch to the same model.
-        Eisen.init(this)
+        Eisen.begin(this)
     }
 }
