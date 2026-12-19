@@ -23,10 +23,10 @@ import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.rirText
 import kotlin.math.roundToInt
 
-private val Sky = Color(0xff81c7ff)
-private val Mint = Color(0xff72dfb7)
+internal val Sky = Color(0xff81c7ff)
+internal val Mint = Color(0xff72dfb7)
 private val Lilac = Color(0xffc7a6ff)
-private val EffortColors = listOf(Color(0xffff8c83), Color(0xffffb780), Lilac, Sky, Mint)
+internal val EffortColors = listOf(Color(0xffff8c83), Color(0xffffb780), Lilac, Sky, Mint)
 
 @Composable
 private fun Note(text: String) {
@@ -64,9 +64,9 @@ private fun Ring(fraction: Float?, label: String, color: Color, compact: Boolean
 }
 
 @Composable
-internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Boolean = false, detail: Boolean = false) {
+internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Boolean = false) {
     Column(Modifier.fillMaxWidth().padding(if (small) 14.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        if (!detail) CardTitle(card, small)
+        CardTitle(card, small)
         insight.subject?.let { Text(it, color = EisenColors.MutedForeground, style = MaterialTheme.typography.labelLarge) }
         when (insight) {
             is MuscleSets -> {
@@ -123,12 +123,11 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
             }
             is LiftTarget -> {
                 val goal = insight.target
-                if (goal == null) Text(if (detail) "Choose a target weight and date." else "Tap this card on Today to set a target.")
+                if (goal == null) Text("Tap this card on Today to set a target.")
                 else Ring(goal.fraction, goal.percent.orEmpty(), EisenColors.Primary, small) {
                     Text(goal.title, fontWeight = FontWeight.Bold)
                     goal.way?.let { Note(it) }
                     goal.left?.let { Note(it) }
-                    if (detail) listOfNotNull(goal.pace, goal.line).forEach { Note(it) }
                 }
             }
             is WorkoutDuration -> {
@@ -137,7 +136,6 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
                     Metric("${formatNumber(median)} min")
                     Note("Median · ${insight.range}")
                     Sparkline(card, Modifier.fillMaxWidth().height(if (small) 42.dp else 68.dp), grid = !small)
-                    if (detail) for (session in insight.sessions.asReversed()) Reading(session.label, card.reading(session.value))
                 } else Text(insight.range)
             }
             is ActiveDays -> {
@@ -147,9 +145,6 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight, small: Bo
                 }
                 CalendarGrid(insight, Modifier.fillMaxWidth().height(if (small) 68.dp else 96.dp))
                 Note(if (small) "4 weeks" else "4 weeks · brighter days have more sessions")
-                if (detail) for (day in insight.days.filter { it.sessions > 0 }.asReversed()) {
-                    Reading(day.label, counted(day.sessions, "session"))
-                }
             }
             is FollowThrough -> {
                 val percent = insight.fraction?.let { "${(it * 100).roundToInt()}%" } ?: "–"

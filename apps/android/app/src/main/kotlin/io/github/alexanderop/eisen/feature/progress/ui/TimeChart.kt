@@ -111,6 +111,7 @@ fun TimeChart(
     label: String,
     modifier: Modifier = Modifier,
     events: Boolean = false,
+    activeDescription: String? = null,
 ) {
     val times = remember(series) { series.flatMap { line -> line.points.map { it.time } }.distinct().sorted() }
     val ticks = remember(series) {
@@ -153,10 +154,10 @@ fun TimeChart(
             .aspectRatio(ASPECT)
             .semantics {
                 contentDescription = label
-                active?.let { stateDescription = formatTime(it) }
+                active?.let { stateDescription = activeDescription ?: formatTime(it) }
                 customActions = listOf(
-                    CustomAccessibilityAction("Previous workout") { step(-1) },
-                    CustomAccessibilityAction("Next workout") { step(1) },
+                    CustomAccessibilityAction(if (activeDescription == null) "Previous workout" else "Previous result") { step(-1) },
+                    CustomAccessibilityAction(if (activeDescription == null) "Next workout" else "Next result") { step(1) },
                 )
             }
             .pointerInput(Unit) {
@@ -179,7 +180,9 @@ fun TimeChart(
             val y = frame.y(tick)
             drawLine(EisenColors.Border, Offset(frame.left, y), Offset(frame.right, y), strokeWidth = 1.dp.toPx())
             val text = measurer.measure(format(tick), LabelStyle)
-            drawText(text, topLeft = Offset(frame.left - 8.dp.toPx() - text.size.width, y - text.size.height / 2f))
+            if (text.size.width <= frame.left - 3.dp.toPx()) {
+                drawText(text, topLeft = Offset((frame.left - 8.dp.toPx() - text.size.width).coerceAtLeast(0f), y - text.size.height / 2f))
+            }
         }
         val baseline = size.height - 4.dp.toPx()
         val first = measurer.measure(formatTime(times.first()), LabelStyle)

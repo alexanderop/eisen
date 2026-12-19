@@ -64,6 +64,7 @@ class TrainingCardsTest {
     @Test fun durationExcludesMissingTimesAndSeparatesRoutines() {
         val all = cards(lift(2, minutes = 45), lift(5, minutes = 30), lift(1, minutes = 0),
             lift(0, routine = "B"), lift(3).copy(finishedAt = null), lift(-1))
+        assertFalse(all.getValue("duration:A").weekly)
         val a = all.getValue("duration:A").insight as WorkoutDuration
         assertEquals(37.5, a.median)
         assertEquals(listOf(30.0, 45.0), a.sessions.map { it.value })

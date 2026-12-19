@@ -166,7 +166,7 @@ class ProgressCardsScreenTest {
         tap("Set lift goal")
         has("Bench Press goal")
         tap("Save goal")
-        has("Edit lift goal")
+        has("Edit lift goal", "Milestones", "Next")
         tap("Close")
         tap("Workout duration")
         tap("Workout A")

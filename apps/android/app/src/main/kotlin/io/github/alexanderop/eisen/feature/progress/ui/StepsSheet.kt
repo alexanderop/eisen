@@ -20,7 +20,8 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @Composable
-internal fun StepsCard(card: ProgressCard, small: Boolean = false, detail: Boolean = false, days: Int = 7) {
+internal fun StepsCard(card: ProgressCard, small: Boolean = false) {
+    val days = 7
     val recent = card.points.takeLast(days)
     val values = recent.mapNotNull { it.value }
     val total = card.latest
@@ -29,7 +30,7 @@ internal fun StepsCard(card: ProgressCard, small: Boolean = false, detail: Boole
     val color = if (fraction != null && fraction >= 1f) EisenColors.Primary else card.tint()
     val ring = !small && !largeText() && fraction != null
     Column(Modifier.fillMaxWidth().padding(if (small) 14.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!detail) CardTitle(card, small)
+        CardTitle(card, small)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 if (total == null) Text("No entry today", color = EisenColors.MutedForeground)
@@ -51,13 +52,13 @@ internal fun StepsCard(card: ProgressCard, small: Boolean = false, detail: Boole
         if (values.isNotEmpty()) {
             Sparkline(card, Modifier.fillMaxWidth().height(if (small) 30.dp else 68.dp), days, grid = !small)
             if (!small) {
-                if (days == 7 && !largeText()) Row(Modifier.fillMaxWidth()) {
+                if (!largeText()) Row(Modifier.fillMaxWidth()) {
                     for (point in recent) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         Text(point.date.dayOfWeek.name.take(1), style = MaterialTheme.typography.labelMedium,
                             color = if (point == recent.last()) card.tint() else EisenColors.MutedForeground)
                     }
                 }
-                if (days > 7 || largeText()) {
+                if (largeText()) {
                     Text("${recent.first().label} – ${recent.last().label}", style = MaterialTheme.typography.bodySmall,
                         color = EisenColors.MutedForeground)
                 }
@@ -71,18 +72,42 @@ internal fun StepsCard(card: ProgressCard, small: Boolean = false, detail: Boole
 
 @Composable
 internal fun StepHistory(
-    model: Model, card: ProgressCard, dispatch: (Msg) -> Unit, pinLabel: String, pin: () -> Unit,
+    model: Model, card: ProgressCard, dispatch: (Msg) -> Unit,
     log: (String) -> Unit, goal: () -> Unit,
 ) {
     var count by rememberSaveable { mutableIntStateOf(7) }
     val now = today(model)
     ChoiceGroup(listOf(7, 14, STEP_DAYS), count, { counted(it, "day") }, { count = it })
-    EisenCard { StepsCard(card, detail = true, days = count) }
+    val points = card.points.takeLast(count)
+    var selected by rememberSaveable(count) { mutableIntStateOf(points.lastIndex) }
+    val point = points[selected]
+    val total = point.value
+    val target = card.goal
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(if (selected == points.lastIndex) "Today" else point.label, color = EisenColors.MutedForeground)
+        if (total == null) {
+            Text(if (selected == points.lastIndex) "No entry today" else "No entry", style = MaterialTheme.typography.titleLarge)
+        } else {
+            Text(card.number(total), fontSize = 42.sp, fontWeight = FontWeight.Bold, style = TabularNumbers)
+            if (target != null && target > 0) {
+                Text(if (total >= target) "Goal reached" else "${card.number(target - total)} to go", color = card.tint())
+                ProgressTrack((total / target).toFloat(), card.tint())
+            }
+        }
+    }
+    val values = points.mapNotNull { it.value }
+    if (values.isNotEmpty()) {
+        ReadingBars(card, points, selected) { selected = it }
+        val average = card.number(values.average().roundToInt().toDouble())
+        Text("$average avg · ${counted(values.size, "day")} logged", color = EisenColors.MutedForeground)
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilledTonalButton(onClick = goal) {
             Text(card.goal?.let { "Goal · ${card.number(it.toDouble())}" } ?: "Set daily goal")
         }
-        OutlinedButton(onClick = pin) { Text(pinLabel) }
+        if (selected != points.lastIndex) OutlinedButton(onClick = { log(point.date.toString()) }) {
+            Text("Log ${point.label}")
+        }
     }
     StepConnection(model, dispatch)
     Text("Daily totals", style = MaterialTheme.typography.titleMedium)

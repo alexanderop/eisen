@@ -30,8 +30,8 @@ import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.ui.*
 
-private val PinOutline = pathIcon("Pin", "M7 3h10v2l-2 1v5l4 4v1H5v-1l4-4V6L7 5z", "M12 16v6")
-private val PinFilled = pathIcon("Pinned", "M7 3h10v2l-2 1v5l4 4v1h-6v6l-2-1v-5H5v-1l4-4V6L7 5z", filled = true)
+internal val PinOutline = pathIcon("Pin", "M7 3h10v2l-2 1v5l4 4v1H5v-1l4-4V6L7 5z", "M12 16v6")
+internal val PinFilled = pathIcon("Pinned", "M7 3h10v2l-2 1v5l4 4v1h-6v6l-2-1v-5H5v-1l4-4V6L7 5z", filled = true)
 private val Calendar = pathIcon("Calendar", "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 15l3 3 5-5")
 
 @Composable
@@ -66,6 +66,7 @@ internal fun PinButton(card: ProgressCard, cards: ProgressCards, dispatch: (Msg)
 internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Unit, groups: List<CardGroup> = CardGroup.entries,
                       showGoal: Boolean = true) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val origin = remember { CardOrigin() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column {
             Text("Your stats", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -86,7 +87,8 @@ internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Uni
                 rows.forEachIndexed { index, card ->
                     if (index > 0) HorizontalDivider(color = EisenColors.Border)
                     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.weight(1f).clickable { selected = card.key }.heightIn(min = 68.dp)
+                        val source = remember { CardOrigin() }
+                        Row(Modifier.weight(1f).trackCard(source).clickable { origin.bounds = source.bounds; selected = card.key }.heightIn(min = 68.dp)
                             .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -110,7 +112,7 @@ internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Uni
             }
         }
     }
-    selected?.let { cards.byKey[it] }?.let { card -> CardDetail(model, card, cards, dispatch) { selected = null } }
+    selected?.let { cards.byKey[it] }?.let { card -> CardDetail(model, card, cards, dispatch, origin = origin) { selected = null } }
 }
 
 @Composable
@@ -181,21 +183,22 @@ internal fun TodayStat(card: ProgressCard, columns: Int) {
     }
 }
 
+internal fun cardIcon(card: ProgressCard) = when (card.group) {
+    CardGroup.TRAINING, CardGroup.LIFTS, CardGroup.VOLUME -> Icons.Workouts
+    CardGroup.WEIGHT -> Icons.Scale
+    CardGroup.FOOD -> Icons.Food
+    CardGroup.ACTIVITY -> when (card.family) {
+        "sessions", "active-days", "plan-follow" -> Calendar
+        "steps" -> sportIcon("Walking")
+        "duration" -> Icons.Timer
+        else -> Icons.Progress
+    }
+}
+
 @Composable
 internal fun CardTitle(card: ProgressCard, small: Boolean = false) {
-    val icon = when (card.group) {
-        CardGroup.TRAINING, CardGroup.LIFTS, CardGroup.VOLUME -> Icons.Workouts
-        CardGroup.WEIGHT -> Icons.Scale
-        CardGroup.FOOD -> Icons.Food
-        CardGroup.ACTIVITY -> when (card.family) {
-            "sessions", "active-days", "plan-follow" -> Calendar
-            "steps" -> sportIcon("Walking")
-            "duration" -> Icons.Timer
-            else -> Icons.Progress
-        }
-    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        Icon(icon, null, Modifier.size(if (small) 18.dp else 21.dp), tint = card.tint())
+        Icon(cardIcon(card), null, Modifier.size(if (small) 18.dp else 21.dp), tint = card.tint())
         Text(card.title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold,
             style = if (small) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium)
         if (!small) Icon(Icons.ChevronRight, null, tint = EisenColors.MutedForeground)
@@ -246,10 +249,10 @@ private fun CompactCard(card: ProgressCard) {
 }
 
 @Composable
-internal fun CardChart(card: ProgressCard, count: Int, detail: Boolean = false) {
+internal fun CardChart(card: ProgressCard, count: Int) {
     val recent = card.points.takeLast(count)
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!detail) CardTitle(card)
+        CardTitle(card)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
             CardValue(card, small = false)
@@ -262,7 +265,7 @@ internal fun CardChart(card: ProgressCard, count: Int, detail: Boolean = false) 
             }
         }
         if (recent.isEmpty()) return@Column
-        Sparkline(card, Modifier.fillMaxWidth().height(if (detail) 106.dp else 62.dp), count, grid = true)
+        Sparkline(card, Modifier.fillMaxWidth().height(62.dp), count, grid = true)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val period = counted(recent.size, card.group.period.dropLast(1))
             val end = if (card.weekly) "This week" else recent.last().label

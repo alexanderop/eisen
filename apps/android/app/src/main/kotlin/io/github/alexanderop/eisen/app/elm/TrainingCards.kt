@@ -38,7 +38,14 @@ data class SameLoad(override val subject: String, val match: LoadMatch?) : Train
     override val headline = match?.let { "${rirText(it.previous.rir)} → ${rirText(it.recent.rir)} RIR" } ?: "No matching pair yet"
 }
 
-data class LiftTarget(val id: String, override val subject: String, val target: TargetCard?) : TrainingInsight {
+data class LiftTarget(val id: String, override val subject: String, val target: TargetCard?,
+    private val goal: LiftGoal?, private val unit: WeightUnit,
+) : TrainingInsight {
+    fun milestone(fraction: Float): String? = goal?.let {
+        val kg = it.from + (it.kg - it.from) * fraction
+        weightText(liftIn(kg, unit), unit)
+    }
+
     override val headline = target?.let { "${it.percent} · ${it.title}" } ?: "Set a goal"
 }
 
@@ -59,9 +66,9 @@ data class ActiveDays(val days: List<RecapDay>) : TrainingInsight {
     override val headline = counted(active, "active day") + " · 4 weeks"
 }
 
-data class FollowThrough(val completed: Int, val due: Int, val extra: Int) : TrainingInsight {
-    val fraction = if (due == 0) null else completed.toFloat() / due
-    override val headline = if (due == 0) "No visits due" else "$completed of $due completed"
+data class FollowThrough(val visits: Int, val due: Int, val extra: Int) : TrainingInsight {
+    val fraction = if (due == 0) null else visits.toFloat() / due
+    override val headline = if (due == 0) "No visits due" else "$visits of $due completed"
 }
 
 private data class Work(val id: String, val kg: Double, val reps: List<Int>)
@@ -172,7 +179,8 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
         }
         for (exercise in lifts) {
             addCard("goal:${exercise.id}", "Lift goal", "Share of the gap closed from your starting weight to your goal, based on your best completed lift.",
-                LiftTarget(exercise.id, exercise.name, liftGoalCard(model, exercise.id)))
+                LiftTarget(exercise.id, exercise.name, liftGoalCard(model, exercise.id),
+                    model.state.liftGoals[exercise.id], model.settings.unit))
         }
         fun duration(key: String, label: String, workouts: List<Workout>) {
             val points = workouts.takeLast(8).map { CardPoint(LocalDate.ofEpochDay(model.epochDay(it.startedAt)), durationMinutes(it)?.toDouble()) }

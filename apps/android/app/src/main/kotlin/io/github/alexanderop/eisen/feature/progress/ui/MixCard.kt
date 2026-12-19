@@ -9,7 +9,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,10 +27,9 @@ internal fun CardMiniature(card: ProgressCard) {
     }
 }
 
-private val palette = listOf(Color(0xff81c7ff), Color(0xffc7a6ff), Color(0xffffb780), Color(0xff72dfb7))
-
 @Composable
 private fun MixChart(mix: CardMix, pie: Boolean, modifier: Modifier) {
+    val palette = mixColors(mix)
     Canvas(modifier) {
         val width = size.minDimension * .145f
         var start = -90f
@@ -48,9 +46,9 @@ private fun MixChart(mix: CardMix, pie: Boolean, modifier: Modifier) {
 }
 
 @Composable
-internal fun MixCard(card: ProgressCard, mix: CardMix, small: Boolean = false, detail: Boolean = false) {
+internal fun MixCard(card: ProgressCard, mix: CardMix, small: Boolean = false) {
     Column(Modifier.fillMaxWidth().padding(if (small) 14.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!detail) CardTitle(card, small)
+        CardTitle(card, small)
         if (mix.total == 0.0) {
             Text(if (card.group == CardGroup.FOOD) "No protein logged" else "No training time logged")
         } else {
@@ -63,12 +61,13 @@ internal fun MixCard(card: ProgressCard, mix: CardMix, small: Boolean = false, d
                 }
             }
             val legend = @Composable {
+                val palette = mixColors(mix)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(card.reading(card.latest), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     mix.slices.forEachIndexed { index, part ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Canvas(Modifier.size(8.dp)) { drawCircle(palette[index]) }
-                            Text(part.label, Modifier.weight(1f), maxLines = if (detail) Int.MAX_VALUE else 1,
+                            Text(part.label, Modifier.weight(1f), maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                             Text("${mix.percentages[index]}%", style = MaterialTheme.typography.labelLarge)
                         }
@@ -86,11 +85,5 @@ internal fun MixCard(card: ProgressCard, mix: CardMix, small: Boolean = false, d
             }
         }
         Text("Last ${mix.days} days", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
-    }
-    if (detail) for (part in mix.parts) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-            Text(part.label, Modifier.weight(1f))
-            Text(card.reading(part.value), fontWeight = FontWeight.SemiBold)
-        }
     }
 }

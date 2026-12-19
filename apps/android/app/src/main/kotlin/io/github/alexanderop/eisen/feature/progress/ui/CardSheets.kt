@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -11,27 +13,58 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.ui.*
 
+/** Snapshot taken on click, before a lazy row can scroll off screen. */
+internal class CardOrigin {
+    var bounds: Rect? = null
+}
+
+internal fun Modifier.trackCard(origin: CardOrigin) = onGloballyPositioned { origin.bounds = it.boundsInRoot() }
+
+@Composable
+private fun Modifier.expansion(origin: CardOrigin?): Modifier {
+    val start = remember { origin?.bounds } ?: return this
+    if (rememberReducedMotion()) return this
+    val expansion = remember { Animatable(0f) }
+    val motion = MaterialTheme.motionScheme
+    LaunchedEffect(Unit) { expansion.animateTo(1f, motion.defaultSpatialSpec()) }
+    // Material owns vertical travel and dismissal. Expand the sheet from the source column.
+    return graphicsLayer {
+        val remaining = 1f - expansion.value
+        scaleX = 1f - remaining * (1f - start.width / size.width.coerceAtLeast(1f)).coerceIn(.08f, .72f)
+        scaleY = 1f - remaining * .16f
+        translationX = remaining * (start.center.x - size.width / 2)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CardSheet(
-    title: String, action: String, onAction: () -> Unit, close: () -> Unit,
-    enabled: Boolean = true, body: @Composable ColumnScope.() -> Unit,
+    title: String, action: String?, onAction: () -> Unit, close: () -> Unit,
+    enabled: Boolean = true, card: ProgressCard? = null, origin: CardOrigin? = null,
+    scroll: ScrollState = rememberScrollState(),
+    headerAction: @Composable () -> Unit = {}, body: @Composable ColumnScope.() -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
+    ModalBottomSheet(modifier = Modifier.expansion(origin), onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (card != null) Icon(cardIcon(card), null, Modifier.padding(end = 8.dp), tint = card.tint())
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                headerAction()
                 IconButton(onClick = close) { Icon(Icons.Close, "Close") }
             }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            Column(Modifier.weight(1f, fill = false).verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
-            Button(onClick = onAction, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            if (action != null) Button(onClick = onAction, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shape = MaterialTheme.shapes.medium) { Text(action) }
         }
     }
@@ -39,7 +72,7 @@ internal fun CardSheet(
 
 @Composable
 internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCards, dispatch: (Msg) -> Unit,
-                        index: Int? = null, close: () -> Unit) {
+                        index: Int? = null, origin: CardOrigin? = null, close: () -> Unit) {
     var choice by rememberSaveable(initial.family) { mutableStateOf(initial.key) }
     val card = cards.byKey[choice] ?: initial
     val variants = cards.variants(card)
@@ -60,7 +93,6 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
         LiftGoalSheet(model, goal.id, dispatch) { editGoal = false }
         return
     }
-    var count by rememberSaveable(card.key) { mutableIntStateOf(8) }
     val copies = cards.copies(card.key)
     val replace = index != null && card.key != initial.key
     val action = when {
@@ -74,15 +106,26 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
             else cards.editPin(index, card.key.takeIf { replace }))
         close()
     }
-    if (card.key == "steps") {
-        val today = today(model)
-        CardSheet(card.title, if (today in model.state.dailySteps) "Edit steps" else "Log steps",
-            { entryDay = today }, close) {
-            StepHistory(model, card, dispatch, action, pin, log = { entryDay = it }, goal = { editGoal = true })
-        }
-        return
+    val steps = card.key == "steps"
+    val primary = when {
+        steps -> if (today(model) in model.state.dailySteps) "Edit steps" else "Log steps"
+        replace -> action
+        goal != null -> if (goal.target == null) "Set lift goal" else "Edit lift goal"
+        else -> null
     }
-    CardSheet(card.title, action, pin, close) {
+    val scroll = rememberScrollState()
+    CardSheet(card.title, primary, {
+        when {
+            steps -> entryDay = today(model)
+            replace -> pin()
+            goal != null -> editGoal = true
+        }
+    }, close, card = card, origin = origin, scroll = scroll, headerAction = {
+        if (!replace) IconButton(onClick = pin) {
+            Icon(if (copies > 0) PinFilled else PinOutline, action, Modifier.size(21.dp).rotate(32f),
+                tint = if (copies > 0) EisenColors.Primary else EisenColors.MutedForeground)
+        }
+    }) {
         if (variants.size > 1) {
             ChipRow(selected = variants.indexOf(card), contentPadding = PaddingValues(0.dp)) {
                 items(variants) { option ->
@@ -91,29 +134,16 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
                 }
             }
         }
-        Text(card.description, color = EisenColors.MutedForeground)
-        if (card.insight != null) {
-            EisenCard { InsightCard(card, card.insight, detail = true) }
-            if (goal != null) OutlinedButton(onClick = { editGoal = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (goal.target == null) "Set lift goal" else "Edit lift goal")
+        key(card.key) {
+            when {
+                steps -> StepHistory(model, card, dispatch, log = { entryDay = it }, goal = { editGoal = true })
+                card.mix != null -> MixDetail(card, card.mix)
+                card.insight != null -> InsightDetail(model, card, card.insight, scroll)
+                else -> TrendDetail(model, card, scroll)
             }
-        } else if (card.mix != null) {
-            EisenCard { MixCard(card, card.mix, detail = true) }
-        } else if (card.points.isEmpty()) {
-            Text(if (card.group == CardGroup.WEIGHT) "Log your first weigh-in to see your progress."
-                else "Log a set in a workout to see your progress.")
-        } else {
-            EisenCard { CardChart(card, count, detail = true) }
-            ChoiceGroup(listOf(4, 8, 12), count, { "$it ${card.group.period}" }, { count = it })
-            Text("Recent results", style = MaterialTheme.typography.titleMedium)
-            if (card.weekly) Text("Week starting Monday", color = EisenColors.MutedForeground)
-            for (p in card.points.takeLast(count).asReversed()) {
-                HorizontalDivider(color = EisenColors.Border)
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(p.label, color = EisenColors.MutedForeground)
-                    Text(card.reading(p.value), fontWeight = FontWeight.SemiBold)
-                }
-            }
+        }
+        if (replace && goal != null) OutlinedButton(onClick = { editGoal = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (goal.target == null) "Set lift goal" else "Edit lift goal")
         }
     }
 }
