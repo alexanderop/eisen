@@ -165,7 +165,7 @@ data class AppState(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val goalMarks: List<GoalMark> = emptyList(),
     /** Saved interval timers, in the order the Timer tab shows them. */
     val timerPresets: List<TimerPreset> = emptyList(),
-    /** Ordered slots, including repeats. Null follows the starter layout. An empty list hides every card. */
+    /** Ordered slots, including repeats. Both an unset layout and a cleared layout show no cards. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val todayCards: List<String>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val greetingName: String = "",
     @EncodeDefault(EncodeDefault.Mode.NEVER) val morningWeighIn: Boolean = true,

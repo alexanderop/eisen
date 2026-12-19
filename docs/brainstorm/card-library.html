@@ -333,6 +333,7 @@ const item=(id,size='Full',choice={})=>{
 }
 const half=(id,choices)=>item(id,'Half',choices)
 const defaults={
+ Today:[],
  'My week':[item('mix'),half('calendar'),half('next'),item('muscles'),half('sessions'),half('protein')],
  Strength:[item('muscles'),half('goal'),half('next',{option:'Squat'}),item('repeat'),item('effort'),item('sets',{option:'Squat'}),item('bests')],
  Cardio:[item('pace'),half('run'),half('boxing'),item('mix','Full',{format:'Split bar'}),item('time')],
@@ -341,7 +342,7 @@ const defaults={
 }
 const key='eisen.prototype.library.v1'
 const validName=name=>typeof name==='string' && /^[\p{L}\p{N}][\p{L}\p{N} .+–-]{0,17}$/u.test(name)&&!Object.hasOwn(Object.prototype,name)
-let boards=structuredClone(defaults), active='My week'
+let boards=structuredClone(defaults), active='Today'
 try {
  const old=JSON.parse(localStorage.getItem(key))
  if(old&&old.boards&&validName(old.active)){
@@ -627,7 +628,7 @@ function organize(focus,bringIntoView=false){
  panel.innerHTML=`<header><div class="fill"><h2>Customize Today</h2><p class="hint">Tap a card to move, edit or remove it.</p></div>${square('discard','close','Discard layout changes')}</header>
    <div class="scroll">
     <div class="arrange">${tiles(list.map((c,i)=>({c,i})),true) || '<p class="wide empty">Add a card to preview it here.</p>'}</div>
-    ${Object.hasOwn(defaults,active)?action('reset','Restore sample layout','text after'):action('forget','Delete layout','text after')}
+    ${Object.hasOwn(defaults,active)?action('reset',active==='Today'?'Clear layout':'Restore sample layout','text after'):action('forget','Delete layout','text after')}
    </div>
    ${current?`<div class="selection row">
      <div class="fill"><strong>${title(current)}</strong>${small(`Card ${i+1} of ${list.length}`)}</div>
@@ -797,7 +798,7 @@ function press(button){
  case 'discardSwitch':changeBoard(arg);organize();break
  case 'create':newLayout();break
  case 'forget':forget();break
- case 'confirm':delete boards[active];changeBoard('My week');break
+ case 'confirm':delete boards[active];changeBoard('Today');break
  case 'pair':showLibrary(i);break
  case 'reset':arrangement.cards=structuredClone(defaults[active]);refreshHome();organize(0,true);break
  case 'layouts':cancelDraft();if(arrangement)organize();else layouts();break

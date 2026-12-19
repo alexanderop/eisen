@@ -19,6 +19,9 @@ class ProgressCardsTest {
     @Test fun defaultsAndEmptyLayoutsAreDistinctInBackups() {
         val fresh = model.state
         assertNull(decodeState(backupJson(fresh))?.todayCards)
+        val unconfigured = progressCards(model)
+        assertTrue(unconfigured.pinned.isEmpty())
+        assertEquals(Msg.Home.SetCards(listOf("protein")), unconfigured.toggle("protein"))
         val choice = listOf("sessions", "sessions", "  ", "protein")
         val edited = stepOf(fresh).send(Msg.Home.SetCards(choice))
         assertEquals(listOf("sessions", "sessions", "protein"), edited.state.todayCards)
@@ -68,7 +71,8 @@ class ProgressCardsTest {
         val future = later.copy(id = "future", startedAt = now + 1)
         val state = model.state.copy(history = listOf(future, later, workout))
         val cards = progressCards(model.copy(state = state))
-        val card = cards.pinned.first()
+        assertTrue(cards.pinned.isEmpty())
+        val card = cards.byKey.getValue("lift:bench:LOAD")
         assertEquals(listOf(80.0, 90.7), card.points.map { it.value })
         assertEquals("+10.7 kg", card.change(8))
         assertEquals(14.0, cards.byKey["lift:pull:REPS"]?.latest)

@@ -13,8 +13,11 @@ class ProgressCardsScreenTest {
     @get:Rule val app = EisenApp("food")
 
     @Test fun addReorderCancelAndRemoveEveryCard() = with(app.screen) {
-        has("At a glance", "Weekly goal")
-        tap("Customize")
+        inView("Choose progress cards", "Start workout")
+        gone("At a glance", "Customize")
+        tap("Choose progress cards")
+        tap("Add card")
+        tap("Add Weekly goal")
         tap("Add card")
         tap("Find an exercise or stat")
         type("bench")
@@ -42,8 +45,35 @@ class ProgressCardsScreenTest {
         has("Protein", "No entry today")
     }
 
+    private fun Screen.chooseThreeCards() {
+        tap("Choose progress cards")
+        for (name in listOf("Bench Press", "Weekly goal", "Training time")) {
+            tap("Add card")
+            tap("Add $name")
+        }
+        tap("Save layout")
+    }
+
+    @Test @Fixture("lifter")
+    fun historyDoesNotSelectCardsAndCancelLeavesTodayEmpty() = with(app.screen) {
+        inView("Choose progress cards")
+        gone("At a glance", "All progress")
+        tap("Choose progress cards")
+        tap("Quick add Training mix")
+        tap("Close")
+        app.restart()
+        inView("Choose progress cards")
+        tab("Progress")
+        has("Pin Bench Press to Today", "Pin Weekly goal to Today")
+        tap("Pin Training time to Today")
+        app.restart()
+        assertEquals(listOf("time"), persistedState().todayCards)
+        has("At a glance", "Training time")
+    }
+
     @Test @Fixture("lifter")
     fun aPinFollowsTheExerciseAcrossTabsAndRestarts() = with(app.screen) {
+        chooseThreeCards()
         inView("Start workout", "At a glance", "Bench Press", "+10 kg", "Training time")
         tap("All progress")
         has("Your stats", "Unpin Bench Press from Today")
@@ -64,6 +94,7 @@ class ProgressCardsScreenTest {
 
     @Test @Fixture("lifter")
     fun previewMovesRealChartsAndOnlySavesOnRequest() = with(app.screen) {
+        chooseThreeCards()
         tap("Customize")
         inView("Select Bench Press, card 1", "Select Weekly goal, card 2", "Save layout")
         tap("Select Training time, card 3")
@@ -84,8 +115,8 @@ class ProgressCardsScreenTest {
     }
 
     @Test fun repeatedCardsScrollAndCanBeRemovedIndividually() = with(app.screen) {
-        tap("Customize")
-        repeat(10) {
+        tap("Choose progress cards")
+        repeat(11) {
             tap("Add card")
             tap("Add Weekly goal")
         }
@@ -107,7 +138,7 @@ class ProgressCardsScreenTest {
             "Same lift, same load" to "Bench Press", "Last trained" to null, "Lift goal" to "Bench Press",
             "Workout duration" to "Workout B", "Reps in reserve" to null, "Active days" to null, "Plan follow-through" to null,
         )
-        tap("Customize")
+        tap("Choose progress cards")
         for ((title, choice) in picks) {
             tap("Add card")
             tap("Add $title")
@@ -116,7 +147,7 @@ class ProgressCardsScreenTest {
         tap("Save layout")
         app.restart()
         assertEquals(listOf("training-mix", "muscle-sets", "protein-sources", "compare:bench", "last-trained",
-            "goal:bench", "duration:B", "rir", "active-days", "plan-follow"), persistedState().todayCards?.takeLast(10))
+            "goal:bench", "duration:B", "rir", "active-days", "plan-follow"), persistedState().todayCards)
         for (title in picks.keys) has(title)
         tap("Lift goal")
         tap("Set lift goal")
@@ -128,13 +159,14 @@ class ProgressCardsScreenTest {
         tap("Workout A")
         tap("Update card")
         app.restart()
-        assertEquals("duration:A", persistedState().todayCards?.get(9))
+        assertEquals("duration:A", persistedState().todayCards?.single { it.startsWith("duration:") })
         tab("Progress")
         has("Unpin Sets by muscle group from Today", "Unpin Active days from Today", "Unpin Protein sources from Today")
     }
 
     @Test fun allProgressAlwaysReturnsToTheCurrentWeek() = with(app.screen) {
         tab("Progress")
+        tap("Pin Weekly goal to Today")
         tap("Previous week")
         has("WEEK IN REVIEW")
         tab("Today")
@@ -144,6 +176,7 @@ class ProgressCardsScreenTest {
 
     @Test fun anEmptyLayoutCanBeRebuiltFromProgress() = with(app.screen) {
         tab("Progress")
+        tap("Pin Weekly goal to Today")
         tap("Unpin Weekly goal from Today")
         tap("Body")
         tap("Pin Calories to Today")

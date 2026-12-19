@@ -192,7 +192,7 @@ const groups = {
   Activity:['sessions','time','streak','distance'], Body:['weight','protein','energy']
 }
 const storageKey = 'eisen.today-cards.demo.v1'
-let pins = [...examples.Balanced]
+let pins = []
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey))
   if (Array.isArray(saved) && saved.every(id=>Object.hasOwn(metrics,id))) pins = [...new Set(saved)]

@@ -76,14 +76,7 @@ class ProgressCards(all: List<ProgressCard>, saved: List<String>?) {
     private val families = all.groupBy { it.family }
     fun variants(card: ProgressCard) = families.getValue(card.family)
     val options = families.values.map { it.first() }
-    private val starter = buildList {
-        val lifts = options.filter { it.group == CardGroup.LIFTS && it.points.isNotEmpty() }
-        (lifts.find { it.key == "lift:bench:LOAD" } ?: lifts.firstOrNull())?.let { add(it.key) }
-        add("sessions")
-        if (byKey["weight"]?.latest != null) add("weight")
-        else if (lifts.isNotEmpty()) add("time")
-    }
-    val keys = saved?.filter { it in byKey } ?: starter
+    val keys = saved.orEmpty().filter { it in byKey }
     val pinned = keys.mapNotNull(byKey::get)
     private val counts = keys.groupingBy { it }.eachCount()
     fun copies(key: String) = counts[key] ?: 0
