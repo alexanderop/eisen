@@ -19,7 +19,7 @@ import io.github.alexanderop.eisen.core.ui.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EditCards(cards: ProgressCards, dispatch: (Msg) -> Unit, close: () -> Unit) {
+internal fun EditCards(cards: ProgressCards, dispatch: (Msg) -> Unit, editPage: () -> Unit, close: () -> Unit) {
     var draft by rememberSaveable { mutableStateOf(cards.keys) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -49,15 +49,16 @@ internal fun EditCards(cards: ProgressCards, dispatch: (Msg) -> Unit, close: () 
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Background) {
         Column(Modifier.fillMaxSize()) {
             if (adding) {
-                CardPicker(cards, draft, back = { adding = false }) { change(draft + it.key, draft.size) }
+                CardPicker(cards, draft, back = { adding = false }) { change(draft + it, draft.size) }
             } else {
                 Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Customize Today", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+                        Text("Progress cards", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold)
                         if (preview.isNotEmpty()) Text("Tap a card to move or remove it.", color = EisenColors.MutedForeground,
                             style = MaterialTheme.typography.bodyMedium)
                     }
+                    if (draft == cards.keys) TextButton(onClick = editPage) { Text("Edit whole page") }
                     IconButton(onClick = close) { Icon(Icons.Close, "Close") }
                 }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll, contentPadding = PaddingValues(vertical = 10.dp)) {
@@ -148,7 +149,7 @@ private fun CardActions(card: ProgressCard, selected: Int, size: Int, move: (Int
 }
 
 @Composable
-private fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> Unit, add: (ProgressCard) -> Unit) {
+internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> Unit, sections: Boolean = false, add: (String) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf<String?>(null) }
     val family = choosing?.let(cards.byKey::get)
     var query by rememberSaveable(choosing) { mutableStateOf("") }
@@ -168,10 +169,25 @@ private fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> Un
             fontWeight = FontWeight.Bold)
     }
     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
-        label = { Text("Find an exercise or stat") }, leadingIcon = { Icon(Icons.Search, null) })
+        label = { Text(if (sections) "Search cards and exercises" else "Find an exercise or stat") }, leadingIcon = { Icon(Icons.Search, null) })
     key(query, choosing) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (groups.isEmpty()) item { Text("No matching cards to add.") }
+            val home = if (!sections || family != null) emptyList() else TodaySection.entries.filter {
+                "${it.title} ${it.detail}".contains(query.trim(), ignoreCase = true)
+            }
+            if (home.isNotEmpty()) item { Eyebrow("Today") }
+            items(home) { section ->
+                EisenCard(Modifier.fillMaxWidth(), onClick = { add(section.key) }) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(section.title, fontWeight = FontWeight.SemiBold)
+                            Text(section.detail, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Icon(Icons.Plus, "Add ${section.title}", tint = EisenColors.Primary)
+                    }
+                }
+            }
+            if (groups.isEmpty() && home.isEmpty()) item { Text("No matching cards to add.") }
             for ((group, choices) in groups) {
                 item {
                     val label = when {
@@ -183,7 +199,7 @@ private fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> Un
                 }
                 items(choices) { card ->
                     val choose = family == null && cards.variants(card).size > 1
-                    EisenCard(Modifier.fillMaxWidth(), onClick = { if (choose) choosing = card.key else add(card) }) {
+                    EisenCard(Modifier.fillMaxWidth(), onClick = { if (choose) choosing = card.key else add(card.key) }) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

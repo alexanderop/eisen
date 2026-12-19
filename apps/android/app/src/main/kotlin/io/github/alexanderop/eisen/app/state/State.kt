@@ -172,6 +172,8 @@ data class AppState(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val stepGoal: Int? = null,
     /** Ordered slots, including repeats. Both an unset layout and a cleared layout show no cards. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val todayCards: List<String>? = null,
+    /** Once the whole page is customized, its rows own the progress pins too. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val todayLayout: TodayLayout? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val greetingName: String = "",
     @EncodeDefault(EncodeDefault.Mode.NEVER) val morningWeighIn: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: List<TrainingPlan> = emptyList(),
@@ -332,7 +334,9 @@ private fun inLimits(state: AppState): AppState {
         wods = ownWods(state.wods),
         dailySteps = state.dailySteps.filter { (day, value) -> validStepDay(day) && value in 0..MAX_DAILY_STEPS },
         stepGoal = state.stepGoal?.takeIf { it in 1..MAX_DAILY_STEPS },
-        todayCards = state.todayCards?.let(::cleanTodayCards),
+        todayCards = if (state.todayLayout == null) state.todayCards?.let(::cleanTodayCards) else null,
+        todayLayout = state.todayLayout?.cleaned(),
+        morningWeighIn = state.todayLayout?.hasWeighIn ?: state.morningWeighIn,
         knownCombos = state.knownCombos.validated(),
         timerConfigs = state.timerConfigs.mapValues { (_, config) -> boxing(config) },
         timerPresets = state.timerPresets.map { it.copy(config = boxing(it.config)) },

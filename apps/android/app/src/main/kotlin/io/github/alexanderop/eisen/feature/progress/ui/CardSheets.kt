@@ -71,9 +71,7 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
     }
     val pin = {
         dispatch(if (index == null) cards.toggle(card.key)
-            else Msg.Home.SetCards(cards.keys.toMutableList().apply {
-                if (replace) set(index, card.key) else removeAt(index)
-            }))
+            else cards.editPin(index, card.key.takeIf { replace }))
         close()
     }
     if (card.key == "steps") {

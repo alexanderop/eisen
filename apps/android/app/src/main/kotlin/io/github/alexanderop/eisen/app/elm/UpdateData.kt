@@ -32,7 +32,7 @@ internal fun <T> List<T>.moved(from: Int, to: Int): List<T> {
     return toMutableList().apply { add(to, removeAt(from)) }
 }
 
-private fun <T> List<T>.replaced(index: Int, value: T): List<T> = mapIndexed { at, item -> if (at == index) value else item }
+internal fun <T> List<T>.replaced(index: Int, value: T): List<T> = mapIndexed { at, item -> if (at == index) value else item }
 
 /** The same model when nothing changed, so a Msg that does nothing hands back what it got. */
 internal fun Model.withState(change: (AppState) -> AppState): Model {

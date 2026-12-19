@@ -1,5 +1,13 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import io.github.alexanderop.eisen.app.state.TodayLayout
+import io.github.alexanderop.eisen.core.ui.editOnHold
+import io.github.alexanderop.eisen.core.ui.ProgressTrack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.remember
@@ -37,7 +45,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +53,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -53,13 +62,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.feature.workout.Workout
-import io.github.alexanderop.eisen.app.elm.WorkoutEvent
-import io.github.alexanderop.eisen.app.elm.Model
-import io.github.alexanderop.eisen.app.elm.Msg
-import io.github.alexanderop.eisen.app.elm.findExercise
-import io.github.alexanderop.eisen.app.elm.nextRoutine
-import io.github.alexanderop.eisen.app.elm.progressOf
-import io.github.alexanderop.eisen.app.elm.settings
 import io.github.alexanderop.eisen.feature.workout.targetText
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.sportIcon
@@ -74,7 +76,6 @@ import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.feature.share.ui.ShareWorkoutSheet
 import io.github.alexanderop.eisen.feature.food.ui.FoodTodayCard
 import io.github.alexanderop.eisen.feature.food.ui.WeightCardRow
-import io.github.alexanderop.eisen.app.elm.weightCard
 import io.github.alexanderop.eisen.core.ui.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
@@ -115,60 +116,170 @@ private fun rows(model: Model): List<ExerciseRow> {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?, progress: LazyListScope.() -> Unit) {
+fun HomeScreen(
+    model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?, cards: ProgressCards,
+    layout: TodayLayout?, edit: ((String) -> Unit)?, progress: LazyListScope.() -> Unit,
+    stat: @Composable (ProgressCard, Int, Int) -> Unit,
+) {
     val view = remember(model.state, model.now, model.zone) { todayView(model) }
     val moment = view.moment
-    val morning = localMinute(model) < 720
-    val weigh = model.state.morningWeighIn && morning && moment == TodayMoment.PLAN
     var planner by rememberSaveable { mutableStateOf(false) }
-    if (planner) {
-        val close = { planner = false }
-        ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
-            Planner(model, dispatch, close)
+    var expanded by rememberSaveable { mutableStateOf<TodaySection?>(null) }
+    val openPlanner = { planner = true }
+    val editPage: (() -> Unit)? = edit?.let { open -> { open("") } }
+    val level = layout?.level ?: true
+    val artwork = layout?.artwork ?: true
+    val active = moment == TodayMoment.ACTIVE
+    val morning = localMinute(model) < 720 && moment == TodayMoment.PLAN
+    val defaultRows = originalToday(emptyList(), model.state.morningWeighIn).rows
+    val source = layout?.rows ?: defaultRows.toMutableList().apply {
+        add(2, listOf("@pins"))
+        if (!morning && remove(listOf("@weigh"))) add(indexOf(listOf("@last")), listOf("@weigh"))
+    }
+    val header = source.firstOrNull() == listOf("@greeting")
+    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val columns = when {
+        largeText() || width < 268.dp -> 1
+        width < 344.dp -> 2
+        else -> 3
+    }
+    val rows = source.drop(if (header) 1 else 0).flatMap { row ->
+        row.filter { key ->
+            when (TodaySection.of(key)) {
+                TodaySection.OPEN -> moment == TodayMoment.PLAN && view.visit == null
+                TodaySection.RECOVERY -> moment == TodayMoment.FINISHED
+                TodaySection.LAST -> !active && model.state.activitySessions.isNotEmpty()
+                TodaySection.WORKOUT -> !active
+                null -> (layout == null && key == "@pins") || key in cards.byKey
+                else -> true
+            }
+        }.chunked(columns)
+    }
+    val scroll = key(layout, cards.keys, moment, view.visit?.occurrence?.planId) { rememberLazyListState() }
+    LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(bottom = ScreenBottom)) {
+        item("header") {
+            if (header) Box(Modifier.editOnHold("@greeting", edit)) {
+                TodayHeader(model, view, dispatch, artwork, level, top = true, edit = editPage)
+            } else Box(Modifier.padding(start = 16.dp, end = 8.dp)) { TodayBar(model, dispatch, level, editPage) }
+        }
+        // A minimized workout always has a way back, even on a completely blank page.
+        if (active) item("active") {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { NextCard(model, dispatch, selectedExercise) }
+        }
+        var pin = 0
+        for ((index, row) in rows.withIndex()) {
+            if (row == listOf("@pins")) {
+                progress()
+                continue
+            }
+            val first = pin
+            pin += row.count { it in cards.byKey }
+            item("today-$index-${row.joinToString()}") {
+                val greeting = row == listOf("@greeting")
+                val inset = if (greeting) 0.dp else 16.dp
+                val padding = if (row == listOf("@workout")) 6.dp else 10.dp
+                Row(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = padding)
+                    .then(if (row.size == 1) Modifier else Modifier.height(IntrinsicSize.Min)),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    var position = first
+                    for (key in row) {
+                        val section = TodaySection.of(key)
+                        val modifier = Modifier.weight(1f).then(if (row.size == 1) Modifier else Modifier.fillMaxHeight())
+                            .editOnHold(key, edit)
+                        if (section == null) {
+                            val card = cards.byKey[key] ?: continue
+                            val cardIndex = position++
+                            Box(modifier) { stat(card, row.size, cardIndex) }
+                        } else if (row.size == 1) {
+                            Box(modifier) { HomeSection(section, model, view, dispatch, artwork, morning, openPlanner) }
+                        } else {
+                            CompactSection(modifier, section, model, view) {
+                                when (section) {
+                                    TodaySection.FOOD, TodaySection.BONUS -> dispatch(Msg.Food.Open)
+                                    TodaySection.WEIGH -> dispatch(Msg.Weight.Open())
+                                    TodaySection.WEEK -> dispatch(Msg.Nav.OpenTrainingLog)
+                                    TodaySection.PLANNER, TodaySection.OPEN -> planner = true
+                                    TodaySection.PROGRESS -> dispatch(Msg.Nav.OpenProgress)
+                                    else -> expanded = section
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (layout != null && rows.isEmpty() && !active && editPage != null) item {
+            TextButton(onClick = editPage, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+                Icon(Icons.Plus, null)
+                Text("Add your first row")
+            }
         }
     }
-    val scroll = key(moment, view.visit?.occurrence?.planId) { rememberLazyListState() }
-    LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(bottom = ScreenBottom)) {
-        item("focus") {
-            TodayHeader(model, view, dispatch)
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                val recap = view.recap
-                when {
-                    moment == TodayMoment.ACTIVE -> NextCard(model, dispatch, selectedExercise)
-                    recap != null -> RecapFocus(model, recap, dispatch)
-                    moment == TodayMoment.REST -> RestFocus(model, view.next, dispatch) { planner = true }
-                    view.visit != null -> VisitFocus(model, view.visit, moment == TodayMoment.READY, dispatch)
-                    else -> NextCard(model, dispatch)
-                }
+    val section = expanded
+    if (planner || section != null) {
+        val close = { planner = false; expanded = null }
+        ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
+            if (planner) Planner(model, dispatch, close)
+            else if (section != null) Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                HomeSection(section, model, view, { close(); dispatch(it) }, artwork, morning, openPlanner)
             }
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = EisenColors.Border)
         }
-        progress()
-        item("planner") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (weigh) MorningWeight(model, dispatch)
-                if (moment == TodayMoment.FINISHED) {
-                    val protein = todayProtein(model)
-                    HorizontalDivider(color = EisenColors.Border)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.Food, null)
-                        Text("Protein · ${protein.label}",
-                            Modifier.weight(1f), color = EisenColors.MutedForeground)
-                        TextButton(onClick = { dispatch(Msg.Food.OpenAdd) }) { Text("Log food") }
-                    }
-                    if (view.visit != null) VisitFocus(model, view.visit, false, dispatch)
-                }
+    }
+}
+
+@Composable
+private fun CompactSection(modifier: Modifier, section: TodaySection, model: Model, view: TodayView, open: () -> Unit) {
+    EisenCard(modifier, onClick = open) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(section.title, color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
+            Text(sectionSummary(model, view, section), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            if (section == TodaySection.FOOD || section == TodaySection.WEEK) {
+                val rings = todayRings(model)
+                val ring = if (section == TodaySection.FOOD) rings.kcal else rings.week
+                ProgressTrack(ring.fraction.coerceIn(0f, 1f), EisenColors.Primary)
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (moment == TodayMoment.PLAN && view.visit == null) OpenDayFocus(model, view.next, dispatch) { planner = true }
-                PlannerCard(model, dispatch)
-                WeekStrip(model, dispatch)
-                FoodTodayCard(model, dispatch)
-                if (!weigh && model.state.morningWeighIn) WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }
-                if (moment != TodayMoment.ACTIVE) LastActivity(model, dispatch)
+        }
+    }
+}
+
+@Composable
+private fun HomeSection(
+    section: TodaySection, model: Model, view: TodayView, dispatch: (Msg) -> Unit,
+    artwork: Boolean, morning: Boolean, plan: () -> Unit,
+) {
+    when (section) {
+        TodaySection.GREETING -> TodayHeader(model, view, dispatch, artwork, level = false, top = false, edit = null)
+        TodaySection.WORKOUT -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            when {
+                view.recap != null -> RecapFocus(model, view.recap, dispatch)
+                view.moment == TodayMoment.REST -> RestFocus(model, view.next, dispatch, plan)
+                view.visit != null -> VisitFocus(model, view.visit, view.moment == TodayMoment.READY, dispatch)
+                else -> NextCard(model, dispatch)
             }
+        }
+        TodaySection.RECOVERY -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Food, null)
+                Text("Protein · ${todayProtein(model).label}", Modifier.weight(1f), color = EisenColors.MutedForeground)
+                TextButton(onClick = { dispatch(Msg.Food.OpenAdd) }) { Text("Log food") }
+            }
+            view.visit?.let { VisitFocus(model, it, false, dispatch) }
+        }
+        TodaySection.OPEN -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            OpenDayFocus(model, view.next, dispatch, plan)
+        }
+        TodaySection.PLANNER -> PlannerCard(model, dispatch)
+        TodaySection.WEEK -> WeekStrip(model, dispatch)
+        TodaySection.FOOD -> FoodTodayCard(model, dispatch)
+        TodaySection.WEIGH -> Column {
+            if (morning) MorningWeight(model, dispatch)
+            else WeightCardRow(weightCard(model)) { dispatch(Msg.Weight.Open()) }
+        }
+        TodaySection.LAST -> LastActivity(model, dispatch)
+        TodaySection.BONUS -> CompactSection(Modifier.fillMaxWidth(), section, model, view) { dispatch(Msg.Food.Open) }
+        TodaySection.PROGRESS -> TextButton(onClick = { dispatch(Msg.Nav.OpenProgress) }, modifier = Modifier.fillMaxWidth()) {
+            Text("All progress")
+            Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
         }
     }
 }

@@ -154,6 +154,7 @@ sealed interface Msg {
         data object UndoFinishMeal : Home
         data object DismissSummary : Home
         data class SetCards(val keys: List<String>) : Home
+        data class SetLayout(val layout: io.github.alexanderop.eisen.app.state.TodayLayout) : Home
         data class Preferences(val name: String, val weighIn: Boolean) : Home
         data object Refresh : Home
     }

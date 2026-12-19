@@ -64,10 +64,15 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
                 withDailies(if (followsToday) refreshed.food { it.copy(day = today(refreshed)) } else refreshed).only()
             }
             is Msg.Home.SetCards -> model.withState {
-                it.copy(todayCards = cleanTodayCards(msg.keys))
+                if (it.todayLayout == null) it.copy(todayCards = cleanTodayCards(msg.keys)) else it
+            }.only()
+            is Msg.Home.SetLayout -> model.withState {
+                val layout = msg.layout.cleaned()
+                it.copy(todayLayout = layout, todayCards = null, morningWeighIn = layout.hasWeighIn)
             }.only()
             is Msg.Home.Preferences -> model.withState {
-                it.copy(greetingName = msg.name.trim().take(24), morningWeighIn = msg.weighIn)
+                val layout = it.todayLayout?.withWeighIn(msg.weighIn)
+                it.copy(greetingName = msg.name.trim().take(24), morningWeighIn = msg.weighIn, todayLayout = layout)
             }.only()
             Msg.Home.OpenSummary -> {
                 val recap = todayView(model).recap

@@ -1,0 +1,37 @@
+package io.github.alexanderop.eisen
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import io.github.alexanderop.eisen.app.elm.*
+import io.github.alexanderop.eisen.core.ui.EisenCard
+import io.github.alexanderop.eisen.feature.home.ui.HomeScreen
+import io.github.alexanderop.eisen.feature.progress.ui.*
+
+/** Join the dashboard, the stats gallery and the editor without either feature importing the other. */
+@Composable
+internal fun TodayPage(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?) {
+    val cards = rememberProgressCards(model)
+    val layout = model.state.todayLayout
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf<Int?>(null) }
+    val edit: (String) -> Unit = { editing = it }
+    val pins = if (layout == null) todayCardItems(model, cards, dispatch, edit) else null
+    HomeScreen(model, dispatch, selectedExercise, cards, layout, edit, pins ?: {}) { card, columns, index ->
+        EisenCard(if (columns == 1) Modifier.fillMaxWidth() else Modifier.fillMaxSize(), onClick = { selected = index }) {
+            TodayStat(card, columns)
+        }
+    }
+    selected?.let { index ->
+        cards.pinned.getOrNull(index)?.let { CardDetail(model, it, cards, dispatch, index) { selected = null } }
+    }
+    editing?.let { focus ->
+        TodayEditor(model, cards, focus, dispatch, close = { editing = null }) { draft ->
+            HomeScreen(model, {}, selectedExercise, cards, draft, null, {}) { card, columns, _ ->
+                EisenCard(if (columns == 1) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) { TodayStat(card, columns) }
+            }
+        }
+    }
+}

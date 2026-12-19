@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.app.state.TodayLayout
+import io.github.alexanderop.eisen.app.state.pinnedToday
 import io.github.alexanderop.eisen.core.*
 import io.github.alexanderop.eisen.feature.food.*
 import io.github.alexanderop.eisen.feature.progress.weekStreak
@@ -75,7 +77,7 @@ data class ProgressCard(
     }
 }
 
-class ProgressCards(all: List<ProgressCard>, saved: List<String>?) {
+class ProgressCards(all: List<ProgressCard>, saved: List<String>?, private val layout: TodayLayout? = null) {
     val byKey = all.associateBy { it.key }
     private val families = all.groupBy { it.family }
     fun variants(card: ProgressCard) = families.getValue(card.family)
@@ -84,7 +86,25 @@ class ProgressCards(all: List<ProgressCard>, saved: List<String>?) {
     val pinned = keys.mapNotNull(byKey::get)
     private val counts = keys.groupingBy { it }.eachCount()
     fun copies(key: String) = counts[key] ?: 0
-    fun toggle(key: String) = Msg.Home.SetCards(if (copies(key) > 0) keys.filterNot { it == key } else keys + key)
+    fun toggle(key: String): Msg.Home {
+        val remove = copies(key) > 0
+        if (layout == null) return Msg.Home.SetCards(if (remove) keys.filterNot { it == key } else keys + key)
+        val rows = if (remove) layout.rows.map { row -> row.filterNot { it == key } }.filter { it.isNotEmpty() }
+            else layout.rows + listOf(listOf(key))
+        return Msg.Home.SetLayout(layout.copy(rows = rows))
+    }
+
+    /** Detail actions refer to a single visible pin, even when two rows show the same stat. */
+    fun editPin(index: Int, replacement: String?): Msg.Home {
+        if (layout == null) return Msg.Home.SetCards(keys.toMutableList().apply {
+            if (replacement == null) removeAt(index) else set(index, replacement)
+        })
+        var at = 0
+        val rows = layout.rows.map { row ->
+            row.mapNotNull { key -> if (key in byKey && at++ == index) replacement else key }
+        }.filter { it.isNotEmpty() }
+        return Msg.Home.SetLayout(layout.copy(rows = rows))
+    }
 }
 
 private const val CARD_HISTORY = 12
@@ -129,7 +149,7 @@ private fun liftCards(model: Model): List<ProgressCard> {
         })
     }.sortedByDescending { it.points.last().date }
     val routines = model.state.routines.flatMap { it.slots }.map { it.exerciseId }.toSet()
-    val pinned = model.state.todayCards.orEmpty().toSet()
+    val pinned = model.state.pinnedToday.toSet()
     val unlogged = (routines + byId.keys).mapNotNull { id ->
         val exercise = byId[id] ?: return@mapNotNull null
         val key = liftKey(id, exercise.equipment, exercise.timed)
@@ -189,5 +209,5 @@ fun progressCards(model: Model): ProgressCards {
         ProgressCard("energy", "Calories", CardGroup.FOOD, "kcal", "Daily energy intake",
             recent.map { CardPoint(it.date, it.kcal?.toDouble()) }, goalOfDay(state, today.toString()).first?.takeIf { it > 0 }),
     )
-    return ProgressCards(cards, state.todayCards)
+    return ProgressCards(cards, state.pinnedToday, state.todayLayout)
 }

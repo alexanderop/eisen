@@ -114,11 +114,10 @@ internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Uni
 }
 
 @Composable
-fun todayCardItems(model: Model, dispatch: (Msg) -> Unit): LazyListScope.() -> Unit {
-    val cards = rememberProgressCards(model)
+fun todayCardItems(model: Model, cards: ProgressCards, dispatch: (Msg) -> Unit, editPage: (String) -> Unit): LazyListScope.() -> Unit {
     var editing by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
-    if (editing) EditCards(cards, dispatch) { editing = false }
+    if (editing) EditCards(cards, dispatch, editPage = { editing = false; editPage("") }) { editing = false }
     selected?.let { index ->
         cards.pinned.getOrNull(index)?.let { card ->
             CardDetail(model, card, cards, dispatch, index) { selected = null }
@@ -145,7 +144,7 @@ fun todayCardItems(model: Model, dispatch: (Msg) -> Unit): LazyListScope.() -> U
             }
         }
         if (cards.keys.isNotEmpty()) {
-            progressRows(cards.pinned, columns) { selected = it }
+            progressRows(cards.pinned, columns, editPage = editPage) { selected = it }
             item("allProgress") {
                 TextButton(onClick = { dispatch(Msg.Nav.OpenProgress) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text("All progress")
@@ -159,7 +158,7 @@ fun todayCardItems(model: Model, dispatch: (Msg) -> Unit): LazyListScope.() -> U
 internal fun cardRow(index: Int, columns: Int) = if (index == 0) 0 else 1 + (index - 1) / columns
 
 /** Today and its editor lay out the same rows, composing only the ones near the viewport. */
-internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int, selection: Int? = null, select: (Int) -> Unit) {
+internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int, selection: Int? = null, editPage: ((String) -> Unit)? = null, select: (Int) -> Unit) {
     if (cards.isEmpty()) return
     items(cardRow(cards.lastIndex, columns) + 1) { row ->
         val start = if (row == 0) 0 else 1 + (row - 1) * columns
@@ -174,17 +173,27 @@ internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int,
                     selected = selection == index
                     contentDescription = "Select ${card.title}, card ${index + 1}"
                 }
-                EisenCard(Modifier.weight(1f).fillMaxHeight().then(outline).then(edit), onClick = { select(index) }) {
-                    when {
-                        card.key == "steps" -> StepsCard(card, small = index != 0)
-                        card.insight != null -> InsightCard(card, card.insight, small = index != 0)
-                        card.mix != null -> MixCard(card, card.mix, small = index != 0)
-                        index == 0 -> CardChart(card, 8)
-                        else -> CompactCard(card)
-                    }
+                EisenCard(Modifier.weight(1f).fillMaxHeight().then(outline).then(edit).editOnHold(card.key, editPage), onClick = { select(index) }) {
+                    TodayStat(card, if (index == 0) 1 else 2)
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun TodayStat(card: ProgressCard, columns: Int) {
+    when {
+        columns == 3 -> Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(card.title, style = MaterialTheme.typography.labelMedium, color = card.tint(), fontWeight = FontWeight.Bold)
+            card.insight?.subject?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Text(card.summary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        }
+        card.key == "steps" -> StepsCard(card, small = columns > 1)
+        card.insight != null -> InsightCard(card, card.insight, small = columns > 1)
+        card.mix != null -> MixCard(card, card.mix, small = columns > 1)
+        columns == 1 -> CardChart(card, 8)
+        else -> CompactCard(card)
     }
 }
 

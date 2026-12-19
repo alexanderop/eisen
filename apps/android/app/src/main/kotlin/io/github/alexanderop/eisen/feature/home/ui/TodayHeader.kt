@@ -28,7 +28,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit) {
+internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit, level: Boolean = true, edit: (() -> Unit)? = null) {
     var planner by rememberSaveable { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val date = LocalDate.ofEpochDay(planningToday(model)).format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.ENGLISH))
@@ -38,7 +38,8 @@ internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit) {
                 Icon(Icons.ChevronDown, "Week planner", Modifier.size(18.dp), tint = Color.White)
             }
         }
-        LevelChip(model, dispatch)
+        if (level) LevelChip(model, dispatch)
+        if (edit != null) IconButton(onClick = edit) { Icon(Icons.Pencil, "Edit Today", tint = Color.White) }
         IconButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }) {
             Icon(Icons.Gear, "Settings", tint = Color.White)
         }
@@ -52,7 +53,10 @@ internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit) {
 }
 
 @Composable
-internal fun TodayHeader(model: Model, view: TodayView, dispatch: (Msg) -> Unit) {
+internal fun TodayHeader(
+    model: Model, view: TodayView, dispatch: (Msg) -> Unit, artwork: Boolean, level: Boolean,
+    top: Boolean, edit: (() -> Unit)?,
+) {
     val minute = localMinute(model)
     val moment = view.moment
     val image = when {
@@ -82,14 +86,14 @@ internal fun TodayHeader(model: Model, view: TodayView, dispatch: (Msg) -> Unit)
     }
     val compact = moment == TodayMoment.ACTIVE || moment == TodayMoment.READY
     Box(Modifier.fillMaxWidth()) {
-        Image(painterResource(image), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+        if (artwork) Image(painterResource(image), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        if (artwork) Box(Modifier.matchParentSize().background(Brush.verticalGradient(
             0f to Color.Black.copy(alpha = .46f), .38f to Color.Transparent,
             .71f to EisenColors.Background.copy(alpha = .65f), 1f to EisenColors.Background,
         )))
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp)) {
-            TodayBar(model, dispatch)
-            Spacer(Modifier.height(if (compact) 48.dp else 68.dp))
+            if (top) TodayBar(model, dispatch, level, edit)
+            Spacer(Modifier.height(if (!artwork) 8.dp else if (compact) 48.dp else 68.dp))
             Text(title, Modifier.semantics { heading() }, fontWeight = FontWeight.ExtraBold,
                 fontSize = if (compact) 28.sp else 32.sp, lineHeight = 37.sp, letterSpacing = (-1).sp)
             description?.let { Text(it, Modifier.padding(top = 5.dp), color = EisenColors.Foreground) }
