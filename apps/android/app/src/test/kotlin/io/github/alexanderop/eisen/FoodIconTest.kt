@@ -49,14 +49,14 @@ class FoodIconTest {
     @Test fun `English names say what they are`() = guesses(
         "Milk" to FoodIcon.MILK,
         "Banana" to FoodIcon.BANANA,
-        "Chicken breast, grilled" to FoodIcon.POULTRY,
+        "Chicken breast, grilled" to FoodIcon.CHICKEN_BREAST,
         "Rice, white, cooked" to FoodIcon.RICE,
-        "Oats, rolled" to FoodIcon.CEREAL,
+        "Oats, rolled" to FoodIcon.OATS,
         "Whey protein powder" to FoodIcon.SHAKE,
         "Protein bar" to FoodIcon.BAR,
-        "Blueberries" to FoodIcon.BERRIES,
-        "Broccoli, cooked" to FoodIcon.VEGETABLE,
-        "Salmon fillet" to FoodIcon.FISH,
+        "Blueberries" to FoodIcon.BLUEBERRY,
+        "Broccoli, cooked" to FoodIcon.BROCCOLI,
+        "Salmon fillet" to FoodIcon.SALMON,
         "Kidney beans" to FoodIcon.BEANS,
         "Potato chips" to FoodIcon.CHIPS,
         "Orange juice" to FoodIcon.JUICE,
@@ -71,33 +71,33 @@ class FoodIconTest {
         "Milch" to FoodIcon.MILK,
         "H-Vollmilch 3,5%" to FoodIcon.MILK,
         "Joghurt mild" to FoodIcon.YOGURT,
-        "Skyr Natur" to FoodIcon.YOGURT,
-        "Magerquark" to FoodIcon.YOGURT,
+        "Skyr Natur" to FoodIcon.SKYR,
+        "Magerquark" to FoodIcon.QUARK,
         "Bergkäse" to FoodIcon.CHEESE,
         "Ei" to FoodIcon.EGG,
         "Eier Freiland" to FoodIcon.EGG,
-        "Hähnchenbrustfilet" to FoodIcon.POULTRY,
-        "Putenbrust" to FoodIcon.POULTRY,
-        "Rinderhack" to FoodIcon.MEAT,
-        "Schweineschnitzel" to FoodIcon.MEAT,
+        "Hähnchenbrustfilet" to FoodIcon.CHICKEN_BREAST,
+        "Putenbrust" to FoodIcon.TURKEY,
+        "Rinderhack" to FoodIcon.GROUND_BEEF,
+        "Schweineschnitzel" to FoodIcon.SCHNITZEL,
         "Leberwurst" to FoodIcon.SAUSAGE,
         "Kochschinken" to FoodIcon.SAUSAGE,
         "Salami" to FoodIcon.SAUSAGE,
-        "Lachsfilet" to FoodIcon.FISH,
-        "Thunfisch" to FoodIcon.FISH,
-        "Vollkornbrot" to FoodIcon.BREAD,
-        "Weizenbrötchen" to FoodIcon.BREAD,
-        "Toast" to FoodIcon.BREAD,
+        "Lachsfilet" to FoodIcon.SALMON,
+        "Thunfisch" to FoodIcon.TUNA,
+        "Vollkornbrot" to FoodIcon.WHOLE_GRAIN,
+        "Weizenbrötchen" to FoodIcon.ROLL,
+        "Toast" to FoodIcon.TOAST,
         "Reis" to FoodIcon.RICE,
         "Basmatireis" to FoodIcon.RICE,
         "Bandnudeln" to FoodIcon.PASTA,
         "Pasta" to FoodIcon.PASTA,
-        "Haferflocken" to FoodIcon.CEREAL,
-        "Früchtemüsli" to FoodIcon.CEREAL,
+        "Haferflocken" to FoodIcon.OATS,
+        "Früchtemüsli" to FoodIcon.MUESLI,
         "Kartoffeln" to FoodIcon.POTATO,
-        "Apfel" to FoodIcon.FRUIT,
+        "Apfel" to FoodIcon.APPLE,
         "Obst" to FoodIcon.FRUIT,
-        "Himbeeren" to FoodIcon.BERRIES,
+        "Himbeeren" to FoodIcon.RASPBERRY,
         "Beeren" to FoodIcon.BERRIES,
         "Beerenmix" to FoodIcon.BERRIES,
         "Beer" to FoodIcon.BEER,
@@ -106,16 +106,16 @@ class FoodIconTest {
         "Shake mit Milch" to FoodIcon.SHAKE,
         "Shakemandel" to FoodIcon.SHAKE,
         "Rühl’s Protein Crispies" to FoodIcon.CEREAL,
-        "Haferporridge" to FoodIcon.CEREAL,
+        "Haferporridge" to FoodIcon.OATMEAL,
         "Peanut butter cups" to FoodIcon.CHOCOLATE,
         "Gemüse" to FoodIcon.VEGETABLE,
-        "Brokkoli" to FoodIcon.VEGETABLE,
+        "Brokkoli" to FoodIcon.BROCCOLI,
         "Salat" to FoodIcon.SALAD,
         "Kidney Bohnen" to FoodIcon.BEANS,
-        "Rote Linsen" to FoodIcon.BEANS,
+        "Rote Linsen" to FoodIcon.LENTILS,
         "Haselnüsse" to FoodIcon.NUTS,
-        "Mandeln" to FoodIcon.NUTS,
-        "Erdnüsse geröstet" to FoodIcon.NUTS,
+        "Mandeln" to FoodIcon.ALMONDS,
+        "Erdnüsse geröstet" to FoodIcon.PEANUTS,
         "Zartbitterschokolade" to FoodIcon.CHOCOLATE,
         "Eis" to FoodIcon.ICE_CREAM,
         "Kartoffelchips" to FoodIcon.CHIPS,
@@ -126,7 +126,7 @@ class FoodIconTest {
         "Weißbier" to FoodIcon.BEER,
         "Whey Protein" to FoodIcon.SHAKE,
         "Protein" to FoodIcon.SHAKE,
-        "Eiweißpulver Vanille" to FoodIcon.SHAKE,
+        "Eiweißpulver Vanille" to FoodIcon.SHAKE_VANILLA,
         "Müsliriegel" to FoodIcon.BAR,
         "Erdbeer Konfitüre" to FoodIcon.SPREAD,
         "Tomatensuppe" to FoodIcon.SOUP,
@@ -142,7 +142,7 @@ class FoodIconTest {
         "Vanilleeis" to FoodIcon.ICE_CREAM,
         "Wassereis" to FoodIcon.ICE_CREAM,
         "Barilla Spaghetti" to FoodIcon.PASTA,
-        "Saftige Hähnchenbrust" to FoodIcon.POULTRY,
+        "Saftige Hähnchenbrust" to FoodIcon.CHICKEN_BREAST,
         "Schweine Filet" to FoodIcon.MEAT,
         "Eggplant" to FoodIcon.VEGETABLE,
         "Hamburger" to FoodIcon.BURGER,
@@ -152,27 +152,27 @@ class FoodIconTest {
         "KÄSE" to FoodIcon.CHEESE,
         "Kase" to FoodIcon.CHEESE,
         "Kaese" to FoodIcon.CHEESE,
-        "Muesli" to FoodIcon.CEREAL,
+        "Muesli" to FoodIcon.MUESLI,
         "Hähnchen" to FoodIcon.POULTRY,
         "Haehnchen" to FoodIcon.POULTRY,
-        "Brötchen" to FoodIcon.BREAD,
+        "Brötchen" to FoodIcon.ROLL,
     )
 
     @Test fun `of several words the strongest wins, then the head of the name`() = guesses(
         // A whole compound or phrase that would read wrong by its parts.
-        "Erdnussbutter" to FoodIcon.SPREAD,
-        "Peanut butter" to FoodIcon.SPREAD,
+        "Erdnussbutter" to FoodIcon.PEANUT_BUTTER,
+        "Peanut butter" to FoodIcon.PEANUT_BUTTER,
         "Hafermilch" to FoodIcon.MILK,
         "Oat drink" to FoodIcon.MILK,
-        "Wassermelone" to FoodIcon.FRUIT,
+        "Wassermelone" to FoodIcon.WATERMELON,
         "Eistee Pfirsich" to FoodIcon.SODA,
         // A dish beats what it holds, a product its flavour, an animal its cut.
         "Pizza Salami" to FoodIcon.PIZZA_SALAMI,
         "Mini Pizza Salami" to FoodIcon.PIZZA_SALAMI,
         "Proteinriegel" to FoodIcon.BAR,
         "Joghurt Erdbeere" to FoodIcon.YOGURT,
-        "Schoko Müsli" to FoodIcon.CEREAL,
-        "Hähnchen Schnitzel" to FoodIcon.POULTRY,
+        "Schoko Müsli" to FoodIcon.MUESLI,
+        "Hähnchen Schnitzel" to FoodIcon.SCHNITZEL,
         "Protein Pudding" to FoodIcon.YOGURT,
         // Of the same kind the last one, the head: in a compound and in English.
         "Vollmilchschokolade" to FoodIcon.CHOCOLATE,
@@ -182,17 +182,17 @@ class FoodIconTest {
         "Butterkeks" to FoodIcon.COOKIE,
         "Erdnussflips" to FoodIcon.CHIPS,
         // What comes after a comma or a "mit", "im", "with" says how, not what.
-        "Thunfisch Filets im eigenen Saft" to FoodIcon.FISH,
-        "Greek yogurt, plain, whole milk" to FoodIcon.YOGURT,
+        "Thunfisch Filets im eigenen Saft" to FoodIcon.TUNA,
+        "Greek yogurt, plain, whole milk" to FoodIcon.GREEK_YOGURT,
         "Spaghetti mit Tomatensauce" to FoodIcon.PASTA,
     )
 
     @Test fun `a bar or a shake beats the flavour it is named for, wherever the flavour stands`() = guesses(
-        "DESIGNER PROTEIN BAR Peanut Butter Pretzel" to FoodIcon.BAR,
+        "DESIGNER PROTEIN BAR Peanut Butter Pretzel" to FoodIcon.BAR_PEANUT,
         "Protein Bar Nougat Creme" to FoodIcon.BAR,
-        "Erdnussbutter Proteinriegel" to FoodIcon.BAR,
-        "Erdnussbutter Riegel" to FoodIcon.BAR,
-        "Riegel Erdnussbutter" to FoodIcon.BAR,
+        "Erdnussbutter Proteinriegel" to FoodIcon.BAR_PEANUT,
+        "Erdnussbutter Riegel" to FoodIcon.BAR_PEANUT,
+        "Riegel Erdnussbutter" to FoodIcon.BAR_PEANUT,
         "Whey Peanut Butter" to FoodIcon.SHAKE,
         "Proteinpulver Schokocreme" to FoodIcon.SHAKE,
         "Eiweißpulver Eiskaffee" to FoodIcon.SHAKE,
@@ -213,7 +213,7 @@ class FoodIconTest {
         "Chocolate protein pudding" to FoodIcon.PROTEIN_PUDDING,
         "High Protein Pudding Vanille" to FoodIcon.YOGURT,
         "Schokopudding" to FoodIcon.YOGURT,
-        "High Protein Shake Schoko" to FoodIcon.SHAKE,
+        "High Protein Shake Schoko" to FoodIcon.SHAKE_CHOCOLATE,
     )
 
     @Test fun `Ehrmann pudding flavours work in German and English without changing other products`() = guesses(
@@ -232,7 +232,7 @@ class FoodIconTest {
         "Ehrmann High Protein Pudding Weiße Schokolade" to FoodIcon.EHRMANN_WHITE_CHOC,
         "Ehrmann High Protein White-Choc Style Pudding" to FoodIcon.EHRMANN_WHITE_CHOC,
         "Ehrmann High Protein Pudding" to FoodIcon.YOGURT,
-        "Ehrmann High Protein Shake Schoko" to FoodIcon.SHAKE,
+        "Ehrmann High Protein Shake Schoko" to FoodIcon.SHAKE_CHOCOLATE,
         "Dr. Oetker High Protein Pudding Schoko" to FoodIcon.PROTEIN_PUDDING,
     )
 
@@ -264,7 +264,7 @@ class FoodIconTest {
         "ANDECHSER BioSkyr Vanille 400 g" to FoodIcon.ANDECHSER_VANILLA,
         "Andechser Skyr Natur 500 g" to FoodIcon.ANDECHSER_JAR,
         "Andechser Natur Bio-Skyr im Pfandglas" to FoodIcon.ANDECHSER_JAR,
-        "Skyr Natur 500 g" to FoodIcon.YOGURT,
+        "Skyr Natur 500 g" to FoodIcon.SKYR,
         "Andechser Natur Joghurt Vanille" to FoodIcon.YOGURT,
     )
 
@@ -293,7 +293,7 @@ class FoodIconTest {
             "Pizza ohne Salami" to FoodIcon.PIZZA,
             "Pizza Surprise" to FoodIcon.PIZZA,
             "Pizzamehl" to FoodIcon.BREAD,
-            "Thunfisch im eigenen Saft" to FoodIcon.FISH,
+            "Thunfisch im eigenen Saft" to FoodIcon.TUNA,
             "Salami" to FoodIcon.SAUSAGE,
             "Diavolo" to null,
         )
@@ -360,24 +360,24 @@ class FoodIconTest {
             "4311501384268" to FoodIcon.YOGURT, // Gut & Günstig Joghurt
             "4311501457023" to FoodIcon.SPREAD, // Erdbeer Konfitüre: fruit-based-foods, …, jams, strawberry-jams
             "4311596436040" to FoodIcon.SODA, // Gut & Günstig Cola: …, colas, sweetened-beverages
-            "4311501705483" to FoodIcon.FISH, // Lachs
-            "4311501634295" to FoodIcon.CEREAL, // Schoko Müsli: …, chocolate-cereals, mueslis, mueslis-with-chocolate
+            "4311501705483" to FoodIcon.SALMON, // Lachs
+            "4311501634295" to FoodIcon.MUESLI, // Schoko Müsli: …, chocolate-cereals, mueslis, mueslis-with-chocolate
             "4311501078471" to FoodIcon.PIZZA_SPECIALE, // Pizza Speziale: frozen-foods, meals, …, frozen-pizzas
             "4311596421640" to FoodIcon.CHIPS, // Chips Paprika
-            "4313249419653" to FoodIcon.MEAT, // Hackfleisch Gemischt
+            "4313249419653" to FoodIcon.GROUND_BEEF, // Hackfleisch Gemischt
             "4311501133262" to FoodIcon.BAR, // Müsliriegel Schokolade: …, bars, cereal-bars, chocolate-cereal-bars
             "4311501099278" to FoodIcon.SPREAD, // Nuss Nougat Creme
-            // The rule is the most specific tag: a salmon lasagne is filed last under salmons.
-            "4311501668252" to FoodIcon.FISH,
+            // The dish name beats the salmon tag.
+            "4311501668252" to FoodIcon.LASAGNA,
         )
         for ((barcode, icon) in expected) assertEquals(barcode, icon, found(barcode).icon)
     }
 
-    @Test fun `a product without a category the table knows keeps none, and its name says it`() {
+    @Test fun `a specific name can identify a product even without categories`() {
         // Gut & Günstig Hähnchen Schnitzel has no categories at all.
         val schnitzel = found("4311501714768")
-        assertNull(schnitzel.icon)
-        assertEquals(FoodIcon.POULTRY, iconOf(schnitzel))
+        assertEquals(FoodIcon.SCHNITZEL, schnitzel.icon)
+        assertEquals(FoodIcon.SCHNITZEL, iconOf(schnitzel))
         // The answers saved before part E were asked without categories: no icon, the name's guess.
         val nutella = found("3017620422003")
         assertNull(nutella.icon)
@@ -413,7 +413,7 @@ class FoodIconTest {
     private val skyr = Food("off:4056489000006", "Skyr Natur", kcal = 60.0, source = FoodSource.SCANNED)
 
     @Test fun `a food shows its own icon, else the guess from its name, else the plate`() {
-        assertEquals(FoodIcon.YOGURT, iconOf(skyr))
+        assertEquals(FoodIcon.SKYR, iconOf(skyr))
         assertEquals(FoodIcon.BERRIES, iconOf(skyr.copy(icon = FoodIcon.BERRIES)))
         assertEquals(FoodIcon.PLATE, iconOf(skyr.copy(name = "Lunch at Anna's")))
     }
@@ -421,7 +421,7 @@ class FoodIconTest {
     @Test fun `an entry shows its food's icon while the food exists, else its own name's, quick kcal the plate`() {
         val entry = FoodEntry("e", skyr.id, "Skyr Natur", 450.0, kcal = 270, at = 0, day = "2026-11-27")
         assertEquals(FoodIcon.BERRIES, iconOfEntry(entry, skyr.copy(icon = FoodIcon.BERRIES)))
-        assertEquals(FoodIcon.YOGURT, iconOfEntry(entry, null))
+        assertEquals(FoodIcon.SKYR, iconOfEntry(entry, null))
         assertEquals(FoodIcon.PLATE, iconOfEntry(quickEntry(800, null, "", "q", 0, "2026-11-27"), null))
         assertEquals(FoodIcon.PIZZA, iconOfEntry(quickEntry(800, null, "Pizza at Luigi's", "q", 0, "2026-11-27"), null))
     }
@@ -452,7 +452,7 @@ class FoodIconTest {
         val state = (loadState(text) as Loaded.Ok).state
         assertEquals(listOf(null), state.foods.map { it.icon })
         assertEquals(emptyMap<String, String>(), state.plainIcons)
-        assertEquals(FoodIcon.YOGURT, iconOf(state.foods.single()))
+        assertEquals(FoodIcon.SKYR, iconOf(state.foods.single()))
         // Saved again, it gains only the empty choices of plain foods and the accent it always had, lime.
         val again = StateJson.parseToJsonElement(encodeState(state)).jsonObject
         val before = StateJson.parseToJsonElement(text).jsonObject
@@ -472,7 +472,7 @@ class FoodIconTest {
         val names = plain.associate { it.name to it.icon }
         assertEquals(FoodIcon.BANANA, names["Banana"])
         assertEquals(FoodIcon.RICE, names["Rice, white, cooked"])
-        assertEquals(FoodIcon.POULTRY, names["Chicken breast, grilled"])
+        assertEquals(FoodIcon.CHICKEN_BREAST, names["Chicken breast, grilled"])
         assertEquals(FoodIcon.SHAKE, names["Whey protein powder"])
     }
 
@@ -482,6 +482,72 @@ class FoodIconTest {
         assertEquals(listOf(FoodIcon.RICE, FoodIcon.PLATE), foods.map(::iconOf))
     }
 
+    @Test fun `German barcode names and categories from Edeka products`() {
+        // Open Food Facts v2 responses saved in December 2026. Some omit categories or use a shorter default name.
+        val expected = mapOf(
+            "4311596412006" to FoodIcon.OATS,
+            "4311501112250" to FoodIcon.CHICKEN_BREAST,
+            "4311501114148" to FoodIcon.QUARK,
+            "4311501115367" to FoodIcon.COTTAGE_CHEESE,
+            "4311501072912" to FoodIcon.SHAKE_VANILLA,
+            "4311501026281" to FoodIcon.TUNA,
+            "4311501026311" to FoodIcon.TUNA,
+            "4311501653333" to FoodIcon.TUNA,
+            "4311596641604" to FoodIcon.BAR_CHOCOLATE,
+            "4311596015719" to FoodIcon.SHAKE_VANILLA,
+        )
+        for ((code, picture) in expected) assertEquals(code, picture, iconOf(found(code)))
+        val bar = productAnswer("4311596641604", 200, saved("product/4311596641604.json"), "de") as ProductAnswer.Found
+        assertTrue(bar.food.name.startsWith("Active Protein Bar"))
+        assertEquals(FoodIcon.BAR_CHOCOLATE, bar.food.icon)
+    }
+
+    @Test fun `German shelf names work on scans and search hits without calories`() {
+        val examples = listOf(
+            Triple("4311596412006", "Haferflocken extra zart", FoodIcon.OATS),
+            Triple("4311501112250", "Hähnchenbrustfilets", FoodIcon.CHICKEN_BREAST),
+            Triple("4311501114148", "Speisequark Magerstufe 250g", FoodIcon.QUARK),
+            Triple("4311501115367", "Körniger Frischkäse 20% Fett i. Tr.", FoodIcon.COTTAGE_CHEESE),
+        )
+        for ((code, name, icon) in examples) {
+            val fields = """"code":"$code","product_name_de":"$name","brands":"GUT&GÜNSTIG""""
+            val scan = """{"product":{$fields,"nutriments":{"energy-kcal_100g":100}}}"""
+            val food = (productAnswer(code, 200, scan) as ProductAnswer.Found).food
+            assertEquals(name, food.name)
+            assertEquals(name, icon, iconOf(food))
+            val search = """{"hits":[{$fields,"product_name":"Product"}]}"""
+            val hit = (searchAnswer(200, search, "de") as SearchAnswer.Found).hits.single()
+            assertEquals(name, hit.name)
+            assertEquals(name, icon, iconOfHit(hit))
+        }
+    }
+
+    @Test fun `German meals and flavours keep their own picture`() = guesses(
+        "GUT & GÜNSTIG Rührei" to FoodIcon.SCRAMBLED_EGGS,
+        "Frische Haehnchenbrustfilets" to FoodIcon.CHICKEN_BREAST,
+        "Joghurt griechischer Art" to FoodIcon.GREEK_YOGURT,
+        "Hüttenkäse" to FoodIcon.COTTAGE_CHEESE,
+        "Hähnchen mit Reis und Gemüse" to FoodIcon.CHICKEN_RICE,
+        "Reis mit Rindfleisch" to FoodIcon.BEEF_RICE,
+        "Lachs Reis Bowl" to FoodIcon.SALMON_RICE,
+        "Gemüsereis" to FoodIcon.VEGGIE_RICE,
+        "Nudeln mit Pesto" to FoodIcon.PESTO_PASTA,
+        "Protein Drink Erdbeere" to FoodIcon.SHAKE_STRAWBERRY,
+        "Whey Banane" to FoodIcon.SHAKE_BANANA,
+        "Proteinshake Pistazie" to FoodIcon.SHAKE_PISTACHIO,
+        "Eiweißriegel Schoko" to FoodIcon.BAR_CHOCOLATE,
+        "Proteinriegel Cookies & Cream" to FoodIcon.BAR_COOKIE,
+        "Protein Bar Salted Caramel" to FoodIcon.BAR_CARAMEL,
+        "Döner Kebab" to FoodIcon.DOENER,
+        "Leberkässemmel" to FoodIcon.LEBERKAESE,
+        "Münchner Weißwürste" to FoodIcon.WEISSWURST,
+        "Kartoffelsalat" to FoodIcon.POTATO_SALAD,
+        "Currywurst" to FoodIcon.CURRYWURST,
+        "Chips Paprika" to FoodIcon.CHIPS,
+        "Erdbeer Joghurt" to FoodIcon.YOGURT,
+        "Pizza Thunfisch" to FoodIcon.PIZZA_TONNO,
+    )
+
     // The pictures
 
     @Test fun `FoodIcon, the pictures in res and the sheets of cut_py name the same pictures`() {
@@ -490,7 +556,7 @@ class FoodIconTest {
         val script = File("../scripts/food-icons/cut.py").readText()
         val sheets = Regex("""SHEETS = \[(.*?)\n\]""", RegexOption.DOT_MATCHES_ALL).find(script)?.groupValues?.get(1).orEmpty()
         val cut = Regex(""""([a-z_]+)"""").findAll(sheets).map { it.groupValues[1] }.toList()
-        assertEquals(65, enum.size)
+        assertEquals(161, enum.size)
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)

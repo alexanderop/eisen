@@ -44,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
@@ -151,7 +152,7 @@ internal fun FoodSheets(model: Model, dispatch: (Msg) -> Unit) {
     when (val sheet = model.food.sheet) {
         null -> Unit
         is FoodSheet.Amount -> AmountSheet(model, sheet, dispatch, close)
-        is FoodSheet.Quick -> QuickSheet(sheet.target, model.state.dailies.size < MAX_DAILIES, changing(model, sheet.target), minuteOfDay(model.now, model.zone), model.zone, dispatch, close)
+        is FoodSheet.Quick -> QuickSheet(model, sheet.target, model.state.dailies.size < MAX_DAILIES, changing(model, sheet.target), minuteOfDay(model.now, model.zone), model.zone, dispatch, close)
         is FoodSheet.Own -> OwnSheet(sheet, sheet.id?.let { id -> model.state.foods.firstOrNull { it.id == id } }, dispatch, close)
         FoodSheet.Goal -> NutritionGoalSheet(model, dispatch, close)
         is FoodSheet.Barcode -> BarcodeSheet(sheet.note, dispatch, close)
@@ -257,6 +258,9 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
                 Text("per 100 ${food.unit.label}", color = EisenColors.MutedForeground)
             }
         }
+        if (sheet.target is AmountFor.Entry) {
+            foodEntry(model, sheet.target.id)?.let { WhyPicture(model, dispatch, it.foodId, it.name) }
+        }
         if (sheet.target == AmountFor.Plate && plateItemOfFood(model, food.id) != null) {
             Text("Already on your plate. Add another portion?", color = EisenColors.Warn, fontWeight = FontWeight.SemiBold)
         }
@@ -313,12 +317,16 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
  */
 @Composable
 private fun PictureButton(icon: FoodIcon, enabled: Boolean, onOpen: () -> Unit) {
+    val focus = LocalFocusManager.current
     Box(
         Modifier
             .size(HeaderIconSize + 8.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(EisenColors.Muted)
-            .then(if (enabled) Modifier.clickable(role = Role.Button, onClickLabel = "Change the picture") { onOpen() } else Modifier)
+            .then(if (enabled) Modifier.clickable(role = Role.Button, onClickLabel = "Change the picture") {
+                focus.clearFocus()
+                onOpen()
+            } else Modifier)
             .semantics(mergeDescendants = true) { contentDescription = "Picture: ${icon.label}" },
         contentAlignment = Alignment.Center,
     ) {
@@ -331,7 +339,7 @@ private fun PictureButton(icon: FoodIcon, enabled: Boolean, onOpen: () -> Unit) 
  * [entry]: the quick entry or plate item it changes, null for a new one, which [target] logs or puts on the plate.
  */
 @Composable
-private fun QuickSheet(target: AmountFor, canSchedule: Boolean, entry: io.github.alexanderop.eisen.feature.food.FoodEntry?, now: Int, zone: java.time.ZoneId, dispatch: (Msg) -> Unit, close: () -> Unit) {
+private fun QuickSheet(model: Model, target: AmountFor, canSchedule: Boolean, entry: io.github.alexanderop.eisen.feature.food.FoodEntry?, now: Int, zone: java.time.ZoneId, dispatch: (Msg) -> Unit, close: () -> Unit) {
     var kcal by rememberSaveable { mutableIntStateOf(entry?.kcal ?: 0) }
     // -1: no time of its own (yet).
     var minute by rememberSaveable { mutableIntStateOf(entry?.let { entryMinute(it, zone) } ?: -1) }
@@ -356,7 +364,12 @@ private fun QuickSheet(target: AmountFor, canSchedule: Boolean, entry: io.github
         PrimaryButton(confirmText(target, kcal), enabled = kcal > 0) {
             dispatch(Msg.Food.SaveQuick(kcal, protein.takeIf { it > 0 }, name, minute.takeIf { it >= 0 && target is AmountFor.Entry }))
         }
-        if (target is AmountFor.Entry) EntryActions(target, canSchedule, dispatch)
+        if (target is AmountFor.Entry) {
+            if (entry != null && entry.name != io.github.alexanderop.eisen.feature.food.QUICK_NAME) {
+                WhyPicture(model, dispatch, entry.foodId, entry.name)
+            }
+            EntryActions(target, canSchedule, dispatch)
+        }
         if (target is AmountFor.OnPlate) SecondaryButton("Remove from selection") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
     }
 }

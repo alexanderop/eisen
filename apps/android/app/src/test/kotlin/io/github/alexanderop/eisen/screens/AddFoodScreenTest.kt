@@ -53,6 +53,20 @@ class AddFoodScreenTest {
         assertEquals(json("""[["Skyr Natur", 225, 135]]"""), savedRows("foodLog", "name", "amount", "kcal"))
     }
 
+    @Test fun `German picture search narrows the grid and applies a manual choice`() = with(screen) {
+        tap("+ Add food")
+        tap("New food")
+        tap("Name")
+        type("Haferflocken extra zart")
+        tap("Picture: Rolled oats")
+        tap("Find a picture")
+        type("Haehnchenbrust")
+        has("Chicken breast")
+        gone("Rolled oats")
+        tap("Chicken breast")
+        has("Picture: Chicken breast")
+    }
+
     @Test fun `the Schoko cup follows a new food into the diary and can be picked again`() {
         val name = "Dr. Oetker High Protein Pudding Schoko"
         screen.tap("+ Add food")

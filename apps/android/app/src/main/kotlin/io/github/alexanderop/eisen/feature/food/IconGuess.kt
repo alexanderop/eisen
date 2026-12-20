@@ -18,7 +18,7 @@ import java.util.Locale
  * English name: "milk chocolate" is chocolate, "chocolate milk" is milk), then the longest. So:
  * - "Pizza Salami" is a pizza: a dish beats what it holds (a [Kind.PRODUCT]).
  * - "Joghurt Erdbeere" is a yogurt: a product beats a flavour or an ingredient.
- * - "Hähnchen Schnitzel" is chicken: the animal beats the cut.
+ * - "Hähnchen Schnitzel" gets the schnitzel picture, while a generic fillet uses the animal.
  * - "Proteinriegel" is a bar, "Protein Pudding" a yogurt: protein alone is a shake, as an ingredient.
  * - "Protein Bar Peanut Butter Pretzel" is a bar, "Whey Peanut Butter" a shake: the form ([Kind.FORM]) beats its flavour.
  * - "Hafermilch" and "oat drink" are milk; "Erdnussbutter" and "peanut butter" a spread; "Milchreis" is rice, not ice
@@ -61,6 +61,92 @@ private fun words(icon: FoodIcon, kind: Kind, vararg specs: String): List<Word> 
 }
 
 private val NAME_WORDS: List<Word> = listOf(
+    // Exact names precede equally ranked generic words. A flavour alone cannot beat a product.
+    words(FoodIcon.BOILED_EGG, Kind.EXCEPTION, "=gekochtes ei", "=gekochte eier", "=hartgekochtes ei", "=fruhstucksei", "=boiled egg", "=boiled eggs", "=egg hard boiled"),
+    words(FoodIcon.FRIED_EGG, Kind.EXCEPTION, "=spiegelei", "=spiegeleier", "=fried egg", "=fried eggs", "=egg fried"),
+    words(FoodIcon.SCRAMBLED_EGGS, Kind.EXCEPTION, "=ruhrei", "=ruhreier", "=scrambled eggs", "=scrambled egg", "=eggs scrambled"),
+    words(FoodIcon.OMELETTE, Kind.EXCEPTION, "=omelett", "=omelette", "=omelet"),
+    words(FoodIcon.EGG_WHITE, Kind.EXCEPTION, "=eiklar", "=flussigeiweiss", "=egg white", "=egg whites"),
+    words(FoodIcon.CHICKEN_BREAST, Kind.INGREDIENT, "=hahnchenbrust", "=hahnchenbrustfilet", "=hahnchenbrustfilets", "=huhnerbrust", "=pouletbrust", "=hahnchen brust", "=hahnchen brustfilet", "=hahnchen brustfilets", "=hahnchen innenfilets", "=hahncheninnenfilets", "=chicken breast", "=chicken breasts"),
+    words(FoodIcon.STEAK, Kind.INGREDIENT, "=steak", "=steaks", "=rindersteak", "=rumpsteak", "=huftsteak", "=rinderhuftsteak", "=entrecote", "=ribeye"),
+    words(FoodIcon.GROUND_BEEF, Kind.INGREDIENT, "=hackfleisch", "=rinderhack", "=rinderhackfleisch", "=rindfleischhack", "=gemischtes hack", "=ground beef", "=minced beef", "=minced meat", "=beef mince"),
+    words(FoodIcon.TURKEY, Kind.INGREDIENT, "=pute", "=putenbrust", "=putenbrustfilet", "=putenbrustfilets", "=truthahn", "=turkey"),
+    words(FoodIcon.SCHNITZEL, Kind.DISH, "=schnitzel", "=schweineschnitzel", "=hahnchenschnitzel", "=putenschnitzel"),
+    words(FoodIcon.BACON, Kind.INGREDIENT, "=bacon", "=fruhstucksspeck", "=speck"),
+    words(FoodIcon.SALMON, Kind.INGREDIENT, "=lachs", "=lachsfilet", "=lachsfilets", "=wildlachs", "=wildlachsfilets", "=raucherlachs", "=graved lachs", "=salmon"),
+    words(FoodIcon.TUNA, Kind.INGREDIENT, "=thunfisch", "=thunfischfilets", "=tunfisch", "=weisser thun", "=tuna"),
+    words(FoodIcon.WHITE_FISH, Kind.INGREDIENT, "=kabeljau", "=kabeljaufilet", "=seelachs", "=alaska seelachsfilets", "=seelachsfilet", "=seelachsfilets", "=pollock", "=cod", "=haddock", "=tilapia", "=white fish"),
+    words(FoodIcon.SHRIMP, Kind.INGREDIENT, "=garnelen", "=garnele", "=riesengarnelen", "=scampi", "=shrimps", "=shrimp", "=prawns"),
+    words(FoodIcon.FISH_FINGERS, Kind.INGREDIENT, "=fischstabchen", "=fish fingers", "=fish sticks"),
+    words(FoodIcon.APPLE, Kind.INGREDIENT, "=apfel", "=apfelstucke", "=apple", "=apples"),
+    words(FoodIcon.ORANGE, Kind.INGREDIENT, "=orange", "=orangen", "=oranges"),
+    words(FoodIcon.GRAPES, Kind.EXCEPTION, "=trauben", "=weintrauben", "=tafeltrauben", "=grapes"),
+    words(FoodIcon.MANGO, Kind.INGREDIENT, "=mango", "=mangos"),
+    words(FoodIcon.KIWI, Kind.INGREDIENT, "=kiwi", "=kiwis"),
+    words(FoodIcon.WATERMELON, Kind.EXCEPTION, "=wassermelone", "=watermelon"),
+    words(FoodIcon.PINEAPPLE, Kind.EXCEPTION, "=ananas", "=pineapple"),
+    words(FoodIcon.AVOCADO, Kind.INGREDIENT, "=avocado", "=avocados"),
+    words(FoodIcon.BROCCOLI, Kind.INGREDIENT, "=brokkoli", "=broccoli", "=brokkoliroschen"),
+    words(FoodIcon.CUCUMBER, Kind.EXCEPTION, "=gurke", "=gurken", "=salatgurke", "=salatgurken", "=cucumber"),
+    words(FoodIcon.TOMATO, Kind.INGREDIENT, "=tomate", "=tomaten", "=rispentomaten", "=cherrytomaten", "=cocktailtomaten", "=tomato", "=tomatoes"),
+    words(FoodIcon.CARROT, Kind.INGREDIENT, "=karotte", "=karotten", "=mohre", "=mohren", "=carrot", "=carrots"),
+    words(FoodIcon.PEPPER, Kind.INGREDIENT, "=paprika", "=spitzpaprika", "=paprikaschoten", "=bell pepper", "=bell peppers"),
+    words(FoodIcon.MUSHROOM, Kind.INGREDIENT, "=champignons", "=pilze", "=mushroom", "=mushrooms"),
+    words(FoodIcon.SPINACH, Kind.INGREDIENT, "=spinat", "=blattspinat", "=rahmspinat", "=spinach"),
+    words(FoodIcon.PEAR, Kind.INGREDIENT, "=birne", "=birnen", "=pear", "=pears"),
+    words(FoodIcon.OATMEAL, Kind.PRODUCT, "=porridge", "=haferporridge", "=haferbrei", "=oatmeal"),
+    words(FoodIcon.OVERNIGHT_OATS, Kind.EXCEPTION, "=overnight oats", "=overnightoats"),
+    words(FoodIcon.GRANOLA, Kind.PRODUCT, "=granola", "=knuspermusli", "=crunchy musli"),
+    words(FoodIcon.MUESLI, Kind.PRODUCT, "=musli", "=fruchtemusli", "=schokomusli", "=birchermusli"),
+    words(FoodIcon.CORNFLAKES, Kind.PRODUCT, "=cornflakes", "=corn flakes"),
+    words(FoodIcon.OATS, Kind.PRODUCT, "=haferflocken", "=hafer flocken", "=kernige flocken", "=oats", "=rolled oats"),
+    words(FoodIcon.SKYR, Kind.PRODUCT, "=skyr", "=bioskyr"),
+    words(FoodIcon.QUARK, Kind.PRODUCT, "=quark", "=magerquark", "=speisequark", "=speisequarkzubereitung"),
+    words(FoodIcon.COTTAGE_CHEESE, Kind.EXCEPTION, "=huttenkase", "korniger frischkase", "kornige frischkase", "=kornigen frischkase", "=cottage cheese"),
+    words(FoodIcon.GREEK_YOGURT, Kind.EXCEPTION, "=griechischer joghurt", "=griechisches joghurt", "=joghurt griechischer art", "=joghurt nach griechischer art", "=greek yogurt", "=greek yoghurt"),
+    words(FoodIcon.ROLL, Kind.PRODUCT, "=brotchen", "=weizenbrotchen", "=semmel", "=semmeln", "=kaiserbrotchen", "=kaisersemmel", "=bread roll"),
+    words(FoodIcon.PRETZEL, Kind.PRODUCT, "=breze", "=brezn", "=brezel", "=laugenbrezel", "=laugenbrezeln", "=pretzel", "=pretzels"),
+    words(FoodIcon.TOAST, Kind.PRODUCT, "=toast", "=toastbrot", "=buttertoast", "=vollkorntoast", "=sandwichtoast"),
+    words(FoodIcon.WHOLE_GRAIN, Kind.PRODUCT, "=vollkornbrot", "=roggenvollkornbrot", "=mehrkornbrot", "=kornerbrot", "=whole grain bread", "=whole wheat bread", "=wholegrain bread", "=multigrain bread"),
+    words(FoodIcon.BAGEL, Kind.PRODUCT, "=bagel", "=bagels"),
+    words(FoodIcon.WRAP, Kind.PRODUCT, "=wrap", "=wraps", "=tortilla", "=tortillas", "=weizentortillas"),
+    words(FoodIcon.CROISSANT, Kind.PRODUCT, "=croissant", "=croissants", "=buttercroissant", "=buttercroissants"),
+    words(FoodIcon.BOLOGNESE, Kind.DISH, "=bolognese", "=spaghetti bolognese"),
+    words(FoodIcon.CARBONARA, Kind.DISH, "=carbonara"),
+    words(FoodIcon.PESTO_PASTA, Kind.DISH, "=pasta pesto", "=pesto pasta", "=pesto penne", "=spaghetti pesto"),
+    words(FoodIcon.LASAGNA, Kind.DISH, "=lasagne", "=lasagna", "=lachslasagne", "=gemuselasagne"),
+    words(FoodIcon.TORTELLINI, Kind.PRODUCT, "=tortellini", "=tortelloni"),
+    words(FoodIcon.MAC_CHEESE, Kind.DISH, "=mac cheese", "=mac and cheese", "=mac n cheese", "=macaroni and cheese"),
+    words(FoodIcon.ESPRESSO, Kind.PRODUCT, "=espresso"),
+    words(FoodIcon.CAPPUCCINO, Kind.PRODUCT, "=cappuccino"),
+    words(FoodIcon.LATTE, Kind.PRODUCT, "=latte", "=milchkaffee", "=caffe latte", "=latte macchiato"),
+    words(FoodIcon.MATCHA, Kind.EXCEPTION, "=matcha", "=matcha latte"),
+    words(FoodIcon.TEA, Kind.PRODUCT, "=tee", "=schwarztee", "=gruntee", "=krautertee", "=pfefferminztee", "=fruchtetee", "=tea"),
+    words(FoodIcon.ALMONDS, Kind.INGREDIENT, "=mandel", "=mandeln", "=mandelkerne", "=almond", "=almonds"),
+    words(FoodIcon.CASHEWS, Kind.INGREDIENT, "=cashew", "=cashews", "=cashewkerne"),
+    words(FoodIcon.WALNUTS, Kind.INGREDIENT, "=walnuss", "=walnusse", "=walnusskerne", "=walnut", "=walnuts"),
+    words(FoodIcon.PEANUT_BUTTER, Kind.EXCEPTION, "=erdnussbutter", "=erdnussmus", "=erdnusscreme", "=peanut butter"),
+    words(FoodIcon.ALMOND_BUTTER, Kind.EXCEPTION, "=mandelmus", "=mandelbutter", "=almond butter"),
+    words(FoodIcon.DOENER, Kind.DISH, "=doner", "=donerkebab", "=donertasche", "=kebab", "=doner kebab"),
+    words(FoodIcon.LEBERKAESE, Kind.DISH, "=leberkassemmel", "=leberkasesemmel", "=leberkasbrotchen", "=leberkasebrotchen", "=leberkase semmel", "=fleischkasebrotchen"),
+    words(FoodIcon.CURRYWURST, Kind.DISH, "=currywurst", "=curry wurst"),
+    words(FoodIcon.WEISSWURST, Kind.PRODUCT, "=weisswurst", "=weisswurste", "=munchner weisswurste"),
+    words(FoodIcon.POTATO_SALAD, Kind.DISH, "=kartoffelsalat", "=kartoffel salat", "=potato salad"),
+    words(FoodIcon.FRIES, Kind.PRODUCT, "=pommes", "=pommes frites", "=french fries", "=fries"),
+    words(FoodIcon.STRAWBERRY, Kind.INGREDIENT, "=erdbeere", "=erdbeeren", "=strawberry", "=strawberries"),
+    words(FoodIcon.BLUEBERRY, Kind.INGREDIENT, "=heidelbeeren", "=blaubeeren", "=kulturheidelbeeren", "=blueberry", "=blueberries"),
+    words(FoodIcon.RASPBERRY, Kind.INGREDIENT, "=himbeeren", "=himbeere", "=raspberry", "=raspberries"),
+    words(FoodIcon.PEANUTS, Kind.INGREDIENT, "=erdnuss", "=erdnusse", "=peanuts", "=peanut"),
+    words(FoodIcon.MOZZARELLA, Kind.PRODUCT, "=mozzarella", "=buffelmozzarella"),
+    words(FoodIcon.FETA, Kind.PRODUCT, "=feta", "=schafskase"),
+    words(FoodIcon.PARMESAN, Kind.PRODUCT, "=parmesan", "=parmigiano", "=grana padano"),
+    words(FoodIcon.GOUDA, Kind.PRODUCT, "=gouda"),
+    words(FoodIcon.CHICKPEAS, Kind.INGREDIENT, "=kichererbsen", "=chickpeas"),
+    words(FoodIcon.LENTILS, Kind.INGREDIENT, "=linsen", "=berg linsen", "=berglinsen", "=lentils"),
+    words(FoodIcon.SWEET_POTATO, Kind.PRODUCT, "=susskartoffel", "=susskartoffeln", "=sweet potatoes", "=sweet potato"),
+    words(FoodIcon.HUMMUS, Kind.INGREDIENT, "=hummus", "=humus"),
+    words(FoodIcon.SHAKE, Kind.FORM, "protein drink", "proteindrink", "eiweissdrink", "milchshake"),
+    words(FoodIcon.BAR, Kind.FORM, "eiweissriegel"),
     // Exceptions: whole compounds and phrases.
     words(FoodIcon.SPREAD, Kind.EXCEPTION, "-erdnussbutter", "peanut butter", "-nussbutter", "almond butter", "-mandelmus", "-nussmus", "nuss nougat", "nougat creme", "-nougatcreme", "-schokocreme", "chocolate spread"),
     words(FoodIcon.MILK, Kind.EXCEPTION, "oat drink", "oat milk", "-haferdrink", "-sojadrink", "soy drink", "almond drink", "-mandeldrink", "-reisdrink", "rice drink", "oatly", "coconut milk", "-kaffeesahne"),
@@ -193,6 +279,7 @@ internal val FoodIcon.isProteinPudding: Boolean
     get() = this == FoodIcon.PROTEIN_PUDDING || this in ehrmannCups.values
 
 private val packageIcons = ehrmannCups + mapOf(
+    "4311596015719" to FoodIcon.SHAKE_VANILLA, // Eat me! Vanilla Vibe, filed as a dairy drink.
     "4023600017236" to FoodIcon.MILCHREIS_ZIMT,
     "4104060030772" to FoodIcon.ANDECHSER_SKYR,
     "4104060030789" to FoodIcon.ANDECHSER_VANILLA,
@@ -279,11 +366,65 @@ fun guessIcon(name: String, brand: String = "", barcode: String? = null): FoodIc
     packageIcon(name, brand, barcode) ?: pizzaIcon(name) ?: guessCategory(name)
 
 /** Match the head of the name first, then the whole name. */
-private fun guessCategory(name: String): FoodIcon? {
+internal fun guessCategory(name: String): FoodIcon? {
     val text = normalName(name)
     val all = tokens(text)
     val cut = all.drop(1).firstOrNull { it.text in AFTER_THE_HEAD }?.start
     val comma = text.indexOf(',').takeIf { it > 0 }
     val head = listOfNotNull(cut, comma).minOrNull()?.let { text.substring(0, it) }
-    return head?.let(::guessIn) ?: guessIn(text)
+    val base = head?.let(::guessIn) ?: guessIn(text)
+    val terms = all.map { it.text }
+    if (base == FoodIcon.BAR || base == FoodIcon.SHAKE) return flavouredIcon(base, terms)
+    if ("reis" in terms || "rice" in terms || "reisbowl" in terms || "gemusereis" in terms) {
+        terms.firstNotNullOfOrNull { riceProteins[it] }?.let { return it }
+        if (terms.any { it in riceVegetables }) return FoodIcon.VEGGIE_RICE
+    }
+    if ("pesto" in terms && terms.any { it in pastaNames }) return FoodIcon.PESTO_PASTA
+    return base
+}
+
+private val pastaNames = setOf("pasta", "spaghetti", "penne", "nudeln", "fusilli")
+private val riceVegetables = setOf("gemuse", "gemusereis", "veggie", "vegetables", "vegetable", "brokkoli", "broccoli")
+private val riceProteins = mapOf(
+    "chicken" to FoodIcon.CHICKEN_RICE, "hahnchen" to FoodIcon.CHICKEN_RICE, "huhn" to FoodIcon.CHICKEN_RICE,
+    "hahnchenbrust" to FoodIcon.CHICKEN_RICE, "hahnchenbrustfilet" to FoodIcon.CHICKEN_RICE,
+    "beef" to FoodIcon.BEEF_RICE, "rind" to FoodIcon.BEEF_RICE, "rindfleisch" to FoodIcon.BEEF_RICE,
+    "lachs" to FoodIcon.SALMON_RICE, "salmon" to FoodIcon.SALMON_RICE, "lachsfilet" to FoodIcon.SALMON_RICE,
+)
+
+// Only flavour a known bar or shake. A chocolate muesli bar stays a cereal bar.
+private fun flavouredIcon(base: FoodIcon, terms: List<String>): FoodIcon {
+    fun has(vararg starts: String) = terms.any { term -> starts.any { term.startsWith(it) } }
+    val chocolate = has("schoko", "choc", "kakao", "cocoa")
+    return when (base) {
+        FoodIcon.BAR -> when {
+            has("musliriegel", "granola", "musli") -> base
+            has("cookie", "keks") -> FoodIcon.BAR_COOKIE
+            has("peanut", "erdnuss") -> FoodIcon.BAR_PEANUT
+            has("karamell", "caramel") -> FoodIcon.BAR_CARAMEL
+            chocolate -> FoodIcon.BAR_CHOCOLATE
+            else -> base
+        }
+        FoodIcon.SHAKE -> when {
+            has("pistaz", "pistach") -> FoodIcon.SHAKE_PISTACHIO
+            has("erdbeer", "strawber") -> FoodIcon.SHAKE_STRAWBERRY
+            has("banan") -> FoodIcon.SHAKE_BANANA
+            has("vanill") -> FoodIcon.SHAKE_VANILLA
+            chocolate && !has("schokopudding", "schokocreme") -> FoodIcon.SHAKE_CHOCOLATE
+            else -> base
+        }
+        else -> base
+    }
+}
+
+/** Use the same German and English vocabulary for the picker as for a typed food. */
+internal fun matchingPictures(query: String): List<FoodIcon> {
+    if (query.isBlank()) return FoodIcon.entries
+    val term = normalName(query.trim())
+    val matches = NAME_WORDS.filter { it.parts.joinToString(" ").contains(term) }.mapTo(mutableSetOf()) { it.icon }
+    val best = guessIcon(term)
+    return listOfNotNull(best) + FoodIcon.entries.filter {
+        it != best && (it in matches || it.family in matches || normalName(it.label).contains(term) ||
+            normalName(it.family?.label.orEmpty()).contains(term))
+    }
 }

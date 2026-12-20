@@ -8,6 +8,7 @@ import io.github.alexanderop.eisen.feature.food.PRODUCT_FIELDS
 import io.github.alexanderop.eisen.feature.food.ProductAnswer
 import io.github.alexanderop.eisen.feature.food.SEARCH_PAGE_SIZE
 import io.github.alexanderop.eisen.feature.food.SearchAnswer
+import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.SearchHit
 import io.github.alexanderop.eisen.feature.food.countryTag
 import io.github.alexanderop.eisen.feature.food.searchFields
@@ -126,7 +127,7 @@ class OpenFoodFactsTest {
         assertTrue(germany.size in 10..SEARCH_PAGE_SIZE)
         // Search-a-licious leaves `nutriments` out of these hits: each is looked up by its barcode when picked.
         assertTrue(germany.all { it.food == null })
-        assertEquals(SearchHit("4337185761638", "Skyr natur", "K Classic", null), germany.first { it.barcode == "4337185761638" })
+        assertEquals(SearchHit("4337185761638", "Skyr natur", "K Classic", null, FoodIcon.SKYR), germany.first { it.barcode == "4337185761638" })
         assertEquals("Ehrmann", germany.first { it.barcode == "4002971296808" }.brand)
         // The product that hit is, by its barcode, has them.
         val product = (productAnswer("4337185761638", 200, saved("product/4337185761638.json")) as ProductAnswer.Found).food
@@ -159,7 +160,7 @@ class OpenFoodFactsTest {
 
     @Test fun `the fields asked for include the quantity, without which the pack is left out`() {
         val fields = PRODUCT_FIELDS.split(',')
-        assertTrue(fields.containsAll(listOf("quantity", "product_quantity", "nutriments", "serving_quantity", "brands", "product_name")))
+        assertTrue(fields.containsAll(listOf("quantity", "product_quantity", "nutriments", "serving_quantity", "brands", "product_name", "product_name_de")))
     }
 
     @Test fun `the rate limits count the requests of the last minute`() {

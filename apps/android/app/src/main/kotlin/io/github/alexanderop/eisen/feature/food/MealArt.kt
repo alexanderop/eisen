@@ -162,7 +162,10 @@ private val shakeExtras = toppings + setOf(MILK, WATER, OAT, COFFEE, POWDER)
 /** Match the whole group, including optional sides. A timestamp alone is never evidence of a dish. */
 fun recognizeMeal(items: List<MealItem>, icon: (MealItem) -> FoodIcon = { guessIcon(it.name) ?: FoodIcon.PLATE }): MealArt? {
     if (items.size !in 2..MAX_PLATE_ITEMS) return null
-    val kinds = items.map { ingredient(it.name, icon(it)) }
+    val kinds = items.map { item ->
+        val picture = icon(item)
+        ingredient(item.name, picture.family ?: picture)
+    }
     val foods = kinds.toSet()
     if (UNKNOWN in foods || foods.size < 2) return null
     fun fits(vararg required: Ingredient, extras: Set<Ingredient> = emptySet()) =

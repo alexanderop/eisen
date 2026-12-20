@@ -48,6 +48,7 @@ import io.github.alexanderop.eisen.feature.food.plateItemOf
 import io.github.alexanderop.eisen.feature.food.plateItemOfMeal
 import io.github.alexanderop.eisen.feature.food.plateItemWithAmount
 import io.github.alexanderop.eisen.feature.food.quickPlateItem
+import io.github.alexanderop.eisen.feature.food.PictureOrigin
 
 /*
  * The food log: the Food screen, its sheets, the scanner's answer and Open Food Facts. The one place the Food
@@ -248,6 +249,12 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         Msg.Food.SubmitSearch -> onlineAfter(timed, OnlineEvent.Submit, env)
         is Msg.Food.Searched -> onlineAfter(model, OnlineEvent.Answer(msg.query, msg.answer), env)
         Msg.Food.OpenCredit -> if (!open) model.only() else timed.food { it.copy(sheet = FoodSheet.Credit) }.only()
+        is Msg.Food.CopyPictures -> if (msg.text.isBlank()) model.only() else model and listOf(Cmd.Ui(UiEvent.CopyText(msg.text)))
+        is Msg.Food.ReviewPicture -> {
+            val food = knownFood(model, msg.foodId) ?: return model.only()
+            if (model.state.foodLog.none { it.foodId == food.id }) return model.only()
+            model.withPicture(food.copy(icon = msg.icon, pictureOrigin = msg.origin)).only()
+        }
         // The day on screen as Markdown. Nothing of the app changes: the text is worked out again for "Share".
         Msg.Food.CopyDay, Msg.Food.ShareDay -> {
             val day = openFoodDay(model) ?: return model.only()
@@ -328,7 +335,7 @@ fun knownFood(model: Model, id: String): Food? =
 
 /** A plain food with the picture the lifter chose for it, if he chose one. */
 internal fun withPlainIcon(model: Model, food: Food): Food =
-    model.state.plainIcons[food.id]?.let(::foodIconNamed)?.let { food.copy(icon = it) } ?: food
+    model.state.plainIcons[food.id]?.let(::foodIconNamed)?.let { food.copy(icon = it, pictureOrigin = PictureOrigin.CHOSEN) } ?: food
 
 /** The plain foods, each with the picture the lifter chose for it. */
 fun plainFoodsOf(model: Model): List<Food> =
@@ -451,6 +458,7 @@ private fun saveOwn(model: Model, msg: Msg.Food.SaveOwn, env: Env): Next {
             pack = old?.pack,
             source = FoodSource.OWN,
             icon = sheet.icon,
+            pictureOrigin = sheet.icon?.let { PictureOrigin.CHOSEN },
         ),
     )
     // Entries already logged keep their numbers; only the food changes. Then it can be logged, or it goes on the plate.
@@ -495,6 +503,28 @@ internal sealed interface IconEvent {
 fun canPickIcon(model: Model, sheet: FoodSheet.Amount): Boolean =
     sheet.target == AmountFor.Log || sheet.target == AmountFor.Plate || knownFood(model, sheet.food.id) != null
 
+/** Plain foods keep overrides separately. Unlogged search hits travel with their sheet until saved. */
+private fun Model.withPicture(food: Food): Model {
+    val current = this.food.sheet as? FoodSheet.Amount
+    val shown = if (current?.food?.id == food.id) {
+        val updated = current.food.copy(icon = food.icon, pictureOrigin = food.pictureOrigin)
+        food { it.copy(sheet = current.copy(food = updated)) }
+    } else this
+    return when {
+        state.foods.any { it.id == food.id } -> shown.withState { state ->
+            state.copy(foods = state.foods.map {
+                if (it.id == food.id) it.copy(icon = food.icon, pictureOrigin = food.pictureOrigin) else it
+            })
+        }
+        plainFoods.any { it.id == food.id } -> shown.withState { state ->
+            val overrides = if (food.pictureOrigin == PictureOrigin.CHOSEN && food.icon != null)
+                state.plainIcons + (food.id to food.icon.key) else state.plainIcons - food.id
+            state.copy(plainIcons = overrides)
+        }
+        else -> shown
+    }
+}
+
 /** The grid of pictures after [event]. The one place it changes, see [IconPicker]. A picture changes no number. */
 internal fun iconAfter(event: IconEvent, model: Model): Next {
     val sheet = model.food.sheet
@@ -511,17 +541,8 @@ internal fun iconAfter(event: IconEvent, model: Model): Next {
             IconEvent.Close -> if (sheet.picker == IconPicker.Closed) model.only() else with(sheet.copy(picker = IconPicker.Closed)).only()
             is IconEvent.Pick -> {
                 if (sheet.picker == IconPicker.Closed) return model.only()
-                val food = sheet.food
-                val shown = with(sheet.copy(food = food.copy(icon = event.icon), picker = IconPicker.Closed))
-                // Kept at once: the food's entries show it, and it stays after a restart.
-                when {
-                    model.state.foods.any { it.id == food.id } ->
-                        shown.withState { state -> state.copy(foods = state.foods.map { if (it.id == food.id) it.copy(icon = event.icon) else it }) }.only()
-                    model.plainFoods.any { it.id == food.id } ->
-                        shown.withState { state -> state.copy(plainIcons = state.plainIcons + (food.id to event.icon.key)) }.only()
-                    // A hit of the search the phone does not keep yet: the picture goes with it onto the plate or into the log.
-                    else -> shown.only()
-                }
+                val food = sheet.food.copy(icon = event.icon, pictureOrigin = PictureOrigin.CHOSEN)
+                with(sheet.copy(picker = IconPicker.Closed)).withPicture(food).only()
             }
         }
         else -> model.only()

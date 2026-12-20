@@ -621,9 +621,9 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
     if (msg is Msg.Food.Looked && msg.answer is ProductAnswer.Found && after.model.food.sheet is FoodSheet.Amount && step.model.food.sheet is FoodSheet.LookingUp) reached.foodsFound++
     if (msg is Msg.Food.SaveOwn && after.state.foods.size > step.state.foods.size) reached.ownFoodsSaved++
     // A picture changes no number: of no entry, no food, nothing on the plate.
-    if (msg is Msg.Food.PickIcon || msg == Msg.Food.OpenIcons || msg == Msg.Food.CloseIcons) {
+    if (msg is Msg.Food.PickIcon || msg is Msg.Food.ReviewPicture || msg == Msg.Food.OpenIcons || msg == Msg.Food.CloseIcons) {
         assertEquals(where, step.state.foodLog, log)
-        assertEquals(where, step.state.foods.map { it.copy(icon = null) }, after.state.foods.map { it.copy(icon = null) })
+        assertEquals(where, step.state.foods.map { it.copy(icon = null, pictureOrigin = null) }, after.state.foods.map { it.copy(icon = null, pictureOrigin = null) })
         assertEquals(where, step.model.food.plate, after.model.food.plate)
         if (after.state != step.state) reached.iconsPicked++
     }
@@ -643,9 +643,9 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
     for (food in after.state.foods) {
         val old = step.state.foods.firstOrNull { it.id == food.id } ?: continue
         val kept = msg is Msg.Food.Looked || msg == Msg.Food.ConfirmAmount || msg == Msg.Food.LogPlate
-        if (old.icon != food.icon) assertTrue(where, msg is Msg.Food.PickIcon || msg is Msg.Food.SaveOwn || kept || msg is Msg.Data)
+        if (old.icon != food.icon) assertTrue(where, msg is Msg.Food.PickIcon || msg is Msg.Food.ReviewPicture || msg is Msg.Food.SaveOwn || kept || msg is Msg.Data)
     }
-    if (after.state.plainIcons != step.state.plainIcons) assertTrue(where, msg is Msg.Food.PickIcon || msg is Msg.Data)
+    if (after.state.plainIcons != step.state.plainIcons) assertTrue(where, msg is Msg.Food.PickIcon || msg is Msg.Food.ReviewPicture || msg is Msg.Data)
     // The weight log: one weight a day, in order, every number in its limits.
     val weightBroken = weightOutOfLimits(after.state)
     assertTrue("$where: $weightBroken", weightBroken.isEmpty())

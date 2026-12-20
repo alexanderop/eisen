@@ -15,8 +15,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.R
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.feature.food.FoodIcon
+import io.github.alexanderop.eisen.feature.food.MAX_FOOD_NAME
+import io.github.alexanderop.eisen.feature.food.matchingPictures
 
 /*
  * The pictures of the foods: the drawable of each [FoodIcon], and how a picture sits next to a name. Every value has its
@@ -109,6 +116,102 @@ fun drawableOf(icon: FoodIcon): Int = when (icon) {
     FoodIcon.COFFEE -> R.drawable.food_coffee
     FoodIcon.BEER -> R.drawable.food_beer
     FoodIcon.MEAL -> R.drawable.food_meal
+    FoodIcon.BOILED_EGG -> R.drawable.food_boiled_egg
+    FoodIcon.FRIED_EGG -> R.drawable.food_fried_egg
+    FoodIcon.SCRAMBLED_EGGS -> R.drawable.food_scrambled_eggs
+    FoodIcon.OMELETTE -> R.drawable.food_omelette
+    FoodIcon.EGG_WHITE -> R.drawable.food_egg_white
+    FoodIcon.CHICKEN_BREAST -> R.drawable.food_chicken_breast
+    FoodIcon.STEAK -> R.drawable.food_steak
+    FoodIcon.GROUND_BEEF -> R.drawable.food_ground_beef
+    FoodIcon.TURKEY -> R.drawable.food_turkey
+    FoodIcon.SCHNITZEL -> R.drawable.food_schnitzel
+    FoodIcon.BACON -> R.drawable.food_bacon
+    FoodIcon.SALMON -> R.drawable.food_salmon
+    FoodIcon.TUNA -> R.drawable.food_tuna
+    FoodIcon.WHITE_FISH -> R.drawable.food_white_fish
+    FoodIcon.SHRIMP -> R.drawable.food_shrimp
+    FoodIcon.FISH_FINGERS -> R.drawable.food_fish_fingers
+    FoodIcon.APPLE -> R.drawable.food_apple
+    FoodIcon.ORANGE -> R.drawable.food_orange
+    FoodIcon.GRAPES -> R.drawable.food_grapes
+    FoodIcon.MANGO -> R.drawable.food_mango
+    FoodIcon.KIWI -> R.drawable.food_kiwi
+    FoodIcon.WATERMELON -> R.drawable.food_watermelon
+    FoodIcon.PINEAPPLE -> R.drawable.food_pineapple
+    FoodIcon.AVOCADO -> R.drawable.food_avocado
+    FoodIcon.BROCCOLI -> R.drawable.food_broccoli
+    FoodIcon.CUCUMBER -> R.drawable.food_cucumber
+    FoodIcon.TOMATO -> R.drawable.food_tomato
+    FoodIcon.CARROT -> R.drawable.food_carrot
+    FoodIcon.PEPPER -> R.drawable.food_pepper
+    FoodIcon.MUSHROOM -> R.drawable.food_mushroom
+    FoodIcon.SPINACH -> R.drawable.food_spinach
+    FoodIcon.PEAR -> R.drawable.food_pear
+    FoodIcon.OATMEAL -> R.drawable.food_oatmeal
+    FoodIcon.OVERNIGHT_OATS -> R.drawable.food_overnight_oats
+    FoodIcon.GRANOLA -> R.drawable.food_granola
+    FoodIcon.MUESLI -> R.drawable.food_muesli
+    FoodIcon.CORNFLAKES -> R.drawable.food_cornflakes
+    FoodIcon.OATS -> R.drawable.food_oats
+    FoodIcon.SKYR -> R.drawable.food_skyr
+    FoodIcon.QUARK -> R.drawable.food_quark
+    FoodIcon.COTTAGE_CHEESE -> R.drawable.food_cottage_cheese
+    FoodIcon.GREEK_YOGURT -> R.drawable.food_greek_yogurt
+    FoodIcon.ROLL -> R.drawable.food_roll
+    FoodIcon.PRETZEL -> R.drawable.food_pretzel
+    FoodIcon.TOAST -> R.drawable.food_toast
+    FoodIcon.WHOLE_GRAIN -> R.drawable.food_whole_grain
+    FoodIcon.BAGEL -> R.drawable.food_bagel
+    FoodIcon.WRAP -> R.drawable.food_wrap
+    FoodIcon.CROISSANT -> R.drawable.food_croissant
+    FoodIcon.BOLOGNESE -> R.drawable.food_bolognese
+    FoodIcon.CARBONARA -> R.drawable.food_carbonara
+    FoodIcon.PESTO_PASTA -> R.drawable.food_pesto_pasta
+    FoodIcon.LASAGNA -> R.drawable.food_lasagna
+    FoodIcon.TORTELLINI -> R.drawable.food_tortellini
+    FoodIcon.MAC_CHEESE -> R.drawable.food_mac_cheese
+    FoodIcon.ESPRESSO -> R.drawable.food_espresso
+    FoodIcon.CAPPUCCINO -> R.drawable.food_cappuccino
+    FoodIcon.LATTE -> R.drawable.food_latte
+    FoodIcon.MATCHA -> R.drawable.food_matcha
+    FoodIcon.TEA -> R.drawable.food_tea
+    FoodIcon.ALMONDS -> R.drawable.food_almonds
+    FoodIcon.CASHEWS -> R.drawable.food_cashews
+    FoodIcon.WALNUTS -> R.drawable.food_walnuts
+    FoodIcon.PEANUT_BUTTER -> R.drawable.food_peanut_butter
+    FoodIcon.SHAKE_CHOCOLATE -> R.drawable.food_shake_chocolate
+    FoodIcon.SHAKE_VANILLA -> R.drawable.food_shake_vanilla
+    FoodIcon.SHAKE_STRAWBERRY -> R.drawable.food_shake_strawberry
+    FoodIcon.SHAKE_BANANA -> R.drawable.food_shake_banana
+    FoodIcon.SHAKE_PISTACHIO -> R.drawable.food_shake_pistachio
+    FoodIcon.BAR_CHOCOLATE -> R.drawable.food_bar_chocolate
+    FoodIcon.BAR_COOKIE -> R.drawable.food_bar_cookie
+    FoodIcon.BAR_CARAMEL -> R.drawable.food_bar_caramel
+    FoodIcon.BAR_PEANUT -> R.drawable.food_bar_peanut
+    FoodIcon.ALMOND_BUTTER -> R.drawable.food_almond_butter
+    FoodIcon.CHICKEN_RICE -> R.drawable.food_chicken_rice
+    FoodIcon.BEEF_RICE -> R.drawable.food_beef_rice
+    FoodIcon.SALMON_RICE -> R.drawable.food_salmon_rice
+    FoodIcon.VEGGIE_RICE -> R.drawable.food_veggie_rice
+    FoodIcon.DOENER -> R.drawable.food_doener
+    FoodIcon.LEBERKAESE -> R.drawable.food_leberkaese
+    FoodIcon.CURRYWURST -> R.drawable.food_currywurst
+    FoodIcon.WEISSWURST -> R.drawable.food_weisswurst
+    FoodIcon.POTATO_SALAD -> R.drawable.food_potato_salad
+    FoodIcon.FRIES -> R.drawable.food_fries
+    FoodIcon.STRAWBERRY -> R.drawable.food_strawberry
+    FoodIcon.BLUEBERRY -> R.drawable.food_blueberry
+    FoodIcon.RASPBERRY -> R.drawable.food_raspberry
+    FoodIcon.PEANUTS -> R.drawable.food_peanuts
+    FoodIcon.MOZZARELLA -> R.drawable.food_mozzarella
+    FoodIcon.FETA -> R.drawable.food_feta
+    FoodIcon.PARMESAN -> R.drawable.food_parmesan
+    FoodIcon.GOUDA -> R.drawable.food_gouda
+    FoodIcon.CHICKPEAS -> R.drawable.food_chickpeas
+    FoodIcon.LENTILS -> R.drawable.food_lentils
+    FoodIcon.SWEET_POTATO -> R.drawable.food_sweet_potato
+    FoodIcon.HUMMUS -> R.drawable.food_hummus
 }
 
 /** The size of a picture next to a name in a row. */
@@ -155,12 +258,22 @@ fun RowIcon(icon: FoodIcon) {
  */
 @Composable
 internal fun IconPickerSheet(selected: FoodIcon, onPick: (FoodIcon) -> Unit, onClose: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
     FoodSheet("Picture", onClose) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it.take(MAX_FOOD_NAME) },
+            label = { Text("Find a picture") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val pictures = matchingPictures(query)
+        if (pictures.isEmpty()) Text("No matching pictures", color = EisenColors.MutedForeground)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // As many columns of about 80 dp as fit, three at least.
             val columns = (maxWidth / CellWidth).toInt().coerceIn(MIN_COLUMNS, MAX_COLUMNS)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FoodIcon.entries.chunked(columns).forEach { row ->
+                pictures.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { icon -> PictureCell(icon.label, drawableOf(icon), icon == selected, Modifier.weight(1f)) { onPick(icon) } }
                         repeat(columns - row.size) { Box(Modifier.weight(1f)) }

@@ -19,7 +19,7 @@ import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.Exercise
 import io.github.alexanderop.eisen.core.ui.*
 
-internal enum class SettingsEditor { LAYOUT, STEPS, WEEKLY, NUTRITION }
+internal enum class SettingsEditor { LAYOUT, STEPS, WEEKLY, NUTRITION, PICTURES }
 
 private enum class Group(val title: String) {
     TODAY("Today and goals"), TRAINING("Training"), APP("App preferences"), DATA("Your data"),
@@ -52,6 +52,7 @@ internal enum class Entry(val title: String, private val group: Group, terms: St
         "Play sample" to "preview"),
     ACCENT("Accent colour", Group.APP, "color theme appearance " + Accent.entries.joinToString(" ") { it.label }),
     HAPTICS("Vibrate on taps", Group.APP, "vibration haptics feedback"),
+    PICTURES("Food pictures", Group.APP, "icons missing general request copy food bilder lebensmittel symbole"),
     ABOUT("About Eisen", Group.APP, "version build check for updates github releases"),
     HEALTH("Health Connect", Group.DATA, "sync past workouts import food weight permissions google fit samsung health"),
     BACKUPS("Backups and reset", Group.DATA, "file back up",

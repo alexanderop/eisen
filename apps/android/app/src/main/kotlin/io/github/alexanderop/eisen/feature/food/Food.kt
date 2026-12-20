@@ -30,6 +30,15 @@ enum class FoodSource {
     @SerialName("plain") PLAIN,
 }
 
+/** Absent for older saves, built-in pictures and names resolved on demand. */
+@Serializable
+enum class PictureOrigin {
+    @SerialName("chosen") CHOSEN,
+    @SerialName("category") CATEGORY,
+    @SerialName("product") PRODUCT,
+    @SerialName("label") LABEL,
+}
+
 /**
  * A food with its numbers per 100 g (or 100 ml when [unit] is millilitres). [serving] and [pack] are
  * amounts in the same unit, when known: they give the chips of the add sheet. [carbs] and [fat] are kept,
@@ -54,6 +63,7 @@ data class Food(
     val pack: Double? = null,
     val source: FoodSource,
     @EncodeDefault(EncodeDefault.Mode.NEVER) @Serializable(with = FoodIconOrNone::class) val icon: FoodIcon? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pictureOrigin: PictureOrigin? = null,
 )
 
 /**

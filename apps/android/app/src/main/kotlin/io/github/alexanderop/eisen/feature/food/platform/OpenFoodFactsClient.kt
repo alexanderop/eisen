@@ -46,7 +46,7 @@ object OpenFoodFactsClient {
     fun product(context: Context, barcode: String, done: (ProductAnswer) -> Unit) {
         requests.execute {
             val (status, body) = local(context, "product", barcode) ?: get("$BASE/api/v2/product/$barcode?fields=$PRODUCT_FIELDS")
-            done(productAnswer(barcode, status, body))
+            done(productAnswer(barcode, status, body, Locale.getDefault().language))
         }
     }
 

@@ -12,6 +12,7 @@ import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
 import io.github.alexanderop.eisen.feature.food.ui.NutritionGoalSheet
+import io.github.alexanderop.eisen.feature.food.ui.FoodPicturesSheet
 import io.github.alexanderop.eisen.feature.home.ui.GoalEditor
 import io.github.alexanderop.eisen.feature.progress.ui.StepGoalSheet
 import io.github.alexanderop.eisen.feature.progress.ui.rememberProgressCards
@@ -27,6 +28,7 @@ internal fun SettingsPage(model: Model, dispatch: (Msg) -> Unit, selectedExercis
     SettingsScreen(model, dispatch) { editor = it }
     when (editor) {
         null -> Unit
+        SettingsEditor.PICTURES -> FoodPicturesSheet(model, dispatch, close)
         SettingsEditor.LAYOUT -> TodayLayoutEditor(model, rememberProgressCards(model), null, dispatch, selectedExercise, false, close)
         SettingsEditor.STEPS -> StepGoalSheet(model, dispatch, close)
         SettingsEditor.NUTRITION -> NutritionGoalSheet(model, { dispatch(Msg.Settings.SaveNutrition(it)); close() }, close)

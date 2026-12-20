@@ -105,7 +105,14 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   across brands, e.g. "Pizza Diavolo" shows Pizza Diavola and "Thunfischpizza" shows Pizza Tonno.
   "Andechs Skyr" means the plain cup. A plain food has its own
   picture. Otherwise the app guesses from the English or German name and falls back to a plate. Tap the picture on
-  the add sheet or own food form to open the picture grid. The choice is kept.
+  the add sheet or own food form to open the picture grid. "Find a picture" accepts English and German
+  names, including "Haehnchenbrust". The choice is kept.
+
+- Open a named diary entry and tap "Why this picture?" to review the reason. A saved picture with no
+  recorded origin stays a saved picture. Choose a picture, undo the change, or preview a request.
+- Settings → Food pictures lists distinct logged foods, newest first. "Copy all requests" always previews
+  only general and missing pictures, including when "Show all logged foods" is on. Check that the barcode
+  switch updates the text. Cancel leaves the clipboard unchanged. Copy includes no times, amounts or nutrition.
 
 ## How to get to it (user POV)
 
@@ -144,7 +151,7 @@ knew above it, `Save food` is below the fold. A photo without a table: "No nutri
 with `Try again` and `Type it in`.
 
 The pictures are decoration next to a name and have no description of their own; the add sheet's picture and the own food
-form's are buttons described `Picture: Yogurt`, and open the sheet `Picture` with one cell per picture, each described by its
+form's are buttons described `Picture: Skyr`, and open the sheet `Picture` with one cell per picture, each described by its
 name (`Milk`, `Protein shake`, `Oats and muesli`, ...) and selected or not.
 
 ## Driving it with eisenctl
@@ -411,7 +418,7 @@ eisenctl doctor && eisenctl cleanup
 **Pictures: a category's, a name's, and one chosen that stays** (`food-icons`, `food-lookup`, `food-own`). A typed barcode
 takes its category's picture, an own food's follows its name and changes, a wrong one corrected stays after a restart. Edeka's Milch (`4311501065525`, a saved real answer filed
 under `en:milks`) is answered from the local file and shows a milk carton; the Skyr the phone knew from build 25 has no
-picture stored and shows the yogurt its name gives. The Skyr's yogurt becomes ice cream from its plate item (Back first
+picture stored and shows the Skyr its name gives. The Skyr picture becomes ice cream from its plate item (Back first
 puts the grid away without a choice). A new own food starts on the plate and follows the name typed ("Hafermilch" is
 milk); the grid makes it oats. After a restart the Skyr still shows ice cream.
 
@@ -424,9 +431,9 @@ eisenctl type 4311501065525 && eisenctl tap "Look up" && eisenctl wait "Milch is
 eisenctl type 4056489000006 && eisenctl tap "Look up" && eisenctl wait "Skyr Natur is on the plate, 2 foods now.*" && eisenctl tap "Close" && eisenctl wait "Log 2 foods · 910 kcal"
 eisenctl tap "Plate, 2 foods · 910 kcal" && eisenctl wait "Milch, 1000 ml, 640 kcal" && eisenctl shot 58-plate-pictures
 eisenctl tap "Milch, 1000 ml, 640 kcal" && eisenctl wait "Update selection" && eisenctl visible "Picture: Milk" "Update selection" && eisenctl shot 59-milk-sheet && eisenctl tap "Close"
-eisenctl wait "Skyr Natur, 450 g, 270 kcal" && eisenctl tap "Skyr Natur, 450 g, 270 kcal" && eisenctl wait "Update selection" && eisenctl has "Picture: Yogurt"
-eisenctl tap "Picture: Yogurt" && eisenctl wait "Picture" && eisenctl visible "Picture" "Close" && eisenctl has "Milk" "Yogurt" "Milchreis Zimt" && eisenctl small && eisenctl shot 60-picker
-eisenctl back && eisenctl wait "Update selection" && eisenctl has "Picture: Yogurt" && eisenctl tap "Picture: Yogurt" && eisenctl wait "Picture"
+eisenctl wait "Skyr Natur, 450 g, 270 kcal" && eisenctl tap "Skyr Natur, 450 g, 270 kcal" && eisenctl wait "Update selection" && eisenctl has "Picture: Skyr"
+eisenctl tap "Picture: Skyr" && eisenctl wait "Picture" && eisenctl visible "Picture" "Close" && eisenctl has "Milk" "Yogurt" "Milchreis Zimt" && eisenctl small && eisenctl shot 60-picker
+eisenctl back && eisenctl wait "Update selection" && eisenctl has "Picture: Skyr" && eisenctl tap "Picture: Skyr" && eisenctl wait "Picture"
 for i in 1 2 3 4; do eisenctl visible "Ice cream" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Ice cream" && eisenctl has "Cookie" && eisenctl tap "Ice cream"
 eisenctl wait "Picture: Ice cream" && eisenctl has "Update selection" && eisenctl shot 61-picked && eisenctl tap "Close"

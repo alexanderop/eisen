@@ -37,6 +37,14 @@ class SettingsScreenTest {
         assertEquals(Accent.VIOLET, Eisen.model.state.settings.accent)
     }
 
+    @Test fun pictureRequestsStartEmptyAndAreSearchable() = with(screen) {
+        tap("Settings")
+        type("icons")
+        tap("Food pictures")
+        has("No named foods logged yet. Log a food to see how Eisen picks its picture.")
+        gone("Show all logged foods")
+    }
+
     @Test fun searchFindsNestedSettingsAndBackRestoresTheResults() = with(screen) {
         tap("Settings")
         has("Search settings", "Today and goals", "Training", "App preferences", "Your data", "About Eisen")

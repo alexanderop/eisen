@@ -73,7 +73,7 @@ class IconPickerTest {
     @Test fun `Open to Closed by a pick, a kept food takes the picture at once, its entries show it, no number changes`() {
         val day = step().food(Msg.Food.OpenAdd).food(Msg.Food.PlateAdd(skyr.id)).food(Msg.Food.LogPlate, id = "e1")
         val entry = day.model.state.foodLog.single()
-        assertEquals(FoodIcon.YOGURT, entryIcon(day.model, entry))
+        assertEquals(FoodIcon.SKYR, entryIcon(day.model, entry))
         val open = day.food(Msg.Food.OpenEntry(entry.id)).food(Msg.Food.OpenIcons)
         val chose = open.food(Msg.Food.PickIcon(FoodIcon.ICE_CREAM))
         val sheet = chose.sheet as FoodSheet.Amount
@@ -82,7 +82,7 @@ class IconPickerTest {
         assertEquals(FoodIcon.ICE_CREAM, chose.model.state.foods.single().icon)
         assertEquals(FoodIcon.ICE_CREAM, entryIcon(chose.model, entry))
         assertEquals(day.model.state.foodLog, chose.model.state.foodLog)
-        assertEquals(day.model.state.foods.map { it.copy(icon = null) }, chose.model.state.foods.map { it.copy(icon = null) })
+        assertEquals(day.model.state.foods.map { it.copy(icon = null, pictureOrigin = null) }, chose.model.state.foods.map { it.copy(icon = null, pictureOrigin = null) })
         // Saved, so it stays after a restart.
         assertEquals(listOf(Cmd.Save(chose.model.state)), chose.cmds)
     }
@@ -130,7 +130,7 @@ class IconPickerTest {
         val day = step().food(Msg.Food.OpenAdd).food(Msg.Food.PlateAdd(skyr.id)).food(Msg.Food.LogPlate, id = "e1")
         val gone = Step(day.model.copy(state = day.model.state.copy(foods = emptyList())))
         val entry = gone.model.state.foodLog.single()
-        assertEquals(FoodIcon.YOGURT, entryIcon(gone.model, entry))
+        assertEquals(FoodIcon.SKYR, entryIcon(gone.model, entry))
         val sheet = gone.food(Msg.Food.OpenEntry(entry.id))
         assertEquals(AmountFor.Entry(entry.id), (sheet.sheet as FoodSheet.Amount).target)
         sheet.ignores(Msg.Food.OpenIcons)
@@ -152,7 +152,7 @@ class IconPickerTest {
         // Not chosen: none is saved, and the name says it.
         val plain = form.food(Msg.Food.SaveOwn("Tante Emma Quark", 70.0, 12.0, null, null, null), id = "r").model.state.foods.single { it.id == "own:r" }
         assertNull(plain.icon)
-        assertEquals(FoodIcon.YOGURT, iconOf(plain))
+        assertEquals(FoodIcon.QUARK, iconOf(plain))
     }
 
     @Test fun `editing an own food starts at its picture and keeps it`() {
@@ -177,6 +177,6 @@ class IconPickerTest {
         val known = add.food(Msg.Food.LookUp(skyr.barcode!!))
         assertFalse(known.cmds.any { it is Cmd.LookUpProduct })
         assertNull(known.model.state.foods.single().icon)
-        assertEquals(FoodIcon.YOGURT, iconOf(known.model.state.foods.single()))
+        assertEquals(FoodIcon.SKYR, iconOf(known.model.state.foods.single()))
     }
 }

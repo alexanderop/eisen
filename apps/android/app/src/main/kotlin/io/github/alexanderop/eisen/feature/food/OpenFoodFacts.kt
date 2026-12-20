@@ -24,7 +24,7 @@ import kotlinx.serialization.json.intOrNull
  * The fields asked for. `quantity` must be among them: without it the server leaves out `product_quantity`,
  * which it works out from it.
  */
-const val PRODUCT_FIELDS = "code,product_name,product_name_en,generic_name,brands,quantity,product_quantity,product_quantity_unit," +
+const val PRODUCT_FIELDS = "code,product_name,product_name_de,product_name_en,generic_name,brands,quantity,product_quantity,product_quantity_unit," +
     "serving_quantity,serving_quantity_unit,nutrition_data_per,nutriments,categories_tags"
 
 /** Products per search: one page, the first that fits on the sheet. */
@@ -80,8 +80,8 @@ sealed interface SearchAnswer {
  * [lang] is a two-letter code; anything else adds nothing.
  */
 fun searchFields(lang: String): String {
-    val local = lang.lowercase().takeIf { it.matches(Regex("[a-z]{2}")) && it != "en" }?.let { "product_name_$it," }.orEmpty()
-    return "code,product_name,${local}product_name_en,generic_name,brands,quantity,product_quantity,product_quantity_unit," +
+    val local = lang.lowercase().takeIf { it.matches(Regex("[a-z]{2}")) && it != "en" && it != "de" }?.let { "product_name_$it," }.orEmpty()
+    return "code,product_name,${local}product_name_de,product_name_en,generic_name,brands,quantity,product_quantity,product_quantity_unit," +
         "serving_quantity,serving_quantity_unit,nutrition_data_per,nutriments,categories"
 }
 
@@ -122,13 +122,13 @@ private fun busy(status: Int) = status == 429 || status == 503 || status == 502 
  * The answer to a lookup of [barcode]: the HTTP [status] and the [body]. Null [body]: no answer at all.
  * A product not found comes as 404 with `"status": 0`.
  */
-fun productAnswer(barcode: String, status: Int, body: String?): ProductAnswer {
+fun productAnswer(barcode: String, status: Int, body: String?, lang: String = "en"): ProductAnswer {
     if (busy(status)) return ProductAnswer.Busy
     val json = parse(body) ?: return if (status == 404) ProductAnswer.NotFound else ProductAnswer.Offline
     val product = json["product"] as? JsonObject
     if (json["status"].number()?.toInt() == 0 || product == null) return ProductAnswer.NotFound
-    val food = foodOf(product, barcode)
-    return if (food == null) ProductAnswer.NoKcal(nameOf(product)) else ProductAnswer.Found(food)
+    val food = foodOf(product, barcode, lang)
+    return if (food == null) ProductAnswer.NoKcal(nameOf(product, lang)) else ProductAnswer.Found(food)
 }
 
 /**
@@ -145,13 +145,13 @@ fun searchAnswer(status: Int, body: String?, lang: String = "en"): SearchAnswer 
         val code = product["code"].text()?.let(::normalBarcode)?.takeIf { barcodeProblem(it) == null } ?: return@mapNotNull null
         val name = nameOf(product, lang).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
         val food = foodOf(product, code, lang)
-        if (food != null) hitOf(food) else SearchHit(code, name, brandOf(product), null, productIcon(product, name, code))
+        if (food != null) hitOf(food) else SearchHit(code, name, brandOf(product), null, productIcon(product, name, code)?.icon)
     }
     return SearchAnswer.Found(hits.distinctBy { it.barcode }.take(SEARCH_PAGE_SIZE))
 }
 
 /** A product as a food, or null without its calories. Per 100 ml when the product is sold by volume. */
-private fun foodOf(product: JsonObject, barcode: String, lang: String = "en"): Food? {
+private fun foodOf(product: JsonObject, barcode: String, lang: String): Food? {
     val nutriments = product["nutriments"] as? JsonObject
     val kcal = nutriments?.get("energy-kcal_100g").number()
         ?: nutriments?.get("energy-kj_100g").number()?.let(::kcalFromKj)
@@ -164,6 +164,7 @@ private fun foodOf(product: JsonObject, barcode: String, lang: String = "en"): F
     fun inUnit(amount: Double?, said: String?) = amount?.takeIf { it > 0 && (said == null || said == unit.label) }
     val code = normalBarcode(barcode)
     val name = nameOf(product, lang).ifEmpty { brandOf(product).ifEmpty { "Product $code" } }
+    val picture = productIcon(product, name, code)
     return foodWithin(
         Food(
             id = "off:$code",
@@ -178,16 +179,31 @@ private fun foodOf(product: JsonObject, barcode: String, lang: String = "en"): F
             serving = inUnit(product["serving_quantity"].number(), servingUnit),
             pack = inUnit(product["product_quantity"].number(), packUnit),
             source = FoodSource.SCANNED,
-            icon = productIcon(product, name, code),
+            icon = picture?.icon,
+            pictureOrigin = picture?.origin,
         ),
     )
 }
 
-private fun productIcon(product: JsonObject, name: String, code: String): FoodIcon? {
-    packageIcon(name, brandOf(product), code)?.let { return it }
-    if (name.contains("pudding", ignoreCase = true) && guessIcon(name) == FoodIcon.PROTEIN_PUDDING) return FoodIcon.PROTEIN_PUDDING
+private val dishFamilies = setOf(FoodIcon.MEAL, FoodIcon.PASTA, FoodIcon.BURGER, FoodIcon.SALAD)
+
+private data class ProductPicture(val icon: FoodIcon, val origin: PictureOrigin)
+
+private fun productIcon(product: JsonObject, name: String, code: String): ProductPicture? {
+    packageIcon(name, brandOf(product), code)?.let { return ProductPicture(it, PictureOrigin.PRODUCT) }
     val category = iconOfCategories(categoriesOf(product))
-    return pizzaIcon(name, pizzaCategory = category == FoodIcon.PIZZA) ?: category
+    // Keep broad categories for ambiguous names (e.g. Chips Paprika). A specific dish can
+    // be filed under an ingredient (Lachs Lasagne under salmon), so read the label too.
+    val german = product["product_name_de"].text()?.trim()?.take(MAX_FOOD_NAME)
+    for (label in listOfNotNull(name, german).distinct()) {
+        pizzaIcon(label, pizzaCategory = category == FoodIcon.PIZZA)?.let { return ProductPicture(it, PictureOrigin.LABEL) }
+        val picture = guessCategory(label) ?: continue
+        if (picture == FoodIcon.PROTEIN_PUDDING) return ProductPicture(picture, PictureOrigin.LABEL)
+        val family = picture.family ?: continue
+        if (category == null || category == family || family in dishFamilies ||
+            picture == FoodIcon.SCHNITZEL || picture == FoodIcon.COTTAGE_CHEESE) return ProductPicture(picture, PictureOrigin.LABEL)
+    }
+    return category?.let { ProductPicture(it, PictureOrigin.CATEGORY) }
 }
 
 /**
@@ -197,8 +213,8 @@ private fun productIcon(product: JsonObject, name: String, code: String): FoodIc
 private fun categoriesOf(product: JsonObject): List<String> =
     ((product["categories_tags"] ?: product["categories"]) as? JsonArray).orEmpty().mapNotNull { it.text() }
 
-private fun nameOf(product: JsonObject, lang: String = "en"): String =
-    (listOfNotNull("product_name_${lang.lowercase()}".takeIf { lang.lowercase() != "en" }) + listOf("product_name", "product_name_en", "generic_name"))
+private fun nameOf(product: JsonObject, lang: String): String =
+    (listOfNotNull("product_name_${lang.lowercase()}".takeIf { lang.lowercase() != "en" }) + listOf("product_name", "product_name_en", "product_name_de", "generic_name"))
         .firstNotNullOfOrNull { key -> product[key].text()?.trim()?.takeIf { it.isNotEmpty() } }.orEmpty()
         .take(MAX_FOOD_NAME)
 
