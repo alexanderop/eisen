@@ -846,6 +846,7 @@ sealed interface Msg {
 
         /** Schedule an entry or group from the diary for the day shown. */
         data class NewDaily(val ids: List<String>) : Food
+        data class SchedulePattern(val foodId: String) : Food
         data class ScheduleFood(val foodId: String) : Food
         data class ScheduleMeal(val mealId: String) : Food
 

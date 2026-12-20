@@ -1,0 +1,569 @@
+{
+    "version": 9,
+    "settings": {
+        "unit": "kg",
+        "bar": 20.0,
+        "restDone": 90,
+        "restMissed": 300,
+        "sound": true,
+        "haptics": true,
+        "restFullScreen": true,
+        "timerCalls": {
+            "minutes": 1,
+            "halfway": true,
+            "final": true,
+            "phases": true,
+            "beeps": true
+        },
+        "trackRir": true,
+        "accent": "lime"
+    },
+    "progress": {
+        "hackSquat": {
+            "weight": 80.0,
+            "fails": 0,
+            "increment": 5.0
+        },
+        "bench": {
+            "weight": 80.0,
+            "fails": 0,
+            "increment": 2.5
+        },
+        "row": {
+            "weight": 60.0,
+            "fails": 0,
+            "increment": 2.5
+        },
+        "ohp": {
+            "weight": 40.0,
+            "fails": 0,
+            "increment": 2.5
+        },
+        "deadlift": {
+            "weight": 100.0,
+            "fails": 0,
+            "increment": 5.0
+        }
+    },
+    "routines": [
+        {
+            "id": "A",
+            "name": "Workout A",
+            "slots": [
+                {
+                    "exerciseId": "hackSquat",
+                    "sets": 5,
+                    "reps": 5
+                },
+                {
+                    "exerciseId": "bench",
+                    "sets": 5,
+                    "reps": 5
+                },
+                {
+                    "exerciseId": "row",
+                    "sets": 5,
+                    "reps": 5
+                },
+                {
+                    "exerciseId": "dips",
+                    "sets": 3,
+                    "reps": null
+                }
+            ]
+        },
+        {
+            "id": "B",
+            "name": "Workout B",
+            "slots": [
+                {
+                    "exerciseId": "hackSquat",
+                    "sets": 5,
+                    "reps": 5
+                },
+                {
+                    "exerciseId": "ohp",
+                    "sets": 5,
+                    "reps": 5
+                },
+                {
+                    "exerciseId": "deadlift",
+                    "sets": 5,
+                    "reps": 5
+                },
+                {
+                    "exerciseId": "pullups",
+                    "sets": 3,
+                    "reps": null
+                }
+            ]
+        }
+    ],
+    "nextRoutineId": "A",
+    "customExercises": [],
+    "active": null,
+    "history": [],
+    "pickedReps": false,
+    "foods": [
+        {
+            "id": "off:4056489000006",
+            "name": "Skyr Natur",
+            "brand": "Milbona",
+            "barcode": "4056489000006",
+            "kcal": 60.0,
+            "protein": 11.0,
+            "carbs": 4.0,
+            "fat": 0.2,
+            "unit": "g",
+            "serving": null,
+            "pack": 450.0,
+            "source": "scanned"
+        }
+    ],
+    "plainIcons": {},
+    "foodLog": [
+        {
+            "id": "28Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1793171700000,
+            "day": "2026-10-28"
+        },
+        {
+            "id": "27Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1793258100000,
+            "day": "2026-10-29"
+        },
+        {
+            "id": "26Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1793344500000,
+            "day": "2026-10-30"
+        },
+        {
+            "id": "23Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1793603700000,
+            "day": "2026-11-02"
+        },
+        {
+            "id": "22Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1793690100000,
+            "day": "2026-11-03"
+        },
+        {
+            "id": "22Banana",
+            "foodId": "fdc:173944",
+            "name": "Banana",
+            "amount": 118.0,
+            "unit": "g",
+            "kcal": 105,
+            "protein": 1.3,
+            "carbs": null,
+            "fat": null,
+            "at": 1793690100000,
+            "day": "2026-11-03"
+        },
+        {
+            "id": "21Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1793776500000,
+            "day": "2026-11-04"
+        },
+        {
+            "id": "20Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1793862900000,
+            "day": "2026-11-05"
+        },
+        {
+            "id": "20Banana",
+            "foodId": "fdc:173944",
+            "name": "Banana",
+            "amount": 118.0,
+            "unit": "g",
+            "kcal": 105,
+            "protein": 1.3,
+            "carbs": null,
+            "fat": null,
+            "at": 1793862900000,
+            "day": "2026-11-05"
+        },
+        {
+            "id": "19Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1793949300000,
+            "day": "2026-11-06"
+        },
+        {
+            "id": "16Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1794208500000,
+            "day": "2026-11-09"
+        },
+        {
+            "id": "15Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1794294900000,
+            "day": "2026-11-10"
+        },
+        {
+            "id": "14Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1794381300000,
+            "day": "2026-11-11"
+        },
+        {
+            "id": "14Banana",
+            "foodId": "fdc:173944",
+            "name": "Banana",
+            "amount": 118.0,
+            "unit": "g",
+            "kcal": 105,
+            "protein": 1.3,
+            "carbs": null,
+            "fat": null,
+            "at": 1794381300000,
+            "day": "2026-11-11"
+        },
+        {
+            "id": "13Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1794467700000,
+            "day": "2026-11-12"
+        },
+        {
+            "id": "12Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1794554100000,
+            "day": "2026-11-13"
+        },
+        {
+            "id": "9Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1794813300000,
+            "day": "2026-11-16"
+        },
+        {
+            "id": "9Banana",
+            "foodId": "fdc:173944",
+            "name": "Banana",
+            "amount": 118.0,
+            "unit": "g",
+            "kcal": 105,
+            "protein": 1.3,
+            "carbs": null,
+            "fat": null,
+            "at": 1794813300000,
+            "day": "2026-11-16"
+        },
+        {
+            "id": "8Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1794899700000,
+            "day": "2026-11-17"
+        },
+        {
+            "id": "7Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1794986100000,
+            "day": "2026-11-18"
+        },
+        {
+            "id": "6Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1795072500000,
+            "day": "2026-11-19"
+        },
+        {
+            "id": "5Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1795158900000,
+            "day": "2026-11-20"
+        },
+        {
+            "id": "5Banana",
+            "foodId": "fdc:173944",
+            "name": "Banana",
+            "amount": 118.0,
+            "unit": "g",
+            "kcal": 105,
+            "protein": 1.3,
+            "carbs": null,
+            "fat": null,
+            "at": 1795158900000,
+            "day": "2026-11-20"
+        },
+        {
+            "id": "2Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1795418100000,
+            "day": "2026-11-23"
+        },
+        {
+            "id": "1Skyr Natur",
+            "foodId": "off:4056489000006",
+            "name": "Skyr Natur",
+            "amount": 450.0,
+            "unit": "g",
+            "kcal": 270,
+            "protein": 49.5,
+            "carbs": null,
+            "fat": null,
+            "at": 1795504500000,
+            "day": "2026-11-24"
+        },
+        {
+            "id": "1Banana",
+            "foodId": "fdc:173944",
+            "name": "Banana",
+            "amount": 118.0,
+            "unit": "g",
+            "kcal": 105,
+            "protein": 1.3,
+            "carbs": null,
+            "fat": null,
+            "at": 1795504500000,
+            "day": "2026-11-24"
+        }
+    ],
+    "foodGoal": {
+        "kcal": 2400,
+        "protein": 160,
+        "carbs": null,
+        "fat": null
+    },
+    "meals": [],
+    "weights": [],
+    "weightGoal": {
+        "direction": "maintain",
+        "pace": 0.0,
+        "adjust": true,
+        "checkIn": null
+    },
+    "timerPresets": [],
+    "timerSessions": [],
+    "timerConfigs": {
+        "tabata": {
+            "mode": "tabata",
+            "work": 20,
+            "rest": 10,
+            "rounds": 8
+        },
+        "emom": {
+            "mode": "emom",
+            "work": 60,
+            "rest": 0,
+            "rounds": 10
+        },
+        "amrap": {
+            "mode": "amrap",
+            "work": 600,
+            "rest": 0,
+            "rounds": 1
+        },
+        "forTime": {
+            "mode": "forTime",
+            "work": 1200,
+            "rest": 0,
+            "rounds": 1
+        },
+        "boxing": {
+            "mode": "boxing",
+            "work": 180,
+            "rest": 60,
+            "rounds": 6,
+            "boxing": {
+                "rounds": [
+                    {
+                        "theme": "jab",
+                        "every": 4,
+                        "split": 0,
+                        "pick": [],
+                        "cues": "off",
+                        "burnout": 0
+                    },
+                    {
+                        "theme": "two",
+                        "every": 4,
+                        "split": 0,
+                        "pick": [],
+                        "cues": "off",
+                        "burnout": 0
+                    },
+                    {
+                        "theme": "three",
+                        "every": 6,
+                        "split": 0,
+                        "pick": [],
+                        "cues": "off",
+                        "burnout": 0
+                    },
+                    {
+                        "theme": "four",
+                        "every": 6,
+                        "split": 0,
+                        "pick": [],
+                        "cues": "off",
+                        "burnout": 0
+                    },
+                    {
+                        "theme": "mix",
+                        "every": 6,
+                        "split": 30,
+                        "pick": [],
+                        "cues": "off",
+                        "burnout": 0
+                    },
+                    {
+                        "theme": "freestyle",
+                        "every": 6,
+                        "split": 0,
+                        "pick": [],
+                        "cues": "off",
+                        "burnout": 0
+                    }
+                ],
+                "style": "names",
+                "stance": "orthodox",
+                "room": "normal",
+                "own": []
+            }
+        }
+    },
+    "wods": []
+}

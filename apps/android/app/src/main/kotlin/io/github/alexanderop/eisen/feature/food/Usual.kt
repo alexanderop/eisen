@@ -36,8 +36,8 @@ fun minutesApart(a: Int, b: Int): Int {
 fun hasTime(entry: FoodEntry, zone: ZoneId): Boolean = localDay(entry.at, zone) == entry.day
 
 /**
- * The foods logged within [USUAL_WINDOW_MINUTES] of the time of day of [now], over the last [USUAL_DAYS] days, the most
- * often logged first (the most recent first among equals), each at its usual amount (the one the add sheet starts at).
+ * The foods logged within [USUAL_WINDOW_MINUTES] of the time of day of [now], over the last [USUAL_DAYS] days, ranked
+ * by distinct days with more weight on recent ones, each at its usual amount (the one the add sheet starts at).
  * Only entries with a time of their own count, and only foods the phone still knows ([find]).
  */
 fun usualAt(log: List<FoodEntry>, find: (String) -> Food?, now: Long, zone: ZoneId): List<AgainItem> {
@@ -47,8 +47,15 @@ fun usualAt(log: List<FoodEntry>, find: (String) -> Food?, now: Long, zone: Zone
             hasTime(entry, zone) && minutesApart(minuteOfDay(entry.at, zone), minute) <= USUAL_WINDOW_MINUTES
     }
     return near.groupBy { it.foodId }
-        .mapNotNull { (id, entries) -> id?.let(find)?.let { food -> Triple(food, entries.size, entries.maxOf { it.at }) } }
-        .sortedWith(compareByDescending<Triple<Food, Int, Long>> { it.second }.thenByDescending { it.third })
+        .mapNotNull { (id, entries) ->
+            val food = id?.let(find) ?: return@mapNotNull null
+            val score = entries.groupBy { it.day }.values.sumOf { day ->
+                val age = (now - day.maxOf { it.at }).toDouble() / DAY_MILLIS
+                1.0 / (1.0 + age / 10)
+            }
+            Triple(food, score, entries.maxOf { it.at })
+        }
+        .sortedWith(compareByDescending<Triple<Food, Double, Long>> { it.second }.thenByDescending { it.third })
         .take(USUAL_SIZE)
         .map { (food, _, _) -> AgainItem(food, startAmount(food, log)) }
 }

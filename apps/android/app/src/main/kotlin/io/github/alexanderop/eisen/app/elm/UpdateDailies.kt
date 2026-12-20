@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.food.FoodPattern
+import io.github.alexanderop.eisen.feature.food.foodPatterns
 import io.github.alexanderop.eisen.feature.food.Daily
 import io.github.alexanderop.eisen.feature.food.MealItem
 import io.github.alexanderop.eisen.feature.food.entryOf
@@ -55,6 +57,9 @@ fun nextDailyAt(model: Model): Long? {
     return plannedToday(model).filter { it.auto }.mapNotNull { atOfDay(today, it.minute, model.zone) }.minOrNull()
 }
 
+fun diaryPatterns(model: Model): List<FoodPattern> =
+    foodPatterns(model.state.foodLog, today(model), model.zone, model.state.dailies) { knownFood(model, it) }
+
 /** The sheet of the dailies after [msg], with the dailies and the log it changes. [model] has read the clock. */
 internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
     val today = localDay(env.now, env.zone)
@@ -68,11 +73,11 @@ internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
         val next = change(sheet)
         return if (next == sheet) model.only() else sheet(next).only()
     }
-    fun create(name: String, items: List<MealItem>): Next {
+    fun create(name: String, items: List<MealItem>, minute: Int = 8 * 60, days: List<Int> = (1..5).toList()): Next {
         if (day == null || model.food.add != null || dailies.size >= MAX_DAILIES || items.isEmpty()) return model.only()
         val rows = items.map { MealRow(it, it.amount) }
         // New schedules start tomorrow. Changing an existing one keeps its time, days and confirmation choice.
-        return sheet(DailySheet.Edit(null, name, rows, 8 * 60, (1..5).toList(), auto = false)).only()
+        return sheet(DailySheet.Edit(null, name, rows, minute, days, auto = false)).only()
     }
     return when (msg) {
         Msg.Food.OpenDailies -> if (day == null || model.food.add != null || current == DailySheet.All) model.only() else sheet(DailySheet.All).only()
@@ -88,6 +93,13 @@ internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
                     mealItemOf(entryOf(portion.food, portion.amount, entry.id, entry.at, entry.day))
                 } else mealItemOf(entry)
             })
+        }
+        is Msg.Food.SchedulePattern -> {
+            if (model.food.sheet != null) return model.only()
+            val pattern = diaryPatterns(model).firstOrNull { it.food.id == msg.foodId } ?: return model.only()
+            val proposal = pattern.schedule ?: return model.only()
+            val item = mealItemOf(entryOf(pattern.food, proposal.amount, "", env.now, today))
+            create(pattern.food.name, listOf(item), proposal.minute, proposal.weekdays)
         }
         is Msg.Food.ScheduleFood -> {
             val food = knownFood(model, msg.foodId) ?: return model.only()

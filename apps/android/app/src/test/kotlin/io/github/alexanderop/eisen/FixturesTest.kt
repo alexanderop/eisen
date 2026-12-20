@@ -48,6 +48,11 @@ class FixturesTest {
         "lifter" to ::lifter,
         "food" to ::food,
         "food-history" to ::foodHistory,
+        "food-patterns" to { state ->
+            val days = state.foodLog.filter { it.name == "Skyr Natur" }.map { it.day }.distinct()
+            assertEquals(20, days.size)
+            assertTrue(days.all { java.time.LocalDate.parse(it).dayOfWeek.value <= 5 })
+        },
         "food-routine" to ::foodRoutine,
         "food-weight" to ::foodWeight,
         "routines" to ::routines,

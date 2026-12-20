@@ -123,3 +123,12 @@ Cancelling the draft discards it. Recorded session review preserves chronology.
 Routine, WOD and boxing handles support dragging and the same accessible moves.
 [Live exercises](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/WorkoutScreen.kt) move immediately among unfinished items only.
 Do later defers an exercise and keeps its logged sets.
+
+### Review a recurring food
+
+Food → Manage → Food patterns and the dismissible diary suggestion open the same
+[FoodSheet](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/FoodPatternsSheet.kt).
+Show distinct manual days through yesterday. Only offer a schedule when the time and portion
+recur together. Review opens the existing schedule editor with Ask me selected. Closing
+discards the draft. Only Save schedule can create it. Show paused and active schedules
+instead of offering duplicates. Dismissing the diary prompt leaves Manage available.

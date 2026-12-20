@@ -127,6 +127,8 @@ import io.github.alexanderop.eisen.app.elm.copyOffer
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.app.elm.kcalHeadline
 import io.github.alexanderop.eisen.app.elm.foodStreakText
+import io.github.alexanderop.eisen.app.elm.diaryPatterns
+import io.github.alexanderop.eisen.feature.food.MAX_DAILIES
 import io.github.alexanderop.eisen.app.elm.planMismatch
 import io.github.alexanderop.eisen.app.elm.weekPlan
 import io.github.alexanderop.eisen.app.elm.openFoodDay
@@ -167,12 +169,17 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     val firstVisit = firstDay && day.goal == FoodGoal() && meals.isEmpty() && model.state.dailies.isEmpty()
     // Under an open sheet the screen is out of reach, for TalkBack too.
     var manage by rememberSaveable { mutableStateOf(false) }
+    var patternsOpen by rememberSaveable { mutableStateOf(false) }
+    var patternsDismissed by rememberSaveable { mutableStateOf(false) }
+    val patterns = remember(model.state.foodLog, model.state.foods, model.state.dailies, model.state.plainIcons,
+        model.plainFoods, today(model), model.zone) { diaryPatterns(model) }
+    val full = model.state.dailies.size >= MAX_DAILIES
     var weekly by rememberSaveable { mutableStateOf(false) }
     var groupId by rememberSaveable(day.day) { mutableStateOf<String?>(null) }
     val selectedGroup = day.groups.firstOrNull { it.entries.first().id == groupId }
     var editingIds by rememberSaveable(day.day) { mutableStateOf<List<String>?>(null) }
     val editingTime = editingIds?.let { ids -> day.groups.firstOrNull { it.entries.map(FoodEntry::id) == ids } }
-    val covered = editingTime != null || model.food.sheet != null || manage || weekly || selectedGroup != null
+    val covered = patternsOpen || editingTime != null || model.food.sheet != null || manage || weekly || selectedGroup != null
     // Multi-select keeps ingredients inline so a pick can span meals.
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // The entries picked for a meal: a long press starts it, a tap adds or takes one out, Back or the cross ends it.
@@ -228,6 +235,13 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                 item(key = "again") {
                     LogAgain(model, meals, again, onMeal = { dispatch(Msg.Food.AddMeal(it.id)) }) {
                         dispatch(Msg.Food.AddAgain(it.food.id, it.amount))
+                    }
+                }
+            }
+            if (onToday && !picking && !patternsDismissed && !full) {
+                patterns.firstOrNull { it.schedule != null }?.let { pattern ->
+                    item(key = "patterns") {
+                        PatternPrompt(pattern, { patternsOpen = true }, { patternsDismissed = true })
                     }
                 }
             }
@@ -298,8 +312,15 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             BottomActions(dispatch)
         }
     }
+    if (patternsOpen) FoodPatternsSheet(patterns, full, close = { patternsOpen = false }, review = {
+        patternsOpen = false
+        dispatch(Msg.Food.SchedulePattern(it))
+    }, schedules = {
+        patternsOpen = false
+        dispatch(Msg.Food.OpenDailies)
+    })
     if (manage) ManageFood(model, picking, copy.takeIf { suggestions.isNotEmpty() },
-        onWeek = { manage = false; weekly = true }, close = { manage = false }) { manage = false; dispatch(it) }
+        onPatterns = { manage = false; patternsOpen = true }, onWeek = { manage = false; weekly = true }, close = { manage = false }) { manage = false; dispatch(it) }
     if (weekly) FoodSheet("Weekly check-in", { weekly = false }) {
         if (review != null) CheckInCard(review, model.state.settings.unit) { weekly = false; dispatch(it) }
         val week = foodWeek(model)
@@ -752,7 +773,7 @@ private fun ChipLabel(text: String) {
 
 /** A way into what the diary keeps: its name, how much of it there is, and where a tap goes. */
 @Composable
-private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onWeek: () -> Unit, close: () -> Unit, dispatch: (Msg) -> Unit) {
+private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onPatterns: () -> Unit, onWeek: () -> Unit, close: () -> Unit, dispatch: (Msg) -> Unit) {
     val goal = model.state.foodGoal
     val targets = listOfNotNull(goal.kcal?.let { "${kcalText(it)} kcal" }, goal.protein?.let { "$it g protein" })
     val weight = weightCard(model)
@@ -761,6 +782,7 @@ private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onWeek:
         Column(Modifier.clip(RowShape).background(EisenColors.Muted)) {
             ManageRow("Daily targets", targets.joinToString(" · ").ifEmpty { "Set calories and protein" }, TargetIcon) { dispatch(Msg.Food.OpenGoal) }
             ManageRow("Saved meals", "${model.state.meals.size} saved", SaveIcon) { dispatch(Msg.Food.OpenMeals) }
+            ManageRow("Food patterns", "Repeated foods and suggested schedules", Icons.Progress, onPatterns)
             ManageRow("Schedules", if (count > 0) "$count active" else "Plan food for specific days", ClockIcon) { dispatch(Msg.Food.OpenDailies) }
             ManageRow("Weight", weight?.label ?: "Record a weigh-in", Icons.Scale) { dispatch(Msg.Weight.Open()) }
             ManageRow("Weekly check-in", "Review your week", Icons.Progress, onWeek)
