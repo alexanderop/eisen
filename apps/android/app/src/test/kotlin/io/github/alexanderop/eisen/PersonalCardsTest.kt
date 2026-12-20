@@ -35,6 +35,18 @@ class PersonalCardsTest {
         assertEquals(31.5, top[1].protein, 0.0)
     }
 
+    @Test fun rotationExtendsTheSameRankingToTenWithoutPaddingShortDiaries() {
+        val entries = (0..11).map { index ->
+            FoodEntry("entry$index", "food$index", "Dish $index", 100.0,
+                kcal = 150, at = now, day = day.minusDays(index.toLong()).toString())
+        }
+        fun rotation(log: List<FoodEntry>) = foodRotation(model.copy(state = model.state.copy(foodLog = log)))
+        assertEquals((0..9).map { "food$it" }, rotation(entries.reversed()).map { it.id })
+        assertEquals(topFoods(entries, day).foods, rotation(entries).take(5))
+        assertEquals(1, rotation(entries.take(1)).size)
+        assertTrue(rotation(emptyList()).isEmpty())
+    }
+
     @Test fun estimatesUseBestEligibleSetOfEachWorkoutAndSeparateActualRecords() {
         val history = listOf(
             workout("B", 10, bench.copy(weight = 100.0, sets = listOf(1))),

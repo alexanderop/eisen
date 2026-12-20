@@ -8,12 +8,16 @@ macros (calm past a goal: "120 over"), a timeline of what was eaten together, an
 come back as "Again" chips that log with one tap, meals log in one tap, an empty day copies the day before, and Progress › History ›
 Summary shows the last seven days. A weight a day gives a smoothed trend and, with the food, what the lifter burns; once a
 week a check-in offers a new calorie target from it, which changes nothing until it is taken. A product without a barcode
-is added from a photo of its nutrition table, read on the phone. Nothing but a barcode or a search leaves the phone.
+is added from a photo of its nutrition table, read on the phone. The food story stays on the phone until the lifter chooses a recipient.
 
 ## Sub-features
 
 - `food-card` the "Food today" card on Home: the kcal line of the day, the three macros in one line, Scan and Add; a tap
   switches to the Food tab.
+- `food-rotation` Food → Manage → Share food rotation, also available from the Top 5 foods detail. Edit the
+  headline or choose Lime, Mint or Violet, then Share story opens the Android chooser with a 1080 × 1920 PNG.
+  The stickers represent up to ten foods by distinct days logged in the last 28 days. Quick calories are excluded.
+  FoodRotationScreenTest checks the empty diary and reads the attachment from the chooser.
 - `food-tab` the Food tab: the day's title, the week strip, the summary, the timeline, Scan,
   `+ Add food` and quick kcal at the bottom; a waiting plate shows above them.
 - `food-routines` appears below today’s diary with `USUALLY AROUND NOW` or `AFTER TRAINING` after at least three days of similar

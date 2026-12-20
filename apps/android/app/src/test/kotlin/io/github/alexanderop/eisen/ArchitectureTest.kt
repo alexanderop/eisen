@@ -45,6 +45,7 @@ class ArchitectureTest {
         "history" to "workout", // a workout in the history uses the workout screen's card shape and set descriptions
         "history" to "awards", // Progress shows the medal case as its third view (MedalsView)
         "home" to "awards", // Today shows the level chip and the saved workout's medals and XP
+        "food" to "share", // The food story uses the shared image preview and PNG file provider.
         "home" to "share", // the last workout can be shared from home
         "home" to "food", // home shows today's food as a card with Scan and Add (FoodTodayCard)
         "progress" to "food", // Progress › Body shows what the lifter burns with the same sum and explainer as the check-in (BurnPanel)

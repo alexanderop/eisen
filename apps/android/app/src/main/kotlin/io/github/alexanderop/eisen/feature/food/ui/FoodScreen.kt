@@ -136,6 +136,7 @@ import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.SwipeHaptics
 import io.github.alexanderop.eisen.core.ui.pathIcon
 import io.github.alexanderop.eisen.core.ui.pressShapes
+import io.github.alexanderop.eisen.feature.share.ui.ImageIcon
 import io.github.alexanderop.eisen.feature.food.AgainItem
 import io.github.alexanderop.eisen.feature.food.Meal
 import io.github.alexanderop.eisen.feature.food.mealTotals
@@ -167,12 +168,13 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     val firstVisit = firstDay && day.goal == FoodGoal() && meals.isEmpty() && model.state.dailies.isEmpty()
     // Under an open sheet the screen is out of reach, for TalkBack too.
     var manage by rememberSaveable { mutableStateOf(false) }
+    var rotation by rememberSaveable { mutableStateOf(false) }
     var weekly by rememberSaveable { mutableStateOf(false) }
     var groupId by rememberSaveable(day.day) { mutableStateOf<String?>(null) }
     val selectedGroup = day.groups.firstOrNull { it.entries.first().id == groupId }
     var editingIds by rememberSaveable(day.day) { mutableStateOf<List<String>?>(null) }
     val editingTime = editingIds?.let { ids -> day.groups.firstOrNull { it.entries.map(FoodEntry::id) == ids } }
-    val covered = editingTime != null || model.food.sheet != null || manage || weekly || selectedGroup != null
+    val covered = editingTime != null || model.food.sheet != null || manage || rotation || weekly || selectedGroup != null
     // Multi-select keeps ingredients inline so a pick can span meals.
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // The entries picked for a meal: a long press starts it, a tap adds or takes one out, Back or the cross ends it.
@@ -299,7 +301,9 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         }
     }
     if (manage) ManageFood(model, picking, copy.takeIf { suggestions.isNotEmpty() },
+        onRotation = { manage = false; rotation = true },
         onWeek = { manage = false; weekly = true }, close = { manage = false }) { manage = false; dispatch(it) }
+    if (rotation) FoodRotationSheet(model) { rotation = false }
     if (weekly) FoodSheet("Weekly check-in", { weekly = false }) {
         if (review != null) CheckInCard(review, model.state.settings.unit) { weekly = false; dispatch(it) }
         val week = foodWeek(model)
@@ -751,7 +755,7 @@ private fun ChipLabel(text: String) {
 
 /** A way into what the diary keeps: its name, how much of it there is, and where a tap goes. */
 @Composable
-private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onWeek: () -> Unit, close: () -> Unit, dispatch: (Msg) -> Unit) {
+private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onWeek: () -> Unit, onRotation: () -> Unit, close: () -> Unit, dispatch: (Msg) -> Unit) {
     val goal = model.state.foodGoal
     val targets = listOfNotNull(goal.kcal?.let { "${kcalText(it)} kcal" }, goal.protein?.let { "$it g protein" })
     val weight = weightCard(model)
@@ -763,6 +767,7 @@ private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onWeek:
             ManageRow("Schedules", if (count > 0) "$count active" else "Plan food for specific days", ClockIcon) { dispatch(Msg.Food.OpenDailies) }
             ManageRow("Weight", weight?.label ?: "Record a weigh-in", Icons.Scale) { dispatch(Msg.Weight.Open()) }
             ManageRow("Weekly check-in", "Review your week", Icons.Progress, onWeek)
+            ManageRow("Share food rotation", "Your top 10 foods as a story", ImageIcon, onRotation)
         }
         Column {
             if (copy != null) MenuItem("${copy.label} · ${kcalText(copy.kcal)} kcal", Copy) { dispatch(Msg.Food.CopyDayBefore) }
