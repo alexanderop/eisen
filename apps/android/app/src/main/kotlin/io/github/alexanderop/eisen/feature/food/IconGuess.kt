@@ -61,6 +61,7 @@ private fun words(icon: FoodIcon, kind: Kind, vararg specs: String): List<Word> 
 }
 
 private val NAME_WORDS: List<Word> = listOf(
+    words(FoodIcon.SKYR_CHEESE, Kind.EXCEPTION, "=skyr kase", "=skyrkase", "=skyr cheese"),
     // Exact names precede equally ranked generic words. A flavour alone cannot beat a product.
     words(FoodIcon.BOILED_EGG, Kind.EXCEPTION, "=gekochtes ei", "=gekochte eier", "=hartgekochtes ei", "=fruhstucksei", "=boiled egg", "=boiled eggs", "=egg hard boiled"),
     words(FoodIcon.FRIED_EGG, Kind.EXCEPTION, "=spiegelei", "=spiegeleier", "=fried egg", "=fried eggs", "=egg fried"),
@@ -288,12 +289,62 @@ private val packageIcons = ehrmannCups + mapOf(
     "4260414150449" to FoodIcon.PIZZA_MARGHERITA,
     "4260414150470" to FoodIcon.PIZZA_SALAMI,
     "4260414150456" to FoodIcon.PIZZA_PROSCIUTTO,
-    "4260414150487" to FoodIcon.PIZZA_TONNO,
     "4260414150500" to FoodIcon.PIZZA_SPINACI,
     "4260414151422" to FoodIcon.PIZZA_DIAVOLA,
     "4260414150531" to FoodIcon.PIZZA_FORMAGGI,
     "4260414153099" to FoodIcon.PIZZA_SPECIALE,
     "4260414153068" to FoodIcon.PIZZA_PEPPERONI,
+    "4101530009290" to FoodIcon.BERCHTESGADENER_MILCH,
+    "4255773601725" to FoodIcon.RUEHL_SNICKERDOODLES,
+    "4006402104410" to FoodIcon.BERGADER_PROTEIN,
+    "4000540000719" to FoodIcon.KOELLN_BASIS,
+    "4008452027978" to FoodIcon.WEIHENSTEPHAN_MILCH,
+    "4311501661628" to FoodIcon.EDEKA_BEEREN,
+    "4006040000211" to FoodIcon.RAPUNZEL_ERDNUSS,
+    "4337256755955" to FoodIcon.REWE_MANDARINEN,
+    "4000540083248" to FoodIcon.KOELLN_KEKS,
+    "4023600019230" to FoodIcon.OETKER_MILCHCREME,
+    "0003644017236" to FoodIcon.OETKER_MILCHREIS,
+    "4311501722756" to FoodIcon.EDEKA_STOLLEN,
+    "4025500312794" to FoodIcon.MAXMILK,
+    "4009249054214" to FoodIcon.GOLDEN_TOAST_LEBKUCHEN,
+    "4260414155246" to FoodIcon.GUSTAVO_DIAVOLA,
+    "9008400305283" to FoodIcon.STAUDS_HIMBEERE,
+    "4104420005280" to FoodIcon.ALNATURA_LEBKUCHEN,
+    "4104420266728" to FoodIcon.ALNATURA_KAKAO,
+    "4006402104489" to FoodIcon.BERGADER_MILD,
+    "9004831022096" to FoodIcon.ZILLERTAL_HONIGMILCH,
+    "3482015035470" to FoodIcon.SALAKIS_LIGHT,
+    "4250519680279" to FoodIcon.ESN_ALMOND,
+    "4006451000596" to FoodIcon.KRONE_LACHS,
+    "4260414150487" to FoodIcon.GUSTAVO_CIPOLLA,
+    "4250519672885" to FoodIcon.ESN_COOKIE,
+    "4250519647890" to FoodIcon.ESN_BROWNIE,
+    "4255582808377" to FoodIcon.KORO_CUPS,
+    "4260556635613" to FoodIcon.YFOOD_COCONUT,
+    "7622202257506" to FoodIcon.MILKA_ZARTHERB,
+    "4000540010732" to FoodIcon.KOELLN_SCHOKO,
+    "4014400400007" to FoodIcon.TOFFIFEE,
+    "4260044286037" to FoodIcon.POWERX_COOKIE,
+    "4255582813593" to FoodIcon.KORO_RASPBERRY,
+    "4070765052824" to FoodIcon.SPORTNESS_CUPS,
+    "7622200003938" to FoodIcon.MILKA_MILKINIS,
+    "7622210588463" to FoodIcon.MILKA_KNUSPER,
+    "7622300617820" to FoodIcon.MILKA_OREO,
+    "9001745029104" to FoodIcon.HANDL_SPECK,
+    "4260718295884" to FoodIcon.KORO_PEANUT,
+    "5000159516211" to FoodIcon.SNICKERS_PROTEIN,
+    "4104420230866" to FoodIcon.ALNATURA_EIWEISSBROT,
+    "4019736008934" to FoodIcon.ZWERGENWIESE_BETE,
+    "4250350548899" to FoodIcon.BODY_ATTACK_STRAWBERRY,
+    "8711327374515" to FoodIcon.BEN_JERRYS_PEANUT,
+    "4105250029002" to FoodIcon.AUGUSTINER_HELL,
+    "4260426833866" to FoodIcon.IRONMAXX_CREME,
+    "4001724010906" to FoodIcon.OFENFRISCHE_DIAVOLO,
+    "7622210137258" to FoodIcon.OREO_DOUBLE,
+    "4068134223890" to FoodIcon.ENERBIO_CASHEW,
+    "4006040006909" to FoodIcon.RAPUNZEL_MANDEL,
+    "4255773603163" to FoodIcon.RUEHL_CRISPIES,
 )
 
 /** Read toppings on either side of pizza, including compounds and the part after "mit" or a comma. */
@@ -340,7 +391,7 @@ private fun ehrmannFlavour(text: String): FoodIcon? {
 
 /** A known package takes precedence over a broad category on import. The brand may be part of a typed name. */
 internal fun packageIcon(name: String, brand: String, barcode: String?): FoodIcon? {
-    barcode?.let { packageIcons[it.removePrefix("0")] }?.let { return it }
+    barcode?.let { packageIcons[it] ?: packageIcons[it.removePrefix("0")] }?.let { return it }
     val label = "$brand $name".lowercase(Locale.ROOT)
     if ("andechs" !in label && "pudding" !in label && "milchreis" !in label) return null
     val words = tokens(normalName(label)).map { it.text }

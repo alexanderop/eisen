@@ -529,6 +529,20 @@ class FoodScreenTest {
         assertFalse(copied.contains("270 kcal"))
     }
 
+    @Test fun `a handwritten cheese and the two Bergader packs have different pictures`() = with(screen) {
+        tab("Food")
+        tap("+ Add food")
+        tap("New food")
+        tap("Name")
+        type("Skyr käse")
+        tap("Picture: Skyr Käse")
+        tap("Find a picture")
+        type("Bergader")
+        has("Bergader Protein Käse", "Bergader Protein Käse Mild")
+        tap("Bergader Protein Käse Mild")
+        has("Picture: Bergader Protein Käse Mild")
+    }
+
     @Test fun `pictures - a category's, a name's, and one chosen that stays after a restart`() {
         app.answers("product/4311501065525")
         screen.tab("Food")

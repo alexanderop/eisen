@@ -309,7 +309,7 @@ class FoodIconTest {
             "4260414150449" to FoodIcon.PIZZA_MARGHERITA,
             "4260414150470" to FoodIcon.PIZZA_SALAMI,
             "4260414150456" to FoodIcon.PIZZA_PROSCIUTTO,
-            "4260414150487" to FoodIcon.PIZZA_TONNO,
+            "4260414150487" to FoodIcon.GUSTAVO_CIPOLLA,
             "4260414150500" to FoodIcon.PIZZA_SPINACI,
             "4260414151422" to FoodIcon.PIZZA_DIAVOLA,
             "4260414150531" to FoodIcon.PIZZA_FORMAGGI,
@@ -548,7 +548,28 @@ class FoodIconTest {
         "Pizza Thunfisch" to FoodIcon.PIZZA_TONNO,
     )
 
+    @Test fun `requested packages match even with vague names and respect saved choices`() {
+        val codes = mapOf(
+            "0003644017236" to FoodIcon.OETKER_MILCHREIS,
+            "4104420266728" to FoodIcon.ALNATURA_KAKAO,
+            "4006402104410" to FoodIcon.BERGADER_PROTEIN,
+            "4006402104489" to FoodIcon.BERGADER_MILD,
+            "4250519680279" to FoodIcon.ESN_ALMOND,
+            "4068134223890" to FoodIcon.ENERBIO_CASHEW,
+            "4260556635613" to FoodIcon.YFOOD_COCONUT,
+        )
+        for ((code, picture) in codes) {
+            val food = skyr.copy(name = "Product $code", barcode = code, icon = null)
+            assertEquals(code, picture, iconOf(food))
+            assertEquals(picture, guessIcon(food.name, barcode = "0$code"))
+            assertEquals(FoodIcon.MILK, iconOf(food.copy(icon = FoodIcon.MILK)))
+        }
+        assertEquals(FoodIcon.SKYR_CHEESE, guessIcon("Skyr käse"))
+        assertEquals(FoodIcon.SKYR, guessIcon("Skyr Natur"))
+    }
+
     // The pictures
+
 
     @Test fun `FoodIcon, the pictures in res and the sheets of cut_py name the same pictures`() {
         val enum = FoodIcon.entries.map { it.key }.toSet()
@@ -556,7 +577,7 @@ class FoodIconTest {
         val script = File("../scripts/food-icons/cut.py").readText()
         val sheets = Regex("""SHEETS = \[(.*?)\n\]""", RegexOption.DOT_MATCHES_ALL).find(script)?.groupValues?.get(1).orEmpty()
         val cut = Regex(""""([a-z_]+)"""").findAll(sheets).map { it.groupValues[1] }.toList()
-        assertEquals(161, enum.size)
+        assertEquals(213, enum.size)
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)

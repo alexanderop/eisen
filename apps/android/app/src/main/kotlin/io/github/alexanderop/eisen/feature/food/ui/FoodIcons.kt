@@ -212,6 +212,58 @@ fun drawableOf(icon: FoodIcon): Int = when (icon) {
     FoodIcon.LENTILS -> R.drawable.food_lentils
     FoodIcon.SWEET_POTATO -> R.drawable.food_sweet_potato
     FoodIcon.HUMMUS -> R.drawable.food_hummus
+    FoodIcon.BERCHTESGADENER_MILCH -> R.drawable.food_berchtesgadener_milch
+    FoodIcon.RUEHL_SNICKERDOODLES -> R.drawable.food_ruehl_snickerdoodles
+    FoodIcon.BERGADER_PROTEIN -> R.drawable.food_bergader_protein
+    FoodIcon.KOELLN_BASIS -> R.drawable.food_koelln_basis
+    FoodIcon.WEIHENSTEPHAN_MILCH -> R.drawable.food_weihenstephan_milch
+    FoodIcon.EDEKA_BEEREN -> R.drawable.food_edeka_beeren
+    FoodIcon.RAPUNZEL_ERDNUSS -> R.drawable.food_rapunzel_erdnuss
+    FoodIcon.REWE_MANDARINEN -> R.drawable.food_rewe_mandarinen
+    FoodIcon.KOELLN_KEKS -> R.drawable.food_koelln_keks
+    FoodIcon.OETKER_MILCHCREME -> R.drawable.food_oetker_milchcreme
+    FoodIcon.OETKER_MILCHREIS -> R.drawable.food_oetker_milchreis
+    FoodIcon.EDEKA_STOLLEN -> R.drawable.food_edeka_stollen
+    FoodIcon.MAXMILK -> R.drawable.food_maxmilk
+    FoodIcon.GOLDEN_TOAST_LEBKUCHEN -> R.drawable.food_golden_toast_lebkuchen
+    FoodIcon.GUSTAVO_DIAVOLA -> R.drawable.food_gustavo_diavola
+    FoodIcon.STAUDS_HIMBEERE -> R.drawable.food_stauds_himbeere
+    FoodIcon.ALNATURA_LEBKUCHEN -> R.drawable.food_alnatura_lebkuchen
+    FoodIcon.ALNATURA_KAKAO -> R.drawable.food_alnatura_kakao
+    FoodIcon.BERGADER_MILD -> R.drawable.food_bergader_mild
+    FoodIcon.ZILLERTAL_HONIGMILCH -> R.drawable.food_zillertal_honigmilch
+    FoodIcon.SALAKIS_LIGHT -> R.drawable.food_salakis_light
+    FoodIcon.ESN_ALMOND -> R.drawable.food_esn_almond
+    FoodIcon.KRONE_LACHS -> R.drawable.food_krone_lachs
+    FoodIcon.GUSTAVO_CIPOLLA -> R.drawable.food_gustavo_cipolla
+    FoodIcon.ESN_COOKIE -> R.drawable.food_esn_cookie
+    FoodIcon.ESN_BROWNIE -> R.drawable.food_esn_brownie
+    FoodIcon.KORO_CUPS -> R.drawable.food_koro_cups
+    FoodIcon.YFOOD_COCONUT -> R.drawable.food_yfood_coconut
+    FoodIcon.MILKA_ZARTHERB -> R.drawable.food_milka_zartherb
+    FoodIcon.KOELLN_SCHOKO -> R.drawable.food_koelln_schoko
+    FoodIcon.TOFFIFEE -> R.drawable.food_toffifee
+    FoodIcon.POWERX_COOKIE -> R.drawable.food_powerx_cookie
+    FoodIcon.KORO_RASPBERRY -> R.drawable.food_koro_raspberry
+    FoodIcon.SPORTNESS_CUPS -> R.drawable.food_sportness_cups
+    FoodIcon.MILKA_MILKINIS -> R.drawable.food_milka_milkinis
+    FoodIcon.MILKA_KNUSPER -> R.drawable.food_milka_knusper
+    FoodIcon.MILKA_OREO -> R.drawable.food_milka_oreo
+    FoodIcon.HANDL_SPECK -> R.drawable.food_handl_speck
+    FoodIcon.KORO_PEANUT -> R.drawable.food_koro_peanut
+    FoodIcon.SNICKERS_PROTEIN -> R.drawable.food_snickers_protein
+    FoodIcon.ALNATURA_EIWEISSBROT -> R.drawable.food_alnatura_eiweissbrot
+    FoodIcon.ZWERGENWIESE_BETE -> R.drawable.food_zwergenwiese_bete
+    FoodIcon.BODY_ATTACK_STRAWBERRY -> R.drawable.food_body_attack_strawberry
+    FoodIcon.BEN_JERRYS_PEANUT -> R.drawable.food_ben_jerrys_peanut
+    FoodIcon.AUGUSTINER_HELL -> R.drawable.food_augustiner_hell
+    FoodIcon.IRONMAXX_CREME -> R.drawable.food_ironmaxx_creme
+    FoodIcon.OFENFRISCHE_DIAVOLO -> R.drawable.food_ofenfrische_diavolo
+    FoodIcon.SKYR_CHEESE -> R.drawable.food_skyr_cheese
+    FoodIcon.OREO_DOUBLE -> R.drawable.food_oreo_double
+    FoodIcon.ENERBIO_CASHEW -> R.drawable.food_enerbio_cashew
+    FoodIcon.RAPUNZEL_MANDEL -> R.drawable.food_rapunzel_mandel
+    FoodIcon.RUEHL_CRISPIES -> R.drawable.food_ruehl_crispies
 }
 
 /** The size of a picture next to a name in a row. */
