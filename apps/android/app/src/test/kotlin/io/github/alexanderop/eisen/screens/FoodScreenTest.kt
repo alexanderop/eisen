@@ -323,6 +323,45 @@ class FoodScreenTest {
         screen.has("Yesterday", "1,827 kcal left")
     }
 
+    @Test fun `diary clock changes only the time and can move a whole group`() = with(screen) {
+        tab("Food")
+        tap("+ Add food")
+        tap("Put Banana on the plate")
+        tap("Log 1 food · 105 kcal")
+        val before = saved("foodLog")
+        tap("Change time for Banana, 10:00")
+        tap("hour 10")
+        type("7")
+        done()
+        tap("Close")
+        assertEquals(before, saved("foodLog"))
+        tap("Change time for Banana, 10:00")
+        tap("hour 10")
+        type("7")
+        done()
+        tap("Save time")
+        has("Change time for Banana, 07:00")
+        tap("+ Add food")
+        tap("Put Banana on the plate")
+        tap("Log 1 food · 105 kcal")
+        tap("Change time for Banana, 10:00")
+        tap("hour 10")
+        type("7")
+        done()
+        tap("Save time")
+        tap("Change time for 2 foods, 07:00")
+        tap("minute 00")
+        type("23")
+        done()
+        tap("Set time for all 2 foods")
+        has("07:23, 2 foods, 210 kcal")
+        val at = NOW - (3 * 60 - 23) * 60_000L
+        assertEquals(
+            json("""[["Banana", 118, 105, $at], ["Banana", 118, 105, $at]]"""),
+            savedRows("foodLog", "name", "amount", "kcal", "at"),
+        )
+    }
+
     @Test fun `two foods eaten apart become a meal - a long press, a tap, Save as meal`() {
         screen.tab("Food")
         screen.tap("+ Add food")

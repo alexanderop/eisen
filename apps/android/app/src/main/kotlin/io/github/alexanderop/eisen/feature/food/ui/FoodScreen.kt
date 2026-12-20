@@ -36,6 +36,7 @@ import io.github.alexanderop.eisen.app.elm.weekStrip
 import io.github.alexanderop.eisen.feature.food.FoodGoal
 import io.github.alexanderop.eisen.feature.food.MAX_MEALS
 import io.github.alexanderop.eisen.feature.food.TimeGroup
+import io.github.alexanderop.eisen.feature.food.minuteOfDay
 import io.github.alexanderop.eisen.feature.food.clockText
 import io.github.alexanderop.eisen.feature.food.macroText
 import io.github.alexanderop.eisen.app.elm.kcalLine
@@ -169,7 +170,9 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     var weekly by rememberSaveable { mutableStateOf(false) }
     var groupId by rememberSaveable(day.day) { mutableStateOf<String?>(null) }
     val selectedGroup = day.groups.firstOrNull { it.entries.first().id == groupId }
-    val covered = model.food.sheet != null || manage || weekly || selectedGroup != null
+    var editingIds by rememberSaveable(day.day) { mutableStateOf<List<String>?>(null) }
+    val editingTime = editingIds?.let { ids -> day.groups.firstOrNull { it.entries.map(FoodEntry::id) == ids } }
+    val covered = editingTime != null || model.food.sheet != null || manage || weekly || selectedGroup != null
     // Multi-select keeps ingredients inline so a pick can span meals.
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // The entries picked for a meal: a long press starts it, a tap adds or takes one out, Back or the cross ends it.
@@ -251,15 +254,16 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     bottomStart = if (index == day.groups.lastIndex) 18.dp else 0.dp, bottomEnd = if (index == day.groups.lastIndex) 18.dp else 0.dp,
                 )
                 item(key = "diary-$key") {
+                    val editTime: (() -> Unit)? = if (picking) null else ({ editingIds = group.entries.map(FoodEntry::id) })
                     Column(Modifier.animateItem().clip(shape).background(EisenColors.Card)) {
                         if (index > 0) HorizontalDivider(color = EisenColors.Border)
                         if (single != null && group.minute != null) {
                             SwipeToDelete(single.name, onDelete = { dispatch(Msg.Food.DeleteEntry(single.id)) }) {
                                 EntryRow(single, entryIcon(model, single), clockText(group.minute), picking, single.id in picked,
-                                    onPick = { pick(listOf(single.id), it) }, onOpen = { dispatch(Msg.Food.OpenEntry(single.id)) })
+                                    onPick = { pick(listOf(single.id), it) }, onOpen = { dispatch(Msg.Food.OpenEntry(single.id)) }, onTime = editTime)
                             }
                         } else {
-                            GroupRow(group, groupLook(model, group), picking && key in open, Modifier,
+                            GroupRow(group, groupLook(model, group), picking && key in open, editTime,
                                 onPickAll = { pick(group.entries.map { it.id }, true); open = open + key }) {
                                 if (!picking) groupId = key else open = if (key in open) open - key else open + key
                             }
@@ -309,6 +313,20 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         }
         weekPlan(model)?.let { week -> WeekPlanCard(week) { weekly = false; dispatch(it) } }
         SecondaryButton("Review targets") { weekly = false; dispatch(Msg.Food.OpenGoal) }
+    }
+    if (editingTime != null) {
+        val now = minuteOfDay(model.now, model.zone)
+        var minute by rememberSaveable(editingIds) { mutableStateOf(editingTime.minute ?: now) }
+        val entries = editingTime.entries
+        val label = entries.singleOrNull()?.name ?: counted(entries.size, "food")
+        FoodSheet("Change time", { editingIds = null }) {
+            Text("$label · ${day.title}", fontWeight = FontWeight.SemiBold)
+            TimeField(minute, now) { minute = it }
+            PrimaryButton(if (entries.size == 1) "Save time" else "Set time for all $label") {
+                editingIds = null
+                dispatch(Msg.Food.ChangeGroupTime(entries.map(FoodEntry::id), minute))
+            }
+        }
     }
     if (selectedGroup != null) GroupSheet(model, selectedGroup, close = { groupId = null }) {
         groupId = null
@@ -504,12 +522,12 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
 }
 
 @Composable
-private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, modifier: Modifier, onPickAll: () -> Unit, onToggle: () -> Unit) {
+private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, onTime: (() -> Unit)?, onPickAll: () -> Unit, onToggle: () -> Unit) {
     val time = group.minute?.let(::clockText) ?: "No time"
     val count = counted(group.entries.size, "food")
     val stacked = largeText()
     Row(
-        modifier
+        Modifier
             .fillMaxWidth()
             .heightIn(min = 76.dp)
             .background(EisenColors.Card)
@@ -532,7 +550,8 @@ private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, modifier: 
             }
         }
         if (!stacked) DiaryCalories(group.totals.kcal)
-        Icon(if (open) Icons.ChevronUp else Icons.ChevronRight, null, Modifier.size(18.dp), tint = EisenColors.MutedForeground)
+        if (onTime != null) DiaryClock("$count, $time", onTime)
+        else Icon(if (open) Icons.ChevronUp else Icons.ChevronRight, null, Modifier.size(18.dp), tint = EisenColors.MutedForeground)
     }
 }
 
@@ -541,7 +560,7 @@ private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, modifier: 
  * changes it. The picture is decoration: the row reads the name.
  */
 @Composable
-private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: Boolean, picked: Boolean, onPick: (Boolean) -> Unit, onOpen: () -> Unit) {
+private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: Boolean, picked: Boolean, onPick: (Boolean) -> Unit, onOpen: () -> Unit, onTime: (() -> Unit)? = null) {
     val amount = entry.amount?.let { amountText(it, entry.unit) }
     Row(
         Modifier
@@ -575,8 +594,15 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: B
             if (largeText()) DiaryCalories(entry.kcal)
         }
         if (!largeText()) DiaryCalories(entry.kcal)
-        // Says the row opens, as the arrow of a group says it unfolds.
-        if (!picking) Icon(Icons.ChevronRight, contentDescription = null, tint = EisenColors.MutedForeground, modifier = Modifier.size(20.dp))
+        if (onTime != null) DiaryClock("${entry.name}, $time", onTime)
+        else if (!picking) Icon(Icons.ChevronRight, contentDescription = null, tint = EisenColors.MutedForeground, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun DiaryClock(label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(ClockIcon, "Change time for $label", tint = EisenColors.Primary)
     }
 }
 

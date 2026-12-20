@@ -169,6 +169,17 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             timed.food { it.copy(sheet = sheetOf(model, item.entry, AmountFor.OnPlate(item.entry.id), item.food)) }.only()
         }
         is Msg.Food.DeleteEntry -> deleteEntries(model, setOf(msg.id))
+        is Msg.Food.ChangeGroupTime -> {
+            val group = openFoodDay(model)?.groups?.firstOrNull { it.entries.map(FoodEntry::id) == msg.ids }
+                ?: return model.only()
+            if (add != null || model.food.sheet != null || msg.minute !in 0..1439) return model.only()
+            val ids = group.entries.mapTo(mutableSetOf(), FoodEntry::id)
+            timed.withState { state ->
+                state.copy(foodLog = state.foodLog.map { entry ->
+                    if (entry.id in ids) entry.copy(at = timeOf(entry, msg.minute, env)) else entry
+                })
+            }.only()
+        }
         is Msg.Food.DeleteGroup -> {
             val group = openFoodDay(model)?.groups?.firstOrNull { it.entries.map(FoodEntry::id) == msg.ids }
                 ?: return model.only()

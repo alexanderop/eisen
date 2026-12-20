@@ -642,6 +642,7 @@ sealed interface Msg {
 
         /** The time of day of the entry whose add sheet is open, as minutes from midnight (450 is 07:30). Saved with its amount. */
         data class SetTime(val minute: Int) : Food
+        data class ChangeGroupTime(val ids: List<String>, val minute: Int) : Food
 
         /** "Add 270 kcal" (or "Save" of an entry's new amount). */
         data object ConfirmAmount : Food
