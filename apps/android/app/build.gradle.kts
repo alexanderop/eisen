@@ -85,6 +85,7 @@ dependencies {
     implementation(libs.genai.prompt)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.kotest.property)
     testImplementation(libs.archunit)
     // Screen tests on the JVM: Robolectric is Android without a phone, the Compose test kit taps and reads the screen.
     testImplementation(libs.robolectric)

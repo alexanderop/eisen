@@ -210,6 +210,19 @@ assertIgnored(stepOf(), Msg.Rest.Extend)                  // same model back, no
 
 Run `./gradlew :app:testDebugUnitTest` from `apps/android`.
 
+### Shrinking a failing sequence
+
+Use Kotest Property inside a JUnit test when you can describe the expected result independently.
+`WeightPropertyTest` compares the real update loop with a calendar keyed by day. Generate a list
+of complete edits so Kotest can remove steps while shrinking a failure. Keep the model and
+calendar inside `checkAll` so each attempt starts fresh. The longer seeded walks still cover
+interactions across features.
+
+From `apps/android`, replay the fixed seed with
+`./gradlew :app:testDebugUnitTest --tests '*WeightPropertyTest'`. To explore another sequence,
+change the seed in `PropTestConfig`. On failure, look in `app/build/reports/tests/testDebugUnitTest/index.html`
+for the shrunk input. Turn it into a focused regression test and keep the property.
+
 ## Threads
 
 `Eisen.dispatch` may be called from any thread. It hops to the main thread and takes Msgs one after

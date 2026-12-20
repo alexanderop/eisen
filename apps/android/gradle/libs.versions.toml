@@ -6,6 +6,7 @@ activityCompose = "1.13.0"
 coreKtx = "1.19.1"
 serialization = "1.13.0"
 junit = "4.13.2"
+kotest = "6.2.7"
 archunit = "1.5.1"
 healthConnect = "1.1.0"
 codeScanner = "16.1.0"
@@ -14,6 +15,7 @@ genaiPrompt = "1.0.0-beta5"
 robolectric = "4.18.1"
 
 [libraries]
+kotest-property = { module = "io.kotest:kotest-property", version.ref = "kotest" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
