@@ -29,9 +29,10 @@ internal data class FoodPicture(
 
 internal fun describePicture(key: String, entryName: String, food: Food?): FoodPicture {
     val name = food?.name ?: entryName
-    val icon = food?.let(::iconOf) ?: guessIcon(name) ?: FoodIcon.PLATE
-    val saved = food?.icon != null
-    val origin = food?.pictureOrigin.takeIf { saved }
+    val resolved = food?.let(::resolvedPicture)
+    val icon = resolved?.icon ?: guessIcon(name) ?: FoodIcon.PLATE
+    val saved = food?.icon == icon
+    val origin = resolved?.origin
     val general = icon in generalPictures
     val reason = when {
         origin == PictureOrigin.CHOSEN -> "Your choice"
@@ -46,7 +47,7 @@ internal fun describePicture(key: String, entryName: String, food: Food?): FoodP
         origin == PictureOrigin.CHOSEN -> "You chose this picture for this food."
         origin == PictureOrigin.CATEGORY -> "The product was filed under ${icon.label} in Open Food Facts. Eisen saved that category picture."
         origin == PictureOrigin.PRODUCT -> "Eisen recognized the product from its barcode or brand."
-        origin == PictureOrigin.LABEL -> "The product label matched this picture when imported."
+        origin == PictureOrigin.LABEL -> "Eisen matched this picture using the product label."
         food?.source == FoodSource.PLAIN -> "This picture comes with the built-in food."
         saved -> "This food was saved before Eisen recorded how its picture was picked."
         icon == FoodIcon.PLATE -> "Eisen found no matching picture and used the default plate."

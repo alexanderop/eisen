@@ -10,6 +10,7 @@ import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.FoodSource
+import io.github.alexanderop.eisen.feature.food.PictureOrigin
 import io.github.alexanderop.eisen.feature.food.ProductAnswer
 import io.github.alexanderop.eisen.feature.food.SearchAnswer
 import io.github.alexanderop.eisen.feature.food.fileName
@@ -250,7 +251,7 @@ class FoodIconTest {
             val food = (productAnswer(code, 200, body) as ProductAnswer.Found).food
             assertEquals(code, picture, iconOf(food))
             assertEquals(picture, iconOf(food.copy(icon = null)))
-            assertEquals(FoodIcon.YOGURT, iconOf(food.copy(icon = FoodIcon.YOGURT)))
+            assertEquals(FoodIcon.YOGURT, iconOf(food.copy(icon = FoodIcon.YOGURT, pictureOrigin = PictureOrigin.CHOSEN)))
         }
         val search = """{"hits":[{"code":"4056489000006","brands":["xx:ehrmann"],"product_name":"High Protein Pudding Schoko","categories":["en:dairy-desserts"]}]}"""
         val hit = (searchAnswer(200, search) as SearchAnswer.Found).hits.single()
@@ -322,7 +323,7 @@ class FoodIconTest {
         for ((code, picture) in codes) {
             val food = (productAnswer(code, 200, body) as ProductAnswer.Found).food
             assertEquals(code, picture, iconOf(food))
-            assertEquals(code, FoodIcon.PLATE, iconOf(food.copy(icon = FoodIcon.PLATE)))
+            assertEquals(code, FoodIcon.PLATE, iconOf(food.copy(icon = FoodIcon.PLATE, pictureOrigin = PictureOrigin.CHOSEN)))
         }
         val result = """{"hits":[
             {"code":"4056489000006","brands":["xx:andechser-natur"],"product_name":"Bio Skyr Vanille","categories":["en:skyrs"]},
@@ -339,7 +340,7 @@ class FoodIconTest {
         val body = """{"product":{$fields,"nutriments":{"energy-kcal_100g":80}}}"""
         val food = (productAnswer(hit.barcode, 200, body) as ProductAnswer.Found).food
         assertEquals(FoodIcon.PROTEIN_PUDDING, iconOf(food))
-        assertEquals(FoodIcon.YOGURT, iconOf(food.copy(icon = FoodIcon.YOGURT)))
+        assertEquals(FoodIcon.YOGURT, iconOf(food.copy(icon = FoodIcon.YOGURT, pictureOrigin = PictureOrigin.CHOSEN)))
     }
 
     @Test fun `a name that says nothing gives no guess`() = guesses(
@@ -412,15 +413,15 @@ class FoodIconTest {
 
     private val skyr = Food("off:4056489000006", "Skyr Natur", kcal = 60.0, source = FoodSource.SCANNED)
 
-    @Test fun `a food shows its own icon, else the guess from its name, else the plate`() {
+    @Test fun `a manual choice beats the current name match and unknown foods get the plate`() {
         assertEquals(FoodIcon.SKYR, iconOf(skyr))
-        assertEquals(FoodIcon.BERRIES, iconOf(skyr.copy(icon = FoodIcon.BERRIES)))
+        assertEquals(FoodIcon.BERRIES, iconOf(skyr.copy(icon = FoodIcon.BERRIES, pictureOrigin = PictureOrigin.CHOSEN)))
         assertEquals(FoodIcon.PLATE, iconOf(skyr.copy(name = "Lunch at Anna's")))
     }
 
     @Test fun `an entry shows its food's icon while the food exists, else its own name's, quick kcal the plate`() {
         val entry = FoodEntry("e", skyr.id, "Skyr Natur", 450.0, kcal = 270, at = 0, day = "2026-11-27")
-        assertEquals(FoodIcon.BERRIES, iconOfEntry(entry, skyr.copy(icon = FoodIcon.BERRIES)))
+        assertEquals(FoodIcon.BERRIES, iconOfEntry(entry, skyr.copy(icon = FoodIcon.BERRIES, pictureOrigin = PictureOrigin.CHOSEN)))
         assertEquals(FoodIcon.SKYR, iconOfEntry(entry, null))
         assertEquals(FoodIcon.PLATE, iconOfEntry(quickEntry(800, null, "", "q", 0, "2026-11-27"), null))
         assertEquals(FoodIcon.PIZZA, iconOfEntry(quickEntry(800, null, "Pizza at Luigi's", "q", 0, "2026-11-27"), null))
@@ -562,7 +563,7 @@ class FoodIconTest {
             val food = skyr.copy(name = "Product $code", barcode = code, icon = null)
             assertEquals(code, picture, iconOf(food))
             assertEquals(picture, guessIcon(food.name, barcode = "0$code"))
-            assertEquals(FoodIcon.MILK, iconOf(food.copy(icon = FoodIcon.MILK)))
+            assertEquals(FoodIcon.MILK, iconOf(food.copy(icon = FoodIcon.MILK, pictureOrigin = PictureOrigin.CHOSEN)))
         }
         assertEquals(FoodIcon.SKYR_CHEESE, guessIcon("Skyr käse"))
         assertEquals(FoodIcon.SKYR, guessIcon("Skyr Natur"))

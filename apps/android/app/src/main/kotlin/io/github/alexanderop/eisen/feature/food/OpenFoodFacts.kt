@@ -187,7 +187,7 @@ private fun foodOf(product: JsonObject, barcode: String, lang: String): Food? {
 
 private val dishFamilies = setOf(FoodIcon.MEAL, FoodIcon.PASTA, FoodIcon.BURGER, FoodIcon.SALAD)
 
-private data class ProductPicture(val icon: FoodIcon, val origin: PictureOrigin)
+internal data class ProductPicture(val icon: FoodIcon, val origin: PictureOrigin?)
 
 private fun productIcon(product: JsonObject, name: String, code: String): ProductPicture? {
     packageIcon(name, brandOf(product), code)?.let { return ProductPicture(it, PictureOrigin.PRODUCT) }
@@ -196,14 +196,19 @@ private fun productIcon(product: JsonObject, name: String, code: String): Produc
     // be filed under an ingredient (Lachs Lasagne under salmon), so read the label too.
     val german = product["product_name_de"].text()?.trim()?.take(MAX_FOOD_NAME)
     for (label in listOfNotNull(name, german).distinct()) {
-        pizzaIcon(label, pizzaCategory = category == FoodIcon.PIZZA)?.let { return ProductPicture(it, PictureOrigin.LABEL) }
-        val picture = guessCategory(label) ?: continue
-        if (picture == FoodIcon.PROTEIN_PUDDING) return ProductPicture(picture, PictureOrigin.LABEL)
-        val family = picture.family ?: continue
-        if (category == null || category == family || family in dishFamilies ||
-            picture == FoodIcon.SCHNITZEL || picture == FoodIcon.COTTAGE_CHEESE) return ProductPicture(picture, PictureOrigin.LABEL)
+        labelIcon(label, category)?.let { return ProductPicture(it, PictureOrigin.LABEL) }
     }
     return category?.let { ProductPicture(it, PictureOrigin.CATEGORY) }
+}
+
+/** Apply the same dish and category rules at import and when the installed catalog changes. */
+internal fun labelIcon(label: String, category: FoodIcon?): FoodIcon? {
+    pizzaIcon(label, pizzaCategory = category == FoodIcon.PIZZA)?.let { return it }
+    val picture = guessCategory(label) ?: return null
+    if (picture == FoodIcon.PROTEIN_PUDDING) return picture
+    val family = picture.family ?: return null
+    return picture.takeIf { category == null || category == family || family in dishFamilies ||
+        picture == FoodIcon.SCHNITZEL || picture == FoodIcon.COTTAGE_CHEESE }
 }
 
 /**

@@ -2,6 +2,10 @@ package io.github.alexanderop.eisen.screens
 
 import android.content.ClipboardManager
 import android.content.Intent
+import io.github.alexanderop.eisen.app.runtime.Eisen
+import io.github.alexanderop.eisen.app.state.encodeState
+import io.github.alexanderop.eisen.feature.food.FoodIcon
+import io.github.alexanderop.eisen.feature.food.PictureOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -503,7 +507,13 @@ class FoodScreenTest {
         assertFalse(copied.contains("kcal"))
     }
 
-    @Test fun `a diary picture can be explained, changed, undone and copied without the barcode`() = with(screen) {
+    @Test fun `an older yogurt match upgrades to Skyr and undo restores the current match`() = with(screen) {
+        val state = persistedState()
+        val skyr = state.foods.single().copy(icon = FoodIcon.YOGURT, pictureOrigin = PictureOrigin.CATEGORY)
+        app.files.resolve("eisen.json").writeText(encodeState(state.copy(foods = listOf(skyr))))
+        runOnUiThread { Eisen.restart(activity) }
+        activityRule.scenario.recreate()
+
         tab("Food")
         tap("+ Add food")
         tap("Search foods")
@@ -512,6 +522,7 @@ class FoodScreenTest {
         tap("Log 1 food · 270 kcal")
         tap("Skyr Natur, 450 g, 270 kcal")
         tap("Why this picture?")
+        has("Skyr · Specific match")
         tap("Choose a picture")
         tap("Ice cream")
         has("Ice cream · Your choice")

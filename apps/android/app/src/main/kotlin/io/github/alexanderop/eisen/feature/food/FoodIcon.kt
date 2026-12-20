@@ -15,9 +15,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
 /*
- * The picture a food shows next to its name: milk a milk carton, a scanned Skyr a cup of yogurt. Pure. Which picture a
- * thing shows is decided here, in one order: the food's own icon (from Open Food Facts' category, the plain foods' asset,
- * or the lifter's choice), else a guess from its name ([guessIcon]), else [FoodIcon.PLATE]. The pictures themselves are
+ * The pictures themselves are
  * resources of the app (`res/drawable-nodpi/food_<name>.webp`); `feature/food/ui/FoodIcons.kt` maps each value to its
  * drawable, so a value without a picture does not compile.
  */
@@ -277,8 +275,26 @@ object FoodIconOrNone : KSerializer<FoodIcon?> {
 
 // Which picture a thing shows
 
-/** The picture of [food]: its own icon, else a guess from its name, else the plate. */
-fun iconOf(food: Food): FoodIcon = food.icon ?: guessIcon(food.name, food.brand, food.barcode) ?: FoodIcon.PLATE
+/** Resolve on read so old diary entries benefit from new matches without a scan or a save migration.
+ * Plain foods already come from the installed catalog. Older own foods only stored an icon when picked.
+ * An imported picture can still tell us a category or a translated label absent from the saved name.
+ */
+internal fun resolvedPicture(food: Food): ProductPicture {
+    val saved = food.icon
+    if (saved != null && (food.pictureOrigin == PictureOrigin.CHOSEN || food.source != FoodSource.SCANNED)) {
+        return ProductPicture(saved, food.pictureOrigin)
+    }
+    packageIcon(food.name, food.brand, food.barcode)?.let { return ProductPicture(it, PictureOrigin.PRODUCT) }
+    val category = saved.takeIf { food.pictureOrigin == PictureOrigin.CATEGORY }
+    labelIcon(food.name, category)?.let { return ProductPicture(it, PictureOrigin.LABEL) }
+    if (saved != null && food.pictureOrigin != null && saved != FoodIcon.PLATE) {
+        return ProductPicture(saved, food.pictureOrigin)
+    }
+    guessCategory(food.name)?.let { return ProductPicture(it, null) }
+    return ProductPicture(saved ?: FoodIcon.PLATE, null)
+}
+
+fun iconOf(food: Food): FoodIcon = resolvedPicture(food).icon
 
 /**
  * The picture of an [entry] (of the log or the plate): the icon of its food while the phone knows that food ([food],
