@@ -42,6 +42,7 @@ jobs:
       - name: Include Android landing page
         run: |
           cp -R apps/landing/site apps/web/dist/android
+          node apps/landing/build-icons.mjs apps/web/dist/android/icons
           cat apps/landing/pages.js apps/web/dist/sw.js > "$RUNNER_TEMP/sw.js"
           mv "$RUNNER_TEMP/sw.js" apps/web/dist/sw.js
       - name: Upload site

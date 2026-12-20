@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0c0e">
+  <title>Eisen food icons — every picture in the Android app</title>
+  <meta name="description" content="Browse and search every food picture Eisen for Android shows when you log a meal.">
+  <link rel="icon" href="../eisen.svg">
+  <link rel="preload" href="../fonts/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="gallery.css">
+  <script src="catalog.js"></script>
+  <script defer src="gallery.js"></script>
+</head>
+<body>
+  <a class="skip" href="#grid">Skip to the icons</a>
+  <header class="wrap">
+    <a class="brand" href="../" aria-label="Eisen home"><img src="../eisen.svg" width="44" height="44" alt="">EISEN</a>
+    <a class="back" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to Eisen</a>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <div class="kicker"><i></i>Eisen for Android &nbsp;/&nbsp; Food pictures</div>
+      <h1 id="title">The <em>pantry.</em></h1>
+      <p>Every picture Eisen can put next to a meal you log. Search for your breakfast, or let the app pick a snack for you.</p>
+    </section>
+
+    <div class="tools" role="search">
+      <div class="search">
+        <label class="sr" for="q">Search food icons</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="q" type="search" placeholder="Search: banana, skyr, pizza…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-describedby="count">
+        <kbd aria-hidden="true">/</kbd>
+        <button class="clear" type="button" aria-label="Clear search" hidden>×</button>
+      </div>
+      <button class="dice" type="button"><span aria-hidden="true">🎲</span> Surprise me</button>
+    </div>
+    <p id="count" class="count" role="status" aria-live="polite">Loading icons…</p>
+
+    <ul id="grid" class="grid" aria-label="Food icons"></ul>
+
+    <div class="empty" hidden>
+      <div class="plate" aria-hidden="true"></div>
+      <h2>Nothing on this plate.</h2>
+      <p>No icon matches “<span class="term"></span>”. Eisen still logs the food, it just shows a plain picture.</p>
+      <button class="reset" type="button">Show all icons</button>
+    </div>
+  </main>
+  <footer class="wrap">
+    <span>Eisen — free workouts and calories for Android.</span>
+    <a href="../">Get the app</a>
+  </footer>
+
+  <dialog class="detail" aria-labelledby="detail-name">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <div class="halo"><img alt="" width="320" height="320"></div>
+    <h2 id="detail-name"></h2>
+    <p class="detail-id"></p>
+    <div class="detail-nav">
+      <button type="button" class="prev" aria-label="Previous icon">←</button>
+      <button type="button" class="again"><span aria-hidden="true">🎲</span> Another one</button>
+      <button type="button" class="next" aria-label="Next icon">→</button>
+    </div>
+  </dialog>
+</body>
+</html>

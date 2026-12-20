@@ -56,10 +56,50 @@ async function check(browser) {
   assert.ok(await iphone.getByRole("button", { name: "Copy page link" }).isVisible());
 }
 
+async function checkGallery(browser) {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(url);
+  await page.getByRole("link", { name: /Explore all food icons/ }).click();
+  const search = page.getByRole("searchbox", { name: "Search food icons" });
+  await search.waitFor();
+  const icons = page.getByRole("list", { name: "Food icons" }).getByRole("listitem");
+  const total = await icons.count();
+  assert.ok(total >= 213);
+  await icons.evaluateAll(rows => Promise.all(rows.map(row => {
+    const image = row.querySelector("img");
+    image.loading = "eager";
+    return image.decode();
+  })));
+  await search.fill("eHrMaNn pudding");
+  await page.reload();
+  assert.equal(await search.inputValue(), "eHrMaNn pudding");
+  assert.ok(await icons.count() >= 6);
+  assert.ok(await icons.count() < total);
+  await icons.filter({ hasText: /Pistachio/i }).getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await search.fill("zzzz-nothing-to-eat");
+  await page.getByRole("button", { name: "Show all icons" }).click();
+  assert.equal(await icons.count(), total);
+  await page.getByRole("button", { name: "Surprise me" }).click();
+  await dialog.waitFor();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+  assert.deepEqual(errors, []);
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     await check(browser);
+    if (process.argv[2]) await checkGallery(browser);
     console.log("Landing page checks passed");
   } finally {
     await browser.close();
