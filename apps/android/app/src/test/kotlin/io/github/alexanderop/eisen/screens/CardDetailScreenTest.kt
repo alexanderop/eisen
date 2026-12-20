@@ -27,6 +27,7 @@ class CardDetailScreenTest {
     @Test fun muscleRowsSelectAndClearTheMap() = with(app.screen) {
         pinAndOpen("Sets by muscle group")
         has("Front", "Back", "By group")
+        tap("7 days")
         pickRow("Legs")
         has(Regex("28% of all sets .*"))
         pickRow("Legs")

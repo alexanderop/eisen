@@ -15,6 +15,39 @@ import org.robolectric.annotation.GraphicsMode
 class MuscleInsightsScreenTest {
     @get:Rule val app = EisenApp("lifter")
 
+    @Test fun muscleMapStartsAtThirtyDaysAndFiltersTheSameMuscleAcrossRanges() = with(app.screen) {
+        tab("Progress")
+        has("198 sets · 30 days")
+        tap("Sets by muscle group")
+        find("30 days").assertIsSelected()
+        has("198 sets")
+        onNode(hasText("Quads") and isSelectable()).performScrollTo().performClick()
+        waitForIdle()
+        has("Quads · 70 sets")
+        tap("7 days")
+        has("Quads · 7.5 sets")
+        tap("1 year")
+        has("Quads · 75 sets")
+        tap("Close")
+        has("216 sets · 1 year")
+        app.restart()
+        tab("Progress")
+        has("198 sets · 30 days")
+    }
+
+    @Test @Config(fontScale = 2f)
+    fun lastTrainedFiltersRemainReachableAtLargeText() = with(app.screen) {
+        tab("Progress")
+        tap("Last trained")
+        has("Trained in the last 30 days")
+        tap("7 days")
+        has("Trained in the last 7 days", "7+ days ago")
+        tap("1 year")
+        has("Trained in the last year", "365+ days ago")
+        tap("30 days")
+        has("Trained in the last 30 days")
+    }
+
     @Test fun weeklyTargetAndEffortWorkThroughAPinnedMap() = with(app.screen) {
         tab("Progress")
         tap("Pin Sets by muscle group to Today")
@@ -22,7 +55,7 @@ class MuscleInsightsScreenTest {
         tap("Sets by muscle group")
         has("Front", "Back", "By muscle", "Hamstrings", "Side delts")
         tap("Effort")
-        has("0 hard sets", "6+ hard sets")
+        has("0 hard sets", "6 hard sets")
         onNode(hasText("Quads") and isSelectable()).performScrollTo().performClick()
         waitForIdle()
         tap("Set weekly target")

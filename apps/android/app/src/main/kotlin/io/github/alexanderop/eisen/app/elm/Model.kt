@@ -77,6 +77,8 @@ data class Model(
     val weight: WeightModel = WeightModel(),
     /** The plain foods shipped in the app (rice, eggs, oats), read once at the start. Not saved: they are the app's. */
     val plainFoods: List<Food> = emptyList(),
+    /** The muscle map and its pinned summary share a range for this session. */
+    val musclePeriod: MusclePeriod = MusclePeriod.MONTH,
     val nav: Navigation = Navigation(workoutOpen = state.active != null),
     /** What an Undo snackbar can still bring back. The discarded workout lives in [session]. */
     val undo: Undo = Undo(),

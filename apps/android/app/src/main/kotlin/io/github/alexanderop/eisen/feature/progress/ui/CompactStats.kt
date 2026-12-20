@@ -82,7 +82,7 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 val top = data.groups.filter { it.sets > 0 }
                 if (third) top.firstOrNull()?.let { TileNote("${it.name} · ${it.sets}") }
                 else for (group in top.take(2)) PairRow(group.name, group.sets.toString())
-                TileNote("Last 7 days")
+                TileNote(data.report.period.title)
             }
             is LastTrained -> {
                 val groups = data.groups.filter { it.daysAgo != null }

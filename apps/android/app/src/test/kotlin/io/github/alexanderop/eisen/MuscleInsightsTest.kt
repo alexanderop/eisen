@@ -20,8 +20,8 @@ class MuscleInsightsTest {
         val log = ExerciseLog(id, exercise.name, exercise.equipment, load, 5, reps, rir = ratings)
         return Workout("$id$day", id, id, WeightUnit.KG, time(day), time(day), listOf(log))
     }
-    private fun cards(vararg sessions: Workout, reference: String? = null) =
-        progressCards(base.copy(state = base.state.copy(history = sessions.toList(), strengthReference = reference))).byKey
+    private fun cards(vararg sessions: Workout, reference: String? = null, period: MusclePeriod = base.musclePeriod) =
+        progressCards(base.copy(musclePeriod = period, state = base.state.copy(history = sessions.toList(), strengthReference = reference))).byKey
 
     @Test fun everyStrengthExerciseHasAUniquePrimaryAndNoDuplicateCredit() {
         for (exercise in CATALOG.filter { it.group != "Conditioning" }) {
@@ -33,7 +33,7 @@ class MuscleInsightsTest {
 
     @Test fun aCalfRaiseDoesNotTrainTheWholeLegAndMissingEffortIsNotZero() {
         val data = cards(session(0, "calfRaise"), session(2, "bench", reps = listOf(5, 5, null, 5), ratings = listOf(0, 4, 1, null)),
-            session(7, "legCurl"), session(-1, "squat"))
+            session(7, "legCurl"), session(-1, "squat"), period = MusclePeriod.WEEK)
         val sets = data.getValue("muscle-sets").insight as MuscleSets
         val rows = sets.report.rows.associateBy { it.muscle }
         assertEquals(4, sets.groups.sumOf { it.sets })
@@ -48,9 +48,35 @@ class MuscleInsightsTest {
         assertTrue(sets.report.heat(MapMode.USUAL).values.all { it == null })
     }
 
+    @Test fun musclePeriodsIncludeTodayAndExcludeTheFirstDayOutsideTheRange() {
+        for (period in MusclePeriod.entries) {
+            val days = period.days.toInt()
+            val sessions = listOf(-1, 0, days - 1, days, days + 27).map { session(it, "bench", ratings = listOf(1)) }
+            val sets = cards(*sessions.toTypedArray(), period = period).getValue("muscle-sets").insight as MuscleSets
+            assertEquals(2, sets.groups.sumOf { it.sets })
+            val chest = sets.report.rows.first { it.muscle == Muscle.CHEST }
+            assertEquals(2, chest.direct)
+            assertEquals(2, chest.hard)
+            assertEquals(listOf("Bench Press · 2 sets"), chest.sources)
+            assertEquals(1.0, sets.report.rows.first { it.muscle == Muscle.TRICEPS }.sets, 0.0)
+            assertEquals(0.5, chest.usual)
+            assertEquals(14.0 / days, chest.weeklySets, 0.0001)
+            assertEquals(28f / days, chest.ratio ?: 0f, 0.0001f)
+        }
+    }
+
+    @Test fun longerRangesDistinguishMusclesWithMoreThanSixHardSets() {
+        val history = (0..11).map { session(it, "bench", ratings = listOf(1)) } +
+            (0..7).map { session(it, "squat", ratings = listOf(2)) }
+        val report = (cards(*history.toTypedArray()).getValue("muscle-sets").insight as MuscleSets).report
+        assertEquals(12, report.hardScale)
+        assertEquals(1f, report.heat(MapMode.EFFORT)["Chest"])
+        assertEquals(8f / 12, report.heat(MapMode.EFFORT)["Quads"])
+    }
+
     @Test fun previousFourFullWeeksExcludeCurrentWeekAndUseLocalCalendarDays() {
         val sessions = listOf(0, 6, 7, 14, 21, 28, 34, 35).map { session(it, "bench") }
-        val report = (cards(*sessions.toTypedArray()).getValue("muscle-sets").insight as MuscleSets).report
+        val report = (cards(*sessions.toTypedArray(), period = MusclePeriod.WEEK).getValue("muscle-sets").insight as MuscleSets).report
         val chest = report.rows.first { it.muscle == Muscle.CHEST }
         assertEquals(1.25, chest.usual)
         assertEquals(2, chest.direct)

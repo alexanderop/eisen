@@ -38,7 +38,9 @@ private val Calendar = pathIcon("Calendar", "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M
 
 @Composable
 internal fun rememberProgressCards(model: Model) =
-    remember(model.state, model.health.steps.totals, today(model), model.zone, localMinute(model)) { progressCards(model) }
+    remember(model.state, model.health.steps.totals, today(model), model.zone, localMinute(model), model.musclePeriod) {
+        progressCards(model)
+    }
 
 @Composable
 internal fun ProgressCard.tint() = when (group) {

@@ -153,6 +153,7 @@ sealed interface Msg {
         data class LogFinishMeal(val ids: List<String>, val halves: Int) : Home
         data object UndoFinishMeal : Home
         data object DismissSummary : Home
+        data class SelectMusclePeriod(val period: MusclePeriod) : Home
         data class MuscleTarget(val muscle: io.github.alexanderop.eisen.core.Muscle, val sets: Int?) : Home
         data class StrengthReference(val key: String?) : Home
         data class SetCards(val keys: List<String>) : Home

@@ -20,7 +20,7 @@ data class MuscleWork(val name: String, val sets: Int, val daysAgo: Long?) {
 }
 
 data class MuscleSets(val groups: List<MuscleWork>, val report: MuscleReport) : TrainingInsight {
-    override val headline = counted(groups.sumOf { it.sets }, "set") + " · 7 days"
+    override val headline = counted(groups.sumOf { it.sets }, "set") + " · ${report.period.label}"
 }
 
 data class LastTrained(val groups: List<MuscleWork>, val report: MuscleReport) : TrainingInsight {
@@ -119,7 +119,8 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
     val byName = exercises.groupBy { it.name.trim().lowercase() }
     val history = model.state.history.filter { it.startedAt <= model.now }.sortedBy { it.startedAt }
     val records = StrengthRecords(model.settings.unit)
-    val muscles = MuscleHistory(today)
+    val period = model.musclePeriod
+    val muscles = MuscleHistory(today, period)
     val groups = GROUPS.associateWith { MuscleWork(it, 0, null) }.toMutableMap()
     val ratings = MutableList(MAX_RIR + 1) { 0 }
     var total = 0
@@ -128,7 +129,7 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
         val group = exercise?.group?.takeIf { it in GROUPS } ?: "Other"
         val current = groups[group] ?: MuscleWork(group, 0, null)
         val ago = today - day
-        groups[group] = MuscleWork(group, current.sets + if (ago < 7) sets else 0, minOf(current.daysAgo ?: ago, ago))
+        groups[group] = MuscleWork(group, current.sets + if (ago < period.days) sets else 0, minOf(current.daysAgo ?: ago, ago))
     }
     for (workout in history) {
         val day = model.epochDay(workout.startedAt)
@@ -137,7 +138,7 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
             records.record(session, log, workout.unit)
             val sets = log.sets.count { it != null }
             record(byId[log.id], day, sets)
-            muscles.record(byId[log.id], day, sets, if (today - day >= 7) emptyList() else
+            muscles.record(byId[log.id], day, sets, if (today - day >= period.days) emptyList() else
                 log.sets.indices.mapNotNull { if (canRate(log, it)) rirOf(log, it) else null })
             if (today - day < 28) for (i in log.sets.indices) {
                 if (!canRate(log, i)) continue
@@ -184,7 +185,7 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
         val report = muscles.report(model, profile)
         addCard("strength-profile", "Strength profile", "Your best estimated maximum in the last 28 days versus the previous 28. Compare the same equipment and technique. Only weighted sets of 1–10 reps qualify.", profile)
         addAll(records.cards(lifts))
-        addCard("muscle-sets", "Sets by muscle group", "Muscle map · Working sets over 7 days. The group totals count each set once. Other includes unmatched exercises.",
+        addCard("muscle-sets", "Sets by muscle group", "Muscle map · Working sets over ${period.label}. The group totals count each set once. Other includes unmatched exercises.",
             MuscleSets(groups.values.sortedByDescending { it.sets }, report))
         addCard("last-trained", "Last trained", "Days since each group’s last working set, longest gap first. Never means no set has been logged.",
             LastTrained(groups.values.sortedByDescending { it.daysAgo }, report))

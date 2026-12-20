@@ -78,6 +78,7 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
                 val followsToday = model.food.day == today(model) && today(model) != today(refreshed)
                 withDailies(if (followsToday) refreshed.food { it.copy(day = today(refreshed)) } else refreshed).only()
             }
+            is Msg.Home.SelectMusclePeriod -> model.copy(musclePeriod = msg.period).only()
             is Msg.Home.MuscleTarget -> model.withState {
                 val name = msg.muscle.name
                 when {

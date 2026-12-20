@@ -51,7 +51,7 @@ class TrainingCardsTest {
         val activity = ActivitySession("one", now, ActivityRoutine("Mixed", listOf(ActivityBlock("Strength", 15, metrics))))
         val state = base.state.copy(history = listOf(lift(7, bench.copy(id = "squat")), lift(6), lift(2, bench.copy(sets = listOf(null, 5))), lift(-1)),
             activitySessions = listOf(activity))
-        val all = progressCards(base.copy(state = state)).byKey
+        val all = progressCards(base.copy(state = state, musclePeriod = MusclePeriod.WEEK)).byKey
         val groups = (all.getValue("muscle-sets").insight as MuscleSets).groups
         assertEquals(MuscleWork("Chest", 4, 0), groups.first())
         assertEquals(MuscleWork("Other", 1, 0), groups[1])
