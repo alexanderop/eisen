@@ -18,6 +18,9 @@
 
 ## Product decisions
 
+- For “do UX research about …”, a UX/UI review or a new-user walkthrough of an Eisen flow,
+  use the project [ux-research skill](.claude/skills/ux-research/SKILL.md). Both Claude Code and
+  Codex share this workflow.
 - For brainstorming or a prototype request, show the shortest complete flow and let the owner try
   it before building the feature. Include first use, a populated screen and customization where it
   matters. An explicit request to implement is enough to start.
