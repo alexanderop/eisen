@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import org.junit.Assert.assertEquals
@@ -28,6 +29,11 @@ class ActivitiesScreenTest {
         repeat(3) { tap("Move down", it) }
         has("4. Cross trainer · 30 min")
         onAllNodesWithText("Move down")[3].assertIsNotEnabled()
+        val actions = find("4. Cross trainer · 30 min").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Move up"), actions.map { it.label })
+        runOnIdle { actions.single().action() }
+        has("3. Cross trainer · 30 min")
+        tap("Move down", 2)
         tap("Done reordering")
         tap("Save session")
         app.restart()

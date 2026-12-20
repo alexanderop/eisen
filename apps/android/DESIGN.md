@@ -106,7 +106,8 @@ Food time edits also stay in their enclosing form. Export formats are independen
 Use [SecondsWheel and ExactDuration](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/Duration.kt) for elapsed work and rest
 in [timer setup](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/TimerScreen.kt) and
 [planned intervals](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/SessionPlan.kt). Show holdText and speak the units.
-The wheel offers quick stops plus the current value. Edit opens numeric entry in seconds.
+The wheel offers quick stops plus the current value. Edit opens numeric entry in seconds for intervals.
+For Time caps accept whole minutes or Off. An older cap between minute stops stays exact until replaced.
 Set duration updates the setup or draft. Cancel leaves it intact. Save changes applies a session timer.
 Save as preset opens an inline name field. Save writes the setup and Cancel leaves it unsaved.
 Keep each field's limits and offer Off only for optional caps. Activity lengths and countdowns

@@ -1118,8 +1118,7 @@ private fun WheelSheet(
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = EisenColors.Card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (typing) {
-                ExactDuration(title, value, choices.first { it > 0 }..choices.last(),
-                    if (0 in choices) "Off" else null, { typing = false }, onChange)
+                ExactDuration(title, value, choices, { typing = false }, onChange)
                 return@Column
             }
             Text(title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })

@@ -56,13 +56,21 @@ class TimerScreenTest {
         timers()
         tap("For Time")
         tap("Edit time cap")
-        find("Seconds").performTextReplacement("3601")
+        find("Minutes").performTextReplacement("61")
         find("Set duration").assertIsNotEnabled()
-        find("Seconds").performTextReplacement("90")
+        find("Minutes").performTextReplacement("0")
+        find("Set duration").assertIsNotEnabled()
+        find("Minutes").performTextReplacement("2")
         tap("Set duration")
+        has("Total 2:00")
         tap("Edit time cap")
         tap("Off")
         has("No limit")
+        tap("Save as preset")
+        find("Preset name").performTextReplacement("Open cap")
+        tap("Save")
+        app.restart()
+        assertEquals(0, persistedState().timerPresets.single { it.name == "Open cap" }.config.work)
     }
 
     private fun timers() {

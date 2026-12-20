@@ -61,8 +61,7 @@ internal fun SecondsWheel(
     onChange: (Int) -> Unit,
 ) {
     if (editing.value != null) {
-        if (editing.value == header) ExactDuration(header, value, choices.first { it > 0 }..choices.last(), off,
-            { editing.value = null }, onChange)
+        if (editing.value == header) ExactDuration(header, value, choices, { editing.value = null }, onChange)
         return
     }
     WheelBox(header, modifier) {
@@ -90,13 +89,18 @@ internal fun spokenSeconds(seconds: Int, off: String?): String = when {
 
 /** Keep the typed value local until confirmation, even when the wheel edits a live setup. */
 @Composable
-internal fun ExactDuration(title: String, value: Int, limits: IntRange, off: String?, close: () -> Unit, change: (Int) -> Unit) {
+internal fun ExactDuration(title: String, value: Int, choices: List<Int>, close: () -> Unit, change: (Int) -> Unit) {
     androidx.activity.compose.BackHandler(onBack = close)
-    val initial = value.takeIf { it > 0 }?.toString().orEmpty()
+    // Only the optional For Time cap includes zero. Its quick stops and new entries use whole minutes.
+    val cap = 0 in choices
+    val unit = if (cap) 60 else 1
+    val label = if (cap) "Minutes" else "Seconds"
+    val limits = if (cap) 1..(choices.last() / unit) else choices.first()..choices.last()
+    val initial = value.takeIf { it > 0 && it % unit == 0 }?.let { (it / unit).toString() }.orEmpty()
     var input by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length)))
     }
-    val seconds = input.text.toIntOrNull()?.takeIf { it in limits }
+    val seconds = input.text.toIntOrNull()?.takeIf { it in limits }?.times(unit)
     val focus = remember { FocusRequester() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge)
@@ -106,15 +110,16 @@ internal fun ExactDuration(title: String, value: Int, limits: IntRange, off: Str
                 if (next.text.length <= 4 && next.text.all { it in '0'..'9' }) input = next
             },
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            label = { Text("Seconds") },
+            label = { Text(label) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             isError = seconds == null && input.text.isNotEmpty(),
         )
         LaunchedEffect(Unit) { focus.requestFocus() }
-        Text(seconds?.let { spokenSeconds(it, off) } ?: "Allowed range in seconds: ${limits.first}–${limits.last}")
+        if (cap && value % unit != 0) Text("Current cap · ${holdText(value)}")
+        Text(seconds?.let { spokenSeconds(it, null) } ?: "$label · ${limits.first}–${limits.last}")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (off != null) TextButton(onClick = { change(0); close() }) { Text(off) }
+            if (cap) TextButton(onClick = { change(0); close() }) { Text("Off") }
             TextButton(onClick = close) { Text("Cancel") }
             TextButton(enabled = seconds != null, onClick = { seconds?.let(change); close() }) { Text("Set duration") }
         }

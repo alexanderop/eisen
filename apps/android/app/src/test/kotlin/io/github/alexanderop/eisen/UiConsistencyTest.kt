@@ -30,13 +30,34 @@ class UiConsistencyTest {
             }
         }
         if (path != "core/ui/TimeButton.kt")
-            check("""\b(?:TimePicker|TimeInput|(?:remember)?TimePickerState)\s*\(""",
+            check("""\b(?:(?:TimePicker(?:Dialog)?|TimeInput)\s*\(|(?:remember)?TimePickerState\b)""",
                 "Raw clock picker", "TimeButton", "start-times")
         if (path != "core/ui/DayPicker.kt")
-            check("""\b(?:DatePicker(?:Dialog)?|(?:remember)?DatePickerState)\s*\(""",
+            check("""\b(?:DatePicker(?:Dialog)?\s*\(|(?:remember)?DatePickerState\b)""",
                 "Raw date picker", "DayPickerDialog", "historical-dates")
-        check("""\bis24Hour\s*=\s*(?:true|false)\b|\b(?:remember)?TimePickerState\s*\([^,()]*,[^,()]*,\s*(?:true|false)\b""",
-            "Forced clock format", "TimeButton with the phone preference", "start-times")
+        // A named setting elsewhere (for example an export preference) is unrelated to the Material clock.
+        Regex("""\b(?:remember)?TimePickerState\s*\(""").findAll(code).forEach { call ->
+            var depth = 1
+            var start = call.range.last + 1
+            var position = 0
+            for (i in start until code.length) {
+                when (code[i]) {
+                    '(' -> depth++
+                    ')' -> depth--
+                }
+                if (depth == 0 || depth == 1 && code[i] == ',') {
+                    val arg = code.substring(start, i).trim()
+                    if (arg.matches(Regex("""is24Hour\s*=\s*(true|false)""")) ||
+                        position == 2 && arg in setOf("true", "false")) {
+                        val line = code.take(code.indexOf(arg, start)).count { it == '\n' } + 1
+                        add("$path:$line Forced clock format. Use TimeButton with the phone preference (apps/android/DESIGN.md#start-times)")
+                    }
+                    if (depth == 0) break
+                    start = i + 1
+                    position++
+                }
+            }
+        }
     }
 
     @Test fun sharedPickersOwnMaterialStateAndControls() {
@@ -44,6 +65,17 @@ class UiConsistencyTest {
         assertTrue(files.isNotEmpty())
         val failures = files.flatMap { violations(it.relativeTo(root).invariantSeparatorsPath, it.readText()) }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test fun clockRulesStayWithThePicker() {
+        val path = "core/ui/TimeButton.kt"
+        assertTrue(violations("feature/Export.kt", "val is24Hour = true").isEmpty())
+        val forced = "rememberTimePickerState(hour(), minute(),\n    true)"
+        assertTrue("TimeButton.kt:2" in violations(path, forced).single())
+        assertEquals(1, violations("feature/Sample.kt", "TimePickerDialog(onDismissRequest = {})").size)
+        assertEquals(1, violations("feature/Sample.kt", "val picker: DatePickerState").size)
+        assertTrue(violations(path, "TimeInput(state)\nTimePicker(state)").isEmpty())
+        assertTrue(violations("core/ui/DayPicker.kt", "DatePicker(state)").isEmpty())
     }
 
     @Test fun diagnosticsPointToTheCallAndItsReplacement() {
