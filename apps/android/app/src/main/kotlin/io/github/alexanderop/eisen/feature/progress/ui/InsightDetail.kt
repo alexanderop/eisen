@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.roundTo
 import io.github.alexanderop.eisen.core.formatNumber
 import io.github.alexanderop.eisen.core.ui.*
+import io.github.alexanderop.eisen.feature.food.ui.FoodRotationSheet
 import io.github.alexanderop.eisen.feature.workout.MAX_RIR
 import io.github.alexanderop.eisen.feature.workout.rirText
 import kotlin.math.cos
@@ -591,6 +593,9 @@ private fun FoodRankingDetail(model: Model, insight: TopFoods, tint: Color, add:
             Text("Log $currentName again")
         }
     } else Caption("This food is no longer in your library.")
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(onClick = { sharing = true }, modifier = Modifier.fillMaxWidth()) { Text("Share food rotation") }
+    if (sharing) FoodRotationSheet(model) { sharing = false }
     Column(Modifier.selectableGroup()) {
         for (row in insight.foods) {
             PickRow(food.id == row.id, { selected = row.id }, tint, row.name, counted(row.days, "day"),

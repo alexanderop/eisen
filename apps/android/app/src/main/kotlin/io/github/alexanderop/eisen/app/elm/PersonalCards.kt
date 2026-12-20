@@ -17,17 +17,21 @@ data class TopFoods(val foods: List<FrequentFood>) : TrainingInsight {
 }
 
 /** A second portion adds to the totals, but a food still counts just once that day. Quick calories have no food id. */
-internal fun topFoods(log: List<FoodEntry>, today: LocalDate): TopFoods {
+internal fun topFoods(log: List<FoodEntry>, today: LocalDate): TopFoods = TopFoods(rankedFoods(log, today).take(5))
+
+fun foodRotation(model: Model): List<FrequentFood> =
+    rankedFoods(model.state.foodLog, LocalDate.ofEpochDay(planningToday(model))).take(10)
+
+private fun rankedFoods(log: List<FoodEntry>, today: LocalDate): List<FrequentFood> {
     val window = today.minusDays(27).toString()..today.toString()
     val recency = compareBy<FoodEntry> { it.day }.thenBy { it.at }
-    val ranked = log.filter { it.day in window && !it.foodId.isNullOrBlank() }
+    return log.filter { it.day in window && !it.foodId.isNullOrBlank() }
         .groupBy { it.foodId }.mapNotNull { (id, entries) ->
             val last = entries.maxWith(recency)
             FrequentFood(id ?: return@mapNotNull null, last.name, entries.distinctBy { it.day }.size, entries.size,
                 last.day, entries.sumOf { it.kcal.toLong() }, entries.sumOf { it.protein })
         }.sortedWith(compareByDescending<FrequentFood> { it.days }.thenByDescending { it.lastDay }
             .thenBy { it.name.lowercase() }.thenBy { it.id })
-    return TopFoods(ranked.take(5))
 }
 
 /** Object identity keeps separate sessions distinct even when they have the same timestamp and name. */
