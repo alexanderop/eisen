@@ -39,6 +39,11 @@ jobs:
         env:
           REPO_NAME: ${{ github.event.repository.name }}
         run: pnpm build --base="/${REPO_NAME}/"
+      - name: Include Android landing page
+        run: |
+          cp -R apps/landing/site apps/web/dist/android
+          cat apps/landing/pages.js apps/web/dist/sw.js > "$RUNNER_TEMP/sw.js"
+          mv "$RUNNER_TEMP/sw.js" apps/web/dist/sw.js
       - name: Upload site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

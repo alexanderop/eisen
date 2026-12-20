@@ -2,7 +2,9 @@
 
 An offline 5×5 barbell workout tracker that installs as a PWA.
 
-**Live:** https://alexanderop.github.io/eisen/
+**Android:** [Watch the demo and download Eisen](https://alexanderop.github.io/eisen/android/) (Android 16+, ARM64).
+
+**Web app:** https://alexanderop.github.io/eisen/
 
 - Starts with a 5×5 program (Workout A and B) that you can change freely
 - Build your own workouts from 45 exercises, or add your own exercises
