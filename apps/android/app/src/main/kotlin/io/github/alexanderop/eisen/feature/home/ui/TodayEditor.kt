@@ -47,7 +47,7 @@ internal fun TodayEditor(
     stat: @Composable (ProgressCard, Int, Int) -> Unit,
 ) {
     val morning = rememberSaveable { localMinute(model) < 720 && todayView(model).moment == TodayMoment.PLAN }
-    fun adaptiveLayout(pins: List<String>) = originalToday(pins, model.state.morningWeighIn, morning, model.state.history.isEmpty())
+    fun adaptiveLayout(pins: List<String>) = model.adaptiveToday(pins, morning)
     val initial = remember { model.state.todayLayout ?: adaptiveLayout(model.state.todayCards.orEmpty()) }
     var page by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(EditorDraft(initial)) }
     val draft = page.layout

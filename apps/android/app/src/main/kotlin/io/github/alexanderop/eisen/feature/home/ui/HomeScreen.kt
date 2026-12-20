@@ -134,7 +134,7 @@ internal fun HomeScreen(
     val artwork = layout?.artwork ?: true
     val active = moment == TodayMoment.ACTIVE
     val morning = localMinute(model) < 720 && moment == TodayMoment.PLAN
-    val original = layout ?: originalToday(model.state.todayCards.orEmpty(), model.state.morningWeighIn, morning, model.state.history.isEmpty())
+    val original = layout ?: model.adaptiveToday(model.state.todayCards.orEmpty(), morning)
     val source = editing?.drag?.preview?.layout ?: original
     if (editing != null) androidx.compose.runtime.SideEffect { editing.drag.showingOriginal = source === original }
     val header = editing == null && source.rows.firstOrNull() == listOf("@greeting")
@@ -302,14 +302,31 @@ private fun HomeSection(
 ) {
     when (section) {
         TodaySection.GREETING -> TodayHeader(model, view, dispatch, artwork, level = false, top = false, edit = null)
-        TodaySection.START -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        TodaySection.START -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val action = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            Button(onClick = { dispatch(Msg.Routines.Begin()) }, modifier = action) {
+                Text("Build my own workout")
+            }
+            Text("Choose exercises, sets and weights. Save for later or start now.", color = EisenColors.MutedForeground,
+                style = MaterialTheme.typography.bodyMedium)
+            FilledTonalButton(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, modifier = action) {
                 Text("Start empty workout")
             }
-            Text("Pick your first exercise to start. Save it as a routine afterward.", color = EisenColors.MutedForeground,
+            Text("Pick your first exercise to start the clock.", color = EisenColors.MutedForeground,
                 style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = { dispatch(Msg.Routines.Begin()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Create routine")
+            val samples = io.github.alexanderop.eisen.feature.workout.defaultRoutines().filter { it in model.state.routines }
+            if (samples.isNotEmpty()) {
+                var choosing by rememberSaveable { mutableStateOf(false) }
+                TextButton(onClick = { choosing = !choosing }, modifier = action) {
+                    Text(if (choosing) "Hide sample workouts" else "Try a sample workout")
+                }
+                if (choosing) samples.forEach { sample ->
+                    Text(sample.name, style = MaterialTheme.typography.titleMedium)
+                    Text(sample.slots.mapNotNull { findExercise(model, it.exerciseId)?.name }.joinToString(" · "))
+                    FilledTonalButton(onClick = {
+                        dispatch(Msg.App.LaunchWorkout(sample.id, restored = false, fromHistory = false))
+                    }, modifier = action) { Text("Start ${sample.name}") }
+                }
             }
         }
         TodaySection.WORKOUT -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {

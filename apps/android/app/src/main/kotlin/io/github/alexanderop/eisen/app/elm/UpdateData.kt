@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.core.MAX_WEIGHT
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.feature.workout.MAX_BAR
 import io.github.alexanderop.eisen.feature.workout.MAX_INCREMENT
@@ -128,6 +129,14 @@ internal fun routines(msg: Msg.Routines, model: Model, env: Env): Next = when (m
         }
     }
     is Msg.Routines.AddSlot -> addSlot(model, msg.routineId, msg.exerciseId)
+    is Msg.Routines.SetLoad -> model.editRoutine(msg.routineId) { routine ->
+        if (msg.weight !in 0.0..MAX_WEIGHT) return@editRoutine routine
+        val slot = routine.slots.find { it.exerciseId == msg.exerciseId } ?: return@editRoutine routine
+        val current = slot.plan ?: progressOf(model, msg.exerciseId)
+        if (current.weight == msg.weight) return@editRoutine routine
+        val changed = slot.copy(plan = current.copy(weight = msg.weight, wins = 0, fails = 0))
+        routine.copy(slots = routine.slots.map { if (it.exerciseId == msg.exerciseId) changed else it })
+    }.only()
     is Msg.Routines.UpdateSlot -> model.editRoutine(msg.routineId) { routine ->
         // Only the same exercise: a stale index from a card that moved must not overwrite its neighbour.
         if (routine.slots.getOrNull(msg.index)?.exerciseId == msg.slot.exerciseId) {
@@ -207,7 +216,9 @@ internal fun exercises(msg: Msg.Exercises, model: Model, env: Env): Next = when 
         }
     }
     // Only the lifter's own: a built-in exercise is never deleted, nor taken out of the routines this way.
-    is Msg.Exercises.DeleteCustom -> if (model.state.customExercises.none { it.id == msg.id }) model.only() else model.withState { state ->
+    is Msg.Exercises.DeleteCustom -> if (model.state.customExercises.none { it.id == msg.id } ||
+        model.nav.draftRoutine?.slots?.any { it.exerciseId == msg.id } == true
+    ) model.only() else model.withState { state ->
         state.copy(
             customExercises = state.customExercises.filter { it.id != msg.id },
             routines = state.routines.map { routine -> routine.copy(slots = routine.slots.filter { it.exerciseId != msg.id }) },

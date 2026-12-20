@@ -378,7 +378,6 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 dispatch(Msg.Exercises.AddCustom(name, equipment, addTo = AddTarget.Workout, timed = timed))
                 picking = false
             },
-            onDelete = { dispatch(Msg.Exercises.DeleteCustom(it)) },
         )
     }
 

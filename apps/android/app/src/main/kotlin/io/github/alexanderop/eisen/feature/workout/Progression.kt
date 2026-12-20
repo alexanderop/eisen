@@ -28,8 +28,8 @@ val ExerciseLog.minimumReps get() = repFloor ?: targetReps ?: 0
 fun ExerciseLog.goalText() = if (repFloor == null) targetText(targetReps, timed) else "$repFloor–$targetReps"
 
 internal fun ExerciseLog.planned(slot: Slot, routine: Routine, unit: WeightUnit, bar: Double): ExerciseLog {
-    if (equipment == Equipment.BODYWEIGHT || targetReps == null) return this
     val plan = slot.plan
+    if (equipment == Equipment.BODYWEIGHT || targetReps == null) return plan?.let { copy(weight = it.weight) } ?: this
     val range = plan?.rules?.takeIf { it.mode == LiftMode.RANGE && !timed }
     val load = plan?.weight ?: weight
     val easy = routine.lightNext || plan?.lightNext == true

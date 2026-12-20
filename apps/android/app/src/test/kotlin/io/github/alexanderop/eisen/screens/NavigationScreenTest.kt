@@ -81,7 +81,7 @@ class NavigationScreenTest {
         screen.tab("Train")
         screen.has("Routines", "Exercises", "New routine")
         screen.tap("New routine")
-        screen.has("Edit routine", "Add exercise")
+        screen.has("Create routine", "Add exercise")
         screen.gone("Progress")
         screen.tap("Back")
         screen.tap("Exercises")

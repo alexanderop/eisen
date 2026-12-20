@@ -106,6 +106,13 @@ import io.github.alexanderop.eisen.core.ui.ExerciseTile
 import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.IntStepper
+import io.github.alexanderop.eisen.core.ui.Stepper
+import io.github.alexanderop.eisen.core.ui.AddedWeightStepper
+import io.github.alexanderop.eisen.core.ui.fmt
+import io.github.alexanderop.eisen.core.MAX_WEIGHT
+import io.github.alexanderop.eisen.core.typedWeightSnap
+import io.github.alexanderop.eisen.core.stepFor
+import io.github.alexanderop.eisen.feature.workout.defaultRoutines
 import io.github.alexanderop.eisen.core.ui.ReorderableColumnItem
 import io.github.alexanderop.eisen.core.ui.fmtLoad
 import io.github.alexanderop.eisen.core.ui.keyboardPadding
@@ -142,13 +149,21 @@ private val OnDestructive = Color(0xFF2B0A0A)
 fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit, planner: @Composable () -> Unit) {
     var planning by rememberSaveable { mutableStateOf(false) }
     val library = model.nav.exerciseLibrary
+    var savedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val saved = model.state.routines.find { it.id == savedId }
     val editing = openRoutine(model)
     Box(Modifier.fillMaxSize()) {
         if (editing != null) {
             // A fresh scroll position and closed exercises for every workout opened.
             key(editing.id) {
-                RoutineEditor(model, editing, dispatch)
+                RoutineEditor(model, editing, dispatch) {
+                    planning = false
+                    savedId = editing.id
+                    dispatch(Msg.Routines.Save(editing.id, false))
+                }
             }
+        } else if (saved != null && !library) {
+            RoutineSaved(model, saved, dispatch) { savedId = null }
         } else {
             Column(Modifier.fillMaxSize()) {
                 Row(
@@ -244,6 +259,7 @@ private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
                                 if (routine.id == nextId) PillBadge("Next")
                                 Icon(Icons.Pencil, contentDescription = "Edit ${routine.name}", tint = EisenColors.MutedForeground, modifier = Modifier.size(20.dp))
                             }
+                            if (routine in defaultRoutines()) Text("Sample routine", color = EisenColors.MutedForeground)
                             Text(summary(model, routine), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                             val active = model.state.active
                             if (routine.slots.isEmpty()) {
@@ -280,10 +296,10 @@ private fun detail(slot: Slot, exercise: Exercise?, weight: Double, unit: Weight
 }
 
 @Composable
-private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Unit) {
+private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Unit, save: () -> Unit) {
     // Which sheet shows and which card is open are presentation: nothing else depends on them.
     var picking by rememberSaveable { mutableStateOf(false) }
-    // The exercise whose sets and reps are being changed. One at a time keeps the list short.
+    // The card showing advanced options. Drafts always show the basic controls.
     var planningId by rememberSaveable { mutableStateOf<String?>(null) }
     routine.slots.find { it.exerciseId == planningId }?.let { slot ->
         LiftPlanSheet(routine, slot, model, dispatch) { planningId = null }
@@ -346,13 +362,14 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        DetailHeader("Edit routine") { leave() }
+        DetailHeader(if (isDraft) "Create routine" else "Edit routine") { leave() }
 
         OutlinedTextField(
             value = routine.name,
             onValueChange = { dispatch(Msg.Routines.Rename(routine.id, it)) },
             modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) dispatch(Msg.Routines.CommitName(routine.id)) },
             label = { Text("Name") },
+            placeholder = { if (isDraft) Text("Workout ${model.state.routines.size + 1}") },
             singleLine = true,
             shape = MaterialTheme.shapes.small,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
@@ -373,6 +390,8 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
                             slot = slot,
                             exercise = findExercise(model, slot.exerciseId),
                             weight = slot.plan?.weight ?: progressOf(model, slot.exerciseId).weight,
+                            onLoad = { dispatch(Msg.Routines.SetLoad(routine.id, slot.exerciseId, it)) },
+                            draft = isDraft,
                             onPlan = { planningId = slot.exerciseId },
                             unit = model.settings.unit,
                             onUpdate = { dispatch(Msg.Routines.UpdateSlot(routine.id, index, it)) },
@@ -397,7 +416,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
         if (isDraft) {
             Text("Save for later without logging a workout. Use Train to start it anytime.", color = EisenColors.MutedForeground)
             val ready = routine.slots.isNotEmpty()
-            Button(onClick = { dispatch(Msg.Routines.Save(routine.id, false)) }, enabled = ready,
+            Button(onClick = save, enabled = ready,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Save routine") }
             if (!workoutRunning(model) && model.state.liveTraining == null) {
                 FilledTonalButton(onClick = { dispatch(Msg.Routines.Save(routine.id, true)) }, enabled = ready,
@@ -443,18 +462,20 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
         ExercisePickerSheet(
             exercises = exercises(model),
             exclude = routine.slots.map { it.exerciseId }.toSet(),
-            onPick = { id ->
-                dispatch(Msg.Routines.AddSlot(routine.id, id))
-                openSlot = id
+            routinePicker = true,
+            multi = true,
+            onPick = {},
+            onPickMany = { ids ->
+                ids.forEach { dispatch(Msg.Routines.AddSlot(routine.id, it)) }
+                openSlot = if (isDraft) null else ids.firstOrNull()
                 picking = false
             },
             onDismiss = { picking = false },
             onCreate = { name, equipment, timed ->
                 dispatch(Msg.Exercises.AddCustom(name, equipment, addTo = AddTarget.Routine(routine.id), timed = timed))
-                created = name
+                if (!isDraft) created = name
                 picking = false
             },
-            onDelete = { id -> dispatch(Msg.Exercises.DeleteCustom(id)) },
         )
     }
 }
@@ -502,6 +523,8 @@ private fun SlotCard(
     slot: Slot,
     exercise: Exercise?,
     weight: Double,
+    onLoad: (Double) -> Unit,
+    draft: Boolean,
     unit: WeightUnit,
     onUpdate: (Slot) -> Unit,
     onPlan: () -> Unit,
@@ -547,7 +570,7 @@ private fun SlotCard(
             Spacer(Modifier.width(12.dp))
             Icon(if (open) Icons.ChevronUp else Icons.ChevronDown, contentDescription = null, tint = EisenColors.Primary)
         }
-        if (open) {
+        if (draft || open) {
             Column(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -574,6 +597,33 @@ private fun SlotCard(
                             typedSuffix = "s",
                         )
                         else -> IntStepper(reps, { update(slot.copy(reps = it)) }, label = "reps", min = 1, max = MAX_REPS)
+                    }
+                }
+                if (exercise != null) {
+                    val equipment = exercise.equipment
+                    val body = equipment == Equipment.BODYWEIGHT
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (body) "Added weight" else "Weight", Modifier.weight(1f), color = EisenColors.MutedForeground)
+                        if (body) AddedWeightStepper(weight, onLoad, unit)
+                        else Stepper(
+                            value = weight, onValueChange = onLoad, label = "weight",
+                            step = stepFor(equipment, unit), min = 0.0, max = MAX_WEIGHT,
+                            format = { fmt(it, unit) }, snap = typedWeightSnap(equipment, unit),
+                        )
+                    }
+                }
+                if (draft) {
+                    TextButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (open) "Hide options" else "More options")
+                    }
+                }
+                if (!open) return@Column
+                if (canMove) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MoveButton("Move up", ArrowUp, index > 0, Modifier.weight(1f)) { onMove(index, index - 1) }
+                        MoveButton("Move down", ArrowDown, index < routine.slots.lastIndex, Modifier.weight(1f)) {
+                            onMove(index, index + 1)
+                        }
                     }
                 }
                 val max = slot.reps == null
@@ -622,7 +672,7 @@ private fun MoveButton(label: String, icon: ImageVector, enabled: Boolean, modif
     FilledTonalButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(ButtonHeight),
+        modifier = modifier.heightIn(min = ButtonHeight),
         shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
         contentPadding = PaddingValues(horizontal = 12.dp),

@@ -6,6 +6,7 @@ import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.macroText
 import io.github.alexanderop.eisen.feature.workout.activityDuration
 import io.github.alexanderop.eisen.feature.workout.minutes
+import io.github.alexanderop.eisen.feature.workout.defaultRoutines
 
 /** Reserved keys keep these distinct from progress card keys, including user-defined lifts. */
 enum class TodaySection(val key: String, val title: String, val detail: String) {
@@ -45,9 +46,18 @@ enum class TodayPreset(val label: String) {
     }, level = this != FOOD && this != BLANK)
 }
 
+/** Give the three starting choices priority on a clean dashboard, without moving existing logs or plans. */
+fun Model.adaptiveToday(cards: List<String>, morning: Boolean): TodayLayout {
+    val firstVisit = firstLaunch && cards.isEmpty() && state.plan.isEmpty() && state.routines == defaultRoutines()
+    return originalToday(cards, state.morningWeighIn, morning, showStart = state.history.isEmpty(), startFirst = firstVisit)
+}
+
 /** A first edit starts with the person's existing progress cards, including repeats. */
-fun originalToday(cards: List<String>, weigh: Boolean, morning: Boolean = true, showStart: Boolean = false): TodayLayout = TodayLayout(buildList {
+fun originalToday(
+    cards: List<String>, weigh: Boolean, morning: Boolean = true, showStart: Boolean = false, startFirst: Boolean = false,
+): TodayLayout = TodayLayout(buildList {
     add(listOf("@greeting"))
+    if (showStart && startFirst) add(listOf("@start"))
     add(listOf("@workout"))
     // A legacy pin list can come from an imported backup. Only the dashboard creates section keys.
     val pins = cards.filterNot { it.startsWith("@") }
@@ -57,7 +67,7 @@ fun originalToday(cards: List<String>, weigh: Boolean, morning: Boolean = true, 
         add(listOf("@progress"))
     }
     // A first workout shortcut must not displace metrics the lifter already featured.
-    if (showStart) add(listOf("@start"))
+    if (showStart && !startFirst) add(listOf("@start"))
     if (weigh && morning) add(listOf("@weigh"))
     add(listOf("@recovery"))
     add(listOf("@open"))

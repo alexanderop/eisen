@@ -90,6 +90,8 @@ data class Model(
     /** Only this file read may still replace the saved data. */
     val restoreId: String? = null,
     val restorePreview: AppState? = null,
+    /** Only a launch without saved data can put setup ahead of the next workout. */
+    val firstLaunch: Boolean = false,
     /** True while the activity is on screen. Decides which [subscriptions] run. */
     val visible: Boolean = false,
     /**
@@ -521,6 +523,7 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
         rest = flags.savedRest,
         // Only a missing file is a first start. The runtime reports read failures separately.
         state = state,
+        firstLaunch = flags.state == null,
         nav = Navigation(workoutOpen = state.active != null, timerPage = flags.timerPage),
         wods = WodsModel(builder = Builder.Closed(flags.savedDrafts)),
         health = HealthModel(enabled = flags.healthEnabled, steps = StepSync(enabled = flags.stepsEnabled)),

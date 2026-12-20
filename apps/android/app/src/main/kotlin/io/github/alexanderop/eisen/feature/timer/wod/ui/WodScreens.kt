@@ -979,7 +979,6 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
                 dispatch(Msg.Exercises.AddCustom(name, equipment, addTo = AddTarget.Wod, timed = timed))
                 picking = false
             },
-            onDelete = { id -> dispatch(Msg.Exercises.DeleteCustom(id)) },
             multi = true,
             onPickMany = { ids ->
                 dispatch(Msg.Wods.AddItems(ids))

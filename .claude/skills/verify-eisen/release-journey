@@ -12,10 +12,12 @@
 #   phone <block>    what only a phone can do: eisenctl's phone_<block> (the camera, the photo picker, ML Kit). The
 #                    JVM skips it, so the step after a block must hold both with it and without it.
 
-wait "Start workout" 30
+wait "Build my own workout" 30
+has "Start empty workout" "Try a sample workout"
 shot 01-home
 
 # A workout started and discarded (nothing logged: no question).
+reach "Start workout"
 tap "Start workout"
 wait "All exercises"
 shot 01a-focused-workout
@@ -33,7 +35,7 @@ wait "Workout A"
 has "Start empty workout" "New routine"
 shot 02-workouts
 tap "New routine"
-wait "Edit routine"
+wait "Create routine"
 has "Add exercise"
 back
 wait "New routine"
@@ -112,12 +114,12 @@ back
 
 # Settings behind the gear on Home, History and its Progress.
 tab Today
-wait "Start workout"
+wait "Settings"
 tap "Settings"
 wait "Weights"
 shot 09-settings
 back
-wait "Start workout"
+wait "Settings"
 tab Progress
 tap "History"
 tap "Summary"

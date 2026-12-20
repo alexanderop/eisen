@@ -295,7 +295,6 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
             onCreate = { name, equipment, timed ->
                 dispatch(Msg.Exercises.AddCustom(name, equipment, AddTarget.FirstExercise, timed))
             },
-            onDelete = { dispatch(Msg.Exercises.DeleteCustom(it)) },
         )
     }
     ActivitySheet(model, dispatch) { WorkoutCaloriesAction(model, CalorieSession.Draft, dispatch) }

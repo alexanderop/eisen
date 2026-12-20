@@ -53,7 +53,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
@@ -106,7 +105,7 @@ private class Section(val group: String, val items: List<Exercise>)
  * [exercises] is everything that can be picked, the lifter's own ones included.
  * [exclude] holds the ids that are already in the list and cannot be picked again.
  * [onCreate] gets a name that is not blank, the kind and whether it is held for time; the caller
- * creates the exercise (or finds the one with that name) and adds it where the picker was opened. [onDelete] removes one of the lifter's own.
+ * creates the exercise (or finds the one with that name) and adds it where the picker was opened. Only the library offers deletion.
  * The sheet closes itself before [onPick] and [onCreate] are called.
  *
  * [multi]: the builder's way of picking: a tap ticks a row, and "Add 3" hands the ticked ones to
@@ -121,7 +120,7 @@ fun ExercisePickerSheet(
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
     onCreate: (name: String, equipment: Equipment, timed: Boolean) -> Unit,
-    onDelete: (id: String) -> Unit,
+    routinePicker: Boolean = false,
     multi: Boolean = false,
     onPickMany: (List<String>) -> Unit = {},
     wodIds: Set<String>? = null,
@@ -160,6 +159,7 @@ fun ExercisePickerSheet(
                 Text(
                     when {
                         creating -> "New exercise"
+                        routinePicker -> "Add exercises"
                         multi -> "Add movements"
                         else -> "Add exercise"
                     },
@@ -187,9 +187,13 @@ fun ExercisePickerSheet(
                         val typed = name
                         val kind = equipment
                         val held = timed
-                        if (typed.isNotBlank()) close { onCreate(typed, kind, held) }
+                        if (typed.isNotBlank()) close {
+                            if (routinePicker && picked.isNotEmpty()) onPickMany(picked)
+                            onCreate(typed, kind, held)
+                        }
                     },
                     onBack = { creating = false },
+                    createLabel = if (routinePicker && picked.isNotEmpty()) "Create and add all" else "Create and add",
                 )
             } else {
                 PickList(
@@ -205,7 +209,7 @@ fun ExercisePickerSheet(
                         if (multi) picked = if (id in picked) picked - id else picked + id
                         else close { onPick(id) }
                     },
-                    onDelete = onDelete,
+                    onDelete = null,
                     onCreate = {
                         name = searched.value.trim()
                         creating = true
@@ -216,10 +220,16 @@ fun ExercisePickerSheet(
                     Button(
                         onClick = { close { onPickMany(chosen) } },
                         enabled = chosen.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(56.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 56.dp),
                         shape = MaterialTheme.shapes.medium,
                     ) {
-                        Text(if (chosen.isEmpty()) "Tap movements to add" else "Add ${chosen.size}", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                        val label = when {
+                            !routinePicker -> if (chosen.isEmpty()) "Tap movements to add" else "Add ${chosen.size}"
+                            chosen.isEmpty() -> "Select exercises"
+                            chosen.size == 1 -> "Add 1 exercise"
+                            else -> "Add ${chosen.size} exercises"
+                        }
+                        Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                     }
                 }
             }
@@ -284,7 +294,7 @@ private fun ColumnScope.PickList(
     wodIds: Set<String>?,
     picked: List<String>?,
     onPick: (String) -> Unit,
-    onDelete: (String) -> Unit,
+    onDelete: ((String) -> Unit)?,
     onCreate: () -> Unit,
     browse: Boolean = false,
 ) {
@@ -293,9 +303,8 @@ private fun ColumnScope.PickList(
     // Deleting the last own exercise removes the "Yours" chip. Fall back to all instead of an empty list.
     val active = if (filter in filters) filter else ALL
 
-    // The lifter's own exercises stay listed even when already added, so they can be deleted here.
     val available = exercises.filter { exercise ->
-        (exercise.group == CUSTOM_GROUP || exercise.id !in exclude) &&
+        exercise.id !in exclude &&
             when (active) {
                 ALL -> true
                 WOD_FILTER -> exercise.id in wodIds.orEmpty()
@@ -379,14 +388,13 @@ private fun ColumnScope.PickList(
                 PickRow(
                     exercise,
                     browse = browse,
-                    added = exercise.id in exclude,
                     ticked = picked?.let { exercise.id in it },
                     onPick = {
                         // The keyboard would otherwise stay up while the sheet slides away.
                         focus.clearFocus()
                         onPick(exercise.id)
                     },
-                    onDelete = { onDelete(exercise.id) },
+                    onDelete = onDelete?.let { delete -> { delete(exercise.id) } },
                 )
             }
         }
@@ -404,7 +412,7 @@ private fun ColumnScope.PickList(
 }
 
 @Composable
-private fun PickRow(exercise: Exercise, browse: Boolean, added: Boolean, ticked: Boolean?, onPick: () -> Unit, onDelete: () -> Unit) {
+private fun PickRow(exercise: Exercise, browse: Boolean, ticked: Boolean?, onPick: () -> Unit, onDelete: (() -> Unit)?) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
@@ -413,9 +421,8 @@ private fun PickRow(exercise: Exercise, browse: Boolean, added: Boolean, ticked:
                     .heightIn(min = 60.dp)
                     .then(
                         if (ticked != null) Modifier.toggleable(value = ticked, role = Role.Checkbox, onValueChange = { onPick() })
-                        else Modifier.clickable(enabled = !added, role = Role.Button, onClickLabel = if (browse) "View ${exercise.name}" else "Add ${exercise.name}", onClick = onPick),
-                    )
-                    .alpha(if (added) 0.5f else 1f),
+                        else Modifier.clickable(role = Role.Button, onClickLabel = if (browse) "View ${exercise.name}" else "Add ${exercise.name}", onClick = onPick),
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -423,7 +430,6 @@ private fun PickRow(exercise: Exercise, browse: Boolean, added: Boolean, ticked:
                 Text(exercise.name, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Text(
                     when {
-                        added -> "Added"
                         exercise.timed -> "${kindLabel(exercise.id, exercise.equipment)} · Timed"
                         else -> kindLabel(exercise.id, exercise.equipment)
                     },
@@ -444,7 +450,7 @@ private fun PickRow(exercise: Exercise, browse: Boolean, added: Boolean, ticked:
                     }
                 }
             }
-            if (exercise.group == CUSTOM_GROUP) {
+            if (exercise.group == CUSTOM_GROUP && onDelete != null) {
                 ConfirmButton(
                     label = "Delete",
                     confirmLabel = "Confirm",

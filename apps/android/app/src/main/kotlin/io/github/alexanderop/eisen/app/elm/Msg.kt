@@ -194,6 +194,7 @@ sealed interface Msg {
         data class Remove(val id: String) : Routines
 
         data class AddSlot(val routineId: String, val exerciseId: String) : Routines
+        data class SetLoad(val routineId: String, val exerciseId: String, val weight: Double) : Routines
         data class UpdateSlot(val routineId: String, val index: Int, val slot: Slot) : Routines
 
         /** Any distance as one change. One place up is `MoveSlot(id, i, i - 1)`. */

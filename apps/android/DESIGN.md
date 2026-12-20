@@ -61,15 +61,21 @@ Preview shows the dashboard without activating its controls. Save as template im
 
 ## First workout
 
-The default Today includes Start training below the workout and any existing pins until the first strength workout. A saved grid decides its own order and visibility. Train and Quick actions keep Start empty workout available even on a blank dashboard. Choosing the first exercise starts the clock. Free workouts keep the next scheduled routine unchanged.
+On a clean Today, Build my own workout opens a draft, Start empty workout starts on the first pick and Try a sample workout previews the unmodified samples before starting. On a populated dashboard the Start training card follows the workout and existing pins until the first strength workout. A saved grid decides its own order and visibility. Train and Quick actions keep Start empty workout available even on a blank dashboard. Choosing the first exercise starts the clock. Free workouts keep the next scheduled routine unchanged.
 
-New routines stay in a draft through activity recreation. Save routine adds to the rotation without logging a session. Save and start begins that routine immediately. Existing routines keep their inline editing. Save as routine from the recap or History copies logged set counts and the first completed count per exercise within routine limits. Exercise weights still belong to the lifter’s progression.
+New routines stay in a draft through activity recreation. Save routine adds to the rotation without logging a session. The [saved routine](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/RoutineSaved.kt) shows the exercises and offers Start workout, Make this my next workout and Schedule for another day. Choosing next changes the rotation immediately. Scheduling uses the shared calendar and time controls and commits a one-off visit only on Add to plan. Cancel preserves the routine. Save and start begins that routine immediately. Existing routines keep their inline editing. Save as routine from the recap or History copies logged set counts and the first completed count per exercise within routine limits. Exercise weights still belong to the lifter’s progression.
 
 Focus checks the load on a first weighted set. All exercises adds lifts and sets to the running session. The finish review lists skipped lifts and is the final confirmation. The overview keeps its early-finish dialog.
 
 ## Interaction catalogue
 
 Start with the task. Each link points to a working example. Mark proposed controls **planned** until they ship.
+
+### Build a routine
+
+[Add exercise](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/ExercisePicker.kt) uses the multi-select picker. Keep tap order across searches. Add confirms the selection, closing drops it. Create and add all commits the selected lifts and adds a custom exercise to the library. Only Train → Exercises offers library deletion. Removing a card from a routine leaves the library intact.
+
+[Exercise cards](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/WorkoutsScreen.kt) use the shared steppers for sets, reps or hold time, and weight. A weight edit belongs to this routine. More options exposes progression, max effort, movement and removal. Discarding the draft keeps existing weights intact.
 
 ### Delete a record
 
