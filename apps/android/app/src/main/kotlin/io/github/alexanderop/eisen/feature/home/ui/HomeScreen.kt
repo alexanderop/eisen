@@ -132,7 +132,7 @@ internal fun HomeScreen(
     val artwork = layout?.artwork ?: true
     val active = moment == TodayMoment.ACTIVE
     val morning = localMinute(model) < 720 && moment == TodayMoment.PLAN
-    val original = layout ?: originalToday(model.state.todayCards.orEmpty(), model.state.morningWeighIn, morning)
+    val original = layout ?: originalToday(model.state.todayCards.orEmpty(), model.state.morningWeighIn, morning, model.state.history.isEmpty())
     val source = editing?.drag?.preview?.layout ?: original
     if (editing != null) androidx.compose.runtime.SideEffect { editing.drag.showingOriginal = source === original }
     val header = editing == null && source.rows.firstOrNull() == listOf("@greeting")
@@ -142,7 +142,7 @@ internal fun HomeScreen(
         TodaySection.OPEN -> moment == TodayMoment.PLAN && view.visit == null
         TodaySection.RECOVERY -> moment == TodayMoment.FINISHED
         TodaySection.LAST -> !active && model.state.activitySessions.isNotEmpty()
-        TodaySection.WORKOUT -> !active
+        TodaySection.WORKOUT, TodaySection.START -> !active
         null -> key in cards.byKey || (editing != null && key.isEmpty())
         else -> true
     }
@@ -300,6 +300,16 @@ private fun HomeSection(
 ) {
     when (section) {
         TodaySection.GREETING -> TodayHeader(model, view, dispatch, artwork, level = false, top = false, edit = null)
+        TodaySection.START -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Button(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Start empty workout")
+            }
+            Text("Pick your first exercise to start. Save it as a routine afterward.", color = EisenColors.MutedForeground,
+                style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { dispatch(Msg.Routines.Begin()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Create routine")
+            }
+        }
         TodaySection.WORKOUT -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when {
                 view.recap != null -> RecapFocus(model, view.recap, dispatch)
@@ -433,7 +443,14 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                     fontSize = 15.sp,
                 )
             }
+            if (active == null && model.state.history.isEmpty() && next in io.github.alexanderop.eisen.feature.workout.defaultRoutines()) {
+                Text("Sample routine · Choose your own weights", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            }
             if (rows.isEmpty()) {
+                TextButton(onClick = {
+                    dispatch(Msg.Nav.ShowTrain(exerciseLibrary = false))
+                    dispatch(Msg.Nav.OpenRoutine(next.id))
+                }) { Text("Add exercise") }
                 Text(
                     "Add exercises to this routine in Train.",
                     modifier = inset.padding(vertical = 12.dp),

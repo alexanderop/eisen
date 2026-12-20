@@ -24,7 +24,7 @@ import io.github.alexanderop.eisen.feature.workout.*
 @Composable
 internal fun ExerciseList(
     workout: Workout, current: Int, model: Model, select: (String) -> Unit, close: () -> Unit,
-    overview: () -> Unit, warmup: () -> Unit,
+    overview: () -> Unit, warmup: () -> Unit, add: () -> Unit, addSet: () -> Unit,
 ) {
     WorkoutSheet(workout.name, close) {
         Text("Exercise ${current + 1} of ${workout.exercises.size}", fontWeight = FontWeight.Bold)
@@ -57,6 +57,11 @@ internal fun ExerciseList(
                 }
             }
         }
+        SecondaryButton("Add exercise", onClick = add)
+        if (workout.exercises[current].sets.size < MAX_SETS) {
+            SecondaryButton("Add set", onClick = addSet)
+        }
+        Text("Changes here apply to this workout only.", color = EisenColors.MutedForeground)
         SecondaryButton("Workout overview", onClick = overview)
         SecondaryButton("Warmup", onClick = warmup)
     }
@@ -80,7 +85,10 @@ internal fun WorkoutReview(workout: Workout, close: () -> Unit, finish: () -> Un
                 }.joinToString(" · "), color = EisenColors.MutedForeground)
             }
         }
-        PrimaryButton(if (isComplete(workout)) "Finish workout" else "Finish early", onClick = finish)
+        val nothing = workout.exercises.all { log -> log.sets.all { it == null } }
+        if (nothing) Text("Nothing logged. This workout will not be saved.")
+        else if (!isComplete(workout)) Text("Unstarted exercises are skipped. Started exercises keep their weight next time.")
+        PrimaryButton(if (nothing) "Discard workout" else "Finish workout", onClick = finish)
         SecondaryButton("Keep training", onClick = close)
     }
 }
@@ -108,7 +116,14 @@ internal fun FocusEditor(
         else -> "Edit set ${set + 1}"
     }
     WorkoutSheet(title, close) {
-        Text(log.name + if (set == null) " · Remaining sets only" else " · Only this set changes", color = EisenColors.MutedForeground)
+        val first = current == null && log.sets.all { it == null }
+        val hint = when {
+            first && log.equipment != Equipment.BODYWEIGHT && lastTime(model.state.history, log.id) == null ->
+                "Check your weight. Tap the number to enter what you lifted."
+            set == null || first -> "Changes apply to remaining sets."
+            else -> "Only this set changes."
+        }
+        Text("${log.name} · $hint", color = EisenColors.MutedForeground)
         if (set != null && !log.timed) {
             Text("Reps completed", fontWeight = FontWeight.Bold)
             IntStepper(reps, { reps = it }, "reps", max = maxOf(log.targetReps ?: MAX_LOGGED_REPS, current ?: 0), large = true)
@@ -126,8 +141,9 @@ internal fun FocusEditor(
             if (set == null) {
                 send(WorkoutEvent.SetWeight(index, kg, keepLogged = true))
             } else {
+                if (first && kg != original) send(WorkoutEvent.SetWeight(index, kg, keepLogged = true))
                 if (!log.timed && reps != current) send(WorkoutEvent.LogReps(index, set, reps))
-                if (kg != original) send(WorkoutEvent.SetWeight(index, kg, set))
+                if (!first && kg != original) send(WorkoutEvent.SetWeight(index, kg, set))
                 if (rating != initialRir) send(WorkoutEvent.RateSet(index, set, rating))
             }
             close()

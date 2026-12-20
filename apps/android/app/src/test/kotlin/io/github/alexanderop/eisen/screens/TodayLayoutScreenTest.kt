@@ -23,7 +23,7 @@ class TodayLayoutScreenTest {
     @Config(qualifiers = "w360dp-h710dp-xhdpi")
     @Test fun customRowsPreviewSaveAndSurviveRestart() = with(app.screen) {
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Blank")
         tap("Use layout")
         tap("Add card")
@@ -65,7 +65,7 @@ class TodayLayoutScreenTest {
     @Config(qualifiers = "w320dp-h710dp-xhdpi")
     @Test fun narrowWindowReflowsThreeCardsWithoutRewritingTheRow() = with(app.screen) {
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Nutrition")
         tap("Use layout")
         tap("Edit Steps in row 3, position 2")
@@ -113,7 +113,7 @@ class TodayLayoutScreenTest {
     @Config(qualifiers = "w320dp-h710dp-xhdpi")
     @Test fun dragAcrossWrappedRowsOnlyChangesTheDraftUntilSave() = with(app.screen) {
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Nutrition")
         tap("Use layout")
         dragInEditor("Edit Steps in row 3, position 2", "Edit Weigh-in in row 3, position 3")
@@ -128,7 +128,7 @@ class TodayLayoutScreenTest {
 
     @Test fun livePreviewShowsActualFoodDataButTapsOnlyEditTheCard() = with(app.screen) {
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Blank")
         tap("Use layout")
         tap("Add card")
@@ -159,7 +159,7 @@ class TodayLayoutScreenTest {
             mainClock.advanceTimeBy(1_000)
             sheet.performTouchInput { moveTo(edge) }
             mainClock.advanceTimeBy(2_000)
-            val food = onNode(hasContentDescription("Edit Food diary in row 8, position 1")).fetchSemanticsNode().boundsInRoot.center
+            val food = onNode(hasContentDescription("Edit Food diary in row 9, position 1")).fetchSemanticsNode().boundsInRoot.center
             sheet.performTouchInput {
                 moveTo(food)
                 up()
@@ -167,7 +167,7 @@ class TodayLayoutScreenTest {
         } finally {
             mainClock.autoAdvance = true
         }
-        inView("Edit Workout in row 8, position 1")
+        inView("Edit Workout in row 9, position 1")
         assertNull(persistedState().todayLayout)
         tap("Save layout")
         assertEquals(listOf("@food"), persistedState().todayLayout?.rows?.get(1))
@@ -175,7 +175,7 @@ class TodayLayoutScreenTest {
 
     @Test fun findChartsAndSpecificExercisesWithoutChoosingTheirFamilyFirst() = with(app.screen) {
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Blank")
         tap("Use layout")
         tap("Add card")
@@ -198,18 +198,18 @@ class TodayLayoutScreenTest {
 
     @Test fun hiddenSectionsCanBeRearrangedAfterResizing() = with(app.screen) {
         tap("Edit cards")
-        tap("Edit After training in row 4, position 1")
-        tap("2 cards in row 4")
-        dragInEditor("Edit Weigh-in in row 3, position 1", "Edit Open day in row 4, position 2")
-        has("Edit Weigh-in in row 4, position 2", "Edit Open day in row 3, position 1")
+        tap("Edit After training in row 5, position 1")
+        tap("2 cards in row 5")
+        dragInEditor("Edit Weigh-in in row 4, position 1", "Edit Open day in row 5, position 2")
+        has("Edit Weigh-in in row 5, position 2", "Edit Open day in row 4, position 1")
         tap("Save layout")
-        assertEquals(listOf("@recovery", "@weigh"), persistedState().todayLayout?.rows?.get(3))
+        assertEquals(listOf("@recovery", "@weigh"), persistedState().todayLayout?.rows?.get(4))
         has("Weigh in")
     }
 
     @Test fun dragCardsAndReplaceOneFromTheGallery() = with(app.screen) {
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Nutrition")
         tap("Use layout")
         dragInEditor("Edit Protein in row 2, position 1", "Edit Body weight in row 2, position 2")
@@ -225,7 +225,7 @@ class TodayLayoutScreenTest {
 
     @Test fun blankPreservesResumeAndNavigation() = with(app.screen) {
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Blank")
         tap("Use layout")
         tap("Save layout")
@@ -244,7 +244,7 @@ class TodayLayoutScreenTest {
     @Test fun presetsSwapAndUndoAreDraftOnly() = with(app.screen) {
         hold("Start workout")
         has("Save layout")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Balanced")
         tap("Use layout")
         tap("Edit Workout in row 2, position 1")
@@ -261,7 +261,7 @@ class TodayLayoutScreenTest {
         has("Good morning.", "Start workout")
         assertNull(persistedState().todayLayout)
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Nutrition")
         tap("Use layout")
         tap("Save layout")

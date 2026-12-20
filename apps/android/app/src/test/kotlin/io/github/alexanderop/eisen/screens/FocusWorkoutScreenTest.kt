@@ -32,6 +32,7 @@ class FocusWorkoutScreenTest {
     @Test fun restAlarmsFollowElapsedTimeEvenWhenTheScreenIsOff() = with(app.screen) {
         tap("Start workout")
         tap("Log 5 reps")
+        tap("Log set")
         has("End rest")
         val alarms = shadowOf(activity.getSystemService(AlarmManager::class.java)).scheduledAlarms
         val deadlines = alarms.filter { it.type == AlarmManager.ELAPSED_REALTIME_WAKEUP }
@@ -47,7 +48,8 @@ class FocusWorkoutScreenTest {
         assertEquals(EisenColors.Foreground, title.single().layoutInput.style.color)
         val first = find(Regex("Hack Squat set 1,.*")).fetchSemanticsNode().boundsInRoot.top
         doubleTap("Log 5 reps")
-        has("End rest", "Set 1 · Reps in reserve", "Hack Squat", "Next")
+        tap("Log set")
+        has("End rest", "Set 1 · Reps in reserve · Optional", "Hack Squat", "Next")
         assertEquals(first, find(Regex("Hack Squat set 1,.*")).fetchSemanticsNode().boundsInRoot.top, 1f)
         assertEquals(json("[5,null,null,null,null]"), saved("active.exercises.0.sets"))
         tap("Rest 15 seconds more")
@@ -58,7 +60,7 @@ class FocusWorkoutScreenTest {
         tap("Different reps")
         tap("Decrease reps")
         tap("Log set")
-        has("Set 2 · Reps in reserve", "End rest")
+        has("Set 2 · Reps in reserve · Optional", "End rest")
         has(Regex("Missed reps.*"))
         assertEquals(json("[5,4,null,null,null]"), saved("active.exercises.0.sets"))
     }
@@ -67,6 +69,7 @@ class FocusWorkoutScreenTest {
         tap("Start workout")
         inView("Next · Bench Press", "Set", "kg", "Reps", "RIR")
         tap("Log 5 reps")
+        tap("Log set")
         inView("Edit set 1", "End rest", "1 rep in reserve", "4 or more reps in reserve")
         tap("2 reps in reserve")
         find("2 reps in reserve").assertIsSelected()
@@ -76,7 +79,7 @@ class FocusWorkoutScreenTest {
         find("Hack Squat").assertIsSelected()
         tap("Close")
         later(3)
-        inView("End rest", "Set 1 · Reps in reserve")
+        inView("End rest", "Set 1 · Reps in reserve · Optional")
         tap("2 reps in reserve")
         assertEquals(json("null"), saved("active.exercises.0.rir"))
         tap("1 rep in reserve")
@@ -94,6 +97,7 @@ class FocusWorkoutScreenTest {
         tap("Start workout")
         inView("Hack Squat set 1, not logged, 80kg", "Hack Squat set 5, not logged, 80kg", "Working weight", "Log 5 reps")
         tap("Log 5 reps")
+        tap("Log set")
         inView("Hack Squat set 1, 5 reps, 80kg", "Hack Squat set 5, not logged, 80kg",
             "REST REMAINING", "1 rep in reserve", "Edit set 1", "End rest")
     }
@@ -103,6 +107,7 @@ class FocusWorkoutScreenTest {
         tap("Start workout")
         inView("Change weight", "Different reps", "Log 5 reps")
         tap("Log 5 reps")
+        tap("Log set")
         inView("All exercises", "Next", "Rest 15 seconds less", "Rest 15 seconds more",
             "0 reps in reserve", "4 or more reps in reserve", "Edit set 1", "End rest")
     }
@@ -119,8 +124,9 @@ class FocusWorkoutScreenTest {
         inView("SET 1 OF 8")
         repeat(7) { set ->
             tap("Log 5 reps")
+            if (set == 0) tap("Log set")
             later(1)
-            inView("Hack Squat set ${set + 2}, not logged, 80kg", "Set ${set + 1} · Reps in reserve",
+            inView("Hack Squat set ${set + 2}, not logged, 80kg", "Set ${set + 1} · Reps in reserve · Optional",
                 "Rest 15 seconds more", "Edit set ${set + 1}", "End rest")
             tap("End rest")
         }
@@ -130,6 +136,7 @@ class FocusWorkoutScreenTest {
     @Test fun aCorrectionAndANewWorkingWeightKeepTheEarlierSetsThroughRestart() = with(app.screen) {
         tap("Start workout")
         tap("Log 5 reps")
+        tap("Log set")
         tap("Edit set 1")
         tap("Decrease weight")
         tap("2 reps in reserve")
@@ -150,7 +157,7 @@ class FocusWorkoutScreenTest {
         assertEquals(json("[77.5]"), saved("active.exercises.0.setWeights"))
         tap("Finish")
         has("2 of 18 sets logged")
-        tap("Finish early")
+        has("Finish workout", "Keep training")
         tap("Finish workout")
         has("Workout saved")
         assertEquals(json("[77.5]"), saved("history.0.exercises.0.setWeights"))
@@ -159,6 +166,7 @@ class FocusWorkoutScreenTest {
     @Test fun switchEquipmentMidRestAndReturnToTheSameSet() = with(app.screen) {
         tap("Start workout")
         tap("Log 5 reps")
+        tap("Log set")
         tap("All exercises")
         tap("Bench Press")
         gone("End rest")
@@ -179,6 +187,7 @@ class FocusWorkoutScreenTest {
         tap("Start workout")
         repeat(5) { set ->
             tap("Log 5 reps")
+            if (set == 0) tap("Log set")
             later(1)
             if (set < 4) tap("End rest")
         }
@@ -191,7 +200,7 @@ class FocusWorkoutScreenTest {
         tap("Enter reps")
         tap("Log set")
         has("REST REMAINING", "End rest")
-        gone("Set 1 · Reps in reserve", "RIR")
+        gone("Set 1 · Reps in reserve · Optional", "RIR")
         tap("Edit set 1")
         tap("Clear set")
         has("SET 1 OF 3")

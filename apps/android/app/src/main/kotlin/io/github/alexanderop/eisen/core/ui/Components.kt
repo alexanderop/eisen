@@ -676,12 +676,13 @@ fun SetButton(
                 .clip(shape)
                 .background(background)
                 .then(if (state == SetState.MISSED) Modifier.border(2.dp, EisenColors.Warn, shape) else Modifier)
-                .clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClickLabel = description, onClick = onClick)
+                .clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = description }
                 .then(if (hold != null) Modifier.holdToPick(hold) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             // A hold such as "10:00" is longer than any count of reps.
-            Text(text, color = content, fontWeight = FontWeight.Bold, fontSize = if (text.length > 4) 15.sp else 20.sp, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+            Text(text, color = content, fontWeight = FontWeight.Bold, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(10.sp, 20.sp), style = MaterialTheme.typography.titleLarge, maxLines = 1)
         }
         if (badge != null) {
             // Read as part of the description, not on its own.

@@ -1,0 +1,137 @@
+package io.github.alexanderop.eisen.screens
+
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class FirstWorkoutScreenTest {
+    @get:Rule val app = EisenApp()
+
+    @Fixture("food")
+    @Test fun leavingAnEmptyEditorKeepsTheRotation() = with(app.screen) {
+        tab("Train")
+        tap("New routine")
+        tap("Back")
+        app.restart()
+        assertEquals(listOf("A", "B"), persistedState().routines.map { it.id })
+    }
+
+    @Test fun freeWorkoutCanBeRepeatedWithoutChangingTheRotation() = with(app.screen) {
+        tap("Start empty workout")
+        tap("Search exercises")
+        type("bench")
+        tap("Bench Press")
+        has("My workout", "Enter reps")
+        tap("Enter reps")
+        tap("Decrease weight")
+        tap("Log set")
+        tap("Add set")
+        tap("Enter reps")
+        tap("Log set")
+        tap("All exercises")
+        tap("Add exercise")
+        tap("Search exercises")
+        type("barbell row")
+        tap("Barbell Row")
+        has("Enter reps", "Barbell Row")
+        tap("Finish")
+        has("Skipped")
+        tap("Finish workout")
+        tap("Save as routine")
+        has("Bench Press")
+        gone("Barbell Row")
+        tap("Save routine")
+        app.restart()
+        val state = persistedState()
+        assertEquals("A", state.nextRoutineId)
+        assertEquals(1, state.history.size)
+        assertEquals(2, state.routines.last().slots.single().sets)
+        assertEquals("bench", state.routines.last().slots.single().exerciseId)
+    }
+
+    @Test fun planCanBeDiscardedOrStarted() = with(app.screen) {
+        tap("Create routine")
+        tap("Name")
+        type("Friday")
+        back()
+        has("Discard this routine?")
+        tap("Discard draft")
+        tap("New routine")
+        tap("Name")
+        type("Monday")
+        tap("Add exercise")
+        tap("Search exercises")
+        type("bench")
+        tap("Bench Press")
+        activityRule.scenario.recreate()
+        has("Monday", "Bench Press")
+        tap("Save and start")
+        has("Monday", "Bench Press", "Finish")
+        app.restart()
+        assertEquals("Monday", persistedState().active?.name)
+        assertEquals(3, persistedState().routines.size)
+    }
+
+    @Test fun completedWorkoutOpensHistoryAndKeepsTheChosenLayout() = with(app.screen) {
+        tap("Edit cards")
+        tap("My templates")
+        tap("Preview Blank")
+        tap("Use layout")
+        tap("Save layout")
+        tab("Train")
+        tap("Start empty workout")
+        tap("Search exercises")
+        type("bench")
+        tap("Bench Press")
+        tap("Enter reps")
+        tap("Log set")
+        tap("Finish")
+        tap("Finish workout")
+        tap("View history")
+        has("My workout")
+        tap("More options for My workout")
+        tap("Save as routine")
+        has("Edit routine", "Bench Press")
+        tap("Save routine")
+        app.restart()
+        assertEquals(emptyList<List<String>>(), persistedState().todayLayout?.rows)
+    }
+
+    @Test fun templateSurvivesDiscardAndDoesNotReplaceToday() = with(app.screen) {
+        tap("Edit cards")
+        tap("My templates")
+        tap("Preview Blank")
+        tap("Use layout")
+        tap("Save as template")
+        tap("Template name")
+        type("Quiet")
+        tap("Save template")
+        tap("Cancel editing")
+        tap("Discard changes")
+        app.restart()
+        has("Start workout")
+        tap("Edit cards")
+        tap("My templates")
+        tap("Preview Quiet")
+        tap("Use layout")
+        tap("Save layout")
+        app.restart()
+        gone("Start workout")
+        tap("Edit cards")
+        tap("My templates")
+        tap("Preview Quiet")
+        has("No cards on Today")
+        tap("Back to layouts")
+        tap("Delete template Quiet")
+        tap("Delete template")
+        gone("Preview Quiet")
+        app.restart()
+        assertEquals(emptyList<List<String>>(), persistedState().todayLayout?.rows)
+        check(persistedState().todayPresets.isEmpty())
+    }
+}

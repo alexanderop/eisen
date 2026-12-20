@@ -99,7 +99,7 @@ class SettingsScreenTest {
     @Test fun layoutAndResetCanBeCancelledWithoutChangingToday() = with(screen) {
         tap("Settings")
         tap("Today layout")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Blank")
         tap("Use layout")
         tap("Cancel editing")

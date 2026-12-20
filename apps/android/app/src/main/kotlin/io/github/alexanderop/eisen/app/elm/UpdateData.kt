@@ -9,6 +9,7 @@ import io.github.alexanderop.eisen.feature.workout.slotWithin
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.app.state.Loaded
+import io.github.alexanderop.eisen.feature.workout.Slot
 import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.feature.workout.convertProgress
 import io.github.alexanderop.eisen.core.customExercise
@@ -43,12 +44,60 @@ internal fun Model.withState(change: (AppState) -> AppState): Model {
 /** The state with its settings changed. */
 internal inline fun AppState.settings(change: (io.github.alexanderop.eisen.app.state.Settings) -> io.github.alexanderop.eisen.app.state.Settings): AppState = copy(settings = change(settings))
 
-private fun AppState.editRoutine(id: String, change: (Routine) -> Routine): AppState =
-    copy(routines = routines.map { if (it.id == id) change(it) else it })
+private fun Model.routine(id: String) = nav.draftRoutine?.takeIf { it.id == id } ?: state.routines.find { it.id == id }
+
+private fun Model.editRoutine(id: String, added: String? = null, change: (Routine) -> Routine): Model {
+    val current = routine(id) ?: return this
+    val edited = change(current)
+    if (edited == current) return this
+    if (nav.draftRoutine?.id == id) return nav { it.copy(draftRoutine = edited) }
+    return withState { state ->
+        val ready = if (added == null) state else state.ensureProgress(added)
+        ready.copy(routines = ready.routines.map { if (it.id == id) edited else it })
+    }
+}
+
+private fun beginRoutine(model: Model, source: String?, env: Env): Next {
+    val workout = model.state.history.find { it.id == source }
+    if (source != null && workout == null) return model.only()
+    val slots = workout?.exercises.orEmpty().mapNotNull { log ->
+        val reps = log.sets.filterNotNull()
+        if (reps.isEmpty() || model.state.findExercise(log.id) == null) null
+        else slotWithin(Slot(log.id, reps.size, reps.first().takeIf { it > 0 }), log.timed)
+    }
+    val draft = Routine(env.newId(), workout?.name.orEmpty().take(ROUTINE_NAME_LENGTH), slots)
+    return model.closeFinish().nav {
+        it.copy(tab = Tab.WORKOUTS, routine = null, draftRoutine = draft, exerciseLibrary = false)
+    }.only()
+}
+
+private fun saveRoutine(model: Model, msg: Msg.Routines.Save, env: Env): Next {
+    val draft = model.nav.draftRoutine ?: return model.only()
+    if (draft.id != msg.id || draft.slots.isEmpty() || draft.slots.any { model.state.findExercise(it.exerciseId) == null }) return model.only()
+    if (msg.start && (workoutRunning(model) || model.state.liveTraining != null)) return model.only()
+    val routine = draft.copy(name = draft.name.trim().ifEmpty { "Workout ${model.state.routines.size + 1}" })
+    val saved = model.nav { it.copy(draftRoutine = null) }.withState { state ->
+        val ready = routine.slots.fold(state) { acc, slot -> acc.ensureProgress(slot.exerciseId) }
+        ready.copy(routines = ready.routines + routine, nextRoutineId = if (msg.start) routine.id else ready.nextRoutineId)
+    }
+    return if (msg.start) workout(WorkoutEvent.Start, saved, env)
+    else saved and Cmd.Ui(UiEvent.Snackbar("Routine saved · ${routine.name}"))
+}
+
+private fun startEmpty(model: Model, id: String, env: Env): Next {
+    val closed = model.nav { it.copy(pickingFirst = false) }
+    val exercise = model.state.findExercise(id) ?: return closed.only()
+    val slot = if (exercise.timed) defaultSlot(exercise).copy(sets = 1) else Slot(id, 1, null)
+    return workout(WorkoutEvent.Start, closed, env, Routine(FREE_WORKOUT, "My workout", listOf(slot)))
+}
 
 // Routines
 
 internal fun routines(msg: Msg.Routines, model: Model, env: Env): Next = when (msg) {
+    is Msg.Routines.Begin -> beginRoutine(model, msg.workoutId, env)
+    is Msg.Routines.Save -> saveRoutine(model, msg, env)
+    is Msg.Routines.PickFirst -> model.nav { it.copy(pickingFirst = msg.open) }.only()
+    is Msg.Routines.StartEmpty -> startEmpty(model, msg.exerciseId, env)
     is Msg.Routines.Select ->
         // The running workout stays what it is; choosing applies to the next one. A routine that is gone
         // (a stale tap) is not chosen: the next workout always names one that exists.
@@ -62,11 +111,9 @@ internal fun routines(msg: Msg.Routines, model: Model, env: Env): Next = when (m
         val added = model.withState { it.copy(routines = it.routines + routine) }
         (if (msg.openEditor) added.nav { it.copy(routine = routine.id) } else added).only()
     }
-    is Msg.Routines.Rename -> model.withState { state -> state.editRoutine(msg.id) { it.copy(name = msg.name.take(ROUTINE_NAME_LENGTH)) } }.only()
+    is Msg.Routines.Rename -> model.editRoutine(msg.id) { it.copy(name = msg.name.take(ROUTINE_NAME_LENGTH)) }.only()
     // An empty name would leave a blank card.
-    is Msg.Routines.CommitName -> model.withState { state ->
-        state.editRoutine(msg.id) { if (it.name.isBlank()) it.copy(name = "Workout") else it }
-    }.only()
+    is Msg.Routines.CommitName -> model.editRoutine(msg.id) { if (it.name.isBlank() && model.nav.draftRoutine?.id != msg.id) it.copy(name = "Workout") else it }.only()
     // The next workout is kept by id, so it stays the same workout.
     is Msg.Routines.Move -> model.withState { it.copy(routines = it.routines.moved(msg.from, msg.to)) }.only()
     is Msg.Routines.Remove -> {
@@ -81,18 +128,16 @@ internal fun routines(msg: Msg.Routines, model: Model, env: Env): Next = when (m
         }
     }
     is Msg.Routines.AddSlot -> addSlot(model, msg.routineId, msg.exerciseId)
-    is Msg.Routines.UpdateSlot -> model.withState { state ->
-        state.editRoutine(msg.routineId) { routine ->
-            // Only the same exercise: a stale index from a card that moved must not overwrite its neighbour.
-            if (routine.slots.getOrNull(msg.index)?.exerciseId == msg.slot.exerciseId) {
-                routine.copy(slots = routine.slots.replaced(msg.index, slotWithin(msg.slot, state.findExercise(msg.slot.exerciseId)?.timed == true)))
-            } else {
-                routine
-            }
+    is Msg.Routines.UpdateSlot -> model.editRoutine(msg.routineId) { routine ->
+        // Only the same exercise: a stale index from a card that moved must not overwrite its neighbour.
+        if (routine.slots.getOrNull(msg.index)?.exerciseId == msg.slot.exerciseId) {
+            routine.copy(slots = routine.slots.replaced(msg.index, slotWithin(msg.slot, model.state.findExercise(msg.slot.exerciseId)?.timed == true)))
+        } else {
+            routine
         }
     }.only()
-    is Msg.Routines.MoveSlot -> model.withState { state ->
-        state.editRoutine(msg.routineId) { it.copy(slots = it.slots.moved(msg.from, msg.to)) }
+    is Msg.Routines.MoveSlot -> model.editRoutine(msg.routineId) {
+        it.copy(slots = it.slots.moved(msg.from, msg.to))
     }.only()
     is Msg.Routines.RemoveSlot -> removeSlot(msg, model)
     is Msg.Routines.InsertSlot -> insertSlot(model, msg)
@@ -109,21 +154,16 @@ internal fun routines(msg: Msg.Routines, model: Model, env: Env): Next = when (m
 private fun addSlot(model: Model, routineId: String, exerciseId: String): Next {
     val exercise = model.state.findExercise(exerciseId) ?: return model.only()
     // A routine that is gone gets nothing, not even a working weight for the exercise.
-    if (model.state.routines.none { it.id == routineId }) return model.only()
-    return model.withState { state ->
-        state.ensureProgress(exerciseId).editRoutine(routineId) { routine ->
-            if (routine.slots.any { it.exerciseId == exerciseId }) routine else routine.copy(slots = routine.slots + defaultSlot(exercise))
-        }
+    return model.editRoutine(routineId, exerciseId) { routine ->
+        if (routine.slots.any { it.exerciseId == exerciseId }) routine else routine.copy(slots = routine.slots + defaultSlot(exercise))
     }.only()
 }
 
 private fun removeSlot(msg: Msg.Routines.RemoveSlot, model: Model): Next {
-    val slots = model.state.routines.firstOrNull { it.id == msg.routineId }?.slots ?: return model.only()
+    val slots = model.routine(msg.routineId)?.slots ?: return model.only()
     val index = slots.indexOfFirst { it.exerciseId == msg.exerciseId }
     if (index == -1) return model.only()
-    val removed = model.withState { state ->
-        state.editRoutine(msg.routineId) { it.copy(slots = it.slots.filterIndexed { at, _ -> at != index }) }
-    }
+    val removed = model.editRoutine(msg.routineId) { it.copy(slots = it.slots.filterIndexed { at, _ -> at != index }) }
     // A tap is felt when the slot goes, so a swipe that removed something feels different from one that did not.
     val felt = if (model.state.settings.haptics) listOf(Cmd.Ui(UiEvent.Haptic(Feel.TAP))) else emptyList()
     if (!msg.offerUndo) return removed and felt
@@ -136,12 +176,12 @@ private fun removeSlot(msg: Msg.Routines.RemoveSlot, model: Model): Next {
 
 private fun insertSlot(model: Model, msg: Msg.Routines.InsertSlot): Next {
     // An Undo after the routine or the lifter's own exercise was deleted brings nothing back.
-    if (model.state.routines.none { it.id == msg.routineId } || model.state.findExercise(msg.slot.exerciseId) == null) return model.only()
-    return model.withState { state ->
-        state.ensureProgress(msg.slot.exerciseId).editRoutine(msg.routineId) { routine ->
-            if (routine.slots.any { it.exerciseId == msg.slot.exerciseId }) return@editRoutine routine
-            routine.copy(slots = routine.slots.toMutableList().apply { add(msg.index.coerceIn(0, size), slotWithin(msg.slot, state.findExercise(msg.slot.exerciseId)?.timed == true)) })
-        }
+    val exercise = model.state.findExercise(msg.slot.exerciseId) ?: return model.only()
+    return model.editRoutine(msg.routineId, exercise.id) { routine ->
+        if (routine.slots.any { it.exerciseId == exercise.id }) return@editRoutine routine
+        routine.copy(slots = routine.slots.toMutableList().apply {
+            add(msg.index.coerceIn(0, size), slotWithin(msg.slot, exercise.timed))
+        })
     }.only()
 }
 
@@ -160,6 +200,7 @@ internal fun exercises(msg: Msg.Exercises, model: Model, env: Env): Next = when 
             when (val target = msg.addTo) {
                 null -> created.only()
                 is AddTarget.Routine -> addSlot(created, target.id, exercise.id)
+                AddTarget.FirstExercise -> startEmpty(created, exercise.id, env)
                 AddTarget.Workout -> workout(WorkoutEvent.AddExercise(exercise.id), created, env)
                 AddTarget.Wod -> wods(Msg.Wods.AddItem(exercise.id), created, env)
             }
@@ -297,7 +338,7 @@ internal fun data(msg: Msg.Data, model: Model, env: Env): Next = when (msg) {
     Msg.Data.SendFailed -> model.copy(dataNotice = "Could not create the backup.").only()
     Msg.Data.Reset -> {
         val (stopped, cmds) = stopRest(model)
-        stopped.nav { it.copy(workoutOpen = false, routine = null) }.copy(
+        stopped.nav { it.copy(workoutOpen = false, routine = null, draftRoutine = null, pickingFirst = false) }.copy(
             state = freshState(model.state.settings.unit),
             session = Session.Idle,
             lastChanges = null,
@@ -333,7 +374,7 @@ private fun import(model: Model, loaded: Loaded): Next {
     }
     val (stopped, cmds) = stopRest(model)
     val routine = stopped.nav.routine?.takeIf { id -> parsed.routines.any { it.id == id } }
-    return stopped.nav { it.copy(routine = routine) }.copy(
+    return stopped.nav { it.copy(routine = routine, draftRoutine = null, pickingFirst = false) }.copy(
         // Importing an old backup must never start live cues or a foreground service.
         state = parsed.copy(liveTraining = null, trainingEpoch = null, pendingNutrition = emptySet()),
         session = Session.restore(parsed),

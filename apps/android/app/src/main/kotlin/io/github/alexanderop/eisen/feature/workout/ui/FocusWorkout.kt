@@ -41,7 +41,7 @@ private enum class Panel { LIST, EDIT, LOAD, REVIEW }
 @Composable
 internal fun FocusWorkout(
     model: Model, run: Run, records: Set<String>, dispatch: (Msg) -> Unit,
-    selected: String?, onSelect: (String) -> Unit, onOverview: () -> Unit, onWarmup: () -> Unit,
+    selected: String?, onSelect: (String) -> Unit, onAdd: () -> Unit, onOverview: () -> Unit, onWarmup: () -> Unit,
 ) {
     val workout = run.workout
     val logs = workout.exercises
@@ -76,7 +76,8 @@ internal fun FocusWorkout(
             rest != null -> dispatch(Msg.Rest.Dismiss)
             next < 0 && following != null -> select(following.id)
             next < 0 -> panel = Panel.REVIEW
-            !log.timed && log.targetReps == null -> edit(next)
+            !log.timed && (log.targetReps == null ||
+                (previous == null && history == null && log.equipment != Equipment.BODYWEIGHT)) -> edit(next)
             else -> send(WorkoutEvent.TapSet(index, next))
         }
     }
@@ -119,7 +120,9 @@ internal fun FocusWorkout(
                             fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
                         val summary = when {
                             history != null -> "Last time · $history"
+                            !log.timed && log.equipment != Equipment.BODYWEIGHT && previous == null -> "First time · Check your weight"
                             log.timed -> targetText(log.targetReps, true)
+                            workout.routineId == FREE_WORKOUT -> "Log the reps you completed"
                             log.targetReps == null -> "Max reps"
                             else -> "${counted(log.sets.size, "set")} · ${counted(log.targetReps, "rep")}"
                         }
@@ -127,7 +130,9 @@ internal fun FocusWorkout(
                             maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
                         if (log.id in records) Text("New record", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
                     }
-                    if (showArt && image != null) ExerciseArt(image, if (few && !compact) 116 else 80)
+                    if (next < 0 && log.sets.size < MAX_SETS) {
+                        TextButton(onClick = { send(WorkoutEvent.AddSet(log.id)) }) { Text("Add set") }
+                    } else if (showArt && image != null) ExerciseArt(image, if (few && !compact) 116 else 80)
                 }
                 key(log.id) {
                     FocusSets(log, workout.unit, next, model.settings.trackRir,
@@ -143,12 +148,15 @@ internal fun FocusWorkout(
                     if (rest != null) {
                         InlineClock(rest, model.now, next, log, workout.unit, compact, dispatch)
                         if (previous != null && model.settings.trackRir && canRate(log, previous)) {
-                            Text("Set ${previous + 1} · Reps in reserve", Modifier.fillMaxWidth().padding(top = if (compact) 4.dp else 12.dp, bottom = 5.dp),
+                            Text("Set ${previous + 1} · Reps in reserve · Optional", Modifier.fillMaxWidth().padding(top = if (compact) 4.dp else 12.dp, bottom = 5.dp),
                                 fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                             EffortChoices(rirOf(log, previous)) { send(WorkoutEvent.RateSet(index, previous, it)) }
                         }
                     } else {
                         Target(log, next, following, model) { panel = Panel.LOAD }
+                        if (next < 0 && workout.routineId == FREE_WORKOUT) {
+                            TextButton(onClick = onAdd) { Text("Add exercise") }
+                        }
                         if (next >= 0) {
                             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 FocusAction("Change weight", Modifier.weight(1f), pencil = true) { panel = Panel.LOAD }
@@ -192,11 +200,13 @@ internal fun FocusWorkout(
     }
     fun close() { panel = null }
     when (panel) {
-        Panel.LIST -> ExerciseList(workout, index, model, ::select, ::close, onOverview, onWarmup)
+        Panel.LIST -> ExerciseList(workout, index, model, ::select, ::close, onOverview, onWarmup,
+            add = { close(); onAdd() },
+            addSet = { close(); send(WorkoutEvent.AddSet(log.id)) })
         Panel.EDIT, Panel.LOAD -> FocusEditor(log, index, if (panel == Panel.EDIT) editing else null, model, run.lastRir, ::send, ::close)
         Panel.REVIEW -> WorkoutReview(workout, ::close) {
             close()
-            send(WorkoutEvent.RequestFinish)
+            send(WorkoutEvent.FinishReviewed)
         }
         null -> Unit
     }
@@ -251,7 +261,7 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
             withStyle(SpanStyle(fontSize = .44.em)) { append(" ${unit.label}") }
         }
         withStyle(SpanStyle(fontSize = .64.em, color = EisenColors.MutedForeground)) { append(" × ") }
-        append(targetText(log.targetReps, log.timed))
+        append(if (!log.timed && model.state.active?.routineId == FREE_WORKOUT) "reps" else targetText(log.targetReps, log.timed))
     }
     Box(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -263,6 +273,7 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
     }
     Hint(when {
         log.timed -> "Tap Start hold when ready"
+        model.state.active?.routineId == FREE_WORKOUT -> "Enter the reps you completed"
         log.targetReps == null -> "As many reps as you can"
         isPlateLoaded(log.equipment) -> platesText(log.weight, log.equipment, model.settings)
         else -> log.equipment.label

@@ -104,16 +104,16 @@ internal fun MoveCard(layout: TodayLayout, from: TodaySlot, cards: ProgressCards
 }
 
 @Composable
-internal fun Layouts(presets: Map<String, TodayLayout>, back: () -> Unit, save: () -> Unit,
+internal fun Layouts(presets: Map<String, TodayLayout>, back: () -> Unit, save: () -> Unit, delete: (String) -> Unit,
     preview: (String, TodayLayout) -> Unit) {
     val choices = presets.toList() + TodayPreset.entries.map { it.label to it.layout() }
     Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = back) { Icon(Icons.Back, "Back to layout") }
-            Text("Layouts", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = save) { Text("Save preset") }
+            Text("My templates", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         }
-        Text("Preview a layout before replacing your cards.", color = EisenColors.MutedForeground)
+        TextButton(onClick = save) { Text("Save as template") }
+        Text("Preview a template, then use it and save your layout.", color = EisenColors.MutedForeground)
         LazyColumn(contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(choices) { (name, layout) ->
                 EisenCard(Modifier.fillMaxWidth(), onClick = { preview(name, layout) }) {
@@ -123,6 +123,9 @@ internal fun Layouts(presets: Map<String, TodayLayout>, back: () -> Unit, save: 
                             Text(if (layout.rows.isEmpty()) "Start with an empty dashboard" else
                                 "${layout.rows.sumOf { it.size }} cards · ${layout.rows.size} rows",
                                 color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (name in presets) {
+                            IconButton(onClick = { delete(name) }) { Icon(Icons.Trash, "Delete template $name") }
                         }
                         Icon(Icons.ChevronRight, "Preview $name", tint = EisenColors.Primary)
                     }

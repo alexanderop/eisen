@@ -396,6 +396,8 @@ data class Navigation(
     val workoutOpen: Boolean = false,
     /** The routine open in the editor of the Train tab. */
     val routine: String? = null,
+    val draftRoutine: io.github.alexanderop.eisen.feature.workout.Routine? = null,
+    val pickingFirst: Boolean = false,
     /** The page of the Timer tab. Kept in an Android-only preference, as the PWA keeps it in its storage. */
     val timerPage: TimerPage = TimerPage.WODS,
     /** Counts taps on the Timer tab while it shows, so its page scrolls back to the top. */

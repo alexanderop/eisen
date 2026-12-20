@@ -77,7 +77,7 @@ fun nextRoutine(model: Model): Routine =
 fun showsWorkout(model: Model): Boolean = model.nav.workoutOpen && model.state.active != null
 
 /** The routine open in the Train tab's editor, if it still exists. */
-fun openRoutine(model: Model): Routine? = model.nav.routine?.let { id -> model.state.routines.firstOrNull { it.id == id } }
+fun openRoutine(model: Model): Routine? = model.nav.draftRoutine ?: model.nav.routine?.let { id -> model.state.routines.firstOrNull { it.id == id } }
 
 /** The rest screen covers the workout screen. A minimised one leaves the rest bar showing. */
 fun showsRestScreen(model: Model): Boolean = showsWorkout(model) && model.restScreen.let { it != null && it !is RestScreen.Minimised }

@@ -29,6 +29,6 @@ class TodayEditorScreenTest {
     fun largeTextLeavesThePlannerAndEditorReachable() = with(app.screen) {
         inView("Nov 25", "Week planner", "Edit cards", "Settings", "Start workout", "Add a card")
         tap("Edit cards")
-        inView("Edit Workout in row 2, position 1", "Row tools", "Layouts", "Preview", "Save layout")
+        inView("Edit Workout in row 2, position 1", "Row tools", "My templates", "Preview", "Save layout")
     }
 }

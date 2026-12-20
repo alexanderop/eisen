@@ -72,6 +72,10 @@ internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
                     open = false
                     dispatch(if (active) Msg.Nav.OpenWorkout else Msg.Workout(WorkoutEvent.Start))
                 }
+                if (!active) Action(Icons.Plus, "Start empty workout") {
+                    open = false
+                    dispatch(Msg.Routines.PickFirst(true))
+                }
                 if (!active) Action(Icons.Timer, "Plan a session") {
                     open = false
                     dispatch(Msg.Activities.Plan)

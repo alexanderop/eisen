@@ -29,7 +29,7 @@ import io.github.alexanderop.eisen.app.state.TodayLayout
 import io.github.alexanderop.eisen.core.ui.*
 
 @Serializable
-private data class EditorDraft(val layout: TodayLayout, val presets: Map<String, TodayLayout> = emptyMap())
+private data class EditorDraft(val layout: TodayLayout)
 
 private val DraftSaver = Saver<EditorDraft, String>(
     save = { StateJson.encodeToString(EditorDraft.serializer(), it) },
@@ -47,11 +47,11 @@ internal fun TodayEditor(
     stat: @Composable (ProgressCard, Int, Int) -> Unit,
 ) {
     val morning = rememberSaveable { localMinute(model) < 720 && todayView(model).moment == TodayMoment.PLAN }
-    fun adaptiveLayout(pins: List<String>) = originalToday(pins, model.state.morningWeighIn, morning)
+    fun adaptiveLayout(pins: List<String>) = originalToday(pins, model.state.morningWeighIn, morning, model.state.history.isEmpty())
     val initial = remember { model.state.todayLayout ?: adaptiveLayout(model.state.todayCards.orEmpty()) }
-    var page by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(EditorDraft(initial, model.state.todayPresets)) }
+    var page by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(EditorDraft(initial)) }
     val draft = page.layout
-    val dirty = draft != initial || page.presets != model.state.todayPresets
+    val dirty = draft != initial
     val adaptive = model.state.todayLayout == null && draft == adaptiveLayout(draft.pins)
     val drag = rememberTodayDrag(draft)
     var undo by remember { mutableStateOf(emptyList<EditorDraft>()) }
@@ -62,6 +62,7 @@ internal fun TodayEditor(
     var showRows by rememberSaveable { mutableStateOf(false) }
     var tools by remember { mutableStateOf<Int?>(null) }
     var layouts by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<TodayLayout?>(null) }
     var preset by remember { mutableStateOf<String?>(null) }
     var discarding by remember { mutableStateOf(false) }
@@ -74,16 +75,15 @@ internal fun TodayEditor(
     var reveal by remember { mutableStateOf(selected?.row) }
     fun save() {
         if (dirty) {
-            if (adaptive && page.presets == model.state.todayPresets) dispatch(Msg.Home.SetCards(draft.pins))
-            else dispatch(Msg.Home.SetLayout(draft, page.presets))
+            if (adaptive) dispatch(Msg.Home.SetCards(draft.pins))
+            else dispatch(Msg.Home.SetLayout(draft))
         }
         close()
     }
     fun change(
         next: TodayLayout, message: String = "", highlight: TodaySlot? = null, jump: Int? = null,
-        presets: Map<String, TodayLayout> = page.presets,
     ) {
-        val updated = EditorDraft(next, presets)
+        val updated = EditorDraft(next)
         if (updated != page) {
             undo = (undo + page).takeLast(25)
             redo = emptyList()
@@ -190,16 +190,30 @@ internal fun TodayEditor(
                 return@Column
             }
             if (layouts && !naming) {
-                Layouts(page.presets, { layouts = false }, { naming = true }) { name, layout ->
+                deleting?.let { name ->
+                    AlertDialog(
+                        onDismissRequest = { deleting = null },
+                        title = { Text("Delete “$name”?") },
+                        text = { Text("Your current cards and workouts stay the same.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                dispatch(Msg.Home.Template(name, null))
+                                deleting = null
+                            }) { Text("Delete template") }
+                        },
+                        dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+                    )
+                }
+                Layouts(model.state.todayPresets, { layouts = false }, { naming = true }, { deleting = it }) { name, layout ->
                     preset = name
                     preview = layout
                 }
                 return@Column
             }
             if (naming) {
-                PresetEditor(page.presets, { naming = false }) { name, remove ->
-                    val presets = if (remove) page.presets - name else page.presets + (name to draft.cleaned())
-                    change(draft, if (remove) "Preset removed" else "Preset added · Save layout to keep it", presets = presets)
+                PresetEditor(model.state.todayPresets, { naming = false }) { name ->
+                    dispatch(Msg.Home.Template(name, draft))
+                    notice = "Saved “$name” · Today is unchanged"
                     naming = false
                     layouts = false
                     appearance = false
@@ -243,13 +257,14 @@ internal fun TodayEditor(
                         label = { Text("Greeting art") }, leadingIcon = if (draft.artwork) ({ Icon(Icons.Check, null) }) else null)
                     FilterChip(selected = draft.level, onClick = { change(draft.copy(level = !draft.level)) },
                         label = { Text("Level") }, leadingIcon = if (draft.level) ({ Icon(Icons.Check, null) }) else null)
-                    TextButton(onClick = { naming = true }) { Text("Save preset") }
-                    TextButton(onClick = { change(initial, "Saved layout restored", jump = 0, presets = model.state.todayPresets); appearance = false }) { Text("Revert to saved") }
+                    TextButton(onClick = { naming = true }) { Text("Save as template") }
+                    TextButton(onClick = { change(initial, "Saved layout restored", jump = 0); appearance = false }) { Text("Revert to saved") }
                 }
             } else {
                 FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,
                     itemVerticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { layouts = true }) { Text("Layouts") }
+                    TextButton(onClick = { layouts = true }) { Text("My templates") }
+                    TextButton(onClick = { naming = true }) { Text("Save as template") }
                     FilterChip(selected = showRows, onClick = { showRows = !showRows }, label = { Text("Row tools") })
                     TextButton(onClick = { preset = null; preview = draft.cleaned() }) { Text("Preview") }
                 }
@@ -387,26 +402,26 @@ private fun RowTools(index: Int, size: Int, count: Int, resize: (Int) -> Unit, m
 }
 
 @Composable
-private fun PresetEditor(presets: Map<String, TodayLayout>, dismiss: () -> Unit, save: (String, Boolean) -> Unit) {
+private fun PresetEditor(presets: Map<String, TodayLayout>, dismiss: () -> Unit, save: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     val label = name.trim()
     val reserved = TodayPreset.entries.any { it.label.equals(label, ignoreCase = true) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Save preset", style = MaterialTheme.typography.titleLarge)
+        Text("Save as template", style = MaterialTheme.typography.titleLarge)
+        Text("This copy is saved immediately. Use Save layout to change Today.", color = EisenColors.MutedForeground)
         OutlinedTextField(name, { name = it.take(32) }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Preset name") }, isError = reserved)
+            label = { Text("Template name") }, isError = reserved)
         if (reserved) Text("Choose a different name.")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = dismiss) { Text("Cancel") }
-            Button(enabled = label.isNotEmpty() && !reserved, onClick = { save(label, false) }) {
-                Text(if (label in presets) "Replace preset" else "Add preset")
+            Button(enabled = label.isNotEmpty() && !reserved, onClick = { save(label) }) {
+                Text(if (label in presets) "Replace template" else "Save template")
             }
         }
         for (existing in presets.keys) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { name = existing }, modifier = Modifier.weight(1f)) { Text(existing) }
-                IconButton(onClick = { save(existing, true) }) { Icon(Icons.Trash, "Delete preset $existing") }
             }
         }
     }

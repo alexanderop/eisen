@@ -211,7 +211,8 @@ sealed interface WorkoutEvent {
     /** A working weight set from Settings. A running workout follows it; any state takes it. */
     data class SetWorkingWeight(val id: String, val weight: Double) : WorkoutEvent
 
-    /** Adds an exercise to the running workout only. The routine stays as it is. */
+    /** Additions belong to the running workout only. */
+    data class AddSet(val id: String) : WorkoutEvent
     data class AddExercise(val id: String) : WorkoutEvent
 
     /** The last exercise stays: a workout without exercises has nothing to finish. */
@@ -226,6 +227,8 @@ sealed interface WorkoutEvent {
     /** The exercise tapped last has settled: when it is started and not finished, it rises to the top. */
     data class Rise(val id: String) : WorkoutEvent
 
+    /** The focused review already shows skipped lifts and the empty-session warning. */
+    data object FinishReviewed : WorkoutEvent
     data object RequestFinish : WorkoutEvent
     data object RequestDiscard : WorkoutEvent
     data object Confirm : WorkoutEvent
@@ -295,9 +298,9 @@ fun transition(session: Session, state: AppState, event: WorkoutEvent, env: Env,
 private fun idle(state: AppState, event: WorkoutEvent, env: Env): Transition? = when (event) {
     WorkoutEvent.Start -> start(state, env)
     is WorkoutEvent.TapSet, is WorkoutEvent.LogReps, is WorkoutEvent.EnterReps, is WorkoutEvent.LogHold, is WorkoutEvent.CorrectReps,
-    is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddExercise, is WorkoutEvent.RemoveExercise,
+    is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddSet, is WorkoutEvent.AddExercise, is WorkoutEvent.RemoveExercise,
     is WorkoutEvent.Defer, is WorkoutEvent.Move,
-    is WorkoutEvent.Rise, WorkoutEvent.RequestFinish, WorkoutEvent.RequestDiscard, WorkoutEvent.Confirm,
+    is WorkoutEvent.Rise, WorkoutEvent.FinishReviewed, WorkoutEvent.RequestFinish, WorkoutEvent.RequestDiscard, WorkoutEvent.Confirm,
     WorkoutEvent.Cancel, WorkoutEvent.Undo, WorkoutEvent.Forget,
     -> null
 }
@@ -325,11 +328,19 @@ private fun running(run: Run, state: AppState, event: WorkoutEvent, env: Env): T
                 state.editProgress(log.id) { it.copy(weight = weight) },
             )
         }
+        is WorkoutEvent.AddSet -> {
+            val index = workout.exercises.indexOfFirst { it.id == event.id }
+            val log = workout.exercises.getOrNull(index) ?: return null
+            if (log.sets.size >= io.github.alexanderop.eisen.feature.workout.MAX_SETS) return null
+            Transition(Session.Running(run.workout { w -> w.editLog(index) { it.copy(sets = it.sets + listOf(null)) } }), state)
+        }
         is WorkoutEvent.AddExercise -> {
             val exercise = state.findExercise(event.id) ?: return null
             if (workout.exercises.any { it.id == event.id }) return null
             val ready = state.ensureProgress(event.id)
-            val log = createLog(exercise, defaultSlot(exercise), ready.progress, ready.settings.unit)
+            val slot = defaultSlot(exercise)
+            val added = if (workout.routineId != FREE_WORKOUT) slot else slot.copy(sets = 1, reps = slot.reps.takeIf { exercise.timed })
+            val log = createLog(exercise, added, ready.progress, ready.settings.unit)
             Transition(Session.Running(run.workout { it.copy(exercises = it.exercises + log) }), ready)
         }
         is WorkoutEvent.RemoveExercise -> {
@@ -352,6 +363,7 @@ private fun running(run: Run, state: AppState, event: WorkoutEvent, env: Env): T
             val ranking = (if (rises) listOf(event.id) else emptyList()) + (run.ranking - event.id)
             Transition(Session.Running(run.copy(ranking = ranking)), state)
         }
+        WorkoutEvent.FinishReviewed -> finish(run, state, env)
         WorkoutEvent.RequestFinish -> when (stageOf(workout)) {
             Stage.COMPLETE -> finish(run, state, env)
             Stage.FRESH -> Transition(Session.ConfirmingFinish(run, FinishReason.NOTHING_LOGGED), state)
@@ -373,8 +385,8 @@ private fun confirmingFinish(session: Session.ConfirmingFinish, state: AppState,
         WorkoutEvent.Confirm -> finish(session.run, state, env)
         WorkoutEvent.Cancel -> Transition(Session.Running(session.run), state)
         WorkoutEvent.Start, is WorkoutEvent.TapSet, is WorkoutEvent.LogReps, is WorkoutEvent.EnterReps, is WorkoutEvent.LogHold, is WorkoutEvent.CorrectReps,
-        is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddExercise, is WorkoutEvent.RemoveExercise,
-        is WorkoutEvent.Defer, is WorkoutEvent.Move, is WorkoutEvent.Rise, WorkoutEvent.RequestFinish,
+        is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddSet, is WorkoutEvent.AddExercise, is WorkoutEvent.RemoveExercise,
+        is WorkoutEvent.Defer, is WorkoutEvent.Move, is WorkoutEvent.Rise, WorkoutEvent.FinishReviewed, WorkoutEvent.RequestFinish,
         WorkoutEvent.RequestDiscard, WorkoutEvent.Undo, WorkoutEvent.Forget,
         -> null
     }
@@ -384,8 +396,8 @@ private fun confirmingDiscard(session: Session.ConfirmingDiscard, state: AppStat
         WorkoutEvent.Confirm -> discard(session.run, state)
         WorkoutEvent.Cancel -> Transition(Session.Running(session.run), state)
         WorkoutEvent.Start, is WorkoutEvent.TapSet, is WorkoutEvent.LogReps, is WorkoutEvent.EnterReps, is WorkoutEvent.LogHold, is WorkoutEvent.CorrectReps,
-        is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddExercise, is WorkoutEvent.RemoveExercise,
-        is WorkoutEvent.Defer, is WorkoutEvent.Move, is WorkoutEvent.Rise, WorkoutEvent.RequestFinish,
+        is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddSet, is WorkoutEvent.AddExercise, is WorkoutEvent.RemoveExercise,
+        is WorkoutEvent.Defer, is WorkoutEvent.Move, is WorkoutEvent.Rise, WorkoutEvent.FinishReviewed, WorkoutEvent.RequestFinish,
         WorkoutEvent.RequestDiscard, WorkoutEvent.Undo, WorkoutEvent.Forget,
         -> null
     }
@@ -397,11 +409,13 @@ private fun discarded(session: Session.Discarded, state: AppState, event: Workou
         WorkoutEvent.Forget -> Transition(Session.Idle, state)
         WorkoutEvent.Start -> start(state, env)
         is WorkoutEvent.TapSet, is WorkoutEvent.LogReps, is WorkoutEvent.EnterReps, is WorkoutEvent.LogHold, is WorkoutEvent.CorrectReps,
-        is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddExercise, is WorkoutEvent.RemoveExercise, is WorkoutEvent.Defer,
-        is WorkoutEvent.Move, is WorkoutEvent.Rise, WorkoutEvent.RequestFinish, WorkoutEvent.RequestDiscard, WorkoutEvent.Confirm,
+        is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddSet, is WorkoutEvent.AddExercise, is WorkoutEvent.RemoveExercise, is WorkoutEvent.Defer,
+        is WorkoutEvent.Move, is WorkoutEvent.Rise, WorkoutEvent.FinishReviewed, WorkoutEvent.RequestFinish, WorkoutEvent.RequestDiscard, WorkoutEvent.Confirm,
         WorkoutEvent.Cancel,
         -> null
     }
+
+internal const val FREE_WORKOUT = "@free"
 
 private fun start(state: AppState, env: Env, planned: Routine? = null): Transition? {
     val routine = planned ?: state.routines.firstOrNull { it.id == state.nextRoutineId } ?: state.routines.firstOrNull() ?: return null

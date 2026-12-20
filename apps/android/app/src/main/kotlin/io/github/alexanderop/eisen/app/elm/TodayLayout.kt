@@ -11,6 +11,7 @@ import io.github.alexanderop.eisen.feature.workout.minutes
 enum class TodaySection(val key: String, val title: String, val detail: String) {
     GREETING("@greeting", "Greeting", "Time of day and your name"),
     WORKOUT("@workout", "Workout", "Next session, rest day or workout recap"),
+    START("@start", "Start training", "Start empty or create a routine"),
     OPEN("@open", "Open day", "Plan or move a workout on an open day"),
     RECOVERY("@recovery", "After training", "Protein and the next visit after a workout"),
     PLANNER("@planner", "Planner", "Plan the week and adjust weekly goals"),
@@ -45,7 +46,7 @@ enum class TodayPreset(val label: String) {
 }
 
 /** A first edit starts with the person's existing progress cards, including repeats. */
-fun originalToday(cards: List<String>, weigh: Boolean, morning: Boolean = true): TodayLayout = TodayLayout(buildList {
+fun originalToday(cards: List<String>, weigh: Boolean, morning: Boolean = true, showStart: Boolean = false): TodayLayout = TodayLayout(buildList {
     add(listOf("@greeting"))
     add(listOf("@workout"))
     // A legacy pin list can come from an imported backup. Only the dashboard creates section keys.
@@ -55,6 +56,8 @@ fun originalToday(cards: List<String>, weigh: Boolean, morning: Boolean = true):
         addAll(pins.drop(1).chunked(2))
         add(listOf("@progress"))
     }
+    // A first workout shortcut must not displace metrics the lifter already featured.
+    if (showStart) add(listOf("@start"))
     if (weigh && morning) add(listOf("@weigh"))
     add(listOf("@recovery"))
     add(listOf("@open"))
@@ -120,6 +123,7 @@ internal fun sectionTile(model: Model, view: TodayView, section: TodaySection): 
             val today = planDayLabel(planningToday(model))
             SectionTile(greeting, name.ifBlank { today }, listOf(name, today).filter(String::isNotBlank).joinToString(" · "))
         }
+        TodaySection.START -> SectionTile("Start training", "Start empty", "Create routine")
         TodaySection.WORKOUT -> when {
             view.moment == TodayMoment.REST -> SectionTile("Rest day", date ?: "View plan", plan?.option?.title ?: "View weekly plan")
             view.recap != null -> SectionTile(view.recap.title, "Finished", "Finished · ${activityDuration(view.recap.seconds)}")

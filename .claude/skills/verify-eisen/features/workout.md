@@ -16,7 +16,7 @@ Editing a completed set changes its own weight, reps and rating.
 ```sh
 eisenctl launch --fresh
 eisenctl tap "Start workout" && eisenctl wait "Log 5 reps" && eisenctl shot focus-ready
-eisenctl tap "Log 5 reps" && eisenctl wait "End rest" && eisenctl shot focus-rest
+eisenctl tap "Log 5 reps" && eisenctl wait "Log set" && eisenctl tap "Log set" && eisenctl wait "End rest" && eisenctl shot focus-rest
 eisenctl visible "Edit set 1" "Rest 15 seconds more" "2 reps in reserve" "End rest" && eisenctl small
 eisenctl tap "2 reps in reserve" && eisenctl wait "End rest"
 eisenctl tap "All exercises" && eisenctl wait "Exercise 1 of 4" && eisenctl shot focus-exercises

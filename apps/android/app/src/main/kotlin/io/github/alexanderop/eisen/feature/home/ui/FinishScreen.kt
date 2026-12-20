@@ -74,6 +74,19 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
                         Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = EisenColors.Primary)
                     }
                 }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = {
+                        dispatch(Msg.Home.DismissSummary)
+                        dispatch(Msg.Nav.OpenTrainingLog)
+                    }) { Text("View history") }
+                    recap.workout?.let { workout ->
+                        TextButton(onClick = { dispatch(Msg.Routines.Begin(workout.id)) }) { Text("Save as routine") }
+                    }
+                }
+                if (recap.workout != null) {
+                    Text("A new routine uses logged sets and each exercise’s first rep count or hold time. Review them before saving.",
+                        color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
+                }
                 recap.calorieSession?.let { WorkoutCaloriesAction(model, it, dispatch, recap = true) }
                 FinishWeek(model, next)
                 HorizontalDivider(color = EisenColors.Border)

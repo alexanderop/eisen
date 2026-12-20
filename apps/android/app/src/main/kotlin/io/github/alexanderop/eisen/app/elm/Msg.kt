@@ -135,7 +135,8 @@ sealed interface Msg {
          * What the activity saved before Android ended the process. [food]: the Food screen showed, as build 24 saved
          * it when food was a screen over Home; it comes back as the Food tab.
          */
-        data class Restore(val tab: Tab, val workoutOpen: Boolean, val routine: String?, val history: HistoryView = HistoryView.OVERVIEW, val food: Boolean = false, val exerciseLibrary: Boolean = false) : Nav
+        data class Restore(val tab: Tab, val workoutOpen: Boolean, val routine: String?, val history: HistoryView = HistoryView.OVERVIEW, val food: Boolean = false,
+            val exerciseLibrary: Boolean = false, val draft: io.github.alexanderop.eisen.feature.workout.Routine? = null) : Nav
     }
 
     sealed interface Steps : Msg {
@@ -156,6 +157,7 @@ sealed interface Msg {
         data class SelectMusclePeriod(val period: MusclePeriod) : Home
         data class MuscleTarget(val muscle: io.github.alexanderop.eisen.core.Muscle, val sets: Int?) : Home
         data class StrengthReference(val key: String?) : Home
+        data class Template(val name: String, val layout: io.github.alexanderop.eisen.app.state.TodayLayout?) : Home
         data class SetCards(val keys: List<String>) : Home
         data class SetLayout(
             val layout: io.github.alexanderop.eisen.app.state.TodayLayout,
@@ -166,6 +168,11 @@ sealed interface Msg {
     }
 
     sealed interface Routines : Msg {
+        data class Begin(val workoutId: String? = null) : Routines
+        data class Save(val id: String, val start: Boolean) : Routines
+        data class PickFirst(val open: Boolean) : Routines
+        data class StartEmpty(val exerciseId: String) : Routines
+
         /** Chooses the workout the home screen offers next. Ignored while one runs. */
         data class Select(val id: String) : Routines
 
@@ -1075,6 +1082,7 @@ sealed interface AddTarget {
     data class Routine(val id: String) : AddTarget
 
     /** The running workout only, like [WorkoutEvent.AddExercise]. */
+    data object FirstExercise : AddTarget
     data object Workout : AddTarget
 
     /** The WOD in the builder, like [Msg.Wods.AddItem]. */

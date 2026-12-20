@@ -21,8 +21,9 @@ class FinishScreenTest {
         val original = saved("foodLog")
         tap("Start workout")
         tap("Log 5 reps")
+        tap("Log set")
         tap("Finish")
-        tap("Finish early")
+        has("Finish workout", "Keep training")
         tap("Finish workout")
         has("Workout saved", "1 of 18 sets", "Skyr bowl", "Done")
         // This screen sits outside the tabs' Scaffold and needs its own dark-theme foreground.

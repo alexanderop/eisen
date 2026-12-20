@@ -30,7 +30,13 @@ wait "Start workout"
 
 tab Train
 wait "Workout A"
+has "Start empty workout" "New routine"
 shot 02-workouts
+tap "New routine"
+wait "Edit routine"
+has "Add exercise"
+back
+wait "New routine"
 
 # A timer's setup, then back to the list.
 tap "Timer"

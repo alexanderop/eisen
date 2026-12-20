@@ -9,6 +9,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import io.github.alexanderop.eisen.feature.workout.MAX_SETS
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -138,6 +140,7 @@ internal fun ExerciseCard(
     showRir: Boolean,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
+    onAddSet: () -> Unit,
     onTap: (setIndex: Int) -> Unit,
     /** What holding a set does: the numbers to pick from, the reps question, or a tap. */
     holds: SetHolds,
@@ -161,9 +164,12 @@ internal fun ExerciseCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 ExerciseTile(image, log.name, size = 40.dp)
-                Text(log.name, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                if (record) PillBadge("New record")
-                Text(log.sets.joinToString(" · ") { it?.let { count -> setText(count, log.timed) } ?: "" }, color = EisenColors.Primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Column(Modifier.weight(1f)) {
+                    Text(log.name, fontWeight = FontWeight.Bold)
+                    if (record) PillBadge("New record")
+                    Text(log.sets.joinToString(" · ") { it?.let { count -> setText(count, log.timed) } ?: "" },
+                        color = EisenColors.Primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                }
                 Icon(if (expanded) Icons.ChevronUp else Icons.ChevronDown, contentDescription = null, tint = EisenColors.Primary)
             }
         } else if (first) {
@@ -186,21 +192,26 @@ internal fun ExerciseCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (!item.done && !first) ExerciseTile(image, log.name, size = 40.dp)
-                    Text(if (item.done) "Sets" else log.name, Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    if (record && !item.done) PillBadge("New record")
-                    Text(
-                        buildAnnotatedString {
-                            append("${log.sets.size}×${targetText(log.targetReps, log.timed)} ")
-                            withStyle(SpanStyle(color = EisenColors.Foreground, fontWeight = FontWeight.Bold)) {
-                                append(fmtLoad(log.equipment, log.weight, settings.unit))
-                            }
-                        },
-                        color = EisenColors.MutedForeground,
-                        fontSize = 15.sp,
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(if (item.done) "Sets" else log.name, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        if (record && !item.done) PillBadge("New record")
+                        Text(
+                            buildAnnotatedString {
+                                append("${log.sets.size}×${targetText(log.targetReps, log.timed)} ")
+                                withStyle(SpanStyle(color = EisenColors.Foreground, fontWeight = FontWeight.Bold)) {
+                                    append(fmtLoad(log.equipment, log.weight, settings.unit))
+                                }
+                            },
+                            color = EisenColors.MutedForeground,
+                            fontSize = 15.sp,
+                        )
+                    }
                     Icon(Icons.ChevronRight, contentDescription = null, tint = EisenColors.Primary, modifier = Modifier.size(20.dp))
                 }
                 SetsGrid(log, lastSets, showRir, onTap, holds)
+                if (log.sets.size < MAX_SETS) {
+                    androidx.compose.material3.TextButton(onClick = onAddSet) { Text("Add set") }
+                }
                 if (hint) {
                     Text(HOLD_HINT, color = EisenColors.MutedForeground, fontSize = 13.sp)
                 }
@@ -299,27 +310,30 @@ private fun holdOf(log: ExerciseLog, set: Int, holds: SetHolds, onTap: (Int) -> 
 /** The custom action TalkBack offers on a set: what a long press does, without the gesture. */
 internal const val SET_REPS = "Set reps"
 
-/** Five sets to a row; an exercise with more sets wraps into a second row. */
+/** Allow a 48 dp target plus the gap between sets, up to five per row. */
 @Composable
 private fun SetsGrid(log: ExerciseLog, lastSets: List<Int?>, showRir: Boolean, onTap: (Int) -> Unit, holds: SetHolds) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        log.sets.indices.chunked(5).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (j in row) {
-                    val reps = log.sets[j]
-                    val rir = rirOf(log, j)?.takeIf { showRir && reps != null }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        SetButton(
-                            text = setButtonText(log, reps, lastSets.getOrNull(j)),
-                            state = setState(log, reps),
-                            onClick = { onTap(j) },
-                            description = "${log.name} set ${j + 1}: ${setDescription(log, reps, rir)}",
-                            badge = rir?.let(::rirText),
-                            hold = holdOf(log, j, holds, onTap),
-                        )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = ((maxWidth + 10.dp) / 58.dp).toInt().coerceIn(1, 5)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            log.sets.indices.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (j in row) {
+                        val reps = log.sets[j]
+                        val rir = rirOf(log, j)?.takeIf { showRir && reps != null }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            SetButton(
+                                text = setButtonText(log, reps, lastSets.getOrNull(j)),
+                                state = setState(log, reps),
+                                onClick = { onTap(j) },
+                                description = "${log.name} set ${j + 1}: ${setDescription(log, reps, rir)}",
+                                badge = rir?.let(::rirText),
+                                hold = holdOf(log, j, holds, onTap),
+                            )
+                        }
                     }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
-                repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

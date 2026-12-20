@@ -57,4 +57,12 @@ Edit cards opens one draft from the header or Settings. Add a card opens that dr
 
 Tap a card for actions or use its grip for a named destination. Above and Below create a row, Beside inserts after a card and Swap exchanges positions. Row tools reveals insertion, move and width handles. Tapping a width and dragging to it must have the same effect. Preserve reading order when pulling cards up or spilling them below.
 
-Preview shows the dashboard without activating its controls. A preset needs Use layout before it changes the draft. Only Save layout persists changes. Closing a changed draft asks before discarding it. Removing a card keeps its underlying data.
+Preview shows the dashboard without activating its controls. Save as template immediately stores a named copy independently of the draft. My templates previews and deletes saved copies. Use layout changes the draft. Only Save layout changes Today. Closing a changed draft asks before discarding it. Removing a card keeps its underlying data.
+
+## First workout
+
+The default Today includes Start training below the workout and any existing pins until the first strength workout. A saved grid decides its own order and visibility. Train and Quick actions keep Start empty workout available even on a blank dashboard. Choosing the first exercise starts the clock. Free workouts keep the next scheduled routine unchanged.
+
+New routines stay in a draft through activity recreation. Save routine adds to the rotation without logging a session. Save and start begins that routine immediately. Existing routines keep their inline editing. Save as routine from the recap or History copies logged set counts and the first completed count per exercise within routine limits. Exercise weights still belong to the lifter’s progression.
+
+Focus checks the load on a first weighted set. All exercises adds lifts and sets to the running session. The finish review lists skipped lifts and is the final confirmation. The overview keeps its early-finish dialog.

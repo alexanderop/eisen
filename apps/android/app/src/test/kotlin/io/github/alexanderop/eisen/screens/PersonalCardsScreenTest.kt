@@ -39,7 +39,7 @@ class PersonalCardsScreenTest {
     @Test @Fixture("food-history")
     fun nutritionPresetRanksFoodsAndLetsMeSelectAnotherPortion() = with(app.screen) {
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Nutrition")
         tap("Use layout")
         tap("Save layout")
@@ -55,7 +55,7 @@ class PersonalCardsScreenTest {
     @Test @Fixture("lifter")
     fun strengthPresetShowsActualSetsAndEstimatesAndCanSwitchLifts() = with(app.screen) {
         tap("Edit cards")
-        tap("Layouts")
+        tap("My templates")
         tap("Preview Strength")
         tap("Use layout")
         tap("Save layout")

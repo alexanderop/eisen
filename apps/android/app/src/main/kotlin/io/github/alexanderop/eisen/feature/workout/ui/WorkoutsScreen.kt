@@ -26,6 +26,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -204,10 +206,20 @@ private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
         Modifier.fillMaxSize().reorderContainer(reorder).verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        if (model.state.liveTraining == null && !workoutRunning(model)) {
+            Button(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Start empty workout")
+            }
+        } else if (model.state.active?.let { w -> routines.none { it.id == w.routineId } } == true) {
+            Button(onClick = { dispatch(Msg.Nav.OpenWorkout) }, Modifier.fillMaxWidth()) { Text("Resume workout") }
+        }
+        if (workoutRunning(model) || model.state.liveTraining != null) {
+            Text("Finish your current session before starting another.", color = EisenColors.MutedForeground)
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Rotation", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             FilledTonalButton(
-                onClick = { dispatch(Msg.Routines.Add()) },
+                onClick = { dispatch(Msg.Routines.Begin()) },
                 modifier = Modifier.heightIn(min = 48.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 shape = MaterialTheme.shapes.medium,
@@ -237,7 +249,10 @@ private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
                             }
                             Text(summary(model, routine), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                             val active = model.state.active
-                            if (active?.routineId == routine.id || (active == null && routine.slots.isNotEmpty())) {
+                            if (routine.slots.isEmpty()) {
+                                TextButton(onClick = { dispatch(Msg.Nav.OpenRoutine(routine.id)) }) { Text("Add exercise") }
+                            }
+                            if (active?.routineId == routine.id || (active == null && model.state.liveTraining == null && routine.slots.isNotEmpty())) {
                                 TextButton(
                                     onClick = {
                                         if (active != null) dispatch(Msg.Nav.OpenWorkout)
@@ -276,6 +291,20 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
     // The name of an exercise just created in the picker. Its id comes from `update`, so the card
     // opens once the exercise shows up in this workout.
     var created by rememberSaveable { mutableStateOf<String?>(null) }
+    val isDraft = model.nav.draftRoutine != null
+    var discarding by rememberSaveable { mutableStateOf(false) }
+    fun leave() {
+        if (isDraft && (routine.slots.isNotEmpty() || routine.name.isNotBlank())) discarding = true
+        else dispatch(Msg.Nav.CloseRoutine)
+    }
+    BackHandler(enabled = isDraft && !picking) { leave() }
+    if (discarding) AlertDialog(
+        onDismissRequest = { discarding = false },
+        title = { Text("Discard this routine?") },
+        text = { Text("Your saved routines and workouts will stay as they are.") },
+        confirmButton = { TextButton(onClick = { dispatch(Msg.Nav.CloseRoutine) }) { Text("Discard draft") } },
+        dismissButton = { TextButton(onClick = { discarding = false }) { Text("Keep editing") } },
+    )
     val focus = LocalFocusManager.current
     val scroll = rememberScrollState()
     val moveSlot = { from: Int, to: Int -> dispatch(Msg.Routines.MoveSlot(routine.id, from, to)) }
@@ -316,7 +345,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        DetailHeader("Edit routine") { dispatch(Msg.Nav.CloseRoutine) }
+        DetailHeader("Edit routine") { leave() }
 
         OutlinedTextField(
             value = routine.name,
@@ -357,11 +386,22 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
         }
 
         Button(
-            onClick = { picking = true },
+            onClick = { focus.clearFocus(); picking = true },
             modifier = Modifier.fillMaxWidth().height(ButtonHeight),
             shape = MaterialTheme.shapes.medium,
         ) {
             Text("Add exercise", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        if (isDraft) {
+            Text("Save for later without logging a workout. Use Train to start it anytime.", color = EisenColors.MutedForeground)
+            val ready = routine.slots.isNotEmpty()
+            Button(onClick = { dispatch(Msg.Routines.Save(routine.id, false)) }, enabled = ready,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Save routine") }
+            if (!workoutRunning(model) && model.state.liveTraining == null) {
+                FilledTonalButton(onClick = { dispatch(Msg.Routines.Save(routine.id, true)) }, enabled = ready,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Save and start") }
+            }
+            TextButton(onClick = { leave() }, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
         }
         if (workoutRunning(model)) {
             Text(
@@ -373,7 +413,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             )
         }
         val routines = model.state.routines
-        if (routines.size > 1) {
+        if (!isDraft && routines.size > 1) {
             // The list's hold-and-drag without a gesture.
             val position = routines.indexOfFirst { it.id == routine.id }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

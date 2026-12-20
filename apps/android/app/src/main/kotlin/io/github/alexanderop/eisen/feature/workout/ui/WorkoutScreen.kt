@@ -206,7 +206,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
             Box(if (holding != null) Modifier.clearAndSetSemantics { } else Modifier) {
                 FocusWorkout(
                     model, run, records, dispatch, focusedId, onSelect = select,
-                    onOverview = { mode = Mode.WORKOUT }, onWarmup = { mode = Mode.WARMUP },
+                    onAdd = { picking = true }, onOverview = { mode = Mode.WORKOUT }, onWarmup = { mode = Mode.WARMUP },
                 )
             }
         } else Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
@@ -294,6 +294,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                                             lastSets = row.log.sets.indices.map { lastReps(model.state.history, row.log.id, it) },
                                             onToggle = { expanded = if (row.log.id in expanded) expanded - row.log.id else expanded + row.log.id },
                                             onEdit = { editing = row.index },
+                                            onAddSet = { send(WorkoutEvent.AddSet(row.log.id)) },
                                             onTap = { set -> send(WorkoutEvent.TapSet(row.index, set)) },
                                             holds = SetHolds(
                                                 picker = picker,
@@ -347,16 +348,30 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
         RecordAnnouncement(celebration.said)
     }
 
+    var focusAfterAdd by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(workout.exercises.size, focusAfterAdd) {
+        val added = workout.exercises.firstOrNull { it.name.equals(focusAfterAdd, ignoreCase = true) }
+        if (added != null) {
+            if (model.rest != null) dispatch(Msg.Rest.Dismiss)
+            select(added.id)
+            focusAfterAdd = null
+        }
+    }
     if (picking) {
         ExercisePickerSheet(
             exercises = exercises(model),
             exclude = workout.exercises.map { it.id }.toSet(),
             onPick = {
+                if (mode == Mode.FOCUS) {
+                    if (model.rest != null) dispatch(Msg.Rest.Dismiss)
+                    select(it)
+                }
                 send(WorkoutEvent.AddExercise(it))
                 picking = false
             },
             onDismiss = { picking = false },
             onCreate = { name, equipment, timed ->
+                if (mode == Mode.FOCUS) focusAfterAdd = name.trim()
                 dispatch(Msg.Exercises.AddCustom(name, equipment, addTo = AddTarget.Workout, timed = timed))
                 picking = false
             },

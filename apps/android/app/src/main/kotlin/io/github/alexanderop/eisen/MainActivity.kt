@@ -101,6 +101,10 @@ import io.github.alexanderop.eisen.feature.home.ui.Planner
 import io.github.alexanderop.eisen.feature.timer.ui.TimerOverlay
 import io.github.alexanderop.eisen.feature.timer.ui.TimerScreen
 import io.github.alexanderop.eisen.core.ui.rememberHaptics
+import io.github.alexanderop.eisen.feature.workout.Routine
+import io.github.alexanderop.eisen.feature.workout.ui.ExercisePickerSheet
+import io.github.alexanderop.eisen.app.elm.AddTarget
+import io.github.alexanderop.eisen.app.elm.exercises
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutScreen
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutSessionHost
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutsScreen
@@ -113,6 +117,7 @@ import java.io.File
 private const val SAVED_PHOTO = "pendingPhoto"
 private const val SAVED_TAB = "tab"
 private const val SAVED_WORKOUT_OPEN = "workoutOpen"
+private const val SAVED_ROUTINE_DRAFT = "routineDraft"
 private const val SAVED_ROUTINE = "routine"
 private const val SAVED_EXERCISES = "exerciseLibrary"
 private const val SAVED_HISTORY = "history"
@@ -139,6 +144,9 @@ class MainActivity : ComponentActivity() {
                     tab, saved.getBoolean(SAVED_WORKOUT_OPEN), saved.getString(SAVED_ROUTINE), history,
                     food = saved.getBoolean(SAVED_FOOD),
                     exerciseLibrary = saved.getBoolean(SAVED_EXERCISES),
+                    draft = saved.getString(SAVED_ROUTINE_DRAFT)?.let {
+                        runCatching { StateJson.decodeFromString(Routine.serializer(), it) }.getOrNull()
+                    },
                 ),
             )
             saved.getString(SAVED_PHOTO)?.let { json ->
@@ -203,6 +211,7 @@ class MainActivity : ComponentActivity() {
         outState.putString(SAVED_TAB, nav.tab.name)
         outState.putBoolean(SAVED_WORKOUT_OPEN, nav.workoutOpen)
         outState.putString(SAVED_ROUTINE, nav.routine)
+        nav.draftRoutine?.let { outState.putString(SAVED_ROUTINE_DRAFT, StateJson.encodeToString(Routine.serializer(), it)) }
         outState.putString(SAVED_HISTORY, nav.history.name)
         outState.putBoolean(SAVED_EXERCISES, nav.exerciseLibrary)
     }
@@ -273,6 +282,17 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
         return
     }
 
+    if (model.nav.pickingFirst) {
+        ExercisePickerSheet(
+            exercises = exercises(model), exclude = emptySet(),
+            onPick = { dispatch(Msg.Routines.StartEmpty(it)) },
+            onDismiss = { dispatch(Msg.Routines.PickFirst(false)) },
+            onCreate = { name, equipment, timed ->
+                dispatch(Msg.Exercises.AddCustom(name, equipment, AddTarget.FirstExercise, timed))
+            },
+            onDelete = { dispatch(Msg.Exercises.DeleteCustom(it)) },
+        )
+    }
     ActivitySheet(model, dispatch) { WorkoutCaloriesAction(model, CalorieSession.Draft, dispatch) }
     val tab = model.nav.tab
     val screens = rememberSaveableStateHolder()
@@ -350,6 +370,21 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         dispatch(Msg.Rest.NotificationPermission(granted))
     }
+    var offerAlerts by rememberSaveable { mutableStateOf(false) }
+    if (offerAlerts) {
+        AlertDialog(
+            onDismissRequest = { offerAlerts = false },
+            title = { Text("Show timers on your lock screen?") },
+            text = { Text("Allow notifications to follow rest and training timers outside Eisen. Your timer keeps running either way.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    offerAlerts = false
+                    notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }) { Text("Continue") }
+            },
+            dismissButton = { TextButton(onClick = { offerAlerts = false }) { Text("Not now") } },
+        )
+    }
     val health = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         dispatch(Msg.Health.PermissionResult(HealthSync.WRITE_PERMISSION in granted, HealthSync.FOOD_PERMISSION in granted, HealthSync.WEIGHT_PERMISSION in granted))
     }
@@ -372,7 +407,7 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
         Eisen.uiEvents.collect { event ->
             when (event) {
                 is UiEvent.Haptic -> haptics.perform(event.feel.haptic())
-                UiEvent.RequestNotificationPermission -> notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                UiEvent.RequestNotificationPermission -> offerAlerts = true
                 is UiEvent.RequestStepsPermission -> {
                     stepRequest = event.id
                     runCatching { stepPermission.launch(setOf(HealthSync.READ_STEPS)) }.onFailure {

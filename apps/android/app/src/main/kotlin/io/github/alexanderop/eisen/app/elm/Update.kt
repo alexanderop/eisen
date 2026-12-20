@@ -95,6 +95,12 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
             is Msg.Home.SetCards -> model.withState {
                 if (it.todayLayout == null) it.copy(todayCards = cleanTodayCards(msg.keys)) else it
             }.only()
+            is Msg.Home.Template -> model.withState { state ->
+                val name = msg.name.trim().take(32)
+                if (name.isEmpty() || (msg.layout != null && TodayPreset.entries.any { it.label.equals(name, true) })) state
+                else state.copy(todayPresets = if (msg.layout == null) state.todayPresets - name
+                    else state.todayPresets + (name to msg.layout.cleaned()))
+            }.only()
             is Msg.Home.SetLayout -> model.withState {
                 val layout = msg.layout.cleaned()
                 it.copy(todayLayout = layout, todayCards = null, morningWeighIn = layout.hasWeighIn,
@@ -381,9 +387,9 @@ private fun touch(event: WorkoutEvent, model: Model, env: Env): Next {
         // Listed one by one, so a new event does not compile until it says whether it settles an exercise.
         // A correction or a rating from the rest screen changes no set from open to logged, so nothing moves.
         // Asking for the count of a max-reps set logs nothing yet.
-        WorkoutEvent.Start, is WorkoutEvent.EnterReps, is WorkoutEvent.CorrectReps, is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddExercise,
+        WorkoutEvent.Start, is WorkoutEvent.EnterReps, is WorkoutEvent.CorrectReps, is WorkoutEvent.RateSet, is WorkoutEvent.SetWeight, is WorkoutEvent.SetWorkingWeight, is WorkoutEvent.AddSet, is WorkoutEvent.AddExercise,
         is WorkoutEvent.RemoveExercise, is WorkoutEvent.Defer, is WorkoutEvent.Move, is WorkoutEvent.Rise,
-        WorkoutEvent.RequestFinish, WorkoutEvent.RequestDiscard, WorkoutEvent.Confirm, WorkoutEvent.Cancel,
+        WorkoutEvent.FinishReviewed, WorkoutEvent.RequestFinish, WorkoutEvent.RequestDiscard, WorkoutEvent.Confirm, WorkoutEvent.Cancel,
         WorkoutEvent.Undo, WorkoutEvent.Forget,
         -> null
     }
@@ -452,13 +458,13 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
         is Msg.Nav.SelectTab -> nav.copy(tab = msg.tab)
         is Msg.Nav.ShowHistory -> nav.copy(history = msg.view)
         Msg.Nav.OpenProgress -> nav.copy(tab = Tab.HISTORY, history = HistoryView.OVERVIEW, progressTop = nav.progressTop + 1)
-        is Msg.Nav.ShowTrain -> nav.copy(tab = Tab.WORKOUTS, exerciseLibrary = msg.exerciseLibrary, routine = null)
+        is Msg.Nav.ShowTrain -> nav.copy(tab = Tab.WORKOUTS, exerciseLibrary = msg.exerciseLibrary, routine = null, draftRoutine = null)
         Msg.Nav.OpenTrainingLog -> nav.copy(tab = Tab.HISTORY, history = HistoryView.LOG)
         Msg.Nav.OpenMedals -> nav.copy(tab = Tab.HISTORY, history = HistoryView.MEDALS)
         Msg.Nav.OpenWorkout -> nav.copy(workoutOpen = true)
         Msg.Nav.CloseWorkout -> nav.copy(workoutOpen = false)
         is Msg.Nav.OpenRoutine -> if (model.state.routines.any { it.id == msg.id }) nav.copy(routine = msg.id) else nav
-        Msg.Nav.CloseRoutine -> nav.copy(routine = null)
+        Msg.Nav.CloseRoutine -> nav.copy(routine = null, draftRoutine = null)
         // The interval timer over everything asks before it ends, its result goes back to the Timer tab.
         // A hold timer closes first, without logging, and the rest screen goes down to the bar. Then the
         // history's sheet "What was it?", the workout (it keeps running), then the routine editor, a boxing round's sheet or the timer's setup, then any tab goes home.
@@ -477,7 +483,7 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
             iconPickerOpen(model) -> return food(Msg.Food.CloseIcons, model, env)
             model.food.sheet != null -> return food(Msg.Food.CloseSheet, model, env)
             model.food.add != null -> return food(Msg.Food.CloseAdd, model, env)
-            nav.tab == Tab.WORKOUTS && openRoutine(model) != null -> nav.copy(routine = null)
+            nav.tab == Tab.WORKOUTS && openRoutine(model) != null -> nav.copy(routine = null, draftRoutine = null)
             nav.tab == Tab.TIMER && model.timerSetup?.sheet != null -> return timer(Msg.Timer.CloseRound, model, env)
             nav.tab == Tab.TIMER && model.timerSetup != null -> return timer(Msg.Timer.CloseSetup, model, env)
             // The builder asks before it loses changes; the detail goes back to the list.
@@ -492,6 +498,9 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
             history = msg.history,
             exerciseLibrary = msg.exerciseLibrary,
             workoutOpen = msg.workoutOpen,
+            draftRoutine = msg.draft?.takeIf { draft ->
+                msg.tab == Tab.WORKOUTS && msg.routine == null && model.state.routines.none { it.id == draft.id }
+            },
             routine = msg.routine?.takeIf { id -> model.state.routines.any { it.id == id } },
             timerPage = nav.timerPage,
         )

@@ -55,6 +55,18 @@ import org.junit.Test
  * Workout A: Hack Squat 5×5, Bench Press 5×5, Barbell Row 5×5, Dips 3×max.
  */
 class WorkoutMachineTest {
+    @Test fun extraSetsRespectTheLimitAndLeaveTheRotationAlone() {
+        val first = started().send(TapSet(0, 0))
+        val limit = io.github.alexanderop.eisen.feature.workout.MAX_SETS
+        val expanded = (1..limit).fold(first) { step, _ -> step.send(WorkoutEvent.AddSet("hackSquat")) }
+        val sets = expanded.workout.exercises.first().sets
+        assertEquals(limit, sets.size)
+        assertEquals(5, sets.first())
+        assertTrue(sets.drop(1).all { it == null })
+        assertEquals(first.state.routines, expanded.state.routines)
+        assertEquals(expanded.state, expanded.send(WorkoutEvent.AddSet("missing")).state)
+    }
+
     /** Taps every set of an exercise once: all reps. */
     private fun Step.full(exercise: Int): Step =
         workout.exercises[exercise].sets.indices.fold(this) { at, set -> at.send(TapSet(exercise, set)) }

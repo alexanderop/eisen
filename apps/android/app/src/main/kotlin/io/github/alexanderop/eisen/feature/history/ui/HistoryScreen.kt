@@ -397,6 +397,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, c
                             records = item.records,
                             calories = { calories(CalorieSession.Lift(workout.id)) },
                             onShare = { sharing = workout.id },
+                            onSaveRoutine = { dispatch(Msg.Routines.Begin(workout.id)) },
                             onEdit = { draft = workout },
                             onDelete = { deleting = workout.id },
                         )
@@ -592,6 +593,7 @@ private fun WorkoutCard(
     records: Set<String>,
     calories: @Composable () -> Unit,
     onShare: () -> Unit,
+    onSaveRoutine: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -607,6 +609,13 @@ private fun WorkoutCard(
             Box {
                 IconButton(onClick = { menuOpen = true }) { Icon(MoreIcon, contentDescription = "More options for ${workout.name}") }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Save as routine") },
+                        onClick = {
+                            menuOpen = false
+                            onSaveRoutine()
+                        },
+                    )
                     DropdownMenuItem(
                         text = { Text("Delete", color = EisenColors.Destructive) },
                         leadingIcon = { Icon(Icons.Trash, contentDescription = null, tint = EisenColors.Destructive) },
