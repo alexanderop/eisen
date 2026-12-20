@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0c0e">
-  <title>Eisen for Android — Workout and calorie tracker</title>
-  <meta name="description" content="Log your sets, hear when your rest is almost up, and track calories and protein in one free Android app.">
-  <meta property="og:title" content="Eisen — Workouts and nutrition in one app">
-  <meta property="og:description" content="Watch the 27-second demo and download Eisen for Android.">
+  <title>Eisen for Android — Free workout and calorie tracker</title>
+  <meta name="description" content="Track workouts, calories and protein in one free Android app. Hear your rest timer, log your favorite foods and customize your home screen. No ads or account.">
+  <meta property="og:title" content="Eisen — Your workouts and meals in one free app">
+  <meta property="og:description" content="See Eisen in 27 seconds. Free for Android 16 and up, with no ads or sign-up.">
   <meta property="og:image" content="https://alexanderop.github.io/eisen/android/today.png">
   <link rel="icon" href="eisen.svg">
   <link rel="preload" href="fonts/barlow.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,72 +18,122 @@
   <header class="wrap">
     <a class="brand" href="./" aria-label="Eisen home"><img src="eisen.svg" width="54" height="54" alt="">EISEN</a>
     <nav aria-label="Main">
+      <a href="#features">Features</a>
       <a href="#install">How to install</a>
-      <a href="https://github.com/alexanderop/eisen">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <a href="#questions">FAQ</a>
     </nav>
   </header>
   <main>
     <section class="hero" aria-labelledby="headline">
       <div class="wrap split">
         <div class="pitch">
-          <div class="kicker"><i></i>Workout &amp; nutrition tracker</div>
-          <h1 id="headline">Lift heavy.<br><em>Eat smart.</em></h1>
-          <p>Track your sets, calories and protein in one app. Build a home screen around the numbers you care about.</p>
+          <div class="kicker"><i></i>Free &nbsp; / &nbsp; No ads &nbsp; / &nbsp; No account</div>
+          <h1 id="headline">Lifts &amp; meals.<br><em>One app.</em></h1>
+          <p>Log a set in Eisen and hear when your rest is almost up. Check your calories and protein without switching apps.</p>
+          <div id="handoff" hidden>
+            <p></p>
+            <button type="button">Copy page link</button>
+            <span role="status"></span>
+            <input aria-label="Page link" readonly hidden>
+          </div>
           <div class="actions">
             <a class="download" href="https://github.com/alexanderop/eisen/releases/download/android-latest/eisen.apk">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
               Download for Android
             </a>
+            <p class="meta">Android 16 or newer &nbsp;·&nbsp; APK from GitHub (~26&nbsp;MB)</p>
             <a class="watch" href="eisen.mp4" data-demo>
               <span class="play" aria-hidden="true"></span>Watch demo <small>0:27</small>
             </a>
           </div>
-          <p class="meta">Free APK <span>·</span> Android 16+ <span>·</span> ARM64</p>
+          <p class="next" role="status" hidden>Open <strong>eisen.apk</strong> in Downloads. No file? <a href="#install">See install help</a></p>
         </div>
         <div class="visual">
           <div class="stripes" aria-hidden="true"></div>
           <a class="phone" href="eisen.mp4" data-demo aria-label="Play the 27-second Eisen demo">
-            <img src="today.png" alt="Eisen’s Today screen showing an upper body workout, remaining calories, protein and lifting progress." width="1080" height="2400" fetchpriority="high">
+            <img src="today.png" alt="Today shows an upper body workout, 1,456 calories left, protein and lifting progress." width="1080" height="2400" fetchpriority="high">
           </a>
+          <a class="cue float" href="ten-seconds.mp3" aria-label="Hear the ten-second rest alert">
+            <span class="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg></span>
+            <span><b>0:10</b>Hear the alert</span>
+          </a>
+          <div class="food float" aria-hidden="true">
+            <img src="pistachio.webp" width="48" height="48" alt="">
+            <span><b>Protein pudding</b>152 kcal · 20 g protein</span>
+          </div>
         </div>
       </div>
     </section>
-    <section class="wrap features" aria-label="What you can do with Eisen">
+    <section class="wrap features" id="features" aria-label="What you can do with Eisen">
       <div>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M12 14l3-4M10 2h4M12 2v3M18 7l2-2"/></svg>
-        <h2>Rest without watching</h2>
-        <p>Log a set and put your phone down. Eisen tells you when you have ten seconds left.</p>
+        <div class="shot"><img src="bench.png" loading="lazy" alt="Bench press, one set of 92.5 kg for five reps logged, with set two highlighted."></div>
+        <h2>Put your phone down</h2>
+        <p>Log a set to start the rest timer. Eisen says “Ten seconds left” so you can get ready for your next set.</p>
       </div>
       <div>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11h20a10 10 0 0 1-20 0ZM8 21h8M14 11l6-9M5 11a4 4 0 1 1 8 0M3 4l2 1"/></svg>
-        <h2>Log a favorite in one tap</h2>
-        <p>Recognize foods by their icons. Log a repeat meal and see how much protein you still need.</p>
+        <div class="shot"><img src="diary.png" loading="lazy" alt="Food diary with custom pictures for oats, a shake and pistachio pudding."></div>
+        <h2>Spot your favorites</h2>
+        <p>Give each food its own icon, right down to the pudding flavor. Log a favorite in one tap and your daily totals update.</p>
       </div>
       <div>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        <h2>Make it yours</h2>
-        <p>Pick your cards and drag them into place. Put your next workout or your food diary first.</p>
+        <div class="shot"><img src="today.png" loading="lazy" alt="Personalized Today cards with bench press and training volume charts."></div>
+        <h2>Choose what comes first</h2>
+        <p>Add and rearrange cards on Today. Put your food diary up top or keep your next workout and lifting progress in view.</p>
       </div>
     </section>
     <section id="install" class="wrap install" aria-labelledby="install-title">
       <div>
-        <div class="kicker"><i></i>Android 16+ • ARM64</div>
+        <div class="kicker"><i></i>Free for Android 16+</div>
         <h2 id="install-title">How to install</h2>
-        <a href="https://github.com/alexanderop/eisen/releases/tag/android-latest">Release details and checksum ↗</a>
+        <a class="download" href="https://github.com/alexanderop/eisen/releases/download/android-latest/eisen.apk">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          Download for Android
+        </a>
+        <div class="scan">
+          <img src="android-qr.png" width="116" height="116" loading="lazy" alt="QR code for this page">
+          <span>Scan to open this page on your Android phone.</span>
+        </div>
+        <a class="handoff-link" href="#handoff" hidden>Copy the link for Android</a>
       </div>
       <ol>
-        <li><a href="https://github.com/alexanderop/eisen/releases/download/android-latest/eisen.apk">Download the signed APK</a> on your Android phone. If the Instagram browser blocks the download, open this page in your regular browser.</li>
-        <li>Open <strong>eisen.apk</strong> from Downloads. If Android asks for permission, allow installs from this source only if you trust it.</li>
-        <li>Tap <strong>Install</strong>. You can turn the permission back off in Settings under <strong>Install unknown apps</strong>.</li>
+        <li>Download <strong>eisen.apk</strong> from GitHub on your Android phone. If the download stalls in Instagram, open this page in your regular browser and try again.</li>
+        <li>Open the file from <strong>Downloads</strong>. Your browser may warn you about APKs. Check the <a href="https://github.com/alexanderop/eisen/releases/tag/android-latest">release and checksum</a> and only continue if you trust the source.</li>
+        <li>If prompted, allow installs from this source, then tap <strong>Install</strong>. You can turn the permission back off in Settings under <strong>Install unknown apps</strong>.</li>
       </ol>
     </section>
+    <section class="wrap faq" id="questions" aria-labelledby="faq-title">
+      <h2 id="faq-title">Before you download</h2>
+      <div>
+        <details>
+          <summary>Will it work on my phone?</summary>
+          <p>Eisen needs Android 16 or newer and a 64-bit ARM processor (ARM64). Check Settings → About phone → Android version. There’s no iPhone version yet.</p>
+        </details>
+        <details>
+          <summary>Why an APK? How do I update?</summary>
+          <p>An APK is an Android installation file. I distribute Eisen directly through GitHub. To update, download the latest signed APK here and install it over the existing app. Keep the old app installed to preserve your logs.</p>
+        </details>
+        <details>
+          <summary>Do I need an account or a subscription?</summary>
+          <p>No. Open Eisen and start logging. All features are free, with no sign-up or ads.</p>
+        </details>
+        <details>
+          <summary>Can I use Eisen offline?</summary>
+          <p>Yes. Eisen saves workouts and meals on your phone. You can log sets and saved foods offline. Looking up new products online uses Open Food Facts.</p>
+        </details>
+      </div>
+    </section>
   </main>
+  <footer class="wrap">
+    <span>Built by <a href="https://github.com/alexanderop">Alexander Opalic</a></span>
+    <a href="https://github.com/alexanderop/eisen">View source on GitHub ↗</a>
+  </footer>
   <dialog aria-label="Eisen video demo">
     <form method="dialog"><button aria-label="Close demo" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
     <video controls playsinline preload="none" width="1080" height="1920" src="eisen.mp4" aria-label="Eisen workout timer, food icons and home screen demo">
       <track kind="captions" label="English" src="eisen.vtt" srclang="en">
       <a href="eisen.mp4">Open video</a>
     </video>
+    <a class="download" href="https://github.com/alexanderop/eisen/releases/download/android-latest/eisen.apk">Download for Android</a>
   </dialog>
 </body>
 </html>

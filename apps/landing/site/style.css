@@ -17,9 +17,10 @@
   --line: #2a2b2d;
   background: #0b0c0e;
   color: #f6f7f5;
-  font: 16px/1.5 Inter, system-ui, sans-serif;
+  font: 100%/1.5 Inter, system-ui, sans-serif;
 }
 * { box-sizing: border-box }
+body { overflow-wrap: anywhere }
 body, p, h1, h2, ol { margin: 0 }
 a { color: inherit; text-decoration: none }
 a:hover { color: var(--lime) }
@@ -27,27 +28,30 @@ a:hover { color: var(--lime) }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 1.4em; height: 1.4em }
 .wrap { width: min(1120px, 88%); margin-inline: auto }
 header, nav, nav a, .brand, .actions, .download, .watch, .kicker { display: flex; align-items: center }
-header { height: 88px; justify-content: space-between; border-bottom: 1px solid var(--line) }
+header { min-height: 88px; flex-wrap: wrap; justify-content: space-between; border-bottom: 1px solid var(--line) }
 .brand { font: italic 800 2.1rem/1 Barlow, sans-serif; letter-spacing: .01em; gap: 5px; margin-left: -6px }
-nav { gap: clamp(20px, 3vw, 42px); font-weight: 550; font-size: .9rem; color: #dadbdd }
+nav { flex-wrap: wrap; gap: clamp(20px, 3vw, 42px); font-weight: 550; font-size: .9rem; color: #dadbdd }
 nav a { min-height: 44px; gap: 6px }
 nav svg { width: 17px }
 .hero { overflow: clip; background: radial-gradient(ellipse at 75% 50%, #1b1e17, transparent 47%) }
 .split { display: grid; grid-template-columns: 55% 45%; align-items: center; padding-block: clamp(60px, 6vw, 90px) }
-.pitch { position: relative; z-index: 1 }
+.pitch { position: relative; z-index: 1; min-width: 0 }
 .kicker { text-transform: uppercase; color: var(--lime); font-size: .76rem; font-weight: 750; letter-spacing: .15em; gap: 13px }
 .kicker i { width: 23px; height: 14px; transform: skew(-23deg); background: repeating-linear-gradient(to right, currentColor 0 5px, transparent 5px 9px) }
-h1, .install h2 { font: italic 800 clamp(5.3rem, 9.2vw, 8.25rem)/.89 Barlow, Impact, sans-serif; text-transform: uppercase; letter-spacing: -.025em }
+h1, .install h2, .faq h2 { font: italic 800 min(8.35vw, 106px)/.89 Barlow, Impact, sans-serif; text-transform: uppercase; letter-spacing: -.025em }
 h1 { margin: 24px 0 29px -.025em }
 em { color: var(--lime) }
-.pitch > p:not(.meta) { max-width: 26em; font-size: clamp(1.05rem,1.4vw,1.2rem); color: #bdc0c4; line-height: 1.6; text-wrap: pretty; letter-spacing: -.015em }
-.actions { gap: 28px; margin: 34px 0 13px }
+.pitch > p:first-of-type { max-width: min(94%, 25em); font-size: clamp(1.05rem,1.4vw,1.2rem); color: #bdc0c4; line-height: 1.6; text-wrap: pretty; letter-spacing: -.015em }
+.actions { margin-top: 30px; flex-wrap: wrap; gap: 12px 26px }
+.meta { flex-basis: 100%; order: 1 }
+.download, .watch { max-width: 100% }
+.download svg, .play, .kicker i { flex: none }
 .download { background: var(--lime); color:#0a0c05; padding: 18px 24px; gap: 10px; font-size: 1rem; line-height: 1.25; font-weight: 760; letter-spacing: -.025em; border-radius: 10px; justify-content: center }
 .download svg { stroke-width: 2.3 }
 .download:hover { color: #000; background: #d7ff41 }
 .watch { gap: 10px; font-weight: 620; font-size: .96rem; min-height: 48px; letter-spacing: -.02em }
+.watch small { white-space: nowrap }
 .watch small, .meta { font-size: .815rem; color: #9da2a9; font-weight: 450; letter-spacing: .005em }
-.meta span { padding: 0 4px }
 .play { display: grid; place-items: center; width: 33px; height: 33px; border: 1px solid #626567; border-radius: 50% }
 .play::after { content: ''; margin-left: 3px; border-left: 9px solid currentColor; border-block: 6px solid transparent }
 .watch:hover .play { border-color: currentColor }
@@ -68,7 +72,7 @@ em { color: var(--lime) }
 }
 .phone {
   display:block;
-  width: clamp(228px,21vw,290px);
+  width: clamp(218px,20vw,278px);
   transform: rotate(7deg);
   border-radius: 14% / 6.6%;
   padding: 2px;
@@ -77,67 +81,126 @@ em { color: var(--lime) }
 }
 .phone img { width: 100%; height: auto; display: block; border: 6px solid #030405; border-radius: inherit }
 .phone::after { content:""; position:absolute; width:3%; aspect-ratio:1; border-radius:50%; top:3%; left:48.5%; background:#010102; box-shadow:0 0 0 1px #1e2024 }
-.features, .install { display: grid; border-top: 1px solid var(--line); padding-block: 48px; gap: 5% }
-.features { grid-template-columns: repeat(3, 1fr) }
-.features svg { color: var(--lime); width: 30px; height: 30px; margin-bottom: 13px }
-.features h2 { font-size: 1.22rem; letter-spacing: -.035em; font-weight: 670 }
-.features p, .install li { color: #b7bbc1; font-size: .96rem; line-height: 1.65 }
-.features p { margin-top: 8px }
-.install { grid-template-columns: 40% 1fr; padding-block: 64px 80px }
-.install h2 { margin: 18px 0 26px; font-size: clamp(3rem,4.7vw,4.3rem) }
-.install a { color: var(--lime); font-weight: 550; font-size: .93rem }
-.install a:hover { text-decoration: underline }
+.float {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 19px 14px 14px; max-width: 85%;
+  font-size: .79rem;
+  font-weight: 530;
+  line-height: 1.4;
+  color: #c6cacf;
+  background: linear-gradient(115deg,#24272c,#14161a);
+  border: 1px solid #44474b;
+  box-shadow: 0 14px 32px #0007;
+  border-radius: 20px;
+}
+.float b { display: block; color: white; font-size: 1rem; letter-spacing: -.025em }
+.food { bottom: 17%; right: -2% }
+.cue { top: 21%; left: 0; color: #71d0fc }
+.cue b { font-size: 1.57rem; line-height: 1.1 }
+.sound { display: grid; place-items: center; background: #5ac9ff; color: #051119; width: 44px; height: 44px; border-radius: 50%; font-size: 1.2rem }
+.sound svg { width: 60%; height: 60% }
+.cue:hover, .cue.playing { border-color: #5ac9ff; color: #a9e3ff }
+.cue.playing .sound { box-shadow: 0 0 0 6px #5ac9ff30 }
+#handoff, .next { max-width: 450px; padding: 12px 16px; background: #1a1d15; border-left: 3px solid var(--lime); margin: 18px 0 0; font-size: .92rem }
+#handoff button { background: none; border: 0; color: var(--lime); font: inherit; font-weight: 650; cursor: pointer; min-height: 44px; padding: 0 12px 0 0 }
+#handoff input { width: 100%; font: inherit; padding: 8px }
+#handoff { padding-bottom: 5px }
+.features, .install, .faq { display: grid; border-top: 1px solid var(--line); padding-block: 62px; gap: 6% }
+.features { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3% }
+.shot {
+  aspect-ratio: 1.66;
+  overflow: hidden;
+  border: 1px solid #313439;
+  border-radius: 18px;
+  background: #090a0b;
+  margin-bottom: 22px;
+}
+.shot img { display: block; width: 100%; transform: translateY(-17.5%) }
+.features > :nth-child(2) img { transform: translateY(-37.45%) }
+.features > :nth-child(3) img { transform: translateY(-58%) }
+.features h2 { font-size: 1.25rem; letter-spacing: -.035em; font-weight: 670 }
+.features p, .install li, .faq p { color: #b7bbc1; font-size: .98rem; line-height: 1.65 }
+.features p { margin-top: 8px; text-wrap: pretty }
+.install, .faq { grid-template-columns: 39% minmax(0, 1fr) }
+.install h2, .faq h2 { font-size: min(4.7vw,4.2rem); line-height: .96 }
+.install h2 { margin: 18px 0 26px }
+.install .download { width: fit-content }
+.scan { display: flex; gap: 16px; align-items: center; margin-top: 24px; color: #c4c7cd; font-size: .9rem }
+.scan img { border-radius: 6px }
+.scan span { max-width: 10em }
+.install li a, .next a, .handoff-link { color: var(--lime); text-decoration: underline; text-underline-offset: .15em }
+ol { padding-left: 20px }
 .install li { padding-left: 8px }
 .install li + li { margin-top: 14px }
 .install li::marker { color: var(--lime); font-weight: 750 }
 .install strong { color: white; font-weight: 600 }
-dialog { background: transparent; padding: 0; border: 0; overflow: visible; max-width: 94vw }
+details { border-bottom: 1px solid var(--line) }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-weight: 630; padding-block: 18px; letter-spacing: -.015em }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; color: var(--lime); font-size: 1.5rem; line-height: 1 }
+details[open] summary::after { content: "−" }
+details p { padding-bottom: 20px }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; padding-block: 24px; border-top: 1px solid var(--line); color: #b7bbc1; font-size: .9rem }
+footer a { display: inline-block; padding-block: 12px; color: white }
+dialog { background: transparent; padding: 0 6px; border: 0; width: min(96vw, 450px); max-width: 100%; max-height: 98dvh }
 dialog::backdrop { background: #000e; backdrop-filter: blur(7px) }
-dialog video { display: block; border-radius: 16px; width: min(94vw, 48vh, 500px); width: min(94vw, 48dvh, 500px); height: auto; background:#0b0c0e }
+dialog video { display: block; margin-inline: auto; border-radius: 16px; width: min(100%, max(120px, (96dvh - 130px) * 9 / 16)); height: auto; background:#0b0c0e }
 dialog button { display: grid; place-items: center; border-radius: 50%; width: 44px; height: 44px; margin: 0 0 5px auto; border: 0; color: white; background: #232426; font-size: 17px; cursor: pointer }
+dialog .download { width: fit-content; margin: 10px auto 0; padding-block: 14px }
 body:has(dialog[open]) { overflow: hidden }
+[hidden] { display: none }
 @media (min-width: 831px) and (max-width: 1120px) {
-  .stripes { width: 158%; left: -18%; }
-}
-@media (max-width: 1040px) {
-  .actions { gap: 18px }
+  .stripes { width: 158%; left: -18% }
+  .actions { column-gap: 16px }
   .download { padding-inline: 16px }
   .watch { gap: 7px }
   .watch small { display:none }
-  .pitch > p:not(.meta) { max-width: 92% }
+}
+@media (max-width: 1050px) {
+  .float { padding: 10px 12px; gap: 9px; font-size: .7rem; border-radius: 16px }
+  .float b { font-size: .9rem }
+  .cue b { font-size: 1.25rem }
+  .sound, .food img { width: 38px; height: 38px }
 }
 @media (max-width: 830px) {
-  header { height: 72px }
+  .scan { display: none }
+  header { min-height: 72px }
   .brand { font-size: 1.7rem }
   .brand img { width: 44px; height: 44px }
-  nav { gap: 18px; font-size: .82rem }
-  .split { display: block; padding-block: 44px 62px }
+  nav { gap: 0 18px; font-size: .82rem }
+  .split { display: block; padding-block: 36px 62px }
   .pitch { text-align: center; max-width: 490px; margin: auto }
   .kicker, .actions { justify-content: center }
   .kicker { font-size: .68rem }
-  h1 { font-size: clamp(4.2rem, 19.5vw, 6.45rem); margin: 20px 0 }
-  .pitch > p:not(.meta) { font-size: 1rem; margin-inline: auto; max-width: 390px; text-wrap: balance }
-  .actions { margin: 24px 0 9px; gap: 20px }
-  .watch small { display: inline }
-  .visual { margin: 56px auto 0; max-width: 490px }
-  .phone { width: 235px }
+  h1 { font-size: min(15vw, 85px); margin: 20px 0 }
+  .pitch > p:first-of-type { font-size: 1rem; max-width: 390px; margin-inline: auto; text-wrap: balance }
+  .actions { margin: 22px 0 0; gap: 10px 18px }
+  .visual { margin: 44px auto 0; max-width: 420px }
+  .phone { width: min(58vw, 238px) }
   .stripes { width: 170% }
-  .features, .install { grid-template-columns: 1fr; gap: 32px; padding-block: 38px }
-  .features > div { display:grid; grid-template-columns: 30px 1fr; column-gap: 18px }
-  .features p { grid-column: 2 }
-  .features svg { margin: 0 }
+  .features, .install, .faq { max-width: 490px; grid-template-columns: minmax(0, 1fr); gap: 34px; padding-block: 38px }
+  .shot { margin-bottom: 15px }
   .install .kicker { justify-content: start }
-  .install h2 { margin-bottom: 14px }
-  ol { padding-left: 22px }
+  .install h2, .faq h2 { font-size: min(12vw, 3.4rem) }
+  .faq { gap: 12px }
+  .install .download { width: 100% }
+  #handoff, .next { margin-inline: auto }
 }
-@media (max-width: 520px) {
-  .actions { flex-direction: column; gap: 0; margin-bottom: 0 }
-  .download { width: 100%; max-width: 360px }
-  .watch { margin-top: 38px; gap: 10px }
-  .meta { position: absolute; bottom: 56px; width: 100%; font-size: .78rem }
-  .visual { margin-top: 30px }
+@media (max-width: 540px) {
+  .actions { flex-direction: column }
+  .download { width: 100%; max-width: 380px; padding: 17px 12px }
+  .meta { flex-basis: auto; order: 0; font-size: .77rem }
+  .visual { margin-top: 24px }
+  .watch { gap: 10px }
+  nav a:first-child { display: none }
 }
-@media (max-width: 350px) {
-  nav { gap: 11px; font-size: .75rem }
+@media (max-width: 360px) {
+  .float { font-size: .65rem; padding: 8px; gap: 6px }
+  .float b { font-size: .8rem }
+  .cue b { font-size: 1.15rem }
+  .kicker { letter-spacing: .1em; gap: 7px }
   .brand img { width: 36px }
 }
