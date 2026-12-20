@@ -65,6 +65,8 @@ async function checkGallery(browser) {
   const search = page.getByRole("searchbox", { name: "Search food icons" });
   await search.waitFor();
   const icons = page.getByRole("list", { name: "Food icons" }).getByRole("listitem");
+  // The search input is visible before the deferred gallery script runs.
+  await icons.first().waitFor();
   const total = await icons.count();
   assert.ok(total >= 213);
   await icons.evaluateAll(rows => Promise.all(rows.map(row => {
