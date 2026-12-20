@@ -20,8 +20,7 @@ class FinishScreenTest {
     @Test fun usualPortionUndoAndBackLeaveExactlyOneWorkout() = with(app.screen) {
         val original = saved("foodLog")
         tap("Start workout")
-        tap("Log 5 reps")
-        tap("Log set")
+        tap("Log 80kg × 5 reps")
         tap("Finish")
         has("Finish workout", "Keep training")
         tap("Finish workout")

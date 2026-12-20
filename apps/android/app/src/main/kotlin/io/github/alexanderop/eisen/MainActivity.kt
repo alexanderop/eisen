@@ -34,6 +34,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -267,7 +269,10 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
 
     if (showsWorkout(model)) {
         ShowOverLockScreen()
-        WorkoutScreen(model, dispatch, selectedExercise) { selectedExercise = it }
+        Box(Modifier.fillMaxSize()) {
+            WorkoutScreen(model, dispatch, selectedExercise) { selectedExercise = it }
+            SnackbarHost(Eisen.snackbars.host, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
+        }
         return
     }
 

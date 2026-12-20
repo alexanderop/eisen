@@ -8,6 +8,8 @@ import io.github.alexanderop.eisen.core.TimerEpoch
 import io.github.alexanderop.eisen.feature.timer.aligned
 import io.github.alexanderop.eisen.feature.workout.HOLD_LEAD_IN_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_HELD_SECONDS
+import io.github.alexanderop.eisen.feature.workout.MAX_LOGGED_REPS
+import io.github.alexanderop.eisen.core.MAX_WEIGHT
 import io.github.alexanderop.eisen.feature.workout.canRate
 import io.github.alexanderop.eisen.feature.timer.wod.findWod
 import io.github.alexanderop.eisen.feature.workout.rirOf
@@ -409,6 +411,53 @@ private fun settle(model: Model, env: Env): Next {
     return workout(WorkoutEvent.Rise(id), model.copy(settling = null), env)
 }
 
+// Apply both fields in one update so saves, records and notifications see the same result.
+private fun logSet(msg: Msg.WorkoutScreen.LogSet, model: Model, env: Env): Next {
+    val run = (model.session as? Session.Running)?.run ?: return model.only()
+    val index = run.workout.exercises.indexOfFirst { it.id == msg.id }
+    val log = run.workout.exercises.getOrNull(index) ?: return model.only()
+    if (log.timed || msg.set !in log.sets.indices || log.sets[msg.set] != null ||
+        msg.reps !in 0..MAX_LOGGED_REPS || !msg.weight.isFinite() || msg.weight !in 0.0..MAX_WEIGHT) return model.only()
+    val count = WorkoutEvent.LogReps(index, msg.set, msg.reps)
+    val weight = WorkoutEvent.SetWeight(index, msg.weight, if (msg.remaining) null else msg.set, keepLogged = true)
+    // Set the working load before logging, so only previously completed sets retain the old load.
+    if (msg.remaining && msg.weight != log.weight) {
+        val (weighted, changes) = workout(weight, model, env)
+        val (result, more) = touch(count, weighted, env)
+        return result and changes + more
+    }
+    val (logged, cmds) = touch(count, model, env)
+    if (msg.weight == log.weight) return logged and cmds
+    val (result, more) = workout(weight, logged, env)
+    return result and cmds + more
+}
+
+private fun clearSet(msg: Msg.WorkoutScreen.ClearSet, model: Model, env: Env): Next {
+    val run = (model.session as? Session.Running)?.run ?: return model.only()
+    val index = run.workout.exercises.indexOfFirst { it.id == msg.id }
+    val log = run.workout.exercises.getOrNull(index) ?: return model.only()
+    if (log.sets.getOrNull(msg.set) == null) return model.only()
+    val event = if (log.timed) WorkoutEvent.TapSet(index, msg.set) else WorkoutEvent.LogReps(index, msg.set, null)
+    val (next, commands) = touch(event, model, env)
+    val cleared = next.session.active ?: return model.only()
+    if (cleared == run.workout) return model.only()
+    val undo = Msg.WorkoutScreen.RestoreSet(cleared, log, model.rest)
+    return next and commands + recordDeleted("Set ${msg.set + 1} cleared", undo, "clear-set")
+}
+
+private fun restoreSet(msg: Msg.WorkoutScreen.RestoreSet, model: Model, env: Env): Next {
+    val run = (model.session as? Session.Running)?.run ?: return model.only()
+    if (run.workout !== msg.cleared) return model.only()
+    val logs = run.workout.exercises.map { if (it.id == msg.original.id) msg.original else it }
+    val restored = model.copy(session = Session.Running(run.workout { it.copy(exercises = logs) }))
+    val rest = msg.rest ?: return restored.only()
+    if (rest.endsAt <= env.now || model.rest != null || model.timer is TimerState.Running) return restored.only()
+    val index = logs.indexOfFirst { it.id == rest.exerciseId }
+    val set = rest.set ?: return restored.only()
+    val id = logs.getOrNull(index)?.id ?: return restored.only()
+    return beginRest(restored.overlay(OverlayEvent.Rest(RestScreen.Minimised(index, set, id))), rest, true, env)
+}
+
 private fun workoutScreen(msg: Msg.WorkoutScreen, model: Model, env: Env): Next = when (msg) {
     is Msg.WorkoutScreen.ToggleWarmup -> {
         val done = model.warmupDone
@@ -420,6 +469,9 @@ private fun workoutScreen(msg: Msg.WorkoutScreen, model: Model, env: Env): Next 
         if (model.settling == Settling(msg.id, msg.since)) settle(model, env) else model.only()
     Msg.WorkoutScreen.SettleNow -> settle(model, env)
     is Msg.WorkoutScreen.MoveBy -> moveBy(msg, model, env)
+    is Msg.WorkoutScreen.LogSet -> logSet(msg, model, env)
+    is Msg.WorkoutScreen.ClearSet -> clearSet(msg, model, env)
+    is Msg.WorkoutScreen.RestoreSet -> restoreSet(msg, model, env)
 }
 
 /**

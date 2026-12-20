@@ -15,8 +15,7 @@ class ProgressionScreenTest {
 
     @Test fun finishExplainsOpenSetsAndSeparatesOneTimeChangesFromSavedRules() = with(app.screen) {
         tap("Start workout")
-        tap("Log 5 reps")
-        tap("Log set")
+        tap("Log 80kg × 5 reps")
         tap("Finish")
         tap("Finish workout")
         has("Next · 80kg", "Open sets don’t count as a miss. Your previous progress stays.")

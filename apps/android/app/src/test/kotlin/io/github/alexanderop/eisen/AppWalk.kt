@@ -317,7 +317,7 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
         if (before != null && before.sets.getOrNull(msg.set) != null) {
             assertEquals(where, step.model.rest, after.model.rest)
             assertTrue(where, after.cmds.none { it is Cmd.SaveRest || it is Cmd.ScheduleRestAlarms || it is Cmd.CancelRestAlarms || it is Cmd.ShowRestCountdown })
-        } else if (before != null && before.targetReps != null && !before.timed && msg.set in before.sets.indices && msg.reps in 0..before.targetReps!!) {
+        } else if (before != null && before.targetReps != null && !before.timed && msg.set in before.sets.indices && msg.reps in 0..io.github.alexanderop.eisen.feature.workout.MAX_LOGGED_REPS) {
             assertEquals(where, msg.reps, after.workout.exercises[msg.exercise].sets[msg.set])
             reached.picked++
         }

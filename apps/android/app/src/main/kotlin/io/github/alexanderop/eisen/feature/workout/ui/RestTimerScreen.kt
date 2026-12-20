@@ -454,7 +454,7 @@ private class RestParts(
                             RepsKeys(numbers, count, keys)
                         }
                     } else {
-                        val choices = repsChoices(log.targetReps, count)
+                        val choices = repsChoices(count)
                         WheelBox("reps", compact, Modifier.weight(1f), "Type reps", { typing = Typing.REPS }) {
                             Wheel(
                                 labels = remember(choices) { choices.map { it.toString() } },

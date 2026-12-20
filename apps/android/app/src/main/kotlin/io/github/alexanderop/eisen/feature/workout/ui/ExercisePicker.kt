@@ -120,6 +120,7 @@ fun ExercisePickerSheet(
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
     onCreate: (name: String, equipment: Equipment, timed: Boolean) -> Unit,
+    replacing: String? = null,
     routinePicker: Boolean = false,
     multi: Boolean = false,
     onPickMany: (List<String>) -> Unit = {},
@@ -159,6 +160,7 @@ fun ExercisePickerSheet(
                 Text(
                     when {
                         creating -> "New exercise"
+                        replacing != null -> "Replace $replacing for today"
                         routinePicker -> "Add exercises"
                         multi -> "Add movements"
                         else -> "Add exercise"
@@ -210,6 +212,7 @@ fun ExercisePickerSheet(
                         else close { onPick(id) }
                     },
                     onDelete = null,
+                    allowCreate = replacing == null,
                     onCreate = {
                         name = searched.value.trim()
                         creating = true
@@ -296,6 +299,7 @@ private fun ColumnScope.PickList(
     onPick: (String) -> Unit,
     onDelete: ((String) -> Unit)?,
     onCreate: () -> Unit,
+    allowCreate: Boolean = true,
     browse: Boolean = false,
 ) {
     val hasCustom = exercises.any { it.group == CUSTOM_GROUP }
@@ -362,7 +366,7 @@ private fun ColumnScope.PickList(
         modifier = Modifier.fillMaxWidth().weight(1f),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
     ) {
-        item(key = "create") {
+        if (allowCreate) item(key = "create") {
             val typed = query.trim()
             FilledTonalButton(
                 onClick = onCreate,

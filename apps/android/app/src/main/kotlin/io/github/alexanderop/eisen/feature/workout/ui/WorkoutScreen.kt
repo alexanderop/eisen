@@ -128,6 +128,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
 
     var mode by rememberSaveable(workout.id) { mutableStateOf(Mode.FOCUS) }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var replacing by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(emptySet<String>()) }
@@ -209,7 +210,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
             Box(if (holding != null) Modifier.clearAndSetSemantics { } else Modifier) {
                 FocusWorkout(
                     model, run, records, dispatch, focusedId, onSelect = select,
-                    onAdd = { picking = true }, onOverview = { mode = Mode.WORKOUT }, onWarmup = { mode = Mode.WARMUP },
+                    onAdd = { picking = true }, onReplace = { replacing = it; picking = true }, onOverview = { mode = Mode.WORKOUT }, onWarmup = { mode = Mode.WARMUP },
                 )
             }
         } else Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
@@ -363,16 +364,18 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
     if (picking) {
         ExercisePickerSheet(
             exercises = exercises(model),
+            replacing = replacing?.let { id -> workout.exercises.find { it.id == id }?.name },
             exclude = workout.exercises.map { it.id }.toSet(),
             onPick = {
                 if (mode == Mode.FOCUS) {
                     if (model.rest != null) dispatch(Msg.Rest.Dismiss)
                     select(it)
                 }
-                send(WorkoutEvent.AddExercise(it))
+                send(WorkoutEvent.AddExercise(it, replacing))
+                replacing = null
                 picking = false
             },
-            onDismiss = { picking = false },
+            onDismiss = { picking = false; replacing = null },
             onCreate = { name, equipment, timed ->
                 if (mode == Mode.FOCUS) focusAfterAdd = name.trim()
                 dispatch(Msg.Exercises.AddCustom(name, equipment, addTo = AddTarget.Workout, timed = timed))

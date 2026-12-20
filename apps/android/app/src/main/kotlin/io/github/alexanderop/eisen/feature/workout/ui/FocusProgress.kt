@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -32,15 +33,14 @@ internal fun ExerciseProgress(logs: List<ExerciseLog>, index: Int, following: Ex
     val position = "Exercise ${index + 1} of ${logs.size}"
     Surface(
         onClick = open,
-        modifier = Modifier.fillMaxWidth().semantics {
-            contentDescription = "All exercises"
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
             stateDescription = "$position, ${logs[index].name}"
         },
         shape = MaterialTheme.shapes.medium, color = EisenColors.Card, border = BorderStroke(1.dp, EisenColors.Border),
     ) {
         BoxWithConstraints(Modifier.padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 7.dp)) {
             // When the markers would collide, show the position below a single workout track.
-            val numbered = !largeText() && logs.size * 28 <= maxWidth.value
+            val numbered = !compact && !largeText() && logs.size * 28 <= maxWidth.value
             Column(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalArrangement = Arrangement.Center) {
                 if (numbered) {
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -70,9 +70,9 @@ internal fun ExerciseProgress(logs: List<ExerciseLog>, index: Int, following: Ex
                 }
                 Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (numbered) "Exercises" else "${index + 1}/${logs.size}",
+                    Text("All exercises",
                         color = EisenColors.Primary, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp)
-                    Text(when {
+                    if (!compact && this@BoxWithConstraints.maxWidth >= 260.dp) Text(when {
                         following == null -> if (null in logs[index].sets) "Last exercise" else "All complete"
                         null !in logs[index].sets -> "Up next · ${following.name}"
                         else -> "Next · ${following.name}"
@@ -87,7 +87,7 @@ internal fun ExerciseProgress(logs: List<ExerciseLog>, index: Int, following: Ex
 }
 
 @Composable
-internal fun FocusSets(log: ExerciseLog, unit: WeightUnit, next: Int, ratings: Boolean, modifier: Modifier, edit: (Int) -> Unit) {
+internal fun FocusSets(log: ExerciseLog, unit: WeightUnit, next: Int, ratings: Boolean, modifier: Modifier, follow: Boolean, edit: (Int) -> Unit) {
     val showRir = ratings && !log.timed && log.targetReps != null
     val bodyweight = log.equipment == Equipment.BODYWEIGHT
     Column(modifier) {
@@ -102,8 +102,13 @@ internal fun FocusSets(log: ExerciseLog, unit: WeightUnit, next: Int, ratings: B
             val active = remember { BringIntoViewRequester() }
             // Follow only a change of set or available room. Clock ticks must not fight manual scrolling.
             val viewport = scroll.viewportSize
-            LaunchedEffect(next, viewport) {
-                if (next >= 0 && viewport > 0) active.bringIntoView()
+            val density = LocalDensity.current
+            LaunchedEffect(next, viewport, follow) {
+                if (next >= 0 && viewport > 0) {
+                    // In a scrolling page keep the editor in place. Only scroll the table itself.
+                    if (follow) active.bringIntoView()
+                    else scroll.scrollTo(next * with(density) { (rowHeight + gap).roundToPx() })
+                }
             }
             Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(gap)) {
                 log.sets.forEachIndexed { i, reps ->
@@ -167,7 +172,9 @@ private fun SetColumns(
         Cell(load, 1.2f)
         Cell(target, 1f)
         if (rir != null) Cell(rir, .8f)
-        if (heading) Spacer(Modifier.width(20.dp))
-        else Icon(if (logged) Icons.Pencil else Icons.ChevronRight, null, Modifier.size(20.dp), tint = iconColor)
+        if (logged) Text("Edit", color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
+        else Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
+            if (!heading) Icon(Icons.ChevronRight, null, Modifier.size(20.dp), tint = iconColor)
+        }
     }
 }

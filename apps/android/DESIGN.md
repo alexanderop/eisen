@@ -71,6 +71,20 @@ Focus checks the load on a first weighted set. All exercises adds lifts and sets
 
 Start with the task. Each link points to a working example. Mark proposed controls **planned** until they ship.
 
+### Log a set
+
+[Focus](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/FocusWorkout.kt) uses the shared numeric steppers
+[inline](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/SetInputs.kt) so the Log button can show the actual result
+before the lifter commits. Reps can exceed the target up to 100. Zero records an attempt. The weight checkbox starts
+on for the first set, off for later sets. The next-set preview shows the effect on this lift. Log commits once.
+Hide workout leaves the session running. Unlogged inputs are drafts. Timed holds keep their timer.
+
+Edit on a recorded row opens the set sheet. Save changes affects that row only. Cancel and Back discard edits.
+Clear set offers Undo through the app snackbar while the workout remains unchanged. Undo restores effort, load
+and any unexpired rest deadline. Switching lifts ends rest. Do later preserves completed work.
+All exercises → Reorder exercises moves unfinished lifts with visible buttons. Replace is available before
+logging the first set of a lift. A substitution uses the new exercise’s defaults and leaves the routine alone.
+
 ### Build a routine
 
 [Add exercise](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/ExercisePicker.kt) uses the multi-select picker. Keep tap order across searches. Add confirms the selection, closing drops it. Create and add all commits the selected lifts and adds a custom exercise to the library. Only Train → Exercises offers library deletion. Removing a card from a routine leaves the library intact.

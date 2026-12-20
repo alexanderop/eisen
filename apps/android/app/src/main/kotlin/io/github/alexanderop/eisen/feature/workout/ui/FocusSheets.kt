@@ -25,13 +25,20 @@ import io.github.alexanderop.eisen.feature.workout.*
 internal fun ExerciseList(
     workout: Workout, current: Int, model: Model, select: (String) -> Unit, close: () -> Unit,
     overview: () -> Unit, warmup: () -> Unit, add: () -> Unit, addSet: () -> Unit,
+    replace: () -> Unit, move: (Int, Int) -> Unit,
 ) {
     WorkoutSheet(workout.name, close) {
         Text("Exercise ${current + 1} of ${workout.exercises.size}", fontWeight = FontWeight.Bold)
         if (model.rest?.let { it.endsAt > model.now } == true) Text("Switching exercises ends this rest.", color = EisenColors.MutedForeground)
+        val open = workout.exercises.filterNot { isDone(it) }
+        var arranging by rememberSaveable { mutableStateOf(false) }
+        if (open.size > 1) {
+            SecondaryButton(if (arranging) "Done reordering" else "Reorder exercises") { arranging = !arranging }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             workout.exercises.forEachIndexed { index, log ->
                 val active = current == index
+                val position = open.indexOfFirst { it.id == log.id }
                 Surface(
                     onClick = { select(log.id) },
                     modifier = Modifier.fillMaxWidth().semantics { selected = active },
@@ -55,7 +62,18 @@ internal fun ExerciseList(
                         Icon(if (null in log.sets) Icons.ChevronRight else Icons.Check, null, Modifier.size(18.dp))
                     }
                 }
+                if (arranging && position >= 0) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        TextButton(enabled = position > 0, onClick = { move(position, position - 1) },
+                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} up" }) { Text("Move up") }
+                        TextButton(enabled = position < open.lastIndex, onClick = { move(position, position + 1) },
+                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} down" }) { Text("Move down") }
+                    }
+                }
             }
+        }
+        if (!isStarted(workout.exercises[current])) {
+            SecondaryButton("Replace ${workout.exercises[current].name}", onClick = replace)
         }
         SecondaryButton("Add exercise", onClick = add)
         if (workout.exercises[current].sets.size < MAX_SETS) {
@@ -96,7 +114,7 @@ internal fun WorkoutReview(workout: Workout, close: () -> Unit, finish: () -> Un
 @Composable
 internal fun FocusEditor(
     log: ExerciseLog, index: Int, set: Int?, model: Model, lastRir: Int?,
-    send: (WorkoutEvent) -> Unit, close: () -> Unit,
+    send: (WorkoutEvent) -> Unit, clear: () -> Unit, close: () -> Unit,
 ) {
     val unit = model.settings.unit
     val current = set?.let { log.sets.getOrNull(it) }
@@ -126,7 +144,7 @@ internal fun FocusEditor(
         Text("${log.name} · $hint", color = EisenColors.MutedForeground)
         if (set != null && !log.timed) {
             Text("Reps completed", fontWeight = FontWeight.Bold)
-            IntStepper(reps, { reps = it }, "reps", max = maxOf(log.targetReps ?: MAX_LOGGED_REPS, current ?: 0), large = true)
+            IntStepper(reps, { reps = it }, "reps", max = maxOf(MAX_LOGGED_REPS, current ?: 0), large = true)
         }
         val added = log.equipment == Equipment.BODYWEIGHT
         Text((if (added) "Added weight" else "Weight") + " (${unit.label})", fontWeight = FontWeight.Bold)
@@ -158,9 +176,9 @@ internal fun FocusEditor(
             close()
         }
         if (set != null && current != null) {
+            SecondaryButton("Cancel", onClick = close)
             SecondaryButton("Clear set", contentColor = EisenColors.Destructive) {
-                if (log.timed) send(WorkoutEvent.TapSet(index, set))
-                else send(WorkoutEvent.LogReps(index, set, null))
+                clear()
                 close()
             }
         }

@@ -72,8 +72,7 @@ class WorkoutBonusScreenTest {
 
     @Test fun strengthBonusCanBeAddedAfterLeavingTheRecap() = with(app.screen) {
         tap("Start workout")
-        tap("Log 5 reps")
-        tap("Log set")
+        tap("Log 80kg × 5 reps")
         tap("Finish")
         has("Finish workout", "Keep training")
         tap("Finish workout")

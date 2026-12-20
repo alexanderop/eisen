@@ -10,6 +10,15 @@ import org.junit.Test
 class SetWeightsTest {
     private val bench = ExerciseLog("bench", "Bench Press", Equipment.BARBELL, 80.0, 5, listOf(5, 5, 5))
     private val kg = WeightUnit.KG
+
+    @Test fun exceedingTheTargetEarnsTheSameProgressionAsMeetingIt() {
+        val plan = mapOf("bench" to ExerciseProgress(80.0, 0, 2.5))
+        val extra = bench.copy(sets = listOf(6, 5, 8))
+        val expected = applyProgression(plan, workout(bench), 20.0)
+        val actual = applyProgression(plan, workout(extra), 20.0)
+        assertEquals(expected.progress, actual.progress)
+        assertEquals(expected.changes, actual.changes)
+    }
     private fun workout(log: ExerciseLog) = Workout("a", "b", "Workout A", kg, 0, 60_000, listOf(log))
 
     @Test fun changingTheTargetFreezesPastSetsAndClearingOneRemovesItsOverride() {

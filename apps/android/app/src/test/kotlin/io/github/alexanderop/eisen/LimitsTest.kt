@@ -311,8 +311,8 @@ class LimitsTest {
         // The rest screen shows it: its wheels are built from these.
         val dips = (loaded as Loaded.Ok).state.active!!.exercises[3]
         assertEquals(9_999_999, dips.sets[0])
-        assertEquals(MAX_LOGGED_REPS + 2, repsChoices(dips.targetReps, 9_999_999).size)
-        assertEquals(9_999_999, repsChoices(dips.targetReps, 9_999_999).last())
+        assertEquals(MAX_LOGGED_REPS + 2, repsChoices(9_999_999).size)
+        assertEquals(9_999_999, repsChoices(9_999_999).last())
         assertTrue(weightChoices(Equipment.BODYWEIGHT, WeightUnit.KG, 20.0, 1e9).size <= MAX_WEIGHT.toInt() + 2)
         assertEquals(1e9, weightChoices(Equipment.BODYWEIGHT, WeightUnit.KG, 20.0, 1e9).last(), 0.0)
     }
@@ -320,8 +320,8 @@ class LimitsTest {
     /** The builders `RulesTest` lets wheels use: short for any value they show. */
     @Test fun `every wheel builder stays short whatever the value it shows`() {
         for (current in listOf(0, 7, 9_999_999, big)) {
-            assertTrue(repsChoices(null, current).size <= MAX_LOGGED_REPS + 2)
-            assertTrue(repsChoices(5, current).size <= 7)
+            assertTrue(repsChoices(current).size <= MAX_LOGGED_REPS + 2)
+            assertTrue(current in repsChoices(current))
             assertTrue(timerWheelSeconds(5, 3600, current).size <= 200)
             assertTrue(timerCapSeconds(current).size <= 63)
             for (unit in WodUnit.entries) assertTrue(wodAmounts(unit, current).size <= 200)

@@ -106,6 +106,10 @@ sealed interface Msg {
         /** A drag starts: the exercise tapped last takes its place now, so the order under the finger holds still. */
         data object SettleNow : WorkoutScreen
 
+        data class LogSet(val id: String, val set: Int, val reps: Int, val weight: Double, val remaining: Boolean) : WorkoutScreen
+        data class ClearSet(val id: String, val set: Int) : WorkoutScreen
+        data class RestoreSet(val cleared: FinishedWorkout, val original: ExerciseLog, val rest: RestState?) : WorkoutScreen
+
         /** TalkBack's "Move up" (-1) and "Move down" (1) of an open exercise. */
         data class MoveBy(val id: String, val step: Int) : WorkoutScreen
     }

@@ -653,7 +653,7 @@ private fun LogLine(log: ExerciseLog, workout: Workout, record: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
         ) {
             for (reps in log.sets) {
-                val missed = reps == null || (log.targetReps != null && reps != log.targetReps)
+                val missed = reps == null || (log.targetReps != null && reps < log.targetReps)
                 Text(
                     reps?.let { setText(it, log.timed) } ?: "–",
                     fontSize = 15.sp,

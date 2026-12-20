@@ -60,8 +60,7 @@ class RuntimeScreenTest {
         val views = (activity.window.decorView as ViewGroup).descendants.toList()
         assertSame(original, activity)
         views.forEach { it.performHapticFeedback(HapticFeedbackConstants.REJECT) }
-        tap("Log 5 reps")
-        tap("Log set")
+        tap("Log 80kg × 5 reps")
         assertTrue(views.any { shadowOf(it).lastHapticFeedbackPerformed() == HapticFeedbackConstants.VIRTUAL_KEY })
         runOnUiThread {
             Eisen.dispatch(Msg.Settings.SetHaptics(false))
@@ -98,8 +97,7 @@ class RuntimeScreenTest {
 
     @Test fun failedWorkoutSaveKeepsTheLastGoodFileAndRetries() = with(app.screen) {
         tap("Start workout")
-        tap("Log 5 reps")
-        tap("Log set")
+        tap("Log 80kg × 5 reps")
         tap("Finish")
         has("Finish workout", "Keep training")
         val previous = saved()

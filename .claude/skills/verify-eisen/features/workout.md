@@ -6,17 +6,17 @@ workout are saved to `eisen.json` as they happen.
 
 ## Focus (default)
 
-Tap anywhere on the numbered progress strip to open All exercises. The highlighted row is the current exercise.
+Tap All exercises to see the list. Add set and Do later act on the current exercise. The highlighted row is the current exercise.
 Opening and closing the list keeps rest running. Choosing another exercise ends it.
 Choose Warmup for warmup sets or Workout overview for the full list and its full-screen rest preference.
 The overview tests below use that path.
-The Focus button in the overview returns to one exercise. Only the working weight changes upcoming sets.
+The Focus button in the overview returns to one exercise. The weight checkbox controls whether the new load carries forward. Reps may exceed the target.
 Editing a completed set changes its own weight, reps and rating.
 
 ```sh
 eisenctl launch --fresh
-eisenctl tap "Start workout" && eisenctl wait "Log 5 reps" && eisenctl shot focus-ready
-eisenctl tap "Log 5 reps" && eisenctl wait "Log set" && eisenctl tap "Log set" && eisenctl wait "End rest" && eisenctl shot focus-rest
+eisenctl tap "Start workout" && eisenctl wait "Log 80kg × 5 reps" && eisenctl shot focus-ready
+eisenctl tap "Log 80kg × 5 reps" && eisenctl wait "End rest" && eisenctl shot focus-rest
 eisenctl visible "Edit set 1" "Rest 15 seconds more" "2 reps in reserve" "End rest" && eisenctl small
 eisenctl tap "2 reps in reserve" && eisenctl wait "End rest"
 eisenctl tap "All exercises" && eisenctl wait "Exercise 1 of 4" && eisenctl shot focus-exercises

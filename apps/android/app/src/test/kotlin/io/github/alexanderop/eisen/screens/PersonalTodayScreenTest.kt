@@ -123,7 +123,7 @@ class PersonalTodayScreenTest {
         tap("Start workout")
         tap("All exercises")
         tap("Bench Press")
-        tap("Back")
+        tap("Hide workout")
         tap("Resume workout")
         has("Bench Press", "SET 1 OF 5")
     }

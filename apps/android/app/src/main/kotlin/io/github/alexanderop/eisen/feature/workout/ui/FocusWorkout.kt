@@ -36,7 +36,7 @@ private enum class Panel { LIST, EDIT, LOAD, REVIEW }
 @Composable
 internal fun FocusWorkout(
     model: Model, run: Run, records: Set<String>, dispatch: (Msg) -> Unit,
-    selected: String?, onSelect: (String) -> Unit, onAdd: () -> Unit, onOverview: () -> Unit, onWarmup: () -> Unit,
+    selected: String?, onSelect: (String) -> Unit, onAdd: () -> Unit, onReplace: (String) -> Unit, onOverview: () -> Unit, onWarmup: () -> Unit,
 ) {
     val workout = run.workout
     val logs = workout.exercises
@@ -51,6 +51,14 @@ internal fun FocusWorkout(
     val previous = rest?.set ?: log.sets.indexOfLast { it != null }.takeIf { it >= 0 }
     val history = remember(model.state.history, log.id) { lastTime(model.state.history, log.id) }
     val image = findExercise(model, log.id)?.image
+    val inline = !log.timed && next >= 0 && rest == null
+    val unit = workout.unit
+    val fresh = logs.all { !isStarted(it) } && model.state.history.isEmpty()
+    val firstRest = model.state.history.isEmpty() && logs.sumOf { entry -> entry.sets.count { it != null } } == 1
+    val draft = rememberSaveable(workout.id, log.id, next, log.weight, rest != null, saver = SetDraft.Saver) {
+        SetDraft(log.repFloor ?: log.targetReps ?: lastReps(model.state.history, log.id, next)?.coerceIn(0, MAX_LOGGED_REPS) ?: FIRST_MAX_REPS,
+            log.weight, previous == null)
+    }
     fun send(event: WorkoutEvent) = dispatch(Msg.Workout(event))
     fun edit(set: Int) {
         editing = set
@@ -62,7 +70,7 @@ internal fun FocusWorkout(
         panel = null
     }
     // A bounce on Log must not hit End rest or Next in the same position.
-    var lastPrimary by remember { mutableLongStateOf(-SET_TAP_GUARD_MILLIS) }
+    var lastPrimary by remember(log.id, log.sets.size) { mutableLongStateOf(-SET_TAP_GUARD_MILLIS) }
     fun primary() {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastPrimary < SET_TAP_GUARD_MILLIS) return
@@ -71,8 +79,7 @@ internal fun FocusWorkout(
             rest != null -> dispatch(Msg.Rest.Dismiss)
             next < 0 && following != null -> select(following.id)
             next < 0 -> panel = Panel.REVIEW
-            !log.timed && (log.targetReps == null || log.repFloor != null ||
-                (previous == null && history == null && log.equipment != Equipment.BODYWEIGHT)) -> edit(next)
+            inline -> dispatch(Msg.WorkoutScreen.LogSet(log.id, next, draft.reps, draft.weight, draft.remaining))
             else -> send(WorkoutEvent.TapSet(index, next))
         }
     }
@@ -80,18 +87,16 @@ internal fun FocusWorkout(
     // Only the open sheet should expose its actions, especially when it also contains effort choices.
     Column(Modifier.fillMaxSize().background(EisenColors.Background).windowInsetsPadding(WindowInsets.safeDrawing)
         .then(if (panel != null) Modifier.clearAndSetSemantics { } else Modifier)) {
+        val large = largeText()
         Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { dispatch(Msg.Nav.CloseWorkout) }) { Icon(Icons.ChevronDown, "Back") }
-            Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Elapsed(model.now, workout.startedAt)
+            TextButton(onClick = { dispatch(Msg.Nav.CloseWorkout) }, modifier = if (large) Modifier.weight(1f) else Modifier) {
+                Text("Hide workout", maxLines = 1, autoSize = TextAutoSize.StepBased(12.sp, 15.sp))
+            }
+            if (!large) {
+                Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Elapsed(model.now, workout.startedAt)
+            }
             TextButton(onClick = { panel = Panel.REVIEW }) { Text("Finish", fontWeight = FontWeight.Bold) }
-        }
-        val alternate = if (rest == null && next >= 0 && !log.timed) {
-            if (log.targetReps != null) "Different reps"
-            else lastReps(model.state.history, log.id, next)?.let { "Log ${counted(it, "rep")}" }
-        } else null
-        fun alternative() {
-            if (log.targetReps != null) edit(next) else send(WorkoutEvent.TapSet(index, next))
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
             val compact = maxHeight < 680.dp || largeText()
@@ -104,16 +109,33 @@ internal fun FocusWorkout(
             }
             val showArt = !largeText() && (maxHeight >= 680.dp || (few && maxHeight >= 560.dp))
             // Leave a reachable list in landscape and at very large font sizes.
-            val short = maxHeight < 480.dp || (largeText() && maxHeight < 610.dp)
-            val layout = if (short) Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight) else Modifier.fillMaxSize()
+            val short = maxHeight < 480.dp || largeText()
+            val scroll = key(log.id, next, rest != null) { rememberScrollState() }
+            val layout = if (short) Modifier.verticalScroll(scroll).heightIn(min = maxHeight) else Modifier.fillMaxSize()
+            val stacked = large || maxWidth < 300.dp
             Column(layout) {
-                ExerciseProgress(logs, index, following, compact) { panel = Panel.LIST }
+                if (stacked) ExerciseProgress(logs, index, following, compact) { panel = Panel.LIST }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly) {
+                    if (!stacked) Box(Modifier.weight(1f)) {
+                        ExerciseProgress(logs, index, following, compact) { panel = Panel.LIST }
+                    }
+                    if (log.sets.size < MAX_SETS) TextButton(onClick = { send(WorkoutEvent.AddSet(log.id)) }) { Text("Add set") }
+                    if (next >= 0 && following != null) TextButton(onClick = {
+                        dispatch(Msg.WorkoutScreen.SettleNow)
+                        send(WorkoutEvent.Defer(index))
+                        select(following.id)
+                    }) { Text("Do later") }
+                }
                 Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(log.name, Modifier.fillMaxWidth().semantics { heading() }, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             fontSize = if (compact) 24.sp else 30.sp, lineHeight = if (compact) 27.sp else 34.sp,
                             fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
                         val summary = when {
+                            fresh && !log.timed -> if (log.equipment == Equipment.BODYWEIGHT) "Adjust reps to match your set" else "Check your weight and adjust reps"
+                            rest != null && firstRest -> "You can edit your set during rest"
+                            next < 0 && model.state.history.isEmpty() && logs.count { isDone(it) } == 1 -> "Continue or add another set"
                             log.light -> "Lighter session · Usual plan resumes next time"
                             log.repFloor != null -> "${counted(log.sets.size, "set")} · ${log.goalText()} per set"
                             history != null -> "Last time · $history"
@@ -123,25 +145,28 @@ internal fun FocusWorkout(
                             log.targetReps == null -> "Max reps"
                             else -> "${counted(log.sets.size, "set")} · ${counted(log.targetReps, "rep")}"
                         }
+                        if (large) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(workout.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Elapsed(model.now, workout.startedAt)
+                        }
                         Text(summary, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium,
-                            maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                            maxLines = if (compact && !large) 1 else 3, overflow = TextOverflow.Ellipsis)
                         if (log.id in records) Text("New record", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
                     }
-                    if (next < 0 && log.sets.size < MAX_SETS) {
-                        TextButton(onClick = { send(WorkoutEvent.AddSet(log.id)) }) { Text("Add set") }
-                    } else if (showArt && image != null) {
-                        ExerciseTile(image, log.name, size = if (few && !compact) 116.dp else 80.dp)
+                    if (showArt && image != null) ExerciseTile(image, log.name, size = 72.dp)
+                }
+                val sets: @Composable ColumnScope.() -> Unit = {
+                    key(log.id) {
+                        FocusSets(log, workout.unit, next, model.settings.trackRir,
+                            if (short) Modifier.height(150.dp) else Modifier.weight(1f), follow = !short) { set ->
+                            if (log.timed && log.sets[set] == null) send(WorkoutEvent.TapSet(index, set)) else edit(set)
+                        }
                     }
                 }
-                key(log.id) {
-                    FocusSets(log, workout.unit, next, model.settings.trackRir,
-                        if (short) Modifier.height(190.dp) else Modifier.weight(1f)) { set ->
-                        if (log.timed && log.sets[set] == null) send(WorkoutEvent.TapSet(index, set)) else edit(set)
-                    }
-                }
+                if (!short) sets()
                 Column(
                     Modifier.fillMaxWidth().heightIn(min = controlsHeight)
-                        .padding(vertical = if (compact) 6.dp else 12.dp),
+                        .padding(vertical = if (compact) 2.dp else 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
                     if (rest != null) {
@@ -154,7 +179,9 @@ internal fun FocusWorkout(
                             EffortChoices(rirOf(log, previous)) { send(WorkoutEvent.RateSet(index, previous, it)) }
                         }
                     } else {
-                        Target(log, next, following, model, compact) { panel = Panel.LOAD }
+                        if (inline) key(log.id, next) {
+                            SetInputs(log, next, draft, model, compact)
+                        } else Target(log, next, following, model) { panel = Panel.LOAD }
                         if (next < 0 && model.settings.trackRir && canRate(log, log.sets.lastIndex)) {
                             Text("Last set · How many more reps could you do?", style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(vertical = 6.dp))
@@ -163,31 +190,21 @@ internal fun FocusWorkout(
                         if (next < 0 && workout.routineId == FREE_WORKOUT) {
                             TextButton(onClick = onAdd) { Text("Add exercise") }
                         }
-                        if (next >= 0) {
-                            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                FocusAction("Change weight", Modifier.weight(1f), pencil = true) { panel = Panel.LOAD }
-                                if (alternate != null && previous != null) {
-                                    FocusAction(alternate, Modifier.weight(1.15f), onClick = ::alternative)
-                                }
-                            }
-                        }
                     }
                 }
+                if (short) sets()
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (previous != null) {
-                FocusAction("Edit set ${previous + 1}", Modifier.weight(1f), pencil = true) { edit(previous) }
-            } else if (alternate != null) {
-                FocusAction(alternate, Modifier.weight(1f), onClick = ::alternative)
+            if (previous != null && !inline) {
+                FocusAction("Edit set ${previous + 1}", Modifier.weight(1f)) { edit(previous) }
             }
             val title = when {
                 rest != null -> "End rest"
                 next < 0 -> following?.let { "Next · ${it.name}" } ?: "Review workout"
                 log.timed -> "Start hold"
-                log.targetReps == null || log.repFloor != null -> "Enter reps"
-                else -> "Log ${counted(log.targetReps, "rep")}"
+                else -> "Log ${fmtLoad(log.equipment, draft.weight, unit)} × ${counted(draft.reps, "rep")}"
             }
             Button(
                 onClick = ::primary, modifier = Modifier.weight(1.15f).heightIn(min = 56.dp),
@@ -208,8 +225,10 @@ internal fun FocusWorkout(
     when (panel) {
         Panel.LIST -> ExerciseList(workout, index, model, ::select, ::close, onOverview, onWarmup,
             add = { close(); onAdd() },
+            replace = { close(); onReplace(log.id) },
+            move = { from, to -> send(WorkoutEvent.Move(from, to, inWorkoutOrder = true)) },
             addSet = { close(); send(WorkoutEvent.AddSet(log.id)) })
-        Panel.EDIT, Panel.LOAD -> FocusEditor(log, index, if (panel == Panel.EDIT) editing else null, model, run.lastRir, ::send, ::close)
+        Panel.EDIT, Panel.LOAD -> FocusEditor(log, index, if (panel == Panel.EDIT) editing else null, model, run.lastRir, ::send, { dispatch(Msg.WorkoutScreen.ClearSet(log.id, editing)) }, ::close)
         Panel.REVIEW -> WorkoutReview(workout, ::close) {
             close()
             send(WorkoutEvent.FinishReviewed)
@@ -226,24 +245,24 @@ private fun Elapsed(now: Long, start: Long) {
 }
 
 @Composable
-private fun FocusAction(title: String, modifier: Modifier, pencil: Boolean = false, onClick: () -> Unit) {
+private fun FocusAction(title: String, modifier: Modifier, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick, modifier = modifier.heightIn(min = 56.dp),
         shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
         border = BorderStroke(1.dp, EisenColors.MutedForeground.copy(alpha = .35f)),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
     ) {
-        if (pencil && !largeText()) Icon(Icons.Pencil, null, Modifier.padding(end = 6.dp).size(16.dp))
+        if (!largeText()) Icon(Icons.Pencil, null, Modifier.padding(end = 6.dp).size(16.dp))
         Text(title, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, maxLines = 2, autoSize = TextAutoSize.StepBased(12.sp, 16.sp))
     }
 }
 
 @Composable
-private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: Model, compact: Boolean, edit: () -> Unit) {
+private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: Model, edit: () -> Unit) {
     val unit = model.settings.unit
     if (next < 0) {
         Eyebrow("Exercise complete", color = EisenColors.Primary)
-        Text(if (log.timed) holdText(longestHold(log)) else counted(totalReps(log), "rep"),
+        Text(if (log.timed) holdText(longestHold(log)) else "${counted(log.sets.size, "set")} · ${counted(totalReps(log), "rep")}",
             style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(vertical = 8.dp))
         Hint(following?.let { "Up next · ${it.name}" } ?: "All exercises complete")
         return
@@ -258,7 +277,7 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
             withStyle(SpanStyle(fontSize = .44.em)) { append(" ${unit.label}") }
         }
         withStyle(SpanStyle(fontSize = .64.em, color = EisenColors.MutedForeground)) { append(" × ") }
-        append(if (!log.timed && model.state.active?.routineId == FREE_WORKOUT) "reps" else log.goalText())
+        append(log.goalText())
     }
     Box(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -268,23 +287,7 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
     ) {
         Text(metric, fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = TextAutoSize.StepBased(16.sp, 50.sp))
     }
-    if (isPlateLoaded(log.equipment) && !log.timed) {
-        Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Change weight", onClick = edit)) {
-            if (!compact && log.equipment == Equipment.BARBELL && log.weight >= model.settings.bar) {
-                BarbellPlates(loadFor(log.weight, log.equipment, model.settings).plates,
-                    unit, Modifier.height(60.dp))
-            }
-            Text(platesText(log.weight, log.equipment, model.settings), Modifier.fillMaxWidth(),
-                color = EisenColors.MutedForeground, fontSize = 13.sp, textAlign = TextAlign.Center)
-        }
-        return
-    }
-    Hint(when {
-        log.timed -> "Tap Start hold when ready"
-        model.state.active?.routineId == FREE_WORKOUT -> "Enter the reps you completed"
-        log.targetReps == null -> "As many reps as you can"
-        else -> log.equipment.label
-    })
+    Hint("Tap Start hold when ready")
 }
 
 @Composable

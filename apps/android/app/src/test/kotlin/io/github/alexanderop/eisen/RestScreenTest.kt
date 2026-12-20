@@ -142,7 +142,8 @@ class RestScreenTest {
     @Test fun `a correction that makes no sense changes nothing`() {
         val step = resting()
         assertIgnored(step, WorkoutEvent.CorrectReps(1, 0, 5))
-        assertIgnored(step, WorkoutEvent.CorrectReps(1, 0, 6))
+        assertEquals(6, step.send(WorkoutEvent.CorrectReps(1, 0, 6)).workout.exercises[1].sets[0])
+        assertIgnored(step, WorkoutEvent.CorrectReps(1, 0, 101))
         assertIgnored(step, WorkoutEvent.CorrectReps(1, 0, -1))
         assertIgnored(step, WorkoutEvent.CorrectReps(1, 1, 3))
         assertIgnored(step, WorkoutEvent.CorrectReps(9, 0, 3))
@@ -251,13 +252,13 @@ class RestScreenTest {
         assertEquals(listOf(2.5, 5.0), weightChoices(Equipment.BODYWEIGHT, WeightUnit.LB, 45.0, 0.0).drop(1).take(2))
     }
 
-    @Test fun `the reps wheel runs to the target, or to 100 for a max-reps set`() {
-        assertEquals((0..5).toList(), repsChoices(5, 4))
-        assertEquals((0..100).toList(), repsChoices(null, 8))
+    @Test fun `the reps wheel allows up to 100 even on a planned set`() {
+        assertEquals((0..100).toList(), repsChoices(4))
+        assertEquals((0..100).toList(), repsChoices(8))
         // A count above it, from a saved file, is one more choice at the end, not a row per number up to it
         // (QA build 19: 9999999 reps built a wheel of ten million labels and the app ran out of memory).
-        assertEquals((0..100).toList() + 120, repsChoices(null, 120))
-        assertEquals(102, repsChoices(null, 9_999_999).size)
-        assertEquals(102, repsChoices(null, Int.MAX_VALUE).size)
+        assertEquals((0..100).toList() + 120, repsChoices(120))
+        assertEquals(102, repsChoices(9_999_999).size)
+        assertEquals(102, repsChoices(Int.MAX_VALUE).size)
     }
 }

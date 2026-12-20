@@ -120,14 +120,9 @@ const val MAX_BAR = 50.0
 /** The longest rest the settings take, in seconds. */
 const val MAX_REST_SECONDS = 3600
 
-/**
- * The counts the rest screen's reps wheel offers: 0 up to the target, or up to [MAX_LOGGED_REPS] for a
- * max-reps set, and [current] after them when it is more. Never more than one past the limit.
- */
-fun repsChoices(target: Int?, current: Int): List<Int> {
-    val top = minOf(target ?: MAX_LOGGED_REPS, MAX_LOGGED_REPS)
-    return (0..top).toList() + listOfNotNull(current.takeIf { it > top })
-}
+/** Actual reps can exceed the prescription. Preserve an older outlying value without growing the wheel. */
+fun repsChoices(current: Int): List<Int> =
+    (0..MAX_LOGGED_REPS).toList() + listOfNotNull(current.takeIf { it > MAX_LOGGED_REPS })
 
 /** [slot] within its limits: 1 to [MAX_SETS] sets, 1 to [MAX_REPS] reps, or a hold of [MIN_HOLD_SECONDS] to [MAX_HOLD_SECONDS]. */
 fun slotWithin(slot: Slot, timed: Boolean): Slot = slot.copy(

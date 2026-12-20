@@ -27,7 +27,6 @@ import io.github.alexanderop.eisen.feature.workout.isComplete
 import io.github.alexanderop.eisen.feature.workout.nextReps
 import io.github.alexanderop.eisen.feature.workout.nextRoutineId
 import io.github.alexanderop.eisen.feature.workout.outcome
-import io.github.alexanderop.eisen.feature.workout.repsChoices
 import io.github.alexanderop.eisen.feature.workout.rirOf
 import io.github.alexanderop.eisen.feature.workout.startProgress
 import io.github.alexanderop.eisen.feature.workout.prefilledRir
@@ -173,7 +172,7 @@ sealed interface WorkoutEvent {
     /**
      * Logs a set with a chosen count. Null clears it. Not for timed sets, whose count only the hold timer logs.
      * - A max-reps set: the answer to the reps question, see [Effect.AskReps].
-     * - A set with a target: a number picked on the set (0 to the target). An open set gets in one step what
+     * - A set with a target: a number picked on the set (0 to MAX_LOGGED_REPS). An open set gets in one step what
      *   tapping down to [reps] would give: the same feel, the rest for done or missed reps, no rest after
      *   the last set of the exercise. A logged one is corrected like [CorrectReps]: only the count changes,
      *   and a running rest stays as it is.
@@ -214,7 +213,7 @@ sealed interface WorkoutEvent {
 
     /** Additions belong to the running workout only. */
     data class AddSet(val id: String) : WorkoutEvent
-    data class AddExercise(val id: String) : WorkoutEvent
+    data class AddExercise(val id: String, val replaceId: String? = null) : WorkoutEvent
 
     /** The last exercise stays: a workout without exercises has nothing to finish. */
     data class RemoveExercise(val exercise: Int) : WorkoutEvent
@@ -223,7 +222,7 @@ sealed interface WorkoutEvent {
     data class Defer(val exercise: Int) : WorkoutEvent
 
     /** Moves an open exercise in the order the screen shows the open ones ([order] with nothing settling). */
-    data class Move(val from: Int, val to: Int) : WorkoutEvent
+    data class Move(val from: Int, val to: Int, val inWorkoutOrder: Boolean = false) : WorkoutEvent
 
     /** The exercise tapped last has settled: when it is started and not finished, it rises to the top. */
     data class Rise(val id: String) : WorkoutEvent
@@ -343,7 +342,15 @@ private fun running(run: Run, state: AppState, event: WorkoutEvent, env: Env): T
             val slot = defaultSlot(exercise)
             val added = if (workout.routineId != FREE_WORKOUT) slot else slot.copy(sets = 1, reps = slot.reps.takeIf { exercise.timed })
             val log = createLog(exercise, added, ready.progress, ready.settings.unit)
-            Transition(Session.Running(run.workout { it.copy(exercises = it.exercises + log) }), ready)
+            val replaced = event.replaceId
+            if (replaced == null) {
+                Transition(Session.Running(run.workout { it.copy(exercises = it.exercises + log) }), ready)
+            } else {
+                val original = workout.exercises.firstOrNull { it.id == replaced } ?: return null
+                if (isStarted(original)) return null
+                val changed = run.workout { w -> w.copy(exercises = w.exercises.map { if (it.id == replaced) log else it }) }
+                Transition(Session.Running(changed.copy(ranking = run.ranking - replaced)), ready)
+            }
         }
         is WorkoutEvent.RemoveExercise -> {
             val log = workout.exercises.getOrNull(event.exercise) ?: return null
@@ -509,7 +516,7 @@ private fun logReps(run: Run, state: AppState, event: WorkoutEvent.LogReps): Tra
     if (event.set !in log.sets.indices || log.timed) return null
     val target = log.targetReps
     if (target != null && event.reps != null) {
-        if (event.reps !in 0..target) return null
+        if (event.reps !in 0..MAX_LOGGED_REPS) return null
         // A logged set keeps its rest: the picker corrects it like the rest screen does.
         if (log.sets[event.set] != null) return correctReps(run, state, WorkoutEvent.CorrectReps(event.exercise, event.set, event.reps))
         return logCount(run, state, event.exercise, event.set, event.reps)
@@ -537,7 +544,7 @@ private fun enterReps(run: Run, state: AppState, event: WorkoutEvent.EnterReps):
 private fun correctReps(run: Run, state: AppState, event: WorkoutEvent.CorrectReps): Transition? {
     val log = run.workout.exercises.getOrNull(event.exercise) ?: return null
     val logged = log.sets.getOrNull(event.set) ?: return null
-    if (log.timed || event.reps == logged || event.reps !in repsChoices(log.targetReps, logged)) return null
+    if (log.timed || event.reps == logged || event.reps !in 0..MAX_LOGGED_REPS) return null
     val workout = run.workout.editLog(event.exercise) { withReps(it, event.set, event.reps) }
     return Transition(Session.Running(run.copy(workout = workout)), state)
 }
@@ -637,7 +644,7 @@ private fun setWorkingWeight(session: Session, state: AppState, event: WorkoutEv
 
 /** Moves an open exercise among the open ones. The finished ones keep their places in the log. */
 private fun move(run: Run, event: WorkoutEvent.Move): Run? {
-    val open = order(run, settling = null).filterNot { it.done }
+    val open = order(if (event.inWorkoutOrder) run.copy(arranged = true) else run, settling = null).filterNot { it.done }
     if (event.from !in open.indices || event.to !in open.indices || event.from == event.to) return null
     val moved = open.toMutableList().apply { add(event.to, removeAt(event.from)) }
     // The open exercises fill the places open exercises had, in the new order.

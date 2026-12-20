@@ -82,7 +82,7 @@ fun applyProgression(progress: Progress, workout: Workout, bar: Double, trackRir
             }
             null in log.sets -> record(PlanReason.OPEN)
             log.completedLoad() < log.weight -> record(PlanReason.LIGHTER)
-            log.sets.any { it != target } -> record(PlanReason.RANGE, base.copy(fails = 0, wins = 0))
+            log.sets.any { it != null && it < target } -> record(PlanReason.RANGE, base.copy(fails = 0, wins = 0))
             base.wins + 1 < rules.successes -> record(PlanReason.BUILD, base.copy(fails = 0, wins = base.wins + 1))
             else -> {
                 val earned = base.copy(fails = 0, wins = 0)

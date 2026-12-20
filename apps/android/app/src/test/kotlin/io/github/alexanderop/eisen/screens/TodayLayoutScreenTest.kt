@@ -84,13 +84,13 @@ class TodayLayoutScreenTest {
     @Test fun homeNeverReordersButAStationaryHoldStillOpensTheEditor() = with(app.screen) {
         inView("Start workout", "Weigh in")
         slide("Start workout", 0, "Weigh in")
-        gone("Save layout", "Log 5 reps")
+        gone("Save layout", "Log 80kg × 5 reps")
         assertNull(persistedState().todayLayout)
         hold("Start workout")
         has("Edit Workout in row 2, position 1")
         tap("Cancel editing")
         tap("Start workout")
-        has("Log 5 reps")
+        has("Log 80kg × 5 reps")
     }
 
     private fun Screen.dragInEditor(from: String, to: String) {
@@ -238,7 +238,7 @@ class TodayLayoutScreenTest {
         tab("Today")
         has("Resume workout")
         tap("Resume workout")
-        has("Log 5 reps")
+        has("Log 80kg × 5 reps")
     }
 
     @Test fun presetsSwapAndUndoAreDraftOnly() = with(app.screen) {

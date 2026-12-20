@@ -302,9 +302,10 @@ class WorkoutMachineTest {
         assertIgnored(corrected, LogReps(0, 0, 4))
     }
 
-    @Test fun `a picked count outside 0 to the target, or on a timed set, is ignored`() {
+    @Test fun `a picked count outside the logging limits, or on a timed set, is ignored`() {
         val running = started()
-        assertIgnored(running, LogReps(0, 0, 6))
+        assertEquals(6, running.send(LogReps(0, 0, 6)).workout.exercises.first().sets.first())
+        assertIgnored(running, LogReps(0, 0, 101))
         assertIgnored(running, LogReps(0, 0, -1))
         val plank = running.send(AddExercise("plank"))
         assertIgnored(plank, LogReps(4, 0, 30))
