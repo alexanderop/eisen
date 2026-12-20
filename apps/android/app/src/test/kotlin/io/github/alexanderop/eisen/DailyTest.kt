@@ -156,12 +156,15 @@ class DailyTest {
     }
 
     /** The whey made a daily from its entry of today. */
-    private fun made(): Step = logged().food(Msg.Food.NewDaily(listOf("e1"))).food(Msg.Food.SaveDaily("Shake"), id = "d1")
+    private fun made(): Step = logged().food(Msg.Food.NewDaily(listOf("e1")))
+        .food(Msg.Food.ToggleDailyDay(6)).food(Msg.Food.ToggleDailyDay(7))
+        .food(Msg.Food.SetDailyTime(450)).food(Msg.Food.SetDailyAuto(true))
+        .food(Msg.Food.SaveDaily("Shake"), id = "d1")
 
-    @Test fun `an entry made a daily keeps its food, amount and time, and today counts as done`() {
+    @Test fun `a weekday schedule asks first by default and automatic logging is opt in`() {
         val edit = logged().food(Msg.Food.NewDaily(listOf("e1"))).dailySheet as DailySheet.Edit
-        assertEquals("Whey" to 450, edit.name to edit.minute)
-        assertTrue(edit.doneToday && edit.auto && edit.days == EVERY_DAY)
+        assertEquals("Whey" to 480, edit.name to edit.minute)
+        assertTrue(!edit.auto && edit.days == (1..5).toList())
         val saved = made()
         val daily = saved.state.dailies.single()
         assertEquals(Daily("d1", "Shake", listOf(MealItem("own:whey", "Whey", 50.0, kcal = 190, protein = 39.0)), 450, EVERY_DAY, true, "2026-11-25"), daily)
@@ -176,7 +179,7 @@ class DailyTest {
 
     @Test fun `the sheet sets the time, the days, the mode and the amounts, and a save without a day does nothing`() {
         val edit = logged().food(Msg.Food.NewDaily(listOf("e1")))
-            .food(Msg.Food.SetDailyTime(1_000_000)).food(Msg.Food.ToggleDailyDay(7)).food(Msg.Food.ToggleDailyDay(9))
+            .food(Msg.Food.SetDailyTime(1_000_000)).food(Msg.Food.ToggleDailyDay(6)).food(Msg.Food.ToggleDailyDay(9))
             .food(Msg.Food.SetDailyAuto(false)).food(Msg.Food.SetDailyAmount(0, 30.0))
         val sheet = edit.dailySheet as DailySheet.Edit
         assertEquals(24 * 60 - 1, sheet.minute)
@@ -191,18 +194,21 @@ class DailyTest {
         edit.ignores(Msg.Food.RemoveDailyItem(3))
     }
 
-    @Test fun `a planned daily is ticked or skipped, and a skip can be undone`() {
+    @Test fun `a planned daily can be logged or skipped and either action undone`() {
         val planned = made().food(Msg.Food.CloseSheet).food(Msg.Food.Open, now = at(26, 7))
         assertEquals(listOf("d1"), plannedToday(planned.model).map { it.id })
         val ticked = planned.food(Msg.Food.LogDaily("d1"), now = at(26, 7, 5))
         assertEquals(listOf("daily:d1:2026-11-26" to at(26, 7, 5)), ticked.state.foodLog.drop(1).map { it.id to it.at })
         assertEquals(emptyList<Daily>(), plannedToday(ticked.model))
+        val undone = ticked.food(Msg.Food.UndoDaily, now = at(26, 7, 6))
+        assertEquals(planned.state.foodLog, undone.state.foodLog)
+        assertEquals(plannedToday(planned.model), plannedToday(undone.model))
         // Its time comes: nothing more.
         assertEquals(ticked.state.foodLog, ticked.food(Msg.Food.DailyTime, now = at(26, 7, 31)).state.foodLog)
         val skipped = planned.food(Msg.Food.SkipDaily("d1"), now = at(26, 7, 5))
         assertEquals(emptyList<Daily>(), plannedToday(skipped.model))
         assertEquals(planned.state.foodLog, skipped.food(Msg.Food.DailyTime, now = at(26, 8)).state.foodLog)
-        val back = skipped.food(Msg.Food.UndoSkipDaily, now = at(26, 7, 6))
+        val back = skipped.food(Msg.Food.UndoDaily, now = at(26, 7, 6))
         assertEquals(listOf("d1"), plannedToday(back.model).map { it.id })
         planned.ignores(Msg.Food.LogDaily("gone"), now = at(26, 7, 5))
     }

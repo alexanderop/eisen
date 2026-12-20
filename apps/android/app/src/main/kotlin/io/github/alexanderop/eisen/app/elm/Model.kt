@@ -424,20 +424,19 @@ data class Undo(
     val deletedTimer: DeletedTimerSession? = null,
     val deletedWod: DeletedWod? = null,
     val deletedOwn: DeletedOwn? = null,
-    /** A food entry swiped away. */
-    val deletedFoodEntry: DeletedFoodEntry? = null,
+    /** One diary entry or a whole meal removed together. */
+    val deletedFoodEntries: List<DeletedFoodEntry> = emptyList(),
     /** The id of the entry the last tap on "Again" logged. */
     val againEntry: String? = null,
     /** The entries the last meal or copied day logged, which its Undo takes back. */
     val addedEntries: AddedEntries = emptyList(),
     /** The weight deleted last. */
     val deletedWeight: DeletedWeight? = null,
-    /** The daily skipped last, and the day it was done on before. */
-    val skippedDaily: SkippedDaily? = null,
+    /** The most recent scheduled food logged or skipped, with its previous completion date. */
+    val dailyAction: DailyAction? = null,
 )
 
-/** Daily [id] skipped for today; [done] is the day it was done on before, which its Undo puts back. */
-data class SkippedDaily(val id: String, val done: String?)
+data class DailyAction(val id: String, val day: String, val previous: String?, val entries: Set<String>)
 
 /**
  * Health Connect sync. [enabled] is the lifter's switch, kept in an Android-only preference.

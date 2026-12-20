@@ -13,12 +13,12 @@ class FirstFoodScreenTest {
 
     @Test fun firstMealRequiresNoGoalOrSetup() = with(app.screen) {
         tab("Food")
-        has("Log your first meal", "Set a goal", "+ Add food", "Log weight")
-        gone("Meals · None yet", "Daily foods · None yet", "Goals · Not set")
+        has("Your first meal", "Set daily targets", "+ Add food", "Manage")
+        gone("Saved meals", "Schedules", "Weight", "Food diary")
         tap("+ Add food")
         tap("Put Banana on the plate")
-        tap("Log 105 kcal")
+        tap("Log 1 food · 105 kcal")
         has("105 kcal eaten", "Food diary", "Banana, 118 g, 105 kcal")
-        gone("Log your first meal")
+        gone("Your first meal")
     }
 }

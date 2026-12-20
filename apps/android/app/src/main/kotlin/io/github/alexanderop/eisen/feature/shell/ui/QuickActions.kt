@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -42,7 +44,12 @@ import io.github.alexanderop.eisen.feature.progress.ui.StepEntry
 internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-        FilledIconButton(onClick = { open = true }, modifier = Modifier.size(56.dp)) {
+        if (model.nav.tab == Tab.FOOD) {
+            FilledIconButton(onClick = { open = true }, modifier = Modifier.size(48.dp), shape = RoundedCornerShape(16.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground)) {
+                Icon(Icons.Plus, contentDescription = "Quick actions")
+            }
+        } else FilledIconButton(onClick = { open = true }, modifier = Modifier.size(56.dp)) {
             Icon(Icons.Plus, contentDescription = "Quick actions", modifier = Modifier.size(32.dp))
         }
     }

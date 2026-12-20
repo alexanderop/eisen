@@ -95,6 +95,8 @@ dependencies {
 
 // FixturesTest reads the fixtures of the verify-eisen skill: an edit to one of them runs the tests again.
 tasks.withType<Test>().configureEach {
+    // The full Robolectric suite retains Android resources across screens and exhausts the default worker heap.
+    maxHeapSize = "1536m"
     inputs.dir("../../../.claude/skills/verify-eisen/fixtures").withPropertyName("verifyFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
     // SmokeHandlesTest reads the release journey: an edit to eisenctl runs it again.
     inputs.file("../../../.claude/skills/verify-eisen/bin/eisenctl").withPropertyName("verifyDriver").withPathSensitivity(PathSensitivity.RELATIVE)

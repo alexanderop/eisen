@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +49,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.DailySheet
+import io.github.alexanderop.eisen.app.elm.knownFoods
+import io.github.alexanderop.eisen.app.elm.mealLook
+import io.github.alexanderop.eisen.feature.food.MAX_DAILIES
+import io.github.alexanderop.eisen.feature.food.iconOf
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.core.counted
@@ -77,16 +81,46 @@ internal fun dailyLine(daily: Daily): String = "${clockText(daily.minute)} · ${
 @Composable
 internal fun DailySheets(model: Model, sheet: DailySheet, dispatch: (Msg) -> Unit, close: () -> Unit) {
     when (sheet) {
-        DailySheet.All -> AllDailiesSheet(model.state.dailies, dispatch, close)
-        is DailySheet.Edit -> EditDailySheet(sheet, dispatch, close)
+        DailySheet.All -> AllDailiesSheet(model, dispatch, close)
+        is DailySheet.Edit -> EditDailySheet(model, sheet, dispatch, close)
     }
 }
 
 /** Every daily with its switch; a tap on one changes it. */
 @Composable
-private fun AllDailiesSheet(dailies: List<Daily>, dispatch: (Msg) -> Unit, close: () -> Unit) {
-    FoodSheet("Daily foods", close) {
-        if (dailies.isEmpty()) Text("No daily foods yet. Open something you eat every day in the log, then \"Log every day\".", color = EisenColors.MutedForeground)
+private fun AllDailiesSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    val dailies = model.state.dailies
+    var choose by rememberSaveable { mutableStateOf(false) }
+    if (choose) {
+        var query by rememberSaveable { mutableStateOf("") }
+        FoodSheet("Choose a food", { choose = false }) {
+            OutlinedTextField(value = query, onValueChange = { query = it.take(80) }, singleLine = true,
+                label = { Text("Search foods") }, leadingIcon = { Icon(Icons.Search, null) }, modifier = Modifier.fillMaxWidth())
+            val meals = model.state.meals.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            val foods = knownFoods(model).filter { it.name.contains(query.trim(), ignoreCase = true) }.take(30)
+            if (meals.isEmpty() && foods.isEmpty()) Text("No matching foods on this phone.")
+            for (meal in meals) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { dispatch(Msg.Food.ScheduleMeal(meal.id)) }
+                    .semantics { contentDescription = "Choose meal ${meal.name}" },
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MealPicture(mealLook(model, meal.items, meal))
+                    Text(meal.name)
+                }
+            }
+            for (food in foods) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { dispatch(Msg.Food.ScheduleFood(food.id)) }
+                    .semantics { contentDescription = "Choose ${food.name}" },
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RowIcon(iconOf(food))
+                    Text(food.name)
+                }
+            }
+        }
+        return
+    }
+    FoodSheet("Schedules", close) {
+        if (dailies.isEmpty()) Text("Plan foods for the days you choose. You decide when they count.", color = EisenColors.MutedForeground)
+        if (dailies.size < MAX_DAILIES) PrimaryButton("Schedule food") { choose = true }
         Column {
             dailies.forEachIndexed { index, daily ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)
@@ -117,50 +151,64 @@ private fun AllDailiesSheet(dailies: List<Daily>, dispatch: (Msg) -> Unit, close
 
 /** A daily made or changed: its name, its foods and their amounts, its time, its days, and whether it logs itself. */
 @Composable
-private fun EditDailySheet(sheet: DailySheet.Edit, dispatch: (Msg) -> Unit, close: () -> Unit) {
+private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg) -> Unit, close: () -> Unit) {
     var name by rememberSaveable(sheet.id) { mutableStateOf(sheet.name) }
     val items = sheet.rows.map { row -> row.amount?.let { itemWithAmount(row.saved, it) } ?: row.saved }
-    FoodSheet(if (sheet.id == null) "Log every day" else "Change daily", close) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(MAX_MEAL_NAME) },
-            label = { Text("Name") },
-            singleLine = true,
-            shape = SectionShape,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Section(if (sheet.rows.size > 1) "Foods" else "Food") {
-            sheet.rows.forEachIndexed { index, row ->
-                val item = items[index]
-                if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(item.name, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                            Text("${kcalText(item.kcal)} kcal · ${gramsText(item.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)
+    var editing by rememberSaveable(sheet.id) { mutableStateOf(false) }
+    FoodSheet(if (sheet.id == null) "Schedule food" else "Edit schedule", close) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { editing = !editing },
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            MealPicture(mealLook(model, items), 60.dp)
+            Column(Modifier.weight(1f)) {
+                Text(name, fontWeight = FontWeight.Bold)
+                Text(items.joinToString(" + ") { item ->
+                    item.amount?.let { amountText(it, item.unit) }?.let { "$it ${item.name}" } ?: item.name
+                }, color = EisenColors.MutedForeground, fontSize = 13.sp, maxLines = 2)
+            }
+            Text("Edit", color = EisenColors.Primary)
+        }
+        if (editing) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(MAX_MEAL_NAME) },
+                label = { Text("Name") },
+                singleLine = true,
+                shape = SectionShape,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Section(if (sheet.rows.size > 1) "Foods" else "Food") {
+                sheet.rows.forEachIndexed { index, row ->
+                    val item = items[index]
+                    if (index > 0) HorizontalDivider(color = EisenColors.Border)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.name, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                                Text("${kcalText(item.kcal)} kcal · ${gramsText(item.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                            }
+                            if (sheet.rows.size > 1) {
+                                IconButton(onClick = { dispatch(Msg.Food.RemoveDailyItem(index)) }) { Icon(Icons.Trash, contentDescription = "Remove ${item.name}") }
+                            }
                         }
-                        if (sheet.rows.size > 1) {
-                            IconButton(onClick = { dispatch(Msg.Food.RemoveDailyItem(index)) }) { Icon(Icons.Trash, contentDescription = "Remove ${item.name}") }
+                        val amount = row.amount
+                        if (amount != null) {
+                            Stepper(
+                                value = amount,
+                                onValueChange = { dispatch(Msg.Food.SetDailyAmount(index, it)) },
+                                step = 5.0,
+                                snap = 1.0,
+                                min = MIN_AMOUNT,
+                                max = MAX_AMOUNT,
+                                label = "amount of ${item.name}",
+                                format = { amountText(it, item.unit) },
+                            )
                         }
-                    }
-                    val amount = row.amount
-                    if (amount != null) {
-                        Stepper(
-                            value = amount,
-                            onValueChange = { dispatch(Msg.Food.SetDailyAmount(index, it)) },
-                            step = 5.0,
-                            snap = 1.0,
-                            min = MIN_AMOUNT,
-                            max = MAX_AMOUNT,
-                            label = "amount of ${item.name}",
-                            format = { amountText(it, item.unit) },
-                        )
                     }
                 }
             }
         }
-        Section("When") {
+        Section("Repeat") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     if (sheet.days.isEmpty()) "Pick a day" else daysText(sheet.days),
@@ -172,28 +220,28 @@ private fun EditDailySheet(sheet: DailySheet.Edit, dispatch: (Msg) -> Unit, clos
                 TimeButton(sheet.minute) { dispatch(Msg.Food.SetDailyTime(it)) }
             }
             DayPicker(sheet.days) { dispatch(Msg.Food.ToggleDailyDay(it)) }
+            if (sheet.days != (1..5).toList()) TextButton(onClick = {
+                for (day in 1..7) if ((day in sheet.days) != (day <= 5)) dispatch(Msg.Food.ToggleDailyDay(day))
+            }) { Text("Weekdays") }
         }
-        Section("Logging") {
-            ChoiceGroup(listOf(true, false), sheet.auto, label = { if (it) "Automatically" else "Ask me" }, onSelect = { dispatch(Msg.Food.SetDailyAuto(it)) })
+        Section("When should it count?") {
+            ChoiceGroup(listOf(false, true), sheet.auto, label = { if (it) "Automatically" else "Ask me" }, onSelect = { dispatch(Msg.Food.SetDailyAuto(it)) })
             Text(
                 if (sheet.auto) "Logs itself at ${clockText(sheet.minute)}. Until then it shows as planned on the day, to log early or skip."
-                else "Shows as planned from the morning. It only counts once you tick it.",
+                else "Appears as planned. Only counts when you tap Log.",
                 color = EisenColors.MutedForeground,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
             )
         }
-        val total = io.github.alexanderop.eisen.feature.food.totalsOf(items.map { io.github.alexanderop.eisen.feature.food.entryOfItem(it, "", 0, "") })
-        Text(
-            "${counted(items.size, "food")} · ${kcalText(total.kcal)} kcal · ${gramsText(total.protein)} protein each day",
-            Modifier.fillMaxWidth().padding(top = 4.dp),
-            color = EisenColors.MutedForeground,
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center,
-        )
-        PrimaryButton("Save daily", enabled = name.isNotBlank() && sheet.rows.isNotEmpty() && sheet.days.isNotEmpty()) { dispatch(Msg.Food.SaveDaily(name)) }
+        Column(Modifier.fillMaxWidth().clip(SectionShape).background(EisenColors.Muted).padding(14.dp)) {
+            Text("${daysText(sheet.days)} · ${clockText(sheet.minute)}", fontWeight = FontWeight.Bold)
+            val starts = if (sheet.id == null) "From tomorrow · " else ""
+            Text(starts + if (sheet.auto) "Logs automatically" else "Confirmation required", color = EisenColors.MutedForeground, fontSize = 14.sp)
+        }
+        PrimaryButton("Save schedule", enabled = name.isNotBlank() && sheet.rows.isNotEmpty() && sheet.days.isNotEmpty()) { dispatch(Msg.Food.SaveDaily(name)) }
         if (sheet.id != null) {
-            ConfirmButton("Delete daily", "Tap again to delete", onConfirm = { dispatch(Msg.Food.DeleteDaily(sheet.id)) }, modifier = Modifier.fillMaxWidth())
+            ConfirmButton("Remove schedule", "Tap again to delete", onConfirm = { dispatch(Msg.Food.DeleteDaily(sheet.id)) }, modifier = Modifier.fillMaxWidth())
             Text("What it logged keeps its numbers.", color = EisenColors.MutedForeground, fontSize = 13.sp)
         }
     }
@@ -256,20 +304,21 @@ internal fun TimeButton(minute: Int, onChange: (Int) -> Unit) {
     }
 }
 
-/** The seven days as round toggles in one row, Monday first, like an alarm's. */
+/** The seven days as toggles in one row, Monday first, like an alarm's. */
 @Composable
 private fun DayPicker(days: List<Int>, onToggle: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         DAY_NAMES.forEachIndexed { index, day ->
             val on = index + 1 in days
-            val container by animateColorAsState(if (on) EisenColors.Primary else EisenColors.Muted, label = "day")
-            val content by animateColorAsState(if (on) EisenColors.OnPrimary else EisenColors.MutedForeground, label = "day text")
+            val container by animateColorAsState(if (on) EisenColors.Primary.copy(alpha = 0.1f) else EisenColors.Muted, label = "day")
+            val content by animateColorAsState(if (on) EisenColors.Primary else EisenColors.MutedForeground, label = "day text")
             Box(
                 Modifier
                     .weight(1f)
                     .aspectRatio(1f)
                     .heightIn(min = 40.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(13.dp))
+                    .border(1.dp, if (on) EisenColors.Primary.copy(alpha = 0.45f) else EisenColors.Border, RoundedCornerShape(13.dp))
                     .background(container)
                     .toggleable(value = on, role = Role.Checkbox, onValueChange = { onToggle(index + 1) })
                     .semantics { contentDescription = day },

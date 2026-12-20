@@ -1,7 +1,9 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.feature.food.Daily
-import io.github.alexanderop.eisen.feature.food.EVERY_DAY
+import io.github.alexanderop.eisen.feature.food.MealItem
+import io.github.alexanderop.eisen.feature.food.entryOf
+import io.github.alexanderop.eisen.feature.food.startAmount
 import io.github.alexanderop.eisen.feature.food.MAX_AMOUNT
 import io.github.alexanderop.eisen.feature.food.MAX_DAILIES
 import io.github.alexanderop.eisen.feature.food.MAX_MEAL_ITEMS
@@ -66,6 +68,12 @@ internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
         val next = change(sheet)
         return if (next == sheet) model.only() else sheet(next).only()
     }
+    fun create(name: String, items: List<MealItem>): Next {
+        if (day == null || model.food.add != null || dailies.size >= MAX_DAILIES || items.isEmpty()) return model.only()
+        val rows = items.map { MealRow(it, it.amount) }
+        // New schedules start tomorrow. Changing an existing one keeps its time, days and confirmation choice.
+        return sheet(DailySheet.Edit(null, name, rows, 8 * 60, (1..5).toList(), auto = false)).only()
+    }
     return when (msg) {
         Msg.Food.OpenDailies -> if (day == null || model.food.add != null || current == DailySheet.All) model.only() else sheet(DailySheet.All).only()
         is Msg.Food.NewDaily -> {
@@ -74,8 +82,21 @@ internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
             if (picked.isEmpty()) return model.only()
             val minute = entryMinute(picked.first(), env.zone) ?: minuteOfDay(env.now, env.zone)
             val name = picked.singleOrNull()?.name ?: mealName(minute / 60, dailies.map { it.name })
-            val rows = picked.map { mealItemOf(it).let { item -> MealRow(item, item.amount) } }
-            sheet(DailySheet.Edit(null, name, rows, minute, EVERY_DAY, auto = true, doneToday = day == today)).only()
+            val portion = model.food.sheet as? FoodSheet.Amount
+            create(name, picked.map { entry ->
+                if (portion != null && portion.target == AmountFor.Entry(entry.id)) {
+                    mealItemOf(entryOf(portion.food, portion.amount, entry.id, entry.at, entry.day))
+                } else mealItemOf(entry)
+            })
+        }
+        is Msg.Food.ScheduleFood -> {
+            val food = knownFood(model, msg.foodId) ?: return model.only()
+            val amount = startAmount(food, model.state.foodLog)
+            create(food.name, listOf(mealItemOf(entryOf(food, amount, "", env.now, today))))
+        }
+        is Msg.Food.ScheduleMeal -> {
+            val meal = model.state.meals.firstOrNull { it.id == msg.mealId } ?: return model.only()
+            create(meal.name, meal.items)
         }
         is Msg.Food.EditDaily -> {
             val daily = dailies.firstOrNull { it.id == msg.id } ?: return model.only()
@@ -101,11 +122,10 @@ internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
             if (sheet.id != null && old == null) return sheet(null).only()
             if (old == null) {
                 if (dailies.size >= MAX_DAILIES) return model.only()
-                // Made of what was eaten today: today is done. Else it starts with its next time to come.
-                val from = if (sheet.doneToday) today else firstDay(sheet.minute, env.now, env.zone)
-                val daily = dailyWithin(Daily(env.newId(), msg.name, items, sheet.minute, sheet.days, sheet.auto, from)) ?: return model.only()
+                // Mark today complete even when scheduling from the catalog. Nothing is due before tomorrow.
+                val daily = dailyWithin(Daily(env.newId(), msg.name, items, sheet.minute, sheet.days, sheet.auto, today)) ?: return model.only()
                 sheet(DailySheet.All).withState { state ->
-                    state.copy(dailies = state.dailies + daily, dailyDone = if (sheet.doneToday) state.dailyDone + (daily.id to today) else state.dailyDone)
+                    state.copy(dailies = state.dailies + daily, dailyDone = state.dailyDone + (daily.id to today))
                 }.only()
             } else {
                 val daily = dailyWithin(old.copy(name = msg.name, items = items, minute = sheet.minute, days = sheet.days, auto = sheet.auto)) ?: return model.only()
@@ -124,26 +144,26 @@ internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
             val switched = if (msg.on) daily.copy(on = true, from = maxOf(daily.from, firstDay(daily.minute, env.now, env.zone))) else daily.copy(on = false)
             model.withState { state -> state.copy(dailies = state.dailies.map { if (it.id == daily.id) switched else it }) }.only()
         }
-        is Msg.Food.LogDaily -> {
-            val daily = plannedToday(model).firstOrNull { it.id == msg.id }
+        is Msg.Food.LogDaily, is Msg.Food.SkipDaily -> {
+            val log = msg is Msg.Food.LogDaily
+            val id = if (msg is Msg.Food.LogDaily) msg.id else (msg as Msg.Food.SkipDaily).id
+            val daily = plannedToday(model).firstOrNull { it.id == id }
             if (daily == null || day != today) return model.only()
-            val entries = entriesOfDaily(daily, today, env.now)
-            val felt = if (model.state.settings.haptics) listOf(Cmd.Ui(UiEvent.Haptic(Feel.TAP))) else emptyList()
-            model.withState { state -> state.copy(foodLog = state.foodLog + entries, dailyDone = state.dailyDone + (daily.id to today)) } and felt
+            val entries = if (log) entriesOfDaily(daily, today, env.now) else emptyList()
+            val action = DailyAction(id, today, model.state.dailyDone[id], entries.map { it.id }.toSet())
+            val text = if (log) "Logged ${daily.name}" else "Skipped ${daily.name} today"
+            val felt = if (log && model.state.settings.haptics) listOf(Cmd.Ui(UiEvent.Haptic(Feel.TAP))) else emptyList()
+            model.undo { it.copy(dailyAction = action) }
+                .withState { it.copy(foodLog = it.foodLog + entries, dailyDone = it.dailyDone + (id to today)) } and
+                felt + Cmd.Ui(UiEvent.Snackbar(text, actionLabel = "Undo", onAction = Msg.Food.UndoDaily, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
         }
-        is Msg.Food.SkipDaily -> {
-            val daily = plannedToday(model).firstOrNull { it.id == msg.id }
-            if (daily == null || day != today) return model.only()
-            model.undo { it.copy(skippedDaily = SkippedDaily(daily.id, model.state.dailyDone[daily.id])) }
-                .withState { state -> state.copy(dailyDone = state.dailyDone + (daily.id to today)) } and
-                Cmd.Ui(UiEvent.Snackbar("Skipped ${daily.name} today", actionLabel = "Undo", onAction = Msg.Food.UndoSkipDaily, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
-        }
-        Msg.Food.UndoSkipDaily -> {
-            val skipped = model.undo.skippedDaily ?: return model.only()
-            val back = model.undo { it.copy(skippedDaily = null) }
-            if (model.state.dailies.none { it.id == skipped.id }) return back.only()
+        Msg.Food.UndoDaily -> {
+            val action = model.undo.dailyAction ?: return model.only()
+            val back = model.undo { it.copy(dailyAction = null) }
+            if (model.state.dailyDone[action.id] != action.day) return back.only()
             back.withState { state ->
-                state.copy(dailyDone = skipped.done?.let { state.dailyDone + (skipped.id to it) } ?: (state.dailyDone - skipped.id))
+                val done = action.previous?.let { state.dailyDone + (action.id to it) } ?: (state.dailyDone - action.id)
+                state.copy(foodLog = state.foodLog.filterNot { it.id in action.entries }, dailyDone = done)
             }.let(::withDailies).only()
         }
         Msg.Food.DailyTime -> withDailies(model).only()

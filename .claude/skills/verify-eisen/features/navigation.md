@@ -11,7 +11,7 @@ eisenctl tap "Quick actions" && eisenctl has "Start workout" "Start timer" "Log 
 eisenctl tap "Start timer" && eisenctl wait Tabata && eisenctl back && eisenctl wait Routines
 eisenctl tap Exercises && eisenctl wait "Search exercises" && eisenctl shot exercises
 eisenctl tap "Hack Squat" && eisenctl wait Close && eisenctl shot detail && eisenctl tap Close
-eisenctl tab Food && eisenctl wait Goals && eisenctl has Meals "Daily foods" && eisenctl shot food
+eisenctl tab Food && eisenctl wait "Manage" && eisenctl shot food && eisenctl tap "Manage" && eisenctl has "Saved meals" "Schedules" && eisenctl tap "Close"
 eisenctl tab Progress && eisenctl wait History && eisenctl shot progress
 eisenctl tap Medals && eisenctl tab Today
 for i in 1 2 3 4; do eisenctl visible ".* workouts this week.*" 2> /dev/null && break; eisenctl scroll down; done
@@ -28,11 +28,11 @@ At large font scales check the timer duration, gram units, navigation labels and
 eisenctl launch --state food
 eisenctl font 1.3
 eisenctl tab Train && eisenctl tap Timer && eisenctl tap Timers && eisenctl wait Tabata && eisenctl shot timer-13
-eisenctl tab Food && eisenctl wait Calories && eisenctl shot food-13
+eisenctl tab Food && eisenctl wait "Manage" && eisenctl shot food-13
 eisenctl tab Progress && eisenctl wait History && eisenctl shot history-13
 eisenctl font 2.0
 eisenctl tab Train && eisenctl tap Timer && eisenctl tap Timers && eisenctl wait Tabata && eisenctl shot timer-20
-eisenctl tab Food && eisenctl wait Calories && eisenctl shot food-20
+eisenctl tab Food && eisenctl wait "Manage" && eisenctl shot food-20
 eisenctl tab Progress && eisenctl wait History && eisenctl shot history-20
 eisenctl doctor && eisenctl cleanup
 ```

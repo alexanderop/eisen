@@ -28,6 +28,7 @@ class WorkoutBonusScreenTest {
         tap("Done")
         app.restart()
         tab("Food")
+        tap("Macros")
         has("3,300 kcal left", "0 / 3,300 kcal")
         tap("+900 kcal workout bonus")
         has("Base goal", "2,400 kcal", "Today’s goal", "3,300 kcal")

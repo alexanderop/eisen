@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -67,6 +68,7 @@ import io.github.alexanderop.eisen.feature.food.Meal
 import io.github.alexanderop.eisen.feature.food.amountText
 import io.github.alexanderop.eisen.feature.food.gramsText
 import io.github.alexanderop.eisen.app.elm.items
+import io.github.alexanderop.eisen.feature.food.MAX_DAILIES
 import io.github.alexanderop.eisen.feature.food.MAX_MEALS
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.mealTotals
@@ -123,15 +125,21 @@ private fun PickSheet(model: Model, sheet: MealSheet.Pick, dispatch: (Msg) -> Un
                 }
             }
         }
+        PrimaryButton("Save meal", enabled = name.isNotBlank() && picked.isNotEmpty()) { dispatch(Msg.Food.SaveNewMeal(name, picture)) }
+        var showOthers by rememberSaveable { mutableStateOf(false) }
         if (others.isNotEmpty() && picked.size < MAX_MEAL_ITEMS) {
-            Eyebrow("More from this day")
+            TextButton(onClick = { showOthers = !showOthers }) {
+                Text("More from this day")
+                Icon(if (showOthers) Icons.ChevronUp else Icons.ChevronDown, null)
+            }
+        }
+        if (showOthers && others.isNotEmpty() && picked.size < MAX_MEAL_ITEMS) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (entry in others) {
                     PickRow(entry, entryIcon(model, entry), Icons.Plus, "Add ${entry.name}", EisenColors.Primary, dim = true) { dispatch(Msg.Food.TogglePick(entry.id)) }
                 }
             }
         }
-        PrimaryButton("Save meal", enabled = name.isNotBlank() && picked.isNotEmpty()) { dispatch(Msg.Food.SaveNewMeal(name, picture)) }
     }
 }
 
@@ -200,13 +208,31 @@ private fun PickRow(entry: FoodEntry, icon: FoodIcon, glyph: ImageVector, action
 @Composable
 private fun AllMealsSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) {
     val meals = model.state.meals
-    FoodSheet("Meals", close) {
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val meal = meals.firstOrNull { it.id == selected }
+    if (meal != null) {
+        FoodSheet(meal.name, close) {
+            MealPicture(mealLook(model, meal.items, meal))
+            Text(meal.items.joinToString(" + ") { item ->
+                item.amount?.let { "${amountText(it, item.unit)} ${item.name}" } ?: item.name
+            }, color = EisenColors.MutedForeground)
+            PrimaryButton("Log ${kcalText(mealTotals(meal).kcal)} kcal") { dispatch(Msg.Food.AddMeal(meal.id)) }
+            if (model.state.dailies.size < MAX_DAILIES) SecondaryButton("Schedule meal…") { dispatch(Msg.Food.ScheduleMeal(meal.id)) }
+            SecondaryButton("Edit meal") { dispatch(Msg.Food.EditMeal(meal.id)) }
+            ConfirmButton("Remove saved meal", "Tap again to delete", onConfirm = {
+                selected = null
+                dispatch(Msg.Food.DeleteMeal(meal.id))
+            }, modifier = Modifier.fillMaxWidth())
+        }
+        return
+    }
+    FoodSheet("Saved meals", close) {
         if (meals.isEmpty()) Text("No meals yet. Log what you eat together, then \"Save as meal\" under it.", color = EisenColors.MutedForeground)
         Column {
             meals.forEachIndexed { index, meal ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClickLabel = "Change") { dispatch(Msg.Food.EditMeal(meal.id)) }.padding(vertical = 8.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClickLabel = "Open saved meal") { selected = meal.id }.padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MealPicture(mealLook(model, meal.items, meal))

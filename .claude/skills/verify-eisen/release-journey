@@ -42,7 +42,7 @@ back
 
 # The Food tab, its add screen, the scanner (its own screen or the typed barcode, either way put away).
 tab Food
-wait "0 kcal eaten"
+wait "Your first meal"
 shot 04-food
 tap "\+ Add food"
 wait "Search foods"
@@ -83,8 +83,8 @@ tap "Save food"
 wait "Add .* kcal to the plate"
 has "Picture: Oats and muesli"
 tap "Add .* kcal to the plate"
-wait "Log .* kcal"
-tap "Log .* kcal"
+wait "Log 1 food · .* kcal"
+tap "Log 1 food · .* kcal"
 wait "Logged 1 food"
 shot 08-logged
 
@@ -98,8 +98,9 @@ phone label
 tap "Close"
 wait "Search foods"
 tap "Back"
-wait "More"
-tap "More"
+wait "Manage"
+tap "Manage"
+reach "Food data"
 wait "Food data"
 back
 

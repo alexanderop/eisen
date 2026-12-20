@@ -26,7 +26,7 @@ class NavigationScreenTest {
 
     @Test fun `the bar opens every tab`() {
         screen.tab("Food")
-        screen.has("Goals", "2,400 kcal left")
+        screen.has("Manage", "2,400 kcal left")
         screen.tab("Train")
         screen.tap("Timer")
         screen.has("WODs", "Timers")
@@ -104,18 +104,21 @@ class NavigationScreenTest {
 
     @Test fun `diary management is discoverable before saving a meal`() {
         screen.tab("Food")
-        // Tiles that say what they hold, not bare words: each reads its name and its count.
-        screen.has("Meals · None yet", "Daily foods · None yet", "Goals · 2,400 kcal")
-        screen.tap("Meals")
+        screen.has("Manage")
+        screen.gone("Saved meals", "Schedules", "Weight")
+        screen.tap("Manage")
+        screen.has("Saved meals", "0 saved", "Schedules", "Daily targets", "2,400 kcal · 160 g protein")
+        screen.tap("Saved meals")
         screen.has(Regex("No meals yet.*"))
         screen.tap("Close")
-        screen.tap("Daily foods")
-        screen.has(Regex("No daily foods yet.*"))
+        screen.tap("Manage")
+        screen.tap("Schedules")
+        screen.has("Schedule food")
     }
 
     @Test fun `the food card and the week strip open what they count`() {
         screen.tap("FOOD TODAY")
-        screen.has("Goals")
+        screen.has("Manage")
         screen.tab("Today")
         screen.tap("0 of 3 workouts this week. Opens Progress.")
         screen.has("History", "Strength")

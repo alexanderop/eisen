@@ -283,7 +283,7 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
         bottomBar = {
             val selected = if (tab == Tab.TIMER) Tab.WORKOUTS else tab
             if (selected in BAR_TABS && (tab != Tab.WORKOUTS || openRoutine(model) == null)) {
-                NavigationBar(containerColor = EisenColors.Card) {
+                NavigationBar(containerColor = if (selected == Tab.FOOD) EisenColors.Background else EisenColors.Card) {
                     for (item in BAR_TABS) {
                         if (item == Tab.FOOD) QuickActions(model, dispatch)
                         NavigationBarItem(
@@ -301,9 +301,9 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = EisenColors.OnPrimary,
+                                selectedIconColor = if (selected == Tab.FOOD) EisenColors.Primary else EisenColors.OnPrimary,
                                 selectedTextColor = EisenColors.Primary,
-                                indicatorColor = EisenColors.Primary,
+                                indicatorColor = if (selected == Tab.FOOD) EisenColors.Primary.copy(alpha = 0.11f) else EisenColors.Primary,
                                 unselectedIconColor = EisenColors.MutedForeground,
                                 unselectedTextColor = EisenColors.MutedForeground,
                             ),

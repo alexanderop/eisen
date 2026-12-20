@@ -91,7 +91,8 @@ class SettingsScreenTest {
         assertEquals(2450, persistedState().foodGoal.kcal)
         app.restart()
         tab("Food")
-        tap("Goals")
+        tap("Manage")
+        tap("Daily targets")
         has("calorie goal 2,450 kcal")
     }
 

@@ -151,7 +151,7 @@ internal fun FoodSheets(model: Model, dispatch: (Msg) -> Unit) {
     when (val sheet = model.food.sheet) {
         null -> Unit
         is FoodSheet.Amount -> AmountSheet(model, sheet, dispatch, close)
-        is FoodSheet.Quick -> QuickSheet(sheet.target, changing(model, sheet.target), minuteOfDay(model.now, model.zone), model.zone, dispatch, close)
+        is FoodSheet.Quick -> QuickSheet(sheet.target, model.state.dailies.size < MAX_DAILIES, changing(model, sheet.target), minuteOfDay(model.now, model.zone), model.zone, dispatch, close)
         is FoodSheet.Own -> OwnSheet(sheet, sheet.id?.let { id -> model.state.foods.firstOrNull { it.id == id } }, dispatch, close)
         FoodSheet.Goal -> NutritionGoalSheet(model, dispatch, close)
         is FoodSheet.Barcode -> BarcodeSheet(sheet.note, dispatch, close)
@@ -175,7 +175,8 @@ private fun changing(model: Model, target: AmountFor): io.github.alexanderop.eis
 internal fun confirmText(target: AmountFor, kcal: Int): String = when (target) {
     AmountFor.Log -> "Add ${kcalText(kcal)} kcal"
     AmountFor.Plate -> "Add ${kcalText(kcal)} kcal to the plate"
-    is AmountFor.Entry, is AmountFor.OnPlate -> "Save ${kcalText(kcal)} kcal"
+    is AmountFor.Entry -> "Save changes"
+    is AmountFor.OnPlate -> "Update selection"
 }
 
 /** A bottom sheet with a title and a close button, like the workout's. [full]: opens all the way, for the ones that type. */
@@ -291,13 +292,12 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
                 format = { amountText(it, food.unit) },
             )
         }
-        Text("${gramsText(adds.protein)} protein", color = EisenColors.MutedForeground)
+        Text("${kcalText(adds.kcal)} kcal · ${gramsText(adds.protein)} protein", fontWeight = FontWeight.SemiBold)
         val target = sheet.target
         if (target is AmountFor.Entry) TimeField(sheet.minute, minuteOfDay(model.now, model.zone)) { dispatch(Msg.Food.SetTime(it)) }
         PrimaryButton(confirmText(target, adds.kcal)) { dispatch(Msg.Food.ConfirmAmount) }
-        // Something eaten every day: logged by itself from now on, at this amount and time.
-        if (target is AmountFor.Entry && model.state.dailies.size < MAX_DAILIES) SecondaryButton("Log every day") { dispatch(Msg.Food.NewDaily(listOf(target.id))) }
-        if (target is AmountFor.OnPlate) SecondaryButton("Take off the plate") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
+        if (target is AmountFor.Entry) EntryActions(target, model.state.dailies.size < MAX_DAILIES, dispatch)
+        if (target is AmountFor.OnPlate) SecondaryButton("Remove from selection") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
         if (food.source == FoodSource.OWN && (target == AmountFor.Log || target == AmountFor.Plate)) {
             TextButton(onClick = { dispatch(Msg.Food.EditOwn(food.id)) }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Edit food", fontWeight = FontWeight.SemiBold)
@@ -331,7 +331,7 @@ private fun PictureButton(icon: FoodIcon, enabled: Boolean, onOpen: () -> Unit) 
  * [entry]: the quick entry or plate item it changes, null for a new one, which [target] logs or puts on the plate.
  */
 @Composable
-private fun QuickSheet(target: AmountFor, entry: io.github.alexanderop.eisen.feature.food.FoodEntry?, now: Int, zone: java.time.ZoneId, dispatch: (Msg) -> Unit, close: () -> Unit) {
+private fun QuickSheet(target: AmountFor, canSchedule: Boolean, entry: io.github.alexanderop.eisen.feature.food.FoodEntry?, now: Int, zone: java.time.ZoneId, dispatch: (Msg) -> Unit, close: () -> Unit) {
     var kcal by rememberSaveable { mutableIntStateOf(entry?.kcal ?: 0) }
     // -1: no time of its own (yet).
     var minute by rememberSaveable { mutableIntStateOf(entry?.let { entryMinute(it, zone) } ?: -1) }
@@ -356,7 +356,22 @@ private fun QuickSheet(target: AmountFor, entry: io.github.alexanderop.eisen.fea
         PrimaryButton(confirmText(target, kcal), enabled = kcal > 0) {
             dispatch(Msg.Food.SaveQuick(kcal, protein.takeIf { it > 0 }, name, minute.takeIf { it >= 0 && target is AmountFor.Entry }))
         }
-        if (target is AmountFor.OnPlate) SecondaryButton("Take off the plate") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
+        if (target is AmountFor.Entry) EntryActions(target, canSchedule, dispatch)
+        if (target is AmountFor.OnPlate) SecondaryButton("Remove from selection") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
+    }
+}
+
+@Composable
+private fun EntryActions(target: AmountFor.Entry, canSchedule: Boolean, dispatch: (Msg) -> Unit) {
+    if (canSchedule) SecondaryButton("Schedule this food…") { dispatch(Msg.Food.NewDaily(listOf(target.id))) }
+    RemoveFromDiary { dispatch(Msg.Food.DeleteEntry(target.id)) }
+}
+
+@Composable
+internal fun RemoveFromDiary(onRemove: () -> Unit) {
+    TextButton(onClick = onRemove, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Icon(Icons.Trash, null, tint = EisenColors.Destructive)
+        Text("Remove from diary", Modifier.padding(start = 8.dp), color = EisenColors.Destructive)
     }
 }
 

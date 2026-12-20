@@ -643,6 +643,7 @@ sealed interface Msg {
 
         /** A swipe: gone at once, with Undo. */
         data class DeleteEntry(val id: String) : Food
+        data class DeleteGroup(val ids: List<String>) : Food
         data object UndoDeleteEntry : Food
 
         /** A chip of "Again": one tap logs [foodId] at [amount] again, with Undo. */
@@ -824,11 +825,13 @@ sealed interface Msg {
 
         // Dailies, see [DailySheet] and [io.github.alexanderop.eisen.feature.food.Daily]
 
-        /** "Daily foods": every daily, each to switch on or off, change or delete. */
+        /** "Schedules": every daily, each to switch on or off, change or delete. */
         data object OpenDailies : Food
 
-        /** "Log every day" on an entry or under a group of the timeline: a new daily of entries [ids] of the day shown. */
+        /** Schedule an entry or group from the diary for the day shown. */
         data class NewDaily(val ids: List<String>) : Food
+        data class ScheduleFood(val foodId: String) : Food
+        data class ScheduleMeal(val mealId: String) : Food
 
         /** A daily in the list: its sheet to change it opens. */
         data class EditDaily(val id: String) : Food
@@ -863,8 +866,8 @@ sealed interface Msg {
         /** "Skip" on a planned daily of today: it logs nothing today, with Undo. */
         data class SkipDaily(val id: String) : Food
 
-        /** Undo of [SkipDaily]: the daily is planned again. */
-        data object UndoSkipDaily : Food
+        /** Undo of [LogDaily] or [SkipDaily] restores the pending schedule. */
+        data object UndoDaily : Food
 
         /** The time of a daily that logs itself has come while the app shows, see [Sub.DailyClock]. */
         data object DailyTime : Food

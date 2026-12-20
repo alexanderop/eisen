@@ -17,7 +17,7 @@ and its −15s / +15s; at 1.5 the countdown was smaller than the text around it)
   its common foods and the plate pinned at the bottom, the add sheet of an item of the plate with its chips, grams and
   "Save" button, the sheet of a new meal ("Save as meal"), and the Food section of Progress › History › Summary with its seven
   bars, each a tap target. Settings is reached by the gear on Home.
-- `layout-weight` the weekly check-in on top of the Food tab with Take and Keep, the weight card with `Log weight`, the
+- `layout-weight` the weekly check-in in Manage with Take and Keep, the Weight row in Manage, the
   weight sheet with its day, its number and Save, and Progress › Body with its range, chart, three
   numbers and `Log weight`.
 - `layout-food-label` the add screen's `Label` under the search, the sheet with `Take a photo` and `Choose a
@@ -49,19 +49,20 @@ eisenctl font 1.0
 eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 11-home
 for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add food" && eisenctl small && eisenctl shot 11b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl tap "Show week" && eisenctl tap "Macros" && eisenctl visible "Hide week" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add food" "Quick kcal" && eisenctl small && eisenctl shot 11c-food
-for i in 1 2 3; do eisenctl visible "Set a goal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Set a goal" "Carbs 0 g" "Fat 0 g" && eisenctl small
+eisenctl tap "FOOD TODAY" && eisenctl wait "Your first meal" && eisenctl tap "Show week" && eisenctl visible "Hide week" "Previous week" ".*, today" "Manage" "Your first meal" "Scan" "\+ Add food" "Quick kcal" && eisenctl small && eisenctl shot 11c-food
+for i in 1 2 3; do eisenctl visible "Set daily targets" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Set daily targets" && eisenctl small
 eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 11d-add
 for i in 1 2 3; do eisenctl visible "Put Banana on the plate" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 105 kcal" && eisenctl visible "Plate, 1 food · 105 kcal" "Clear" "Log 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl small && eisenctl shot 11e-add-plate
-eisenctl tap "Plate, 1 food · 105 kcal" && eisenctl wait "Banana, 118 g, 105 kcal" && eisenctl visible "Banana, 118 g, 105 kcal" "Log 105 kcal" && eisenctl small
-eisenctl tap "Banana, 118 g, 105 kcal" && eisenctl wait "Save 105 kcal" && eisenctl visible "Banana" "Picture: Banana" "89 kcal · 1.1 g protein" "½ = 59 g" "1 serving 118 g" "2 = 236 g" "amount 118 g" "Save 105 kcal" && eisenctl small && eisenctl shot 11f-plate-item
-eisenctl tap "Save 105 kcal" && eisenctl wait "Log 105 kcal" && eisenctl tap "Log 105 kcal" && eisenctl wait "Logged 1 food"
+eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl visible "Plate, 1 food · 105 kcal" "Edit portions" "Log 1 food · 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl small && eisenctl shot 11e-add-plate
+eisenctl tap "Plate, 1 food · 105 kcal" && eisenctl wait "Banana, 118 g, 105 kcal" && eisenctl visible "Banana, 118 g, 105 kcal" "Done" && eisenctl small
+eisenctl tap "Banana, 118 g, 105 kcal" && eisenctl wait "Update selection" && eisenctl visible "Banana" "Picture: Banana" "89 kcal · 1.1 g protein" "½ = 59 g" "1 serving 118 g" "2 = 236 g" "amount 118 g" "Update selection" && eisenctl small && eisenctl shot 11f-plate-item
+eisenctl tap "Update selection" && eisenctl tap "Done" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl tap "Log 1 food · 105 kcal" && eisenctl wait "Logged 1 food"
+eisenctl tap "Manage"
 for i in 1 2 3 4; do eisenctl visible "Save as meal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Save as meal" && eisenctl wait "Save meal"
 eisenctl visible "New meal" "Name of the meal" "Banana" "1 food · 105 kcal · 1 g protein" "Save meal" "Close" && eisenctl small && eisenctl shot 11g-meal-sheet
-eisenctl tap "Close" && eisenctl wait "Save as meal" && eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl visible "Back" "Finish" "More options" "Hack Squat" && eisenctl small && eisenctl shot 12-workout
 eisenctl tap "5" 1 && eisenctl wait "Set 1 of 5 done" && eisenctl visible "[0-9]:[0-9]{2}" "Rest 15 seconds less" "Rest 15 seconds longer" "Minimise rest timer" "Next set" && eisenctl small
 eisenctl texts | awk -F'\t' '/^text=[0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); clock = c[5] - c[3] } /^text=of [0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); body = c[5] - c[3] } END { exit !(clock >= 3 * body) }'
@@ -100,19 +101,20 @@ eisenctl font 1.3
 eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 21-home
 for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add food" && eisenctl small && eisenctl shot 21b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl tap "Show week" && eisenctl tap "Macros" && eisenctl visible "Hide week" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add food" "Quick kcal" && eisenctl small && eisenctl shot 21c-food
-for i in 1 2 3; do eisenctl visible "Set a goal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Set a goal" "Carbs 0 g" "Fat 0 g" && eisenctl small
+eisenctl tap "FOOD TODAY" && eisenctl wait "Your first meal" && eisenctl tap "Show week" && eisenctl visible "Hide week" "Previous week" ".*, today" "Manage" "Your first meal" "Scan" "\+ Add food" "Quick kcal" && eisenctl small && eisenctl shot 21c-food
+for i in 1 2 3; do eisenctl visible "Set daily targets" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Set daily targets" && eisenctl small
 eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 21d-add
 for i in 1 2 3; do eisenctl visible "Put Banana on the plate" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 105 kcal" && eisenctl visible "Plate, 1 food · 105 kcal" "Clear" "Log 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl small && eisenctl shot 21e-add-plate
-eisenctl tap "Plate, 1 food · 105 kcal" && eisenctl wait "Banana, 118 g, 105 kcal" && eisenctl visible "Banana, 118 g, 105 kcal" "Log 105 kcal" && eisenctl small
-eisenctl tap "Banana, 118 g, 105 kcal" && eisenctl wait "Save 105 kcal" && eisenctl visible "Banana" "Picture: Banana" "89 kcal · 1.1 g protein" "½ = 59 g" "1 serving 118 g" "2 = 236 g" "amount 118 g" "Save 105 kcal" && eisenctl small && eisenctl shot 21f-plate-item
-eisenctl tap "Save 105 kcal" && eisenctl wait "Log 105 kcal" && eisenctl tap "Log 105 kcal" && eisenctl wait "Logged 1 food"
+eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl visible "Plate, 1 food · 105 kcal" "Edit portions" "Log 1 food · 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl small && eisenctl shot 21e-add-plate
+eisenctl tap "Plate, 1 food · 105 kcal" && eisenctl wait "Banana, 118 g, 105 kcal" && eisenctl visible "Banana, 118 g, 105 kcal" "Done" && eisenctl small
+eisenctl tap "Banana, 118 g, 105 kcal" && eisenctl wait "Update selection" && eisenctl visible "Banana" "Picture: Banana" "89 kcal · 1.1 g protein" "½ = 59 g" "1 serving 118 g" "2 = 236 g" "amount 118 g" "Update selection" && eisenctl small && eisenctl shot 21f-plate-item
+eisenctl tap "Update selection" && eisenctl tap "Done" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl tap "Log 1 food · 105 kcal" && eisenctl wait "Logged 1 food"
+eisenctl tap "Manage"
 for i in 1 2 3 4; do eisenctl visible "Save as meal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Save as meal" && eisenctl wait "Save meal"
 eisenctl visible "New meal" "Name of the meal" "Banana" "1 food · 105 kcal · 1 g protein" "Save meal" "Close" && eisenctl small && eisenctl shot 21g-meal-sheet
-eisenctl tap "Close" && eisenctl wait "Save as meal" && eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl visible "Back" "Finish" "More options" "Hack Squat" && eisenctl small && eisenctl shot 22-workout
 eisenctl tap "5" 1 && eisenctl wait "Set 1 of 5 done" && eisenctl visible "[0-9]:[0-9]{2}" "Rest 15 seconds less" "Rest 15 seconds longer" "Minimise rest timer" "Next set" && eisenctl small
 eisenctl texts | awk -F'\t' '/^text=[0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); clock = c[5] - c[3] } /^text=of [0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); body = c[5] - c[3] } END { exit !(clock >= 3 * body) }'
@@ -151,19 +153,20 @@ eisenctl font 2.0
 eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 31-home
 for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add food" && eisenctl small && eisenctl shot 31b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "0 kcal eaten" && eisenctl tap "Show week" && eisenctl tap "Macros" && eisenctl visible "Hide week" "Previous week" ".*, today" "More" "0 kcal eaten" "Scan" "\+ Add food" "Quick kcal" && eisenctl small && eisenctl shot 31c-food
-for i in 1 2 3; do eisenctl visible "Set a goal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Set a goal" "Carbs 0 g" "Fat 0 g" && eisenctl small
+eisenctl tap "FOOD TODAY" && eisenctl wait "Your first meal" && eisenctl tap "Show week" && eisenctl visible "Hide week" "Previous week" ".*, today" "Manage" "Your first meal" "Scan" "\+ Add food" "Quick kcal" && eisenctl small && eisenctl shot 31c-food
+for i in 1 2 3; do eisenctl visible "Set daily targets" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Set daily targets" && eisenctl small
 eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 31d-add
 for i in 1 2 3; do eisenctl visible "Put Banana on the plate" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 105 kcal" && eisenctl visible "Plate, 1 food · 105 kcal" "Clear" "Log 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl small && eisenctl shot 31e-add-plate
-eisenctl tap "Plate, 1 food · 105 kcal" && eisenctl wait "Banana, 118 g, 105 kcal" && eisenctl visible "Banana, 118 g, 105 kcal" "Log 105 kcal" && eisenctl small
-eisenctl tap "Banana, 118 g, 105 kcal" && eisenctl wait "Save 105 kcal" && eisenctl visible "Banana" "Picture: Banana" "89 kcal · 1.1 g protein" "½ = 59 g" "1 serving 118 g" "2 = 236 g" "amount 118 g" "Save 105 kcal" && eisenctl small && eisenctl shot 31f-plate-item
-eisenctl tap "Save 105 kcal" && eisenctl wait "Log 105 kcal" && eisenctl tap "Log 105 kcal" && eisenctl wait "Logged 1 food"
+eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl visible "Plate, 1 food · 105 kcal" "Edit portions" "Log 1 food · 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl small && eisenctl shot 31e-add-plate
+eisenctl tap "Plate, 1 food · 105 kcal" && eisenctl wait "Banana, 118 g, 105 kcal" && eisenctl visible "Banana, 118 g, 105 kcal" "Done" && eisenctl small
+eisenctl tap "Banana, 118 g, 105 kcal" && eisenctl wait "Update selection" && eisenctl visible "Banana" "Picture: Banana" "89 kcal · 1.1 g protein" "½ = 59 g" "1 serving 118 g" "2 = 236 g" "amount 118 g" "Update selection" && eisenctl small && eisenctl shot 31f-plate-item
+eisenctl tap "Update selection" && eisenctl tap "Done" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl tap "Log 1 food · 105 kcal" && eisenctl wait "Logged 1 food"
+eisenctl tap "Manage"
 for i in 1 2 3 4; do eisenctl visible "Save as meal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Save as meal" && eisenctl wait "Save meal"
 eisenctl visible "New meal" "Name of the meal" "Banana" "1 food · 105 kcal · 1 g protein" "Save meal" "Close" && eisenctl small && eisenctl shot 31g-meal-sheet
-eisenctl tap "Close" && eisenctl wait "Save as meal" && eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start workout" && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl visible "Back" "Finish" "More options" "Hack Squat" && eisenctl small && eisenctl shot 32-workout
 eisenctl tap "5" 1 && eisenctl wait "Set 1 of 5 done" && eisenctl visible "[0-9]:[0-9]{2}" "Rest 15 seconds less" "Rest 15 seconds longer" "Minimise rest timer" "Next set" && eisenctl small
 eisenctl texts | awk -F'\t' '/^text=[0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); clock = c[5] - c[3] } /^text=of [0-9]:[0-9][0-9]\t/ { split($2, c, /[^0-9]+/); body = c[5] - c[3] } END { exit !(clock >= 3 * body) }'
@@ -201,13 +204,13 @@ is shown once and stays unanswered, so it shows at every scale; at 2.0 the scree
 eisenctl launch --state food-weight
 # At 1.0
 eisenctl font 1.0
-eisenctl tab Food && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 61a-check-in-1.0
+eisenctl tab Food && eisenctl tap "Manage" && eisenctl tap "Weekly check-in" && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 61a-check-in-1.0
 for i in 1 2 3; do eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 61b-check-in-buttons-1.0
-for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "WEIGHT" "Weight trend 83.3 kg.*" "Log weight" && eisenctl small && eisenctl shot 61c-weight-card-1.0
-eisenctl tap "Log weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 61d-weight-sheet-1.0
-eisenctl tap "Close" && eisenctl wait "Log weight" && eisenctl tab Progress && eisenctl tap "Body"
+eisenctl tap "Close" && eisenctl tap "Manage"
+eisenctl visible "Weight" "Weight trend 83.3 kg.*" && eisenctl small && eisenctl shot 61c-weight-card-1.0
+eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 61d-weight-sheet-1.0
+eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Progress && eisenctl tap "Body"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 61e-progress-weight-1.0
 for i in 1 2 3; do eisenctl visible "3 months" "1 year" "All" 2> /dev/null && break; eisenctl scroll up; done
@@ -219,13 +222,13 @@ eisenctl visible "You burn" && eisenctl small && eisenctl shot 61g-burn
 eisenctl tab Today && eisenctl wait "Settings"
 # At 1.3
 eisenctl font 1.3
-eisenctl tab Food && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 62a-check-in-1.3
+eisenctl tab Food && eisenctl tap "Manage" && eisenctl tap "Weekly check-in" && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 62a-check-in-1.3
 for i in 1 2 3; do eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 62b-check-in-buttons-1.3
-for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "WEIGHT" "Weight trend 83.3 kg.*" "Log weight" && eisenctl small && eisenctl shot 62c-weight-card-1.3
-eisenctl tap "Log weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 62d-weight-sheet-1.3
-eisenctl tap "Close" && eisenctl wait "Log weight" && eisenctl tab Progress && eisenctl tap "Body"
+eisenctl tap "Close" && eisenctl tap "Manage"
+eisenctl visible "Weight" "Weight trend 83.3 kg.*" && eisenctl small && eisenctl shot 62c-weight-card-1.3
+eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 62d-weight-sheet-1.3
+eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Progress && eisenctl tap "Body"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 62e-progress-weight-1.3
 for i in 1 2 3; do eisenctl visible "3 months" "1 year" "All" 2> /dev/null && break; eisenctl scroll up; done
@@ -237,13 +240,13 @@ eisenctl visible "You burn" && eisenctl small && eisenctl shot 62g-burn
 eisenctl tab Today && eisenctl wait "Settings"
 # At 2.0
 eisenctl font 2.0
-eisenctl tab Food && eisenctl wait "More" && eisenctl scroll up && eisenctl scroll up && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 63a-check-in-2.0
+eisenctl tab Food && eisenctl tap "Manage" && eisenctl tap "Weekly check-in" && eisenctl visible "WEEKLY CHECK-IN" && eisenctl small && eisenctl shot 63a-check-in-2.0
 for i in 1 2 3; do eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 63b-check-in-buttons-2.0
-for i in 1 2 3 4 5; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "WEIGHT" "Weight trend 83.3 kg.*" "Log weight" && eisenctl small && eisenctl shot 63c-weight-card-2.0
-eisenctl tap "Log weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 63d-weight-sheet-2.0
-eisenctl tap "Close" && eisenctl wait "Log weight" && eisenctl tab Progress && eisenctl tap "Body"
+eisenctl tap "Close" && eisenctl tap "Manage"
+eisenctl visible "Weight" "Weight trend 83.3 kg.*" && eisenctl small && eisenctl shot 63c-weight-card-2.0
+eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 63d-weight-sheet-2.0
+eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Progress && eisenctl tap "Body"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 63e-progress-weight-2.0
 for i in 1 2 3; do eisenctl visible "3 months" "1 year" "All" 2> /dev/null && break; eisenctl scroll up; done

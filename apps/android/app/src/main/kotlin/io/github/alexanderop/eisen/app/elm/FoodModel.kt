@@ -157,7 +157,7 @@ sealed interface DailySheet {
 
     /**
      * A daily being made ([id] null) or changed: its [name] as it opened, its items as [rows], its time, days of the week
-     * and whether it logs itself. [doneToday]: it is made of entries of today, so today counts as done.
+     * and whether it logs itself. New schedules start tomorrow.
      */
     data class Edit(
         val id: String?,
@@ -165,8 +165,7 @@ sealed interface DailySheet {
         val rows: List<MealRow>,
         val minute: Int,
         val days: List<Int>,
-        val auto: Boolean = true,
-        val doneToday: Boolean = false,
+        val auto: Boolean,
     ) : DailySheet
 }
 

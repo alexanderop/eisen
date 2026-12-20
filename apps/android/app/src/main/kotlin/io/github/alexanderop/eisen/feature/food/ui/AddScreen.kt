@@ -29,6 +29,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import io.github.alexanderop.eisen.feature.food.gramsText
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -106,33 +109,38 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
     // Not under the Scaffold of the tabs: the surface gives the texts their colour.
     Surface(color = EisenColors.Background, contentColor = EisenColors.Foreground) {
     BoxWithConstraints {
-    // The foods of an open plate take at most a third of the screen: its button and the list above always keep room.
-    val plateRoom = minOf(240.dp, maxHeight / 3)
     val compact = maxHeight < 420.dp || largeText()
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
         CenterAlignedTopAppBar(
             title = { Text("Add food", fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }) },
             navigationIcon = {
-                TextButton(onClick = { dispatch(Msg.Food.CloseAdd) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Icon(Icons.Back, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text("Back", modifier = Modifier.padding(start = 6.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                }
+                IconButton(onClick = { dispatch(Msg.Food.CloseAdd) }) { Icon(Icons.Back, "Back") }
+            },
+            actions = {
+                if (model.food.dishAi != DishAi.MISSING) IconButton(onClick = { dispatch(Msg.Food.ReadDish) }) { Icon(DishIcon, "Dish") }
+                IconButton(onClick = { dispatch(Msg.Food.ReadLabel()) }) { Icon(LabelIcon, "Label") }
+                IconButton(onClick = { dispatch(Msg.Food.Scan) }) { Icon(ScanIcon, "Scan") }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = EisenColors.Background),
         )
         SearchRow(add.query, dispatch)
-        WaysRow(model.food.dishAi != DishAi.MISSING, dispatch)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                item(key = "instructions") {
+                    Text("Choose foods, then tap Log. Tap a portion to edit.", color = EisenColors.MutedForeground,
+                        fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
+                }
                 if (add.query.isBlank()) suggestions(model, dispatch) else results(model, add, dispatch)
             }
             Box(Modifier.align(Alignment.BottomCenter)) { snackbars() }
         }
-        if (model.food.plate.isNotEmpty()) PlateBar(model, model.food.plate, plateRoom, compact, dispatch)
+        if (model.food.plate.isNotEmpty()) PlateBar(model, model.food.plate, compact, dispatch)
+        else if (!compact) Text("No foods selected", Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp),
+            color = EisenColors.MutedForeground, fontSize = 14.sp)
     }
     }
     }
@@ -147,6 +155,7 @@ private fun SearchRow(query: String, dispatch: (Msg) -> Unit) {
             value = query,
             onValueChange = { dispatch(Msg.Food.Search(it.take(MAX_FOOD_QUERY))) },
             label = { Text("Search foods") },
+            shape = RoundedCornerShape(15.dp),
             singleLine = true,
             leadingIcon = { Icon(Icons.Search, contentDescription = null) },
             trailingIcon = if (query.isEmpty()) null else ({
@@ -163,28 +172,6 @@ private fun SearchRow(query: String, dispatch: (Msg) -> Unit) {
 
 private val LabelIcon = pathIcon("Label", "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M9 8h6", "M9 12h6", "M9 16h4")
 private val DishIcon = pathIcon("Dish", "M4 8h3l2-3h6l2 3h3v11H4z", "M12 16.5a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7")
-
-/** Under the search, the ways in that need the camera: a barcode, a label, and a dish on a phone that has the model. */
-@Composable
-private fun WaysRow(dish: Boolean, dispatch: (Msg) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        WayTile(ScanIcon, "Scan", Modifier.weight(1f)) { dispatch(Msg.Food.Scan) }
-        // A product without a barcode: its nutrition table, read from a photo.
-        WayTile(LabelIcon, "Label", Modifier.weight(1f)) { dispatch(Msg.Food.ReadLabel()) }
-        // Only on a phone that has the model: it names the foods on a photo, on the phone.
-        if (dish) WayTile(DishIcon, "Dish", Modifier.weight(1f)) { dispatch(Msg.Food.ReadDish) }
-    }
-}
-
-@Composable
-private fun WayTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    io.github.alexanderop.eisen.core.ui.EisenCard(modifier, onClick = onClick) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
-            Text(label, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
-        }
-    }
-}
 
 /** With nothing typed: the foods usual at this time, the other recent ones (or common ones for a new phone), the meals, and the other ways in. */
 private fun androidx.compose.foundation.lazy.LazyListScope.suggestions(model: Model, dispatch: (Msg) -> Unit) {
@@ -313,18 +300,28 @@ private fun FoodRow(name: String, icon: FoodIcon, meal: MealLook? = null, detail
             Modifier
                 .weight(1f)
                 .heightIn(min = 56.dp)
-                .clickable(role = Role.Button, onClickLabel = if (meal == null) "Choose the amount" else "Put on the plate") { onOpen() }
+                .clickable(role = Role.Button, onClickLabel = when {
+                    onPlate != null -> "Edit portion"
+                    meal == null -> "Choose the amount"
+                    else -> "Put on the plate"
+                }) {
+                    if (onPlate != null) dispatch(Msg.Food.OpenPlateItem(onPlate.entry.id)) else onOpen()
+                }
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Text(name, fontWeight = FontWeight.SemiBold)
-            Text(detail, color = EisenColors.MutedForeground, fontSize = 13.sp)
+            val entry = onPlate?.entry
+            if (entry == null) Text(detail, color = EisenColors.MutedForeground, fontSize = 13.sp)
+            else Text(listOfNotNull(entry.amount?.let { amountText(it, entry.unit) }, "${kcalText(entry.kcal)} kcal", "Edit").joinToString(" · "),
+                color = EisenColors.Primary, fontSize = 13.sp)
         }
         if (onPlate != null) {
             FilledIconButton(
                 onClick = { dispatch(Msg.Food.RemovePlateItem(onPlate.entry.id)) },
                 modifier = Modifier.size(48.dp).semantics { stateDescription = "On the plate" },
                 shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = EisenColors.Primary.copy(alpha = 0.12f), contentColor = EisenColors.Primary),
             ) { Icon(Icons.Check, contentDescription = "Take $name off the plate") }
         } else {
             FilledTonalIconButton(
@@ -337,71 +334,45 @@ private fun FoodRow(name: String, icon: FoodIcon, meal: MealLook? = null, detail
     }
 }
 
-/**
- * The plate, pinned at the bottom: how many foods and what they add up to, the foods themselves when it is opened (a tap
- * changes the amount, the cross takes one off), "Clear", and one button that logs it all.
- */
+/** Selection stays pending until the single Log action. The editor never adds a second portion. */
 @Composable
-private fun PlateBar(model: Model, plate: List<PlateItem>, room: androidx.compose.ui.unit.Dp, compact: Boolean, dispatch: (Msg) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
+private fun PlateBar(model: Model, plate: List<PlateItem>, compact: Boolean, dispatch: (Msg) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
     val totals = plateTotals(plate)
-    val look = mealLook(model, plate.map { mealItemOf(it.entry) })
     val summary = "${counted(plate.size, "food")} · ${kcalText(totals.kcal)} kcal"
-    Column(Modifier.fillMaxWidth().background(EisenColors.Card).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button, onClickLabel = if (open) "Hide the foods" else "Show the foods") { open = !open }
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "Plate, $summary"
-                        stateDescription = if (open) "Open" else "Closed"
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                MealPicture(look)
-                Column(Modifier.weight(1f)) {
-                    Eyebrow(if (plate.size > 1 && look.art != null) look.title else "Plate")
-                    Text(summary, fontWeight = FontWeight.Bold)
-                }
-                Icon(if (open) Icons.ChevronDown else Icons.ChevronUp, contentDescription = null, tint = EisenColors.MutedForeground)
-            }
-            TextButton(onClick = { dispatch(Msg.Food.ClearPlate) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear", fontWeight = FontWeight.SemiBold) }
+    val day = openFoodDay(model)
+    Column(Modifier.fillMaxWidth().background(EisenColors.Card).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { editing = true }
+            .semantics { contentDescription = "Plate, $summary" }, verticalAlignment = Alignment.CenterVertically) {
+            Text("${plate.size} selected · ${gramsText(totals.protein)} protein", Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("Edit portions", color = EisenColors.Primary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
-        val day = openFoodDay(model)?.takeIf { it.goal.kcal != null || it.goal.protein != null }
-        if (open || (!compact && day != null)) {
-            Column(Modifier.heightIn(max = room).verticalScroll(rememberScrollState())) {
-                if (day != null) {
-                    Text("After logging", color = EisenColors.MutedForeground, fontSize = 13.sp)
-                    Text(afterMeal(day, totals), fontWeight = FontWeight.SemiBold)
+        if (!compact && day != null) {
+            Text("After logging", color = EisenColors.MutedForeground, fontSize = 13.sp, lineHeight = 16.sp)
+            Text(afterMeal(day, totals), fontSize = 14.sp, lineHeight = 17.sp)
+        }
+        PrimaryButton("Log $summary") { dispatch(Msg.Food.LogPlate) }
+    }
+    if (editing && model.food.sheet == null) FoodSheet("Edit portions", { editing = false }) {
+        for (item in plate) {
+            val entry = item.entry
+            val amount = entry.amount?.let { amountText(it, entry.unit) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RowIcon(plateIcon(model, item))
+                Column(Modifier.weight(1f).heightIn(min = 52.dp)
+                    .clickable(role = Role.Button, onClickLabel = "Change") { dispatch(Msg.Food.OpenPlateItem(entry.id)) }
+                    .semantics { contentDescription = listOfNotNull(entry.name, amount, "${kcalText(entry.kcal)} kcal").joinToString(", ") }) {
+                    Text(entry.name, fontWeight = FontWeight.SemiBold)
+                    Text(listOfNotNull(amount, "${kcalText(entry.kcal)} kcal").joinToString(" · "), color = EisenColors.MutedForeground, fontSize = 13.sp)
                 }
-                if (open) plate.forEachIndexed { index, item ->
-                    if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                    val entry = item.entry
-                    val amount = entry.amount?.let { amountText(it, entry.unit) }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RowIcon(plateIcon(model, item))
-                        Column(
-                            Modifier
-                                .weight(1f)
-                                .heightIn(min = 52.dp)
-                                .clickable(role = Role.Button, onClickLabel = "Change") { dispatch(Msg.Food.OpenPlateItem(entry.id)) }
-                                .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(entry.name, amount, "${kcalText(entry.kcal)} kcal").joinToString(", ") }
-                                .padding(vertical = 6.dp),
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Text(entry.name, fontWeight = FontWeight.SemiBold)
-                            Text(listOfNotNull(amount, "${kcalText(entry.kcal)} kcal").joinToString(" · "), color = EisenColors.MutedForeground, fontSize = 13.sp)
-                        }
-                        androidx.compose.material3.IconButton(onClick = { dispatch(Msg.Food.RemovePlateItem(entry.id)) }) {
-                            Icon(Icons.Close, contentDescription = "Take ${entry.name} off the plate")
-                        }
-                    }
+                IconButton(onClick = { dispatch(Msg.Food.RemovePlateItem(entry.id)) }) {
+                    Icon(Icons.Close, contentDescription = "Take ${entry.name} off the plate")
                 }
             }
         }
-        PrimaryButton("Log ${kcalText(totals.kcal)} kcal") { dispatch(Msg.Food.LogPlate) }
+        if (day != null) Text(afterMeal(day, totals), fontWeight = FontWeight.SemiBold)
+        PrimaryButton("Done") { editing = false }
+        TextButton(onClick = { dispatch(Msg.Food.ClearPlate) }, modifier = Modifier.fillMaxWidth()) { Text("Clear selection") }
     }
 }

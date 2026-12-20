@@ -14,13 +14,13 @@ class UsualMealsScreenTest {
 
     @Test fun diaryKeepsShortcutsAndShowsTheImpactOfTheWholePlate() = with(app.screen) {
         tab("Food")
-        has("LOG AGAIN · ONE TAP", "160 g protein left")
+        has("Log again", "160 g protein left")
         tap("+ Add food")
         tap("Put Skyr Natur on the plate")
         tap("Add Banana")
         has("2,025 kcal left · 109 g protein left")
-        tap("Log 375 kcal")
-        has("Skyr bowl", "10:00 · 51 g protein", "2 foods", "109 g protein left")
+        tap("Log 2 foods · 375 kcal")
+        has("Skyr bowl", "10:00 · 51 g protein", "109 g protein left")
         tap("Skyr bowl")
         has("Skyr Natur, 450 g, 270 kcal", "Banana, 118 g, 105 kcal")
     }
@@ -63,7 +63,7 @@ class UsualMealsScreenTest {
         app.restart()
         tab("Food")
         gone("USUALLY AROUND NOW")
-        tap("More")
+        tap("Manage")
         tap("Restore hidden suggestions")
         has("USUALLY AROUND NOW")
     }
@@ -99,7 +99,9 @@ class UsualMealsScreenTest {
         tap("Adjust")
         tap("Save as meal")
         tap("Save meal")
-        has("2,400 kcal left", "Meals · 1 saved")
+        has("2,400 kcal left")
+        tap("Manage")
+        has("Saved meals", "1 saved")
         assertEquals(json("\"Skyr bowl\""), saved("meals.0.name"))
     }
 }

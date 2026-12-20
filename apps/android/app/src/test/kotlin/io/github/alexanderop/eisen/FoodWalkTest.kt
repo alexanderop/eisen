@@ -207,8 +207,8 @@ internal fun dailyMsg(model: Model, dice: java.util.Random): Msg? {
     val planned = io.github.alexanderop.eisen.app.elm.plannedToday(model).map { it.id }
     when (sheet) {
         is io.github.alexanderop.eisen.app.elm.DailySheet.Edit -> {
-            // A new one of another day mostly gets a time still to come today, so it is planned, ticked and logged by itself.
-            if (sheet.id == null && !sheet.doneToday && sheet.minute != 1439 && dice.nextInt(3) > 0) return Msg.Food.SetDailyTime(1439)
+            // Exercise opt-in automatic logging as well as manual confirmation.
+            if (sheet.id == null && !sheet.auto && dice.nextBoolean()) return Msg.Food.SetDailyAuto(true)
             val index = dice.nextInt(sheet.rows.size + 2) - 1
             return pick(
                 listOf(
@@ -227,7 +227,7 @@ internal fun dailyMsg(model: Model, dice: java.util.Random): Msg? {
     return pick(
         listOf(
             Msg.Food.NewDaily(listOf(pick(entries + "gone"))), Msg.Food.NewDaily(entries), Msg.Food.OpenDailies,
-            Msg.Food.LogDaily(pick(planned + dailyId)), Msg.Food.SkipDaily(pick(planned + dailyId)), Msg.Food.UndoSkipDaily,
+            Msg.Food.LogDaily(pick(planned + dailyId)), Msg.Food.SkipDaily(pick(planned + dailyId)), Msg.Food.UndoDaily,
             Msg.Food.DailyTime, Msg.Food.LogDaily(pick(planned + dailyId)), Msg.Food.OpenDay(dayBefore(io.github.alexanderop.eisen.app.elm.today(model))),
         ),
     )
@@ -323,6 +323,12 @@ class FoodWalkTest {
                 targetMsg(walker.model, targets)?.let { walker.go(Sent(it, now + 101 + targets.nextInt(20), "t$seed-$turn")) }
                 photoMsg(walker.model, photos)?.let { walker.go(Sent(it, now + 41 + photos.nextInt(20), "p$seed-$turn")) }
                 dailyMsg(walker.model, dailies)?.let { walker.go(Sent(it, now + 81 + dailies.nextInt(20), "d$seed-$turn")) }
+            }
+            // New schedules start tomorrow. Reopen the diary the next morning, then confirm a pending food.
+            now += 32 * 60 * 60 * 1000L
+            walker.go(Sent(Msg.Food.Open, now, "morning-$seed"))
+            io.github.alexanderop.eisen.app.elm.plannedToday(walker.model).firstOrNull()?.let {
+                walker.go(Sent(Msg.Food.LogDaily(it.id), now + 1, "confirm-$seed"))
             }
         }
         with(reached) {

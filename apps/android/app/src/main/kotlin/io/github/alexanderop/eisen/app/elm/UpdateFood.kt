@@ -167,12 +167,20 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             if (add == null || item == null) return model.only()
             timed.food { it.copy(sheet = sheetOf(model, item.entry, AmountFor.OnPlate(item.entry.id), item.food)) }.only()
         }
-        is Msg.Food.DeleteEntry -> deleteEntry(model, msg.id)
+        is Msg.Food.DeleteEntry -> deleteEntries(model, setOf(msg.id))
+        is Msg.Food.DeleteGroup -> {
+            val group = openFoodDay(model)?.groups?.firstOrNull { it.entries.map(FoodEntry::id) == msg.ids }
+                ?: return model.only()
+            deleteEntries(model, group.entries.map(FoodEntry::id).toSet())
+        }
         Msg.Food.UndoDeleteEntry -> {
-            val deleted = model.undo.deletedFoodEntry ?: return model.only()
-            val back = model.undo { it.copy(deletedFoodEntry = null) }
-            if (back.state.foodLog.any { it.id == deleted.entry.id }) back.only()
-            else back.withState { state -> state.copy(foodLog = state.foodLog.toMutableList().apply { add(deleted.index.coerceIn(0, size), deleted.entry) }) }.only()
+            val deleted = model.undo.deletedFoodEntries
+            if (deleted.isEmpty()) return model.only()
+            val back = model.undo { it.copy(deletedFoodEntries = emptyList()) }
+            val entries = back.state.foodLog.toMutableList()
+            val ids = entries.mapTo(mutableSetOf()) { it.id }
+            for ((entry, index) in deleted) if (ids.add(entry.id)) entries.add(index.coerceAtMost(entries.size), entry)
+            back.withState { it.copy(foodLog = entries) }.only()
         }
         is Msg.Food.AddAgain -> addAgain(timed, msg, env, today)
         Msg.Food.UndoAgain -> {
@@ -264,9 +272,9 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         is Msg.Food.Usual, Msg.Food.RestoreSuggestions, Msg.Food.LogAdjusted, Msg.Food.RememberPortions, is Msg.Food.SaveUsual,
         is Msg.Food.AddMeal, Msg.Food.CopyDayBefore, Msg.Food.UndoAdded,
         -> mealAfter(msg, timed, env)
-        Msg.Food.OpenDailies, is Msg.Food.NewDaily, is Msg.Food.EditDaily, is Msg.Food.SetDailyTime, is Msg.Food.ToggleDailyDay,
+        Msg.Food.OpenDailies, is Msg.Food.ScheduleFood, is Msg.Food.ScheduleMeal, is Msg.Food.NewDaily, is Msg.Food.EditDaily, is Msg.Food.SetDailyTime, is Msg.Food.ToggleDailyDay,
         is Msg.Food.SetDailyAuto, is Msg.Food.SetDailyAmount, is Msg.Food.RemoveDailyItem, is Msg.Food.SaveDaily, is Msg.Food.DeleteDaily,
-        is Msg.Food.SwitchDaily, is Msg.Food.LogDaily, is Msg.Food.SkipDaily, Msg.Food.UndoSkipDaily, Msg.Food.DailyTime,
+        is Msg.Food.SwitchDaily, is Msg.Food.LogDaily, is Msg.Food.SkipDaily, Msg.Food.UndoDaily, Msg.Food.DailyTime,
         -> dailyAfter(msg, timed, env)
     }
 }
@@ -369,16 +377,22 @@ private fun confirmAmount(model: Model, env: Env, today: String): Next {
 private fun timeOf(entry: FoodEntry, minute: Int?, env: Env): Long =
     if (minute == null || minute == entryMinute(entry, env.zone)) entry.at else atOfDay(entry.day, minute, env.zone) ?: entry.at
 
-private fun deleteEntry(model: Model, id: String): Next {
-    val index = model.state.foodLog.indexOfFirst { it.id == id }
-    if (index == -1) return model.only()
-    val entry = model.state.foodLog[index]
+private fun deleteEntries(model: Model, ids: Set<String>): Next {
+    val deleted = model.state.foodLog.mapIndexedNotNull { index, entry ->
+        if (entry.id in ids) DeletedFoodEntry(entry, index) else null
+    }
+    if (deleted.isEmpty()) return model.only()
+    val name = deleted.singleOrNull()?.entry?.name ?: "${deleted.size} foods"
     val felt = if (model.state.settings.haptics) listOf(Cmd.Ui(UiEvent.Haptic(Feel.TAP))) else emptyList()
-    // A second delete replaces the first snackbar, so only the newest one can be undone.
-    return model.withState { state -> state.copy(foodLog = state.foodLog.filter { it.id != id }) }
-        .undo { it.copy(deletedFoodEntry = DeletedFoodEntry(entry, index)) }
-        .food { food -> if ((food.sheet as? FoodSheet.Amount)?.target == AmountFor.Entry(id) || (food.sheet as? FoodSheet.Quick)?.target == AmountFor.Entry(id)) food.copy(sheet = null) else food } and
-        felt + Cmd.Ui(UiEvent.Snackbar("Deleted ${entry.name}", actionLabel = "Undo", onAction = Msg.Food.UndoDeleteEntry, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
+    val target = when (val sheet = model.food.sheet) {
+        is FoodSheet.Amount -> sheet.target
+        is FoodSheet.Quick -> sheet.target
+        else -> null
+    }
+    val closed = if (target is AmountFor.Entry && target.id in ids) model.food { it.copy(sheet = null) } else model
+    return closed.withState { state -> state.copy(foodLog = state.foodLog.filterNot { it.id in ids }) }
+        .undo { it.copy(deletedFoodEntries = deleted) } and
+        felt + Cmd.Ui(UiEvent.Snackbar("Deleted $name", actionLabel = "Undo", onAction = Msg.Food.UndoDeleteEntry, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
 }
 
 private fun addAgain(model: Model, msg: Msg.Food.AddAgain, env: Env, today: String): Next {

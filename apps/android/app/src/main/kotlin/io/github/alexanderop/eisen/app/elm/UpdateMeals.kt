@@ -53,7 +53,7 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
                 UsualAction.ADJUST -> sheet(MealSheet.Edit("", meal.items.map { MealRow(it, it.amount) }, usual)).only()
                 UsualAction.PREFER -> rememberPreference(pref.copy(preferred = !pref.preferred),
                     if (pref.preferred) "Usual ranking restored" else "Prioritized around this time")
-                UsualAction.HIDE -> rememberPreference(pref.copy(hidden = true), "Suggestion hidden. Restore it in More.")
+                UsualAction.HIDE -> rememberPreference(pref.copy(hidden = true), "Suggestion hidden. Restore it in Manage.")
                 UsualAction.PLATE -> {
                     val items = meal.items.filter { item -> model.food.plate.none { it.entry.foodId == item.foodId } }
                     if (items.isEmpty()) return model.only()

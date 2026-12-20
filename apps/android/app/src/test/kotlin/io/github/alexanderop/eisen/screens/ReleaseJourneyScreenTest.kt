@@ -31,7 +31,7 @@ class ReleaseJourneyScreenTest {
     }
 
     @Test fun `the journey of the releases after b67b8a9 fails here - it tapped "+ Add"`() {
-        assertFailsOnScreen("tab Food", """wait "0 kcal eaten"""", """tap "\+ Add"""")
+        assertFailsOnScreen("tab Food", """wait "Your first meal"""", """tap "\+ Add"""")
     }
 
     @Test fun `the journey before a746d00 fails here - "Finish" is on the focused workout too`() {
