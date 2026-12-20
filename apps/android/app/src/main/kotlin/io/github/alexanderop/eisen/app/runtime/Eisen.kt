@@ -259,6 +259,9 @@ object Eisen {
                 is Cmd.PlayTimerSound -> TimerSounds.play(app, cmd.sound, cmd.fallback)
                 is Cmd.PlayTimerSounds -> TimerSounds.playAll(app, cmd.sounds.map { it.at to it.sound }, cmd.fallback)
                 is Cmd.SaveTimerPage -> Prefs.saveTimerPage(app, cmd.page)
+                is Cmd.ProductDetails -> foodRequests.details(cmd.barcode, cmd.online) {
+                    dispatch(Msg.Food.ProductDetails(cmd.barcode, cmd.online, it))
+                }
                 is Cmd.LookUpProduct -> foodRequests.product(cmd.barcode) { dispatch(Msg.Food.Looked(cmd.barcode, it)) }
                 is Cmd.SearchFoods -> foodRequests.search(cmd.request, cmd.query) { dispatch(Msg.Food.Searched(cmd.request, it)) }
                 Cmd.CheckDishAi -> DishReader.check(app) { dispatch(Msg.Food.DishAiChecked(it)) }

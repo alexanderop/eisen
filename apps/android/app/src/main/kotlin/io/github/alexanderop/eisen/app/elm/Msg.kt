@@ -631,6 +631,8 @@ sealed interface Msg {
 
         /** What Open Food Facts answered for [barcode]. */
         data class Looked(val barcode: String, val answer: ProductAnswer) : Food
+        data object ReadProduct : Food
+        data class ProductDetails(val barcode: String, val online: Boolean, val json: String?) : Food
 
         /** "Try again" after a lookup that got no answer. */
         data object Retry : Food

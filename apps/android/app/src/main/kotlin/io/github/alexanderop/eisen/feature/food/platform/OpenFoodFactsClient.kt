@@ -3,7 +3,7 @@ package io.github.alexanderop.eisen.feature.food.platform
 import android.content.Context
 import android.util.Log
 import io.github.alexanderop.eisen.BuildConfig
-import io.github.alexanderop.eisen.feature.food.PRODUCT_FIELDS
+import io.github.alexanderop.eisen.feature.food.fullProduct
 import io.github.alexanderop.eisen.feature.food.ProductAnswer
 import io.github.alexanderop.eisen.feature.food.SEARCH_PAGE_SIZE
 import io.github.alexanderop.eisen.feature.food.SearchAnswer
@@ -45,11 +45,17 @@ object OpenFoodFactsClient {
 
     /** The runtime's jobs for these requests. Each call makes a new set, so the runtime decides when one ends. */
     fun requests(context: Context): FoodRequests =
-        FoodRequests(CoroutineScope(SupervisorJob() + Dispatchers.IO), { search(context, it) }, { product(context, it) })
+        FoodRequests(CoroutineScope(SupervisorJob() + Dispatchers.IO), { search(context, it) }, { fetch(context, it).first },
+            details = { code, online ->
+                val store = ProductFiles(context.filesDir)
+                store.read(code) ?: if (online) fetch(context, code).second else null
+            })
 
-    private suspend fun product(context: Context, barcode: String): ProductAnswer {
-        val (status, body) = local(context, "product", barcode) ?: get("$BASE/api/v2/product/$barcode?fields=$PRODUCT_FIELDS")
-        return productAnswer(barcode, status, body, Locale.getDefault().language)
+    private suspend fun fetch(context: Context, barcode: String): Pair<ProductAnswer, String?> {
+        val (status, body) = local(context, "product", barcode) ?: get("$BASE/api/v2/product/$barcode")
+        val details = fullProduct(barcode, status, body)
+        if (details != null) ProductFiles(context.filesDir).save(barcode, details)
+        return productAnswer(barcode, status, body, Locale.getDefault().language) to details
     }
 
     /**

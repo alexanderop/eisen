@@ -176,18 +176,18 @@ second scan of the same product. The scanner's own screen is driven by `eisenctl
 
 **One food in two taps, and a typed barcode onto the plate** (`food-card`, `food-tab`, `food-add`, `food-plate`,
 `food-lookup`). Home shows the card under the workout. `+ Add food` on the card opens the add screen; a new phone offers common
-foods; `+` and `Log` log a banana. The Skyr's barcode lands on the plate without a request (the log has no `EisenFood`
-line), the sheet stays for the next one; `Log 1 food · 270 kcal` logs it.
+foods; `+` and `Log` log a banana. The Skyr's barcode lands on the plate immediately while a background request checks for missing product data, the sheet stays for the next one; `Log 1 food · 270 kcal` logs it.
 
 ```sh
 eisenctl launch --state food
+eisenctl adb shell "run-as io.github.alexanderop.eisen mkdir -p files/off/product"
 eisenctl visible "Settings" && for i in 1 2 3 4; do eisenctl visible "FOOD TODAY" "\+ Add food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "2,400 kcal left" "0 / 2,400 kcal" "Protein 0 / 160 g, carbs 0 g, fat 0 g" "Scan" "\+ Add food" && eisenctl small && eisenctl shot 01-home-card
 eisenctl tap "\+ Add food" && eisenctl wait "COMMON FOODS" && eisenctl has "Add food" "Search foods" "Scan" "Banana" && eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl tap "Log 1 food · 105 kcal" && eisenctl wait "Logged 1 food"
 eisenctl has "2,295 kcal left" "Banana, 118 g, 105 kcal" && eisenctl shot 02-banana
 eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl tap "Type a barcode" && eisenctl wait "Look up"
 eisenctl type 4056489000006 && eisenctl tap "Look up" && eisenctl wait "Skyr Natur is on the plate, 1 food now. Type the next barcode, or close this." && eisenctl shot 03-typed-run
-! grep "EisenFood" "$(eisenctl log)" | grep -v "dish model: " | grep -q .
+grep -q "answered product 4056489000006 from files/off" "$(eisenctl log)"
 eisenctl tap "Close" && eisenctl wait "Log 1 food · 270 kcal" && eisenctl visible "Plate, 1 food · 270 kcal" "Edit portions" "Log 1 food · 270 kcal" && eisenctl tap "Log 1 food · 270 kcal" && eisenctl wait "2,025 kcal left" && eisenctl has "Skyr Natur, 450 g, 270 kcal|[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 2 foods, 375 kcal" && eisenctl shot 04-day
 jq -e '(.foodLog | map([.name, .amount, .kcal]) == [["Banana", 118, 105], ["Skyr Natur", 450, 270]]) and (.foodLog[1].foodId == "off:4056489000006") and (.foodLog[1].protein == 49.5)' "$(eisenctl state 05-state)"
 eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "2,025 kcal left" 2> /dev/null && break; eisenctl scroll down; done && eisenctl has "2,025 kcal left" && eisenctl has "375 / 2,400 kcal" "Protein 51 / 160 g, carbs [0-9]+ g, fat [0-9]+ g" && eisenctl shot 06-home-after

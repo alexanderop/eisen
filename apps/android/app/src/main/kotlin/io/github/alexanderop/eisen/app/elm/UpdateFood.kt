@@ -147,6 +147,22 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             val code = msg.barcode.trim()
             if (!open || barcodeProblem(code) != null) model.only() else lookupAfter(timed, LookupEvent.Start(normalBarcode(code), direct = add?.barcodeMode == BarcodeMode.TYPING), env)
         }
+        Msg.Food.ReadProduct -> {
+            val sheet = model.food.sheet as? FoodSheet.Amount ?: return model.only()
+            model.only().readProduct(sheet.food)
+        }
+        is Msg.Food.ProductDetails -> {
+            val code = msg.barcode
+            if (code !in model.food.loadingProducts) return model.only()
+            if (!msg.online && msg.json == null && underLimit(model.food.lookups, env.now, PRODUCT_REQUESTS_PER_MINUTE)) {
+                return model.food { it.copy(lookups = withRequest(it.lookups, env.now)) } and Cmd.ProductDetails(code, true)
+            }
+            val shown = (model.food.sheet as? FoodSheet.Amount)?.food?.barcode
+            model.food {
+                it.copy(loadingProducts = it.loadingProducts - code,
+                    productDetails = if (shown == code && msg.json != null) code to msg.json else it.productDetails)
+            }.only()
+        }
         is Msg.Food.Looked -> lookupAfter(model, LookupEvent.Answer(normalBarcode(msg.barcode), msg.answer), env)
         Msg.Food.Retry -> lookupAfter(timed, LookupEvent.Retry, env)
         is Msg.Food.Pick -> pickFood(timed, msg.foodId, direct = false, env)
@@ -512,6 +528,14 @@ private fun saveOwn(model: Model, msg: Msg.Food.SaveOwn, env: Env): Next {
     return landed(saved, food, direct = sheet.direct, env)
 }
 
+/** Show the local portion immediately. Only a missing full product needs a network request. */
+private fun Next.readProduct(food: Food): Next {
+    val code = food.barcode ?: return this
+    if (food.source != FoodSource.SCANNED || barcodeProblem(code) != null ||
+        code in first.food.loadingProducts || first.food.productDetails?.first == code) return this
+    return first.food { it.copy(loadingProducts = it.loadingProducts + code) } and (second + Cmd.ProductDetails(code, false))
+}
+
 /**
  * Where a food goes once it is known (picked, found by its barcode, saved as an own food): without the add screen its
  * add sheet opens to log it; on the add screen its add sheet opens for the plate, or, [direct], it goes straight onto
@@ -527,7 +551,7 @@ internal fun landed(model: Model, food: Food, direct: Boolean, env: Env): Next {
             val (put, cmds) = plateAfter(PlateEvent.Put(listOf(plateItemOf(food, start, env.newId()))), model.food { it.copy(sheet = null) }, env)
             // A full plate ends the run: its snackbar says why.
             if (put.food.plate == model.food.plate) addAfter(AddEvent.SheetClosed, put).let { (ended, more) -> ended to cmds + more }
-            else addAfter(AddEvent.Landed(food.name), put).let { (next, more) -> next to cmds + more }
+            else addAfter(AddEvent.Landed(food.name), put).let { (next, more) -> next to cmds + more }.readProduct(food)
         }
     }
 }

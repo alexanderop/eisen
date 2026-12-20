@@ -4,7 +4,7 @@ import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodSource
 import io.github.alexanderop.eisen.feature.food.FoodUnit
 import io.github.alexanderop.eisen.feature.food.MAX_KCAL_PER_100
-import io.github.alexanderop.eisen.feature.food.PRODUCT_FIELDS
+import io.github.alexanderop.eisen.feature.food.fullProduct
 import io.github.alexanderop.eisen.feature.food.ProductAnswer
 import io.github.alexanderop.eisen.feature.food.SEARCH_PAGE_SIZE
 import io.github.alexanderop.eisen.feature.food.SearchAnswer
@@ -164,9 +164,12 @@ class OpenFoodFactsTest {
         assertTrue(searchFields("x;y").split(',').none { it.startsWith("product_name_x") })
     }
 
-    @Test fun `the fields asked for include the quantity, without which the pack is left out`() {
-        val fields = PRODUCT_FIELDS.split(',')
-        assertTrue(fields.containsAll(listOf("quantity", "product_quantity", "nutriments", "serving_quantity", "brands", "product_name", "product_name_de")))
+    @Test fun `full product retains large unknown fields and rejects mismatched responses`() {
+        val code = "4101530009290"
+        val body = """{"product":{"code":"$code","ingredients_text":"${"a".repeat(45000)}","nutriments":{"sugars_100g":5.1}}}"""
+        assertEquals(Json.parseToJsonElement(body).jsonObject["product"], Json.parseToJsonElement(requireNotNull(fullProduct(code, 200, body))))
+        assertEquals(null, fullProduct("3017620422003", 200, body))
+        assertEquals(null, fullProduct(code, 503, body))
     }
 
     @Test fun `the rate limits count the requests of the last minute`() {

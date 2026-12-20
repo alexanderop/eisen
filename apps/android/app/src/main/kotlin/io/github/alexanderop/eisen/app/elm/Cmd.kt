@@ -101,6 +101,7 @@ sealed interface Cmd {
 
     /** Asks Open Food Facts for the product with [barcode]. Answers with [Msg.Food.Looked]. */
     data class LookUpProduct(val barcode: String) : Cmd
+    data class ProductDetails(val barcode: String, val online: Boolean) : Cmd
 
     /**
      * Asks Open Food Facts to search for [query]. Answers with [Msg.Food.Searched] carrying [request], the id of this one

@@ -29,6 +29,7 @@ class FoodRequests(
     private val scope: CoroutineScope,
     private val find: suspend (query: String) -> SearchAnswer,
     private val lookUp: suspend (barcode: String) -> ProductAnswer,
+    private val details: suspend (String, Boolean) -> String? = { _, _ -> null },
 ) {
     private var current: Pair<String, Job>? = null
 
@@ -52,6 +53,10 @@ class FoodRequests(
 
     /** Ends every job, for good: the runtime starts over with new requests. */
     fun close() = scope.cancel()
+
+    fun details(barcode: String, online: Boolean, done: (String?) -> Unit) {
+        scope.launch { done(details.invoke(barcode, online)) }
+    }
 
     /** Looks up [barcode]. [done] runs on a background thread. */
     fun product(barcode: String, done: (ProductAnswer) -> Unit) {

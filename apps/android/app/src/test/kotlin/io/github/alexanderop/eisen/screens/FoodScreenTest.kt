@@ -131,8 +131,8 @@ class FoodScreenTest {
         screen.tap("Type a barcode")
         barcode("4056489000006")
         screen.has("Skyr Natur is on the plate, 1 food now. Type the next barcode, or close this.")
-        // The phone knew it: no request.
-        assertEquals(emptyList<String>(), foodLog().filterNot { it.startsWith("dish model: ") })
+        // The plate is usable even when the background request cannot find product details.
+        screen.waitUntil(5000) { foodLog().any { it.startsWith("answered product 4056489000006") } }
         screen.tap("Close")
         screen.has("Plate, 1 food · 270 kcal", "Edit portions", "Log 1 food · 270 kcal")
         screen.tap("Log 1 food · 270 kcal")
@@ -295,19 +295,39 @@ class FoodScreenTest {
     }
 
     @Test fun `older products identify the saved values as Eisen data`() {
+        openSavedSkyr()
+        screen.has("Barcode 4056489000006", "The original response wasn’t saved. This JSON shows only the values stored by Eisen.")
+    }
+
+    @Test fun `opening an older scan fills in details once and preserves the diary across restart`() {
+        val before = persistedState()
+        val response = File(app.files, "off/product/4056489000006.json")
+        response.writeText("""{"product":{"code":"4056489000006","ingredients_text":"Milk","nutriments":{"energy-kcal_100g":999}}}""")
+        openSavedSkyr()
+        screen.await("Full product data from Open Food Facts.")
+        assertTrue(response.delete())
+        app.restart()
+        openSavedSkyr()
+        screen.await("Full product data from Open Food Facts.")
+        assertEquals(before.foodLog, persistedState().foodLog)
+        assertEquals(before.foods, persistedState().foods)
+        assertEquals(1, foodLog().count { it.startsWith("answered product 4056489000006") })
+    }
+
+    private fun openSavedSkyr() {
         screen.tab("Food")
         screen.tap("+ Add food")
         screen.tap("Search foods")
         screen.type("skyr")
         screen.tap("Skyr Natur")
         screen.tap("Open Food Facts data")
-        screen.has("Barcode 4056489000006", "The original response wasn’t saved. This JSON shows only the values stored by Eisen.")
     }
 
     @Test fun `copy the product that supplied the calories without the search results`() {
         openSkyrFromSearch()
         screen.tap("Open Food Facts data")
-        screen.has("Barcode 4337185761638", "Product fields received when Eisen imported this food.")
+        screen.await("Full product data from Open Food Facts.")
+        screen.has("Barcode 4337185761638")
         screen.tap("Copy JSON")
         val clipboard = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
         val copied = clipboard.primaryClip?.getItemAt(0)?.text.toString()

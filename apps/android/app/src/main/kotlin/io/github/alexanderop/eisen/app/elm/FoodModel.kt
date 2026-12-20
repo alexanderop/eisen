@@ -28,6 +28,8 @@ data class FoodModel(
     val add: AddScreen? = null,
     val sheet: FoodSheet? = null,
     val plate: List<PlateItem> = emptyList(),
+    val loadingProducts: Set<String> = emptySet(),
+    val productDetails: Pair<String, String>? = null,
     val lookups: List<Long> = emptyList(),
     val searches: List<Long> = emptyList(),
     val dishAi: DishAi = DishAi.MISSING,

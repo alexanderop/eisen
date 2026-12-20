@@ -114,6 +114,7 @@ class EisenApp(private val state: String? = null) : TestRule {
             Eisen.awaitWrites()
             files.deleteRecursively()
             files.mkdirs()
+            answers() // Unstubbed product detail lookups are offline, never live network calls.
             val saved = File(files, "eisen.json")
             val state = fixture ?: state
             if (state != null) File(FIXTURES, "$state.json").also { require(it.isFile) { "no fixture $it" } }.copyTo(saved, overwrite = true)

@@ -11,21 +11,13 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 
 /*
- * What Open Food Facts answers, read into foods. Pure: the request is the runtime's (feature/food/platform),
- * which hands the status code and the body here. A product by its barcode: API v2 with a `fields=` list, see
- * [PRODUCT_FIELDS]: v3.6 moved the numbers per 100 g out of `nutriments` into a `nutrition` object, and v3
+ * A barcode asks v2 for the whole product. v3.6 moved the numbers per 100 g out of
+ * `nutriments` into a `nutrition` object, and v3
  * without a minor version leaves out `product_quantity`. A search: Search-a-licious at
  * `search.openfoodfacts.org`, the full-text search their API docs point to (the legacy `/cgi/search.pl` is "not
  * recommended for new integrations" and answered 503 to every request in November 2026), see [searchAnswer].
  * Saved real answers are in the tests' resources.
  */
-
-/**
- * The fields asked for. `quantity` must be among them: without it the server leaves out `product_quantity`,
- * which it works out from it.
- */
-const val PRODUCT_FIELDS = "code,product_name,product_name_de,product_name_en,generic_name,brands,quantity,product_quantity,product_quantity_unit," +
-    "serving_quantity,serving_quantity_unit,nutrition_data_per,nutriments,categories_tags"
 
 /** Products per search: one page, the first that fits on the sheet. */
 const val SEARCH_PAGE_SIZE = 20
@@ -116,7 +108,7 @@ private fun parse(body: String?): JsonObject? = body?.let {
     }
 }
 
-// Keep a single product, never the surrounding search results. Bound its cost in the saved state.
+// Full responses live in individual files. Keep only a small fallback in the size-limited backup.
 private const val MAX_PRODUCT_JSON = 32_768
 private val Pretty = Json { prettyPrint = true }
 
@@ -126,6 +118,17 @@ fun productJson(food: Food): String? = food.offProductJson
     ?.let { Pretty.encodeToString(JsonObject.serializer(), it) }
 
 fun savedFoodJson(food: Food): String = Pretty.encodeToString(Food.serializer(), food.copy(offProductJson = null))
+
+/** The unfiltered product, including fields Eisen does not interpret. Never archive an error or another barcode. */
+fun fullProduct(barcode: String, status: Int, body: String?): String? {
+    if (status != 200) return null
+    val json = parse(body) ?: return null
+    if (json["status"].number() == 0.0) return null
+    val product = json["product"] as? JsonObject ?: return null
+    val code = product["code"].text() ?: json["code"].text() ?: return null
+    if (normalBarcode(code) != normalBarcode(barcode) || product.isEmpty()) return null
+    return Pretty.encodeToString(JsonObject.serializer(), product)
+}
 
 private fun busy(status: Int) = status == 429 || status == 503 || status == 502 || status == 504
 

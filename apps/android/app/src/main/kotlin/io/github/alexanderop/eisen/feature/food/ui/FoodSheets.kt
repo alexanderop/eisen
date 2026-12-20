@@ -263,7 +263,7 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
                 Text("per 100 ${food.unit.label}", color = EisenColors.MutedForeground)
             }
         }
-        if (food.source == FoodSource.SCANNED) ProductData(food, dispatch)
+        if (food.source == FoodSource.SCANNED) ProductData(food, model.food.productDetails?.takeIf { it.first == food.barcode }?.second, dispatch)
         if (sheet.target is AmountFor.Entry) {
             foodEntry(model, sheet.target.id)?.let { WhyPicture(model, dispatch, it.foodId, it.name) }
         }
@@ -318,22 +318,24 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
 }
 
 @Composable
-private fun ProductData(food: Food, dispatch: (Msg) -> Unit) {
+private fun ProductData(food: Food, details: String?, dispatch: (Msg) -> Unit) {
+    LaunchedEffect(food.barcode) { dispatch(Msg.Food.ReadProduct) }
     var open by rememberSaveable(food.id) { mutableStateOf(false) }
     TextButton(onClick = { open = true }) { Text("Open Food Facts data") }
     if (!open) return
-    val product = remember(food) { productJson(food) }
+    val product = details ?: remember(food) { productJson(food) }
     val json = product ?: remember(food) { savedFoodJson(food) }
     FoodSheet("Open Food Facts", { open = false }) {
         Text(food.name, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         food.barcode?.let { Text("Barcode $it") }
         Text(
-            if (product != null) "Product fields received when Eisen imported this food."
+            if (details != null) "Full product data from Open Food Facts."
+            else if (product != null) "Product fields received when Eisen imported this food."
             else "The original response wasn’t saved. This JSON shows only the values stored by Eisen.",
             color = EisenColors.MutedForeground,
         )
         SecondaryButton("Copy JSON") { dispatch(Msg.Food.CopyText(json)) }
-        Text(json, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp)
+        for (part in json.chunked(8000)) Text(part, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
 

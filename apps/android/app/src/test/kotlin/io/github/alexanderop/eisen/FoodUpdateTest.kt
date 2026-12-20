@@ -176,6 +176,21 @@ class FoodUpdateTest {
         assertTrue(known.cmds.isEmpty())
     }
 
+    @Test fun `product details are fetched once and a late answer cannot replace another portion`() {
+        val code = "4056489000006"
+        val read = opened().food(Msg.Food.Scanned(code)).food(Msg.Food.ReadProduct)
+        assertEquals(listOf(Cmd.ProductDetails(code, false)), read.cmds)
+        read.ignores(Msg.Food.ReadProduct)
+        val missing = read.food(Msg.Food.ProductDetails(code, false, null))
+        assertEquals(listOf(Cmd.ProductDetails(code, true)), missing.cmds)
+        val other = missing.food(Msg.Food.CloseSheet).food(Msg.Food.Scanned("3017620422003"))
+        val late = other.food(Msg.Food.ProductDetails(code, true, "{}"))
+        assertEquals(other.sheet, late.sheet)
+        assertNull(late.model.food.productDetails)
+        assertTrue(late.model.food.loadingProducts.isEmpty())
+        assertEquals(read.state, late.state)
+    }
+
     @Test fun `an unknown barcode is looked up once`() {
         val looking = opened().food(Msg.Food.Scanned("3017620422003"))
         assertEquals(FoodSheet.LookingUp(Lookup.Looking("3017620422003")), looking.sheet)
