@@ -49,6 +49,19 @@ class WorkoutScreenTest {
         screen.find("1 rep in reserve").assertIsSelected()
     }
 
+    @Test fun `dismissing the rest bar keeps the set and allows logging the next one`() {
+        screen.tap("Start workout")
+        screen.tap("All exercises")
+        screen.tap("Workout overview")
+        screen.tap("5", 0)
+        screen.tap("Minimise rest timer")
+        screen.tap("Dismiss timer")
+        screen.gone("Dismiss timer")
+        screen.tap("5", 1)
+        screen.has("Set 2 of 5 done")
+        assertEquals(json("[5, 5, null, null, null]"), saved("active.exercises.0.sets"))
+    }
+
     @Test fun `start, log a set, rest, rate it and finish early`() {
         screen.tap("Start workout")
         screen.tap("All exercises")

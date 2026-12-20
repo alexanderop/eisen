@@ -33,7 +33,7 @@ import io.github.alexanderop.eisen.feature.timer.timerConfig
 import io.github.alexanderop.eisen.feature.timer.countsRoundsByTap
 import io.github.alexanderop.eisen.app.elm.FoodSheet
 import io.github.alexanderop.eisen.app.elm.Lookup
-import io.github.alexanderop.eisen.app.elm.Online
+import io.github.alexanderop.eisen.feature.food.Online
 import io.github.alexanderop.eisen.feature.food.mealItemOf
 import io.github.alexanderop.eisen.feature.food.entriesOf
 import io.github.alexanderop.eisen.feature.food.dayBefore
@@ -577,7 +577,7 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
         reached.lookups++
     }
     after.cmds.filterIsInstance<Cmd.SearchFoods>().forEach { cmd ->
-        assertEquals(where, Online.Searching(cmd.query), after.model.food.add?.online)
+        assertEquals(where, Online.Searching(cmd.query, cmd.request), after.model.food.add?.online)
         reached.searches++
     }
     // The plate. Logging it adds exactly its items, on the day shown, after what was there, and empties it.

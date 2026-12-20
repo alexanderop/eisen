@@ -11,7 +11,7 @@ import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.app.state.freshState
 import io.github.alexanderop.eisen.app.elm.FoodSheet
 import io.github.alexanderop.eisen.app.elm.Lookup
-import io.github.alexanderop.eisen.app.elm.Online
+import io.github.alexanderop.eisen.feature.food.Online
 import io.github.alexanderop.eisen.app.elm.MealSheet
 import io.github.alexanderop.eisen.feature.food.dayBefore
 import io.github.alexanderop.eisen.feature.food.plusDays
@@ -55,7 +55,7 @@ internal fun foodMsg(model: Model, food: java.util.Random): Msg? {
     val sheet = model.food.sheet
     val add = model.food.add
     val looking = ((sheet as? FoodSheet.LookingUp)?.lookup as? Lookup.Looking)?.barcode
-    val searching = (add?.online as? Online.Searching)?.query
+    val searching = (add?.online as? Online.Searching)?.request
     val plateId = pick(model.food.plate.map { it.entry.id } + "gone")
     val found = Food("off:${pick(barcodes)}", pick(listOf("Skyr", "", "x".repeat(90))), "Brand", null, pick(listOf(60.0, 539.0, 1e12, -4.0)), pick(listOf(11.0, 400.0)), source = FoodSource.SCANNED, pack = pick(listOf(null, 450.0, 1e9)), unit = pick(FoodUnit.entries))
     // The Food screen covers the history's sheet "What was it?": it opens now and then, and is closed as often.
@@ -142,7 +142,7 @@ internal fun foodMsg(model: Model, food: java.util.Random): Msg? {
         { Msg.Food.OpenAdd }, { Msg.Food.OpenAdd }, { Msg.Food.Search(pick(listOf("", "s", "sky", "oats", "z".repeat(90)))) }, { Msg.Food.SubmitSearch },
         { Msg.Food.CloseAdd }, { Msg.Food.PlateAdd(foodId) }, { Msg.Food.OpenPlateItem(plateId) }, { Msg.Food.RemovePlateItem(plateId) },
         { Msg.Food.ClearPlate }, { Msg.Food.LogPlate },
-        { Msg.Food.Searched(pick(listOf("sky", "oats")), SearchAnswer.Found(listOf(io.github.alexanderop.eisen.feature.food.hitOf(found)))) },
+        { Msg.Food.Searched(pick(listOf("stale", searching ?: "none")), SearchAnswer.Found(listOf(io.github.alexanderop.eisen.feature.food.hitOf(found)))) },
         { Msg.Food.OpenCredit }, { Msg.Food.CloseSheet },
         { Msg.Food.CopyDay }, { Msg.Food.ShareDay },
         { Msg.Food.OpenIcons }, { Msg.Food.PickIcon(pick(FoodIcon.entries)) }, { Msg.Food.CloseIcons },

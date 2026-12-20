@@ -26,6 +26,8 @@ import io.github.alexanderop.eisen.feature.timer.platform.TimerSystem
 import io.github.alexanderop.eisen.feature.home.platform.HomeSurfaces
 import io.github.alexanderop.eisen.feature.food.DishAi
 import io.github.alexanderop.eisen.feature.food.platform.DishReader
+import io.github.alexanderop.eisen.feature.food.Online
+import io.github.alexanderop.eisen.feature.food.platform.FoodRequests
 import io.github.alexanderop.eisen.feature.food.platform.OpenFoodFactsClient
 import java.time.ZoneId
 import kotlinx.coroutines.channels.BufferOverflow
@@ -85,6 +87,9 @@ object Eisen {
     val dispatch: (Msg) -> Unit = { msg -> dispatch(msg) }
 
     private lateinit var health: HealthSync
+
+    /** The Open Food Facts jobs. The search job ends with its answer, the next search, or [syncSources]. */
+    private lateinit var foodRequests: FoodRequests
     private lateinit var storage: Persistence
     private var opening: java.util.concurrent.Future<Result<Next>>? = null
     private val waiting = ArrayDeque<() -> Unit>()
@@ -101,6 +106,7 @@ object Eisen {
         TimerSystem.init(app)
         answer = sessionDispatch()
         health = HealthSync(app, answer)
+        foodRequests = OpenFoodFactsClient.requests(app)
         open()
     }
 
@@ -159,6 +165,7 @@ object Eisen {
             main.removeCallbacksAndMessages(null)
             TimerSystem.hide()
             health.close()
+            foodRequests.close()
             snackbars.close()
             savedNotice = null
             while (events.tryReceive().isSuccess) Unit
@@ -171,6 +178,7 @@ object Eisen {
         TimerSystem.init(app)
         answer = sessionDispatch()
         health = HealthSync(app, answer)
+        foodRequests = OpenFoodFactsClient.requests(app)
         open()
         finishOpening()
     }
@@ -251,8 +259,8 @@ object Eisen {
                 is Cmd.PlayTimerSound -> TimerSounds.play(app, cmd.sound, cmd.fallback)
                 is Cmd.PlayTimerSounds -> TimerSounds.playAll(app, cmd.sounds.map { it.at to it.sound }, cmd.fallback)
                 is Cmd.SaveTimerPage -> Prefs.saveTimerPage(app, cmd.page)
-                is Cmd.LookUpProduct -> OpenFoodFactsClient.product(app, cmd.barcode) { dispatch(Msg.Food.Looked(cmd.barcode, it)) }
-                is Cmd.SearchFoods -> OpenFoodFactsClient.search(app, cmd.query) { dispatch(Msg.Food.Searched(cmd.query, it)) }
+                is Cmd.LookUpProduct -> foodRequests.product(cmd.barcode) { dispatch(Msg.Food.Looked(cmd.barcode, it)) }
+                is Cmd.SearchFoods -> foodRequests.search(cmd.request, cmd.query) { dispatch(Msg.Food.Searched(cmd.request, it)) }
                 Cmd.CheckDishAi -> DishReader.check(app) { dispatch(Msg.Food.DishAiChecked(it)) }
                 Cmd.DownloadDishAi -> DishReader.download { ready -> dispatch(if (ready) Msg.Food.DishAiChecked(DishAi.READY) else Msg.Food.DishAiDownloadFailed) }
                 // Listed one by one, so a new UiEvent does not compile until it says where it goes.
@@ -279,6 +287,9 @@ object Eisen {
 
     /** Starts the sources the model asks for and stops the ones it no longer does. */
     private fun syncSources() {
+        // The one search job lives while the model waits for its request: a new query, a closed add screen or an
+        // answer cancels it (see FoodRequests).
+        foodRequests.keep((model.food.add?.online as? Online.Searching)?.request)
         val wanted = subscriptions(model)
         val gone = sources.keys - wanted
         for (sub in gone) sources.remove(sub)?.invoke()

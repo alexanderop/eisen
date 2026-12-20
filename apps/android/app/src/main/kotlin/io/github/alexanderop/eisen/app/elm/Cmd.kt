@@ -102,8 +102,11 @@ sealed interface Cmd {
     /** Asks Open Food Facts for the product with [barcode]. Answers with [Msg.Food.Looked]. */
     data class LookUpProduct(val barcode: String) : Cmd
 
-    /** Asks Open Food Facts to search for [query]. Answers with [Msg.Food.Searched]. */
-    data class SearchFoods(val query: String) : Cmd
+    /**
+     * Asks Open Food Facts to search for [query]. Answers with [Msg.Food.Searched] carrying [request], the id of this one
+     * trip. The runtime keeps one search job and cancels it once the model waits for another request or for none.
+     */
+    data class SearchFoods(val query: String, val request: String) : Cmd
 
     /** Asks the phone whether it has the model that reads a photo of a dish. Answers with [Msg.Food.DishAiChecked]. */
     data object CheckDishAi : Cmd

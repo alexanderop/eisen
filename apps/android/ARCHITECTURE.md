@@ -75,6 +75,45 @@ The rest of `app/elm/`:
   (Elm's nested update). Every state lists every event, so a new event does not compile until each state
   says what it does with it.
 
+### A feature's own machine: the online food search
+
+A part of a feature with its own states, events and effects can live in the feature's pure code as a small machine
+that never sees the `Model`. The online food search is the first: `feature/food/OnlineSearch.kt`.
+
+```
+searchAfter(online, sent, event, now, newRequest) -> SearchStep(online, sent, request?)
+```
+
+The runtime supplies the clock and a request ID generator. Only an accepted submission consumes an ID.
+
+| Layer | Owns |
+| --- | --- |
+| `feature/food` `searchAfter` | every decision: the shortest query, one request per running query, the rate limit, which answer counts |
+| `app/elm` `onlineAfter` | what crosses features: no search without the add screen, `FoodModel.searches`, ids from `Env`, a `SearchRequest` becomes `Cmd.SearchFoods` |
+| `app/runtime` + `FoodRequests` | Android I/O: the one search job, its cancellation, the answer back as `Msg.Food.Searched` |
+
+Worked example, milk then oats then milk again (`OnlineSearchTest`, `FoodUpdateTest`):
+
+1. `SubmitSearch` on "milk": `searchAfter` asks `newRequest()` for `r1`, shows `Searching("milk", r1)` and returns
+   `SearchRequest(r1, "milk")`. `onlineAfter` sends `Cmd.SearchFoods("milk", r1)`; the runtime starts its job.
+2. "oats", then "milk" again: `r2`, then `r3`. Each new `Cmd.SearchFoods` cancels the job before it, and
+   `syncSources` cancels any job whose request the model no longer waits for.
+3. The answer of `r1` still arrives (it was on the wire). `Searched(r1, ...)` meets `Searching("milk", r3)`:
+   another request, so the model comes back the same. Matching by the query "milk" would have shown it.
+4. `Searched(r3, Found)` shows `Results("milk", hits)`.
+
+The same query text can identify several requests. Each request gets a unique ID from `Env.newId`.
+Tests can supply predictable IDs without relying on a global counter.
+
+The runtime holds one `FoodRequests`, made by `OpenFoodFactsClient.requests`. The search job ends with its answer,
+the next search, or when `syncSources` sees the model no longer waits for its request (the add screen closed, an
+answer shown); `restart` closes them all. A cancelled job never answers, so a search the lifter left never shows as
+offline. Cancellation reaches the read: `cancellableGet` returns at once and disconnects the blocked
+`HttpURLConnection`. A barcode lookup is a job of its own on `Dispatchers.IO`, never queued behind a search.
+
+The next candidate is the barcode lookup (`lookupAfter`): the same shape of state, rate limit and an answer matched
+to what was asked. Extract it only if the move makes `UpdateFood.kt` shorter, as this one did.
+
 `Env(now, newId)` is passed into `update` with every Msg. Elm would ask for the time and new ids with a
 Cmd; one value is simpler here and keeps `update` pure, since a test passes its own.
 
@@ -91,6 +130,7 @@ the `Sub`s that `subscriptions` asks for. The clock and `UUID` are read only her
 | `feature/workout/platform/` | alarms, the countdown service and notifications (`RestSystem`, `RestService`), cues and vibration (`Cues`), the alarm receiver |
 | `feature/timer/platform/` | the interval timer's service, notification, voice and beeps (`TimerSystem`, `TimerSounds`) |
 | `feature/health/platform/HealthSync.kt` | Health Connect |
+| `feature/food/platform/` | Open Food Facts (`OpenFoodFactsClient`, its jobs in `FoodRequests`), the barcode scanner, the label and dish readers |
 | `feature/home/platform/`, `widget/` | the launcher shortcuts and the debounce of widget and shortcuts (`HomeSurfaces`); the widget itself (`widget/NextWorkoutWidget`) |
 | `MainActivity` | the one-shot `UiEvent`s: haptics, permission dialogs, the share sheet |
 
@@ -183,3 +223,8 @@ same directory and publishes a replayable commit marker for multi-file changes. 
 a save only after the latest batch succeeds. Read failures leave existing data untouched. A failed
 write retains the latest snapshots for retry. The screen harness waits for this writer and reads
 the committed file for assertions.
+
+## Device evidence
+
+[Workout recovery, rest rendering, storage benchmarks and the persistence decision](scripts/epic/README.md)
+include the disposable build commands and measurements for issues #4, #6, #7 and #8.

@@ -1,12 +1,14 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.feature.food.DishAi
+import io.github.alexanderop.eisen.feature.food.Failure
 import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.food.LabelReading
 import io.github.alexanderop.eisen.feature.food.UsualMeal
 import io.github.alexanderop.eisen.feature.food.MealItem
+import io.github.alexanderop.eisen.feature.food.Online
 import io.github.alexanderop.eisen.feature.food.PlateItem
 import io.github.alexanderop.eisen.feature.food.SearchHit
 
@@ -322,33 +324,6 @@ sealed interface Lookup {
     data class Looking(override val barcode: String) : Lookup
 
     data class Failed(override val barcode: String, val why: Failure) : Lookup
-}
-
-/** Why a request to Open Food Facts gave nothing: no network, or it asked to wait. */
-enum class Failure { OFFLINE, BUSY }
-
-/**
- * The online part of the search on the add screen. One request per submit, never per keystroke. [onlineAfter] is the one
- * place it changes.
- *
- *   ┌──────┐ SubmitSearch(q) ┌──────────────┐ Searched(q, Found)  ┌──────────────────┐
- *   │ Idle │ ──────────────▶ │ Searching(q) │ ──────────────────▶ │ Results(q, foods)│
- *   └──────┘                 └──────────────┘ ───────┐            └──────────────────┘
- *      ▲  Results and Failed take another submit       │ Searched(q, Offline or Busy)
- *      │                                              ▼
- *      └──── (the add screen opened again) ─── Failed(q, why)
- *   A submit of the query being searched, of less than two letters, or an answer for another query: nothing.
- *   Over the rate limit a submit is Failed(q, BUSY) without a request.
- */
-sealed interface Online {
-    data object Idle : Online
-
-    data class Searching(val query: String) : Online
-
-    /** What was found, best first. A hit without its numbers is looked up by its barcode when it is picked. */
-    data class Results(val query: String, val hits: List<SearchHit>) : Online
-
-    data class Failed(val query: String, val why: Failure) : Online
 }
 
 /** Why the scanner gave no barcode. */

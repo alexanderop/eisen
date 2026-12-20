@@ -63,10 +63,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.AddScreen
-import io.github.alexanderop.eisen.app.elm.MIN_ONLINE_QUERY
+import io.github.alexanderop.eisen.feature.food.MIN_ONLINE_QUERY
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
-import io.github.alexanderop.eisen.app.elm.Online
+import io.github.alexanderop.eisen.feature.food.Online
 import io.github.alexanderop.eisen.app.elm.addSuggestions
 import io.github.alexanderop.eisen.app.elm.foodResults
 import io.github.alexanderop.eisen.app.elm.onlineResults

@@ -7,7 +7,7 @@ import io.github.alexanderop.eisen.app.elm.FoodSheet
 import io.github.alexanderop.eisen.app.elm.IconPicker
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
-import io.github.alexanderop.eisen.app.elm.Online
+import io.github.alexanderop.eisen.feature.food.Online
 import io.github.alexanderop.eisen.app.elm.addSuggestions
 import io.github.alexanderop.eisen.app.elm.entryIcon
 import io.github.alexanderop.eisen.app.elm.iconPickerOpen
@@ -98,7 +98,7 @@ class IconPickerTest {
     @Test fun `a hit not kept yet carries the picture onto the plate and is kept with it once logged`() {
         val hit = Food("off:4311501065525", "Milch", "Edeka", "4311501065525", kcal = 64.0, protein = 3.4, source = FoodSource.SCANNED, icon = FoodIcon.MILK)
         val searched = step().food(Msg.Food.OpenAdd).food(Msg.Food.Search("milch")).food(Msg.Food.SubmitSearch)
-            .food(Msg.Food.Searched("milch", SearchAnswer.Found(listOf(SearchHit(hit.barcode!!, hit.name, hit.brand, hit, hit.icon)))))
+            .food(Msg.Food.Searched("n1", SearchAnswer.Found(listOf(SearchHit(hit.barcode!!, hit.name, hit.brand, hit, hit.icon)))))
         assertTrue(searched.model.food.add?.online is Online.Results)
         val chose = searched.food(Msg.Food.Pick(hit.id)).food(Msg.Food.OpenIcons).food(Msg.Food.PickIcon(FoodIcon.COFFEE))
         assertEquals(searched.model.state, chose.model.state)

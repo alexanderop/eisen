@@ -4,7 +4,6 @@ import io.github.alexanderop.eisen.app.elm.AddScreen
 import io.github.alexanderop.eisen.app.elm.AmountFor
 import io.github.alexanderop.eisen.app.elm.Cmd
 import io.github.alexanderop.eisen.app.elm.Env
-import io.github.alexanderop.eisen.app.elm.Failure
 import io.github.alexanderop.eisen.app.elm.Flags
 import io.github.alexanderop.eisen.app.elm.FoodModel
 import io.github.alexanderop.eisen.app.elm.FoodSheet
@@ -12,7 +11,6 @@ import io.github.alexanderop.eisen.app.elm.Lookup
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Notifications
-import io.github.alexanderop.eisen.app.elm.Online
 import io.github.alexanderop.eisen.app.elm.ScanFailure
 import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.app.elm.UiEvent
@@ -31,11 +29,13 @@ import io.github.alexanderop.eisen.app.elm.weekStrip
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.app.state.freshState
 import io.github.alexanderop.eisen.core.WeightUnit
+import io.github.alexanderop.eisen.feature.food.Failure
 import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodGoal
 import io.github.alexanderop.eisen.feature.food.FoodSource
 import io.github.alexanderop.eisen.feature.food.MAX_AMOUNT
 import io.github.alexanderop.eisen.feature.food.MAX_GOAL_KCAL
+import io.github.alexanderop.eisen.feature.food.Online
 import io.github.alexanderop.eisen.feature.food.PRODUCT_REQUESTS_PER_MINUTE
 import io.github.alexanderop.eisen.feature.food.ProductAnswer
 import io.github.alexanderop.eisen.feature.food.QUICK_NAME
@@ -409,14 +409,14 @@ class FoodUpdateTest {
     @Test fun `a submit asks Open Food Facts once, and its answer fills the results`() {
         val typed = opened().food(Msg.Food.OpenAdd).food(Msg.Food.Search("nutella "))
         val sent = typed.food(Msg.Food.SubmitSearch)
-        assertEquals(listOf(Cmd.SearchFoods("nutella")), sent.cmds)
-        assertEquals(Online.Searching("nutella"), sent.model.food.add!!.online)
+        assertEquals(listOf(Cmd.SearchFoods("nutella", "n1")), sent.cmds)
+        assertEquals(Online.Searching("nutella", "n1"), sent.model.food.add!!.online)
         sent.ignores(Msg.Food.SubmitSearch)
-        sent.ignores(Msg.Food.Searched("skyr", SearchAnswer.Found(listOf(hitOf(nutella)))))
-        val found = sent.food(Msg.Food.Searched("nutella", SearchAnswer.Found(listOf(hitOf(nutella)))))
+        sent.ignores(Msg.Food.Searched("other", SearchAnswer.Found(listOf(hitOf(nutella)))))
+        val found = sent.food(Msg.Food.Searched("n1", SearchAnswer.Found(listOf(hitOf(nutella)))))
         assertEquals(Online.Results("nutella", listOf(hitOf(nutella))), found.model.food.add!!.online)
-        assertEquals(Online.Failed("nutella", Failure.OFFLINE), sent.food(Msg.Food.Searched("nutella", SearchAnswer.Offline)).model.food.add!!.online)
-        assertEquals(Online.Failed("nutella", Failure.BUSY), sent.food(Msg.Food.Searched("nutella", SearchAnswer.Busy)).model.food.add!!.online)
+        assertEquals(Online.Failed("nutella", Failure.OFFLINE), sent.food(Msg.Food.Searched("n1", SearchAnswer.Offline)).model.food.add!!.online)
+        assertEquals(Online.Failed("nutella", Failure.BUSY), sent.food(Msg.Food.Searched("n1", SearchAnswer.Busy)).model.food.add!!.online)
         // A result opens its add sheet for the plate and is kept once the plate is logged.
         val picked = found.food(Msg.Food.Pick(nutella.id))
         assertEquals(FoodSheet.Amount(nutella, 400.0, AmountFor.Plate), picked.sheet)
@@ -429,7 +429,7 @@ class FoodUpdateTest {
     @Test fun `a hit the search found without its calories is looked up by its barcode when it is picked`() {
         val bare = SearchHit("4337185761638", "Skyr natur", "K Classic", food = null)
         val found = opened().food(Msg.Food.OpenAdd).food(Msg.Food.Search("skyr")).food(Msg.Food.SubmitSearch)
-            .food(Msg.Food.Searched("skyr", SearchAnswer.Found(listOf(bare, hitOf(nutella)))))
+            .food(Msg.Food.Searched("n1", SearchAnswer.Found(listOf(bare, hitOf(nutella)))))
         val looking = found.food(Msg.Food.Pick(bare.id))
         assertEquals(FoodSheet.LookingUp(Lookup.Looking("4337185761638")), looking.sheet)
         assertEquals(listOf(Cmd.LookUpProduct("4337185761638")), looking.cmds)
@@ -437,10 +437,44 @@ class FoodUpdateTest {
         assertEquals(FoodSheet.Amount(kClassic, 500.0, AmountFor.Plate), looking.food(Msg.Food.Looked("4337185761638", ProductAnswer.Found(kClassic))).sheet)
         // One the phone knows by now needs no request.
         val known = opened(freshState(WeightUnit.KG).copy(foods = listOf(kClassic))).food(Msg.Food.OpenAdd).food(Msg.Food.Search("x")).food(Msg.Food.SubmitSearch)
-            .food(Msg.Food.Searched("x", SearchAnswer.Found(listOf(bare)))).food(Msg.Food.Pick(bare.id))
+            .food(Msg.Food.Searched("n1", SearchAnswer.Found(listOf(bare)))).food(Msg.Food.Pick(bare.id))
         assertEquals(FoodSheet.Amount(kClassic, 500.0, AmountFor.Plate), known.sheet)
         assertTrue(known.cmds.none { it is Cmd.LookUpProduct })
         found.ignores(Msg.Food.Pick("off:0000000000000"))
+    }
+
+    // #2: answers are matched to the request that asked, not to the text. The ids come from Env, as the runtime's UUIDs do.
+    @Test fun `milk, oats, milk - only the answer of the last request fills the results`() {
+        val adding = opened().food(Msg.Food.OpenAdd)
+        val last = adding.food(Msg.Food.Search("milk")).food(Msg.Food.SubmitSearch, id = "r1")
+            .food(Msg.Food.Search("oats")).food(Msg.Food.SubmitSearch, id = "r2")
+            .food(Msg.Food.Search("milk")).food(Msg.Food.SubmitSearch, id = "r3")
+        assertEquals(listOf(Cmd.SearchFoods("milk", "r3")), last.cmds)
+        assertEquals(Online.Searching("milk", "r3"), last.model.food.add!!.online)
+        last.ignores(Msg.Food.Searched("r1", SearchAnswer.Found(listOf(hitOf(oats)))))
+        last.ignores(Msg.Food.Searched("r1", SearchAnswer.Offline))
+        last.ignores(Msg.Food.Searched("r2", SearchAnswer.Busy))
+        assertEquals(Online.Results("milk", listOf(hitOf(nutella))), last.food(Msg.Food.Searched("r3", SearchAnswer.Found(listOf(hitOf(nutella))))).model.food.add!!.online)
+    }
+
+    @Test fun `an answer after the add screen closed, or of the search before it opened again, changes nothing`() {
+        val searching = opened().food(Msg.Food.OpenAdd).food(Msg.Food.Search("milk")).food(Msg.Food.SubmitSearch, id = "r1")
+        val closed = searching.food(Msg.Food.CloseAdd)
+        closed.ignores(Msg.Food.Searched("r1", SearchAnswer.Found(listOf(hitOf(oats)))))
+        val again = closed.food(Msg.Food.OpenAdd).food(Msg.Food.Search("milk")).food(Msg.Food.SubmitSearch, id = "r2")
+        assertEquals(listOf(Cmd.SearchFoods("milk", "r2")), again.cmds)
+        again.ignores(Msg.Food.Searched("r1", SearchAnswer.Found(listOf(hitOf(oats)))))
+        again.ignores(Msg.Food.Searched("r1", SearchAnswer.Offline))
+        assertEquals(Online.Results("milk", listOf(hitOf(nutella))), again.food(Msg.Food.Searched("r2", SearchAnswer.Found(listOf(hitOf(nutella))))).model.food.add!!.online)
+    }
+
+    @Test fun `the same search submitted again while it runs is still one request`() {
+        val sent = opened().food(Msg.Food.OpenAdd).food(Msg.Food.Search("milk")).food(Msg.Food.SubmitSearch, id = "r1")
+        sent.food(Msg.Food.Search("milk ")).let { typed ->
+            val again = typed.food(Msg.Food.SubmitSearch, id = "r2")
+            assertTrue(again.cmds.isEmpty())
+            assertEquals(Online.Searching("milk", "r1"), again.model.food.add!!.online)
+        }
     }
 
     @Test fun `over the rate limit of the search a submit waits without a request`() {

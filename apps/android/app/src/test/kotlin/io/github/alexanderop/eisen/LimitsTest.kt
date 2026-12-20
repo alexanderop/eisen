@@ -201,7 +201,7 @@ class LimitsTest {
         assertWithin(open.send(Msg.Food.OpenGoal).send(Msg.Food.SaveGoal(big, big, big, big)), "SaveGoal")
         val search = open.send(Msg.Food.OpenAdd).send(Msg.Food.Search("s".repeat(500)))
         assertWithin(search, "Search")
-        val answered = search.send(Msg.Food.SubmitSearch).send(Msg.Food.Searched("s".repeat(MAX_FOOD_QUERY), SearchAnswer.Found(listOf(io.github.alexanderop.eisen.feature.food.hitOf(huge)))))
+        val answered = search.send(Msg.Food.SubmitSearch).send(Msg.Food.Searched("w2", SearchAnswer.Found(listOf(io.github.alexanderop.eisen.feature.food.hitOf(huge)))))
         assertWithin(answered.send(Msg.Food.Pick(huge.id)).send(Msg.Food.ConfirmAmount, id = "e4").send(Msg.Food.LogPlate, id = "e5"), "a search result")
         // The plate at its largest: the heaviest foods and quick kcal, as many as fit, and not one more; then logged.
         val fullPlate = (1..io.github.alexanderop.eisen.feature.food.MAX_PLATE_ITEMS + 3).fold(answered) { at, i -> at.send(Msg.Food.PlateAdd(huge.id), id = "p$i") }

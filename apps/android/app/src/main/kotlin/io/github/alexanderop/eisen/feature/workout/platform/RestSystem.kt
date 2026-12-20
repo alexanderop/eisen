@@ -85,6 +85,8 @@ internal object RestSystem {
     /** Android drops it by itself when notifications are not allowed. */
     fun showOver(notice: RestOver) {
         val notification = NotificationCompat.Builder(app, CHANNEL_OVER)
+            // init restores the same notification after process loss. Only the first post may alert.
+            .setOnlyAlertOnce(true)
             .setSmallIcon(R.drawable.ic_stat_eisen)
             .setContentTitle(notice.title)
             .setContentText(notice.text)

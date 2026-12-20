@@ -13,17 +13,20 @@ import io.github.alexanderop.eisen.feature.food.searchAnswer
 import io.github.alexanderop.eisen.feature.food.searchFields
 import io.github.alexanderop.eisen.feature.food.searchLangs
 import io.github.alexanderop.eisen.feature.food.searchQuery
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLEncoder
 import java.util.Locale
-import java.util.concurrent.Executors
 
 /**
- * The requests to Open Food Facts: a product by its barcode, and a search. Plain `HttpURLConnection` off the
- * main thread, one request after the other; what the answer means is decided in `feature/food` (pure), and
+ * The requests to Open Food Facts: a product by its barcode, and a search. Plain `HttpURLConnection` on
+ * `Dispatchers.IO`, cancellable ([cancellableGet]); the jobs belong to [FoodRequests], which the runtime holds, so a
+ * slow search never delays a barcode lookup. What the answer means is decided in `feature/food` (pure), and
  * whether a request may go at all (the rate limits) in `update`. Nothing but the barcode or the typed search
  * leaves the phone, and the User-Agent names the app as their terms ask, never a person.
  *
@@ -40,55 +43,46 @@ object OpenFoodFactsClient {
     /** `AppName/Version (contact)`, the form Open Food Facts asks for, with the project's page as the contact. */
     val USER_AGENT = "Eisen/${BuildConfig.VERSION_NAME} (Android; https://github.com/alexanderop/eisen)"
 
-    private val requests = Executors.newSingleThreadExecutor()
+    /** The runtime's jobs for these requests. Each call makes a new set, so the runtime decides when one ends. */
+    fun requests(context: Context): FoodRequests =
+        FoodRequests(CoroutineScope(SupervisorJob() + Dispatchers.IO), { search(context, it) }, { product(context, it) })
 
-    /** Answers on a background thread. */
-    fun product(context: Context, barcode: String, done: (ProductAnswer) -> Unit) {
-        requests.execute {
-            val (status, body) = local(context, "product", barcode) ?: get("$BASE/api/v2/product/$barcode?fields=$PRODUCT_FIELDS")
-            done(productAnswer(barcode, status, body, Locale.getDefault().language))
-        }
+    private suspend fun product(context: Context, barcode: String): ProductAnswer {
+        val (status, body) = local(context, "product", barcode) ?: get("$BASE/api/v2/product/$barcode?fields=$PRODUCT_FIELDS")
+        return productAnswer(barcode, status, body, Locale.getDefault().language)
     }
 
     /**
-     * Answers on a background thread. Search-a-licious, the full-text search Open Food Facts documents for it: the
-     * phone's language first, and only products sold in the phone's country (Germany for a phone set to Germany).
+     * Search-a-licious, the full-text search Open Food Facts documents for it: the phone's language first, and only
+     * products sold in the phone's country (Germany for a phone set to Germany).
      */
-    fun search(context: Context, query: String, done: (SearchAnswer) -> Unit) {
-        requests.execute {
-            val locale = Locale.getDefault()
-            val lang = locale.language
-            val country = runCatching { Locale.Builder().setRegion(locale.country).build().getDisplayCountry(Locale.ENGLISH) }.getOrNull()?.let(::countryTag)
-            fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8)
-            val url = "$SEARCH?q=${encode(searchQuery(query, country))}&langs=${encode(searchLangs(lang))}&page_size=$SEARCH_PAGE_SIZE&fields=${encode(searchFields(lang))}"
-            val (status, body) = local(context, "search", query.trim().lowercase()) ?: get(url)
-            done(searchAnswer(status, body, lang))
-        }
+    private suspend fun search(context: Context, query: String): SearchAnswer {
+        val locale = Locale.getDefault()
+        val lang = locale.language
+        val country = runCatching { Locale.Builder().setRegion(locale.country).build().getDisplayCountry(Locale.ENGLISH) }.getOrNull()?.let(::countryTag)
+        fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8)
+        val url = "$SEARCH?q=${encode(searchQuery(query, country))}&langs=${encode(searchLangs(lang))}&page_size=$SEARCH_PAGE_SIZE&fields=${encode(searchFields(lang))}"
+        val (status, body) = local(context, "search", query.trim().lowercase()) ?: get(url)
+        return searchAnswer(status, body, lang)
     }
 
-    /** The status and the body, 0 and null when there was no answer. */
-    private fun get(url: String): Pair<Int, String?> {
-        var connection: HttpURLConnection? = null
-        return try {
-            connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
+    /** The status and the body, 0 and null when there was no answer. A cancelled caller closes the connection. */
+    private suspend fun get(url: String): Pair<Int, String?> {
+        val connection = runCatching {
+            (URI(url).toURL().openConnection() as HttpURLConnection).apply {
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept", "application/json")
             }
-            val status = connection.responseCode
-            val stream = if (status < 400) connection.inputStream else connection.errorStream
-            status to stream?.use { it.readBytes().decodeToString() }
-        } catch (error: IOException) {
-            Log.i(TAG, "no answer from Open Food Facts: ${error.javaClass.simpleName}")
-            0 to null
-        } finally {
-            connection?.disconnect()
-        }
+        }.getOrNull() ?: return 0 to null
+        return cancellableGet(connection) { Log.i(TAG, it) }
     }
 
     /** A debug build's answer from `files/off/<kind>/<key>.json`; null when the folder is not there (the network then). */
-    private fun local(context: Context, kind: String, key: String): Pair<Int, String?>? {
+    private suspend fun local(context: Context, kind: String, key: String): Pair<Int, String?>? = withContext(Dispatchers.IO) { localNow(context, kind, key) }
+
+    private fun localNow(context: Context, kind: String, key: String): Pair<Int, String?>? {
         if (!BuildConfig.DEBUG) return null
         val folder = File(context.filesDir, "off")
         if (!folder.isDirectory) return null

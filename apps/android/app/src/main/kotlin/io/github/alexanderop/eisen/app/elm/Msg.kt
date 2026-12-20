@@ -769,8 +769,8 @@ sealed interface Msg {
         /** The keyboard's search key or "Search Open Food Facts": one request. */
         data object SubmitSearch : Food
 
-        /** What Open Food Facts found for [query]. */
-        data class Searched(val query: String, val answer: SearchAnswer) : Food
+        /** What Open Food Facts answered to the search with the id [request] (see [Cmd.SearchFoods]). */
+        data class Searched(val request: String, val answer: SearchAnswer) : Food
 
         /** "Food data" on the Food screen. */
         data object OpenCredit : Food

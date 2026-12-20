@@ -14,8 +14,10 @@ import io.github.alexanderop.eisen.feature.food.MAX_FOOD_QUERY
 import io.github.alexanderop.eisen.feature.food.MIN_AMOUNT
 import io.github.alexanderop.eisen.feature.food.PRODUCT_REQUESTS_PER_MINUTE
 import io.github.alexanderop.eisen.feature.food.ProductAnswer
-import io.github.alexanderop.eisen.feature.food.SEARCH_REQUESTS_PER_MINUTE
-import io.github.alexanderop.eisen.feature.food.SearchAnswer
+import io.github.alexanderop.eisen.feature.food.Failure
+import io.github.alexanderop.eisen.feature.food.Online
+import io.github.alexanderop.eisen.feature.food.SearchEvent
+import io.github.alexanderop.eisen.feature.food.searchAfter
 import io.github.alexanderop.eisen.feature.food.amountText
 import io.github.alexanderop.eisen.feature.food.barcodeProblem
 import io.github.alexanderop.eisen.feature.food.dayAfter
@@ -257,8 +259,8 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             val query = msg.query.take(MAX_FOOD_QUERY)
             if (query == add.query) model.only() else model.food { it.copy(add = add.copy(query = query)) }.only()
         }
-        Msg.Food.SubmitSearch -> onlineAfter(timed, OnlineEvent.Submit, env)
-        is Msg.Food.Searched -> onlineAfter(model, OnlineEvent.Answer(msg.query, msg.answer), env)
+        Msg.Food.SubmitSearch -> onlineAfter(timed, SearchEvent.Submit(add?.query.orEmpty()), env)
+        is Msg.Food.Searched -> onlineAfter(model, SearchEvent.Answer(msg.request, msg.answer), env)
         Msg.Food.OpenCredit -> if (!open) model.only() else timed.food { it.copy(sheet = FoodSheet.Credit) }.only()
         is Msg.Food.CopyPictures -> if (msg.text.isBlank()) model.only() else model and listOf(Cmd.Ui(UiEvent.CopyText(msg.text)))
         is Msg.Food.ReviewPicture -> {
@@ -607,39 +609,17 @@ internal fun lookupAfter(model: Model, event: LookupEvent, env: Env): Next {
 
 // The online search
 
-internal sealed interface OnlineEvent {
-    data object Submit : OnlineEvent
-    data class Answer(val query: String, val answer: SearchAnswer) : OnlineEvent
-}
-
-/** The fewest letters a search of Open Food Facts is sent with. */
-const val MIN_ONLINE_QUERY = 2
-
-/** The online search after [event]. The one place it changes, see [Online]. */
-internal fun onlineAfter(model: Model, event: OnlineEvent, env: Env): Next {
+/**
+ * The online search after [event]: the app's side of [searchAfter], which decides. Here only what crosses features:
+ * there is no search without the add screen, the search's request times live in [FoodModel.searches], new request ids
+ * come from [Env], and a request becomes [Cmd.SearchFoods].
+ */
+internal fun onlineAfter(model: Model, event: SearchEvent, env: Env): Next {
     val add = model.food.add ?: return model.only()
-    fun online(next: Online) = model.food { it.copy(add = add.copy(online = next)) }
-    return when (event) {
-        OnlineEvent.Submit -> {
-            val query = add.query.trim()
-            val online = add.online
-            when {
-                query.length < MIN_ONLINE_QUERY -> model.only()
-                online is Online.Searching && online.query == query -> model.only()
-                !underLimit(model.food.searches, env.now, SEARCH_REQUESTS_PER_MINUTE) -> online(Online.Failed(query, Failure.BUSY)).only()
-                else -> online(Online.Searching(query)).food { it.copy(searches = withRequest(it.searches, env.now)) } and Cmd.SearchFoods(query)
-            }
-        }
-        is OnlineEvent.Answer -> {
-            val online = add.online
-            if (online !is Online.Searching || online.query != event.query) return model.only()
-            when (val answer = event.answer) {
-                is SearchAnswer.Found -> online(Online.Results(event.query, answer.hits.map { hit -> hit.copy(food = hit.food?.let(::foodWithin)) })).only()
-                SearchAnswer.Offline -> online(Online.Failed(event.query, Failure.OFFLINE)).only()
-                SearchAnswer.Busy -> online(Online.Failed(event.query, Failure.BUSY)).only()
-            }
-        }
-    }
+    val step = searchAfter(add.online, model.food.searches, event, env.now, env.newId)
+    if (step.online === add.online && step.sent === model.food.searches) return model.only()
+    val next = model.food { it.copy(add = add.copy(online = step.online), searches = step.sent) }
+    return step.request?.let { next and Cmd.SearchFoods(it.query, it.request) } ?: next.only()
 }
 
 /** The entry of the log with [id]. */

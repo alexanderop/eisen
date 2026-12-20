@@ -12,14 +12,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -44,7 +42,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -122,8 +123,6 @@ private fun RestBand(rest: RestState, now: Long, onExtend: () -> Unit, onDismiss
             drain.animateTo(leftAt(now + untilTick), tween(untilTick.toInt(), easing = LinearEasing))
         }
     }
-    // The spring at the end may swing past full: the tint never draws more than the band.
-    val left = drain.value.coerceIn(0f, 1f)
     val stage = when {
         over -> EisenColors.Destructive
         remaining <= SOON_SECONDS -> EisenColors.Warn
@@ -140,9 +139,12 @@ private fun RestBand(rest: RestState, now: Long, onExtend: () -> Unit, onDismiss
             HorizontalDivider(color = EisenColors.Border)
             Box(if (onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open rest timer", onClick = onOpen) else Modifier) {
                 // Tints the band itself, so the remaining time reads from across the room.
-                Box(Modifier.matchParentSize()) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(left).background(stage.copy(alpha = if (over) 0.28f else 0.16f)))
-                }
+                // Read the animation during drawing so a frame does not recompose the timer and its controls.
+                Box(Modifier.matchParentSize().drawBehind {
+                    val width = size.width * drain.value.coerceIn(0f, 1f)
+                    val start = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                    drawRect(stage.copy(alpha = if (over) 0.28f else 0.16f), Offset(start, 0f), size.copy(width = width))
+                })
                 Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,

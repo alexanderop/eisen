@@ -276,7 +276,9 @@ entry and `½` make it 225 g; a swipe deletes it and Undo brings it back.
 eisenctl launch --state food
 eisenctl adb shell "rm -rf /data/local/tmp/eisen-off" && eisenctl adb push apps/android/app/src/test/resources/off /data/local/tmp/eisen-off > /dev/null
 eisenctl adb shell "run-as io.github.alexanderop.eisen sh -c 'mkdir -p files/off/search files/off/product && cp /data/local/tmp/eisen-off/search/skyr.json files/off/search/ && cp /data/local/tmp/eisen-off/product/4337185761638.json files/off/product/'"
-eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl tap "Search foods" && eisenctl type skyr && eisenctl wait "Skyr Natur" && eisenctl back
+eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl tap "Search foods" && eisenctl type skyr && eisenctl wait "Skyr Natur"
+# When no soft keyboard is visible, Back closes Add food.
+if eisenctl adb shell dumpsys input_method | grep -q 'mIsInputViewShown=true'; then eisenctl back; fi
 eisenctl tap "Search Open Food Facts" && eisenctl wait "Skyr Vanille" && eisenctl has "Skyr Natur" "OPEN FOOD FACTS" "K Classic · tap to look up its calories" && eisenctl shot 24-search
 grep -q "answered search skyr from files/off (found)" "$(eisenctl log)"
 eisenctl tap "K Classic · tap to look up its calories" && eisenctl wait "Add 64 kcal to the plate" && eisenctl has "Skyr natur" "K-Classic" "64 kcal · 11 g protein" "1 serving 100 g" "1 pack 500 g" && eisenctl shot 25-hit-looked-up && eisenctl tap "Close"
@@ -570,7 +572,9 @@ local search. Confirm half a pack, then close the second review. Only the first 
 ```sh
 eisenctl launch --state food
 eisenctl tab Food && eisenctl wait "\+ Add food" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
-eisenctl tap "Search foods" && eisenctl type skyr && eisenctl wait "Skyr Natur" && eisenctl back
+eisenctl tap "Search foods" && eisenctl type skyr && eisenctl wait "Skyr Natur"
+# When no soft keyboard is visible, Back closes Add food.
+if eisenctl adb shell dumpsys input_method | grep -q 'mIsInputViewShown=true'; then eisenctl back; fi
 eisenctl tap "Skyr Natur" && eisenctl wait "Add 270 kcal to the plate" && eisenctl visible "Skyr Natur" "Milbona" "60 kcal · 11 g protein" "½ = 225 g" "Close"
 eisenctl tap "½ = 225 g" && eisenctl wait "Add 135 kcal to the plate" && eisenctl small && eisenctl shot 90-review
 eisenctl tap "Add 135 kcal to the plate" && eisenctl wait "Plate, 1 food · 135 kcal" && eisenctl visible "Scan" "Log 1 food · 135 kcal"

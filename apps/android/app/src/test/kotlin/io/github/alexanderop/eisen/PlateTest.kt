@@ -284,7 +284,7 @@ class PlateTest {
     @Test fun `a hit without its numbers goes on the plate once its barcode is looked up`() {
         val bare = io.github.alexanderop.eisen.feature.food.SearchHit("3017620422003", "Nutella", "Ferrero", food = null)
         val found = adding().food(Msg.Food.Search("nutella")).food(Msg.Food.SubmitSearch)
-            .food(Msg.Food.Searched("nutella", io.github.alexanderop.eisen.feature.food.SearchAnswer.Found(listOf(bare))))
+            .food(Msg.Food.Searched("n1", io.github.alexanderop.eisen.feature.food.SearchAnswer.Found(listOf(bare))))
         val looking = found.food(Msg.Food.PlateAdd(bare.id))
         assertEquals(FoodSheet.LookingUp(Lookup.Looking("3017620422003"), direct = true), looking.sheet)
         val plated = looking.food(Msg.Food.Looked("3017620422003", ProductAnswer.Found(nutella)), id = "p1")
