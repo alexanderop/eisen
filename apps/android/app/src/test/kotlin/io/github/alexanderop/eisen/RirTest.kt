@@ -126,31 +126,31 @@ class RirTest {
         return result.progress.getValue("bench").weight to result.changes.single()
     }
 
-    @Test fun `3 or more in reserve on the last set doubles the jump`() {
-        assertEquals(85.0 to true, next(bench(rir = listOf(null, null, null, null, 3))).let { it.first to it.second.boosted })
-        assertEquals(85.0 to true, next(bench(rir = listOf(4, 4, 4, 4, 4))).let { it.first to it.second.boosted })
-        assertEquals(Change("bench", "Bench Press", ChangeKind.UP, 80.0, 85.0, boosted = true), next(bench(rir = listOf(4, 4, 4, 4, 4))).second)
+    @Test fun `3 or more in reserve on the last set offers a double jump`() {
+        assertEquals(82.5 to true, next(bench(rir = listOf(null, null, null, null, 3))).let { it.first to (it.second.offer != null) })
+        assertEquals(82.5 to true, next(bench(rir = listOf(4, 4, 4, 4, 4))).let { it.first to (it.second.offer != null) })
+        assertEquals(Change("bench", "Bench Press", ChangeKind.UP, 80.0, 82.5, PlanReason.EXTRA, offer = 85.0), next(bench(rir = listOf(4, 4, 4, 4, 4))).second)
     }
 
     @Test fun `less in reserve on the last set, no rating, or tracking off is one increment`() {
         for (rir in listOf(listOf(3, 3, 3, 3, 2), listOf(0, 0, 0, 0, 0), emptyList())) {
-            assertEquals("$rir", 82.5 to false, next(bench(rir = rir)).let { it.first to it.second.boosted })
+            assertEquals("$rir", 82.5 to false, next(bench(rir = rir)).let { it.first to (it.second.offer != null) })
         }
-        assertEquals(82.5 to false, next(bench(rir = listOf(4, 4, 4, 4, 4)), trackRir = false).let { it.first to it.second.boosted })
+        assertEquals(82.5 to false, next(bench(rir = listOf(4, 4, 4, 4, 4)), trackRir = false).let { it.first to (it.second.offer != null) })
     }
 
     @Test fun `a miss is a miss however the sets were rated`() {
         val (weight, change) = next(bench(listOf(5, 5, 5, 5, 4), rir = listOf(4, 4, 4, 4, 4)))
         assertEquals(80.0, weight, 0.0)
         assertEquals(ChangeKind.REPEAT, change.kind)
-        assertFalse(change.boosted)
+        assertNull(change.offer)
     }
 
     @Test fun `a timed weighted exercise is never boosted`() {
         val carry = ExerciseLog("farmersCarry", "Farmer's Carry", Equipment.WEIGHT, 20.0, 60, listOf(60, 60, 60), timed = true, rir = listOf(4, 4, 4))
         val result = applyProgression(mapOf("farmersCarry" to ExerciseProgress(20.0, 0, 2.0)), workout(carry), 20.0)
         assertEquals(22.0, result.progress.getValue("farmersCarry").weight, 0.0)
-        assertFalse(result.changes.single().boosted)
+        assertNull(result.changes.single().offer)
     }
 
     // What is shown and shared
@@ -264,9 +264,9 @@ class RirTest {
         assertEquals(listOf<Int?>(3, 3, 3), back.send(WorkoutEvent.TapSet(1, 2), now = LATER + 200_000).workout.exercises[1].rir)
     }
 
-    @Test fun `the last set comes rated, and its set done screen still opens to say otherwise`() {
+    @Test fun `the last set starts unrated and asks for its own rating`() {
         val last = beforeLast().send(WorkoutEvent.RateSet(1, 3, 3)).send(WorkoutEvent.TapSet(1, 4))
-        assertEquals(listOf<Int?>(null, null, null, 3, 3), last.workout.exercises[1].rir)
+        assertEquals(listOf<Int?>(null, null, null, 3), last.workout.exercises[1].rir)
         assertEquals(setDone, last.model.restScreen)
     }
 
@@ -362,14 +362,14 @@ class RirTest {
         assertEquals(RestScreen.Shown(0, 0, "hackSquat"), last.send(WorkoutEvent.TapSet(0, 0)).model.restScreen)
     }
 
-    @Test fun `a last set rated 4+ doubles the jump of the next workout`() {
+    @Test fun `a last set rated 4+ offers a double jump of the next workout`() {
         val state = started().state
         val before = state.progress.getValue("bench")
         val rated = beforeLast().send(WorkoutEvent.TapSet(1, 4)).send(WorkoutEvent.RateSet(1, 4, 4))
         val finished = rated.send(WorkoutEvent.RequestFinish).send(WorkoutEvent.Confirm)
         val change = finished.model.lastChanges!!.first { it.id == "bench" }
-        assertTrue(change.boosted)
-        assertEquals(before.weight + 2 * before.increment, change.to, 0.0)
+        assertEquals(before.weight + 2 * before.increment, change.offer)
+        assertEquals(before.weight + before.increment, change.to, 0.0)
         assertEquals(change.to, finished.state.progress.getValue("bench").weight, 0.0)
         assertEquals(listOf(null, null, null, null, 4), finished.state.history.first().exercises[1].rir)
         val next = finished.send(Msg.Routines.Select("A")).send(WorkoutEvent.Start)

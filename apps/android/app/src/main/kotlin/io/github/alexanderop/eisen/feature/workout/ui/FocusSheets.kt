@@ -48,7 +48,7 @@ internal fun ExerciseList(
                         if (!largeText()) ExerciseTile(findExercise(model, log.id)?.image, log.name, size = 38.dp)
                         Column(Modifier.weight(1f)) {
                             Text(log.name, fontWeight = FontWeight.Bold)
-                            Text("${fmtLoad(log.equipment, log.weight, workout.unit)} · ${targetText(log.targetReps, log.timed)}",
+                            Text("${fmtLoad(log.equipment, log.weight, workout.unit)} · ${log.goalText()}",
                                 color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
                         }
                         Text("${log.sets.count { it != null }} / ${log.sets.size}", style = MaterialTheme.typography.bodyMedium)
@@ -107,7 +107,7 @@ internal fun FocusEditor(
         else -> rirOf(log, set)
     }
     var kg by rememberSaveable { mutableDoubleStateOf(original) }
-    var reps by rememberSaveable { mutableIntStateOf(current ?: log.targetReps ?:
+    var reps by rememberSaveable { mutableIntStateOf(current ?: log.repFloor ?: log.targetReps ?:
         set?.let { lastReps(model.state.history, log.id, it) } ?: FIRST_MAX_REPS) }
     var rating by rememberSaveable { mutableStateOf(initialRir) }
     val title = when {

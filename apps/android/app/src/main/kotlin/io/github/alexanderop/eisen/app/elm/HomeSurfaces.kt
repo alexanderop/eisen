@@ -6,6 +6,7 @@ import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.loadText
 import io.github.alexanderop.eisen.feature.workout.loadText
 import io.github.alexanderop.eisen.feature.workout.targetText
+import io.github.alexanderop.eisen.feature.workout.goalText
 
 /*
  * What the app shows outside itself: the "Next workout" home-screen widget and the launcher
@@ -18,9 +19,9 @@ import io.github.alexanderop.eisen.feature.workout.targetText
  * One exercise as the home screen's "Next up" card shows it. [load] is "80kg", "BW" or "BW + 10kg".
  * [reps] are seconds to hold when [timed].
  */
-data class WidgetRow(val name: String, val sets: Int, val reps: Int?, val load: String, val timed: Boolean = false) {
+data class WidgetRow(val name: String, val sets: Int, val reps: Int?, val load: String, val timed: Boolean = false, val range: String? = null) {
     /** "5×5", "3×max" or "3×1:00". */
-    val scheme: String get() = "$sets×${targetText(reps, timed)}"
+    val scheme: String get() = "$sets×${range ?: targetText(reps, timed)}"
 }
 
 /** What the widget shows: the running workout, or the next one as it is set up right now. */
@@ -51,7 +52,7 @@ private fun contentOf(state: AppState): WidgetContent {
             routineId = null,
             name = active.name,
             rows = active.exercises.map { log ->
-                WidgetRow(log.name, log.sets.size, log.targetReps, loadText(log.equipment == Equipment.BODYWEIGHT, log.weight, unit), log.timed)
+                WidgetRow(log.name, log.sets.size, log.targetReps, loadText(log.equipment == Equipment.BODYWEIGHT, log.weight, unit), log.timed, log.repFloor?.let { log.goalText() })
             },
             logged = sets.count { it != null },
             total = sets.size,
@@ -62,8 +63,10 @@ private fun contentOf(state: AppState): WidgetContent {
         ?: return WidgetContent(running = false, routineId = null, name = "Eisen", rows = emptyList(), logged = 0, total = 0)
     val rows = next.slots.mapNotNull { slot ->
         val exercise = state.findExercise(slot.exerciseId) ?: return@mapNotNull null
-        val weight = progressOf(state, exercise.id).weight
-        WidgetRow(exercise.name, slot.sets, slot.reps, loadText(exercise.equipment == Equipment.BODYWEIGHT, weight, unit), exercise.timed)
+        val preview = state.previewLift(next, slot, exercise)
+        WidgetRow(exercise.name, preview.sets.size, preview.targetReps,
+            loadText(exercise.equipment == Equipment.BODYWEIGHT, preview.weight, unit), exercise.timed,
+            preview.repFloor?.let { preview.goalText() })
     }
     return WidgetContent(running = false, routineId = next.id, name = next.name, rows = rows, logged = 0, total = 0)
 }

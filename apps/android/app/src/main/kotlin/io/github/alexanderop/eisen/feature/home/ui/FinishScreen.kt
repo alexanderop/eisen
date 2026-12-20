@@ -36,7 +36,7 @@ private enum class Panel { DETAILS, SHARE, VISIT, PLANNER }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
+fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nextLoads: @Composable () -> Unit) {
     val recap = finish.recap
     val highlight = remember(recap, model.state.history) { finishHighlight(model, recap) }
     val next = remember(model.state, model.now, model.zone) { nextAfterFinish(model) }
@@ -87,6 +87,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
                         color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
                 }
                 recap.calorieSession?.let { WorkoutCaloriesAction(model, it, dispatch, recap = true) }
+                nextLoads()
                 FinishWeek(model, next)
                 HorizontalDivider(color = EisenColors.Border)
                 NextVisitRow(model, next) { panel = if (next == null) Panel.PLANNER else Panel.VISIT }
@@ -246,7 +247,6 @@ private fun FinishDetails(model: Model, recap: VisitRecap) {
                             ChangeKind.DELOAD -> "Deload"
                         }
                         Text("Next · $action · ${fmt(change.to, workout.unit)}", color = EisenColors.Primary)
-                        if (change.boosted) Caption("Double jump · $RIR_BOOST_FROM+ in reserve")
                     } else if (model.lastChanges == null && sets.isNotEmpty() && log.id in model.state.progress) {
                         Caption("Current working weight · ${fmt(progressOf(model, log.id).weight, model.settings.unit)}")
                     }

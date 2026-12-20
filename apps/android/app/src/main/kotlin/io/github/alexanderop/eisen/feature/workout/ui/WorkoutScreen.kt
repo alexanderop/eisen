@@ -77,7 +77,8 @@ import io.github.alexanderop.eisen.app.elm.repsQuestion
 import io.github.alexanderop.eisen.app.elm.restScreen
 import io.github.alexanderop.eisen.app.elm.exercises
 import io.github.alexanderop.eisen.app.elm.findExercise
-import io.github.alexanderop.eisen.app.elm.progressOf
+import io.github.alexanderop.eisen.app.elm.planFor
+import io.github.alexanderop.eisen.app.elm.slot
 import io.github.alexanderop.eisen.app.elm.settings
 import io.github.alexanderop.eisen.core.isPlateLoaded
 import io.github.alexanderop.eisen.app.elm.order
@@ -385,9 +386,13 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
         EditExerciseSheet(
             log = edited.log,
             settings = settings,
-            increment = progressOf(model, edited.log.id).increment,
+            increment = model.state.planFor(workout.routineId, edited.log.id).increment,
             onWeightChange = { send(WorkoutEvent.SetWeight(editIndex, it)) },
-            onIncrementChange = { dispatch(Msg.Settings.SetIncrement(edited.log.id, it)) },
+            onIncrementChange = { increment ->
+                val plan = model.state.slot(workout.routineId, edited.log.id)?.plan
+                if (plan == null) dispatch(Msg.Settings.SetIncrement(edited.log.id, increment))
+                else dispatch(Msg.Settings.LiftPlan(workout.routineId, edited.log.id, plan.copy(increment = increment)))
+            },
             canDefer = canDefer(ordered, edited),
             onDefer = { defer(editIndex) },
             canRemove = workout.exercises.size > 1,

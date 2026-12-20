@@ -115,7 +115,7 @@ internal fun FocusSets(log: ExerciseLog, unit: WeightUnit, next: Int, ratings: B
                         else -> "+${formatNumber(weight)}"
                     }
                     val current = i == next
-                    val missed = reps != null && log.targetReps != null && reps < log.targetReps
+                    val missed = reps != null && log.targetReps != null && reps < log.minimumReps
                     val tint = when {
                         missed -> EisenColors.Warn
                         current -> EisenColors.Primary
@@ -135,7 +135,7 @@ internal fun FocusSets(log: ExerciseLog, unit: WeightUnit, next: Int, ratings: B
                         border = BorderStroke(1.dp, if (highlighted) tint else EisenColors.Border),
                         contentColor = tint,
                     ) {
-                        SetColumns("${i + 1}", load, targetText(reps ?: log.targetReps, log.timed),
+                        SetColumns("${i + 1}", load, if (reps == null) log.goalText() else setText(reps, log.timed),
                             if (showRir) rir?.let(::rirText) ?: "–" else null,
                             current = current, logged = reps != null, missed = missed)
                     }

@@ -64,7 +64,7 @@ class ProgressReviewTest {
         assertEquals("Repeat 85 kg", next.action)
         assertEquals("2 missed targets in a row.", next.reason)
         val reduced = deloadWeight(85.0, Equipment.BARBELL, WeightUnit.KG, trained.settings.bar)
-        assertEquals("One more miss lowers the working weight to ${formatWeight(reduced, WeightUnit.KG)}.", next.warning)
+        assertEquals("One more miss offers a reset to ${formatWeight(reduced, WeightUnit.KG)}.", next.warning)
         assertNull(week(trained, -1).nextLift)
     }
 

@@ -154,7 +154,11 @@ jq -e '.active.exercises[0].sets == [5, null, null, null, null]' "$(eisenctl sta
 eisenctl tap "Rest 15 seconds less" && eisenctl tap "Rest 15 seconds less" && eisenctl tap "Rest 15 seconds less" && eisenctl tap "Rest 15 seconds less"
 eisenctl adb shell input keyevent KEYCODE_HOME && sleep 1 && pid="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')" && eisenctl adb shell "run-as io.github.alexanderop.eisen kill -9 $pid"
 sleep 45 && eisenctl adb shell dumpsys notification --noredact | grep -q "android.title=String (Rest is over)" && eisenctl buzzed
-eisenctl adb shell am start -n io.github.alexanderop.eisen/.MainActivity > /dev/null && eisenctl wait "All exercises" && eisenctl tap "All exercises" && eisenctl tap "Workout overview" && eisenctl wait "Finish" && eisenctl shot 23-after-the-end
+# After a background kill Android can restore the overview saved by rememberSaveable.
+eisenctl adb shell am start -n io.github.alexanderop.eisen/.MainActivity > /dev/null
+eisenctl wait "All exercises|Hack Squat set 1: 5 reps"
+if eisenctl has "All exercises" 2>/dev/null; then eisenctl tap "All exercises" && eisenctl tap "Workout overview"; fi
+eisenctl wait "Hack Squat set 1: 5 reps" && eisenctl has "Finish" "Hack Squat" && eisenctl shot 23-after-the-end
 eisenctl hold "5" 2 && eisenctl tap "3 reps" && eisenctl wait "Set 2 of 5 done" && eisenctl has "Missed reps\. Rest longer\."
 eisenctl tap "4 reps" && eisenctl has "80kg × 4" && eisenctl shot 24-picked-corrected
 jq -e '.active.exercises[0].sets == [5, 4, null, null, null]' "$(eisenctl state 25-picked-corrected)"

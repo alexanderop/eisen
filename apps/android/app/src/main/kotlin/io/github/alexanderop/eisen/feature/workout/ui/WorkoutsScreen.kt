@@ -36,6 +36,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -83,6 +84,7 @@ import io.github.alexanderop.eisen.feature.workout.targetText
 import io.github.alexanderop.eisen.feature.workout.MAX_SETS
 import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.feature.workout.Slot
+import io.github.alexanderop.eisen.feature.workout.goalText
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.app.elm.AddTarget
 import io.github.alexanderop.eisen.app.elm.Model
@@ -276,7 +278,7 @@ private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
  */
 private fun detail(slot: Slot, exercise: Exercise?, weight: Double, unit: WeightUnit): String {
     if (exercise == null) return ""
-    val scheme = "${slot.sets} × ${targetText(slot.reps, exercise.timed)}"
+    val scheme = "${slot.sets} × ${slot.goalText(exercise.timed)}"
     val kind = kindLabel(exercise.id, exercise.equipment)
     return if (exercise.equipment == Equipment.BODYWEIGHT && weight == 0.0) "$scheme · $kind"
     else "$scheme · ${fmtLoad(exercise.equipment, weight, unit)} · $kind"
@@ -287,6 +289,10 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
     // Which sheet shows and which card is open are presentation: nothing else depends on them.
     var picking by rememberSaveable { mutableStateOf(false) }
     // The exercise whose sets and reps are being changed. One at a time keeps the list short.
+    var planningId by rememberSaveable { mutableStateOf<String?>(null) }
+    routine.slots.find { it.exerciseId == planningId }?.let { slot ->
+        LiftPlanSheet(routine, slot, model, dispatch) { planningId = null }
+    }
     var openSlot by rememberSaveable { mutableStateOf<String?>(null) }
     // The name of an exercise just created in the picker. Its id comes from `update`, so the card
     // opens once the exercise shows up in this workout.
@@ -371,7 +377,8 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
                             index = index,
                             slot = slot,
                             exercise = findExercise(model, slot.exerciseId),
-                            weight = progressOf(model, slot.exerciseId).weight,
+                            weight = slot.plan?.weight ?: progressOf(model, slot.exerciseId).weight,
+                            onPlan = { planningId = slot.exerciseId },
                             unit = model.settings.unit,
                             onUpdate = { dispatch(Msg.Routines.UpdateSlot(routine.id, index, it)) },
                             onMove = moveSlot,
@@ -502,6 +509,7 @@ private fun SlotCard(
     weight: Double,
     unit: WeightUnit,
     onUpdate: (Slot) -> Unit,
+    onPlan: () -> Unit,
     onMove: (from: Int, to: Int) -> Unit,
     open: Boolean,
     reorder: ColumnReorderState,
@@ -598,6 +606,9 @@ private fun SlotCard(
                         color = if (max) EisenColors.Foreground else EisenColors.MutedForeground,
                         fontSize = 14.sp,
                     )
+                }
+                if (slot.reps != null && exercise != null && exercise.equipment != Equipment.BODYWEIGHT) {
+                    OutlinedButton(onClick = onPlan, modifier = Modifier.fillMaxWidth()) { Text("Progression") }
                 }
                 ConfirmButton(
                     label = "Remove from workout",

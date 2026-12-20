@@ -282,6 +282,11 @@ internal fun settings(msg: Msg.Settings, model: Model, env: Env): Next {
         is Msg.Settings.SetRestFullScreen -> edit { it.copy(restFullScreen = msg.on) }.only()
         is Msg.Settings.SetTrackRir -> edit { it.copy(trackRir = msg.on) }.only()
         is Msg.Settings.SetAccent -> edit { it.copy(accent = msg.accent) }.only()
+        is Msg.Settings.LightRoutine -> if (model.state.active != null) model.only() else model.withState { state ->
+            state.copy(routines = state.routines.map { if (it.id == msg.routine) it.copy(lightNext = msg.on) else it })
+        }.only()
+        is Msg.Settings.LiftPlan -> saveRules(model, msg)
+        is Msg.Settings.NextLoad -> chooseLoad(model, msg)
         is Msg.Settings.SetIncrement -> model.withState { state -> state.editProgress(msg.id) { it.copy(increment = msg.increment.coerceIn(0.0, MAX_INCREMENT)) } }.only()
     }
 }
@@ -295,6 +300,9 @@ private fun setUnit(model: Model, msg: Msg.Settings.SetUnit): Next {
     if (model.session is Session.WithRun || msg.unit == from) return model.only()
     return model.withState { state ->
         state.copy(
+            routines = state.routines.map { routine -> routine.copy(slots = routine.slots.map { slot ->
+                slot.copy(plan = slot.plan?.let { convertProgress(it, state.findExercise(slot.exerciseId)?.equipment ?: Equipment.BARBELL, from, msg.unit) })
+            }) },
             progress = state.progress.mapValues { (id, entry) ->
                 convertProgress(entry, state.findExercise(id)?.equipment ?: Equipment.BARBELL, from, msg.unit)
             },

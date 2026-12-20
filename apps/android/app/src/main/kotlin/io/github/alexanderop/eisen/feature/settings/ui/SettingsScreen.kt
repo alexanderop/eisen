@@ -374,7 +374,7 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                     SwitchRow(
                         icon = GaugeIcon,
                         label = "Track reps in reserve",
-                        description = "Rate a set with one tap after it. $RIR_BOOST_FROM or more left on your last set doubles the next weight jump.",
+                        description = "Rate a set with one tap after it. $RIR_BOOST_FROM or more left on your last set can offer a bigger step. You choose.",
                         checked = settings.trackRir,
                         onToggle = ::toggleTrackRir,
                     )

@@ -106,6 +106,7 @@ import io.github.alexanderop.eisen.feature.workout.ui.ExercisePickerSheet
 import io.github.alexanderop.eisen.app.elm.AddTarget
 import io.github.alexanderop.eisen.app.elm.exercises
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutScreen
+import io.github.alexanderop.eisen.feature.workout.ui.NextLoads
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutSessionHost
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutsScreen
 import io.github.alexanderop.eisen.feature.home.platform.WorkoutLaunch
@@ -271,7 +272,11 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     }
 
     if (model.finish != null) {
-        if (saved) FinishScreen(model, model.finish, dispatch)
+        // Keep the receipt at the chosen lift across the writer's temporary progress indicator.
+        val receipt = rememberSaveableStateHolder()
+        if (saved) receipt.SaveableStateProvider(model.finish.recap.endedAt) {
+            FinishScreen(model, model.finish, dispatch) { NextLoads(model, dispatch) }
+        }
         else androidx.compose.material3.LinearProgressIndicator()
         return
     }

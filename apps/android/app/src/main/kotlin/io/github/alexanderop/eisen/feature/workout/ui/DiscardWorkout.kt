@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.feature.workout.minimumReps
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -139,7 +140,7 @@ private fun LoggedRow(log: ExerciseLog, workout: Workout) {
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
         ) {
             for (reps in log.sets) {
-                val missed = reps == null || (log.targetReps != null && reps != log.targetReps)
+                val missed = reps == null || (log.targetReps != null && reps < log.minimumReps)
                 Text(
                     reps?.let { setText(it, log.timed) } ?: "–",
                     fontSize = 15.sp,

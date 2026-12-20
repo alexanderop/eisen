@@ -18,6 +18,7 @@ import io.github.alexanderop.eisen.feature.workout.Progress
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.feature.workout.applyProgression
+import io.github.alexanderop.eisen.feature.workout.minimumReps
 import io.github.alexanderop.eisen.feature.workout.canRate
 import io.github.alexanderop.eisen.feature.workout.createLog
 import io.github.alexanderop.eisen.feature.workout.createWorkout
@@ -325,7 +326,8 @@ private fun running(run: Run, state: AppState, event: WorkoutEvent, env: Env): T
             }
             Transition(
                 Session.Running(run.copy(workout = workout.editLog(event.exercise) { it.withWorkingWeight(weight, event.keepLogged) })),
-                state.editProgress(log.id) { it.copy(weight = weight) },
+                if (log.light || state.slot(workout.routineId, log.id)?.plan != null) state
+                else state.editProgress(log.id) { if (it.weight == weight) it else it.copy(weight = weight, fails = 0, wins = 0) },
             )
         }
         is WorkoutEvent.AddSet -> {
@@ -419,8 +421,8 @@ internal const val FREE_WORKOUT = "@free"
 
 private fun start(state: AppState, env: Env, planned: Routine? = null): Transition? {
     val routine = planned ?: state.routines.firstOrNull { it.id == state.nextRoutineId } ?: state.routines.firstOrNull() ?: return null
-    val ready = routine.slots.fold(state) { current, slot -> current.ensureProgress(slot.exerciseId) }
-    val workout = createWorkout(routine, ready::findExercise, ready.progress, ready.settings.unit, env.now, env.newId())
+    val ready = routine.slots.fold(state) { current, slot -> current.ensureProgress(slot.exerciseId) }.separateGoals(routine)
+    val workout = createWorkout(routine, ready::findExercise, ready.progress, ready.settings.unit, env.now, env.newId(), ready.settings.bar)
     // A routine whose exercises were all deleted has nothing to do.
     if (workout.exercises.isEmpty()) return null
     return Transition(Session.Running(Run(workout, baseline = ready.progress)), ready, listOf(Effect.Started(workout)))
@@ -436,7 +438,7 @@ private fun tapSet(run: Run, state: AppState, event: WorkoutEvent.TapSet, env: E
     val tapped = when {
         log.timed -> tapHold(run, state, event)
         target == null -> tapMaxSet(run, state, event, log)
-        else -> logCount(run, state, event.exercise, event.set, nextReps(log.sets[event.set], target), target)
+        else -> logCount(run, state, event.exercise, event.set, nextReps(log.sets[event.set], target))
     } ?: return null
     // Only a tap that changed the set is remembered: one that opened a question or the hold timer changed nothing to bounce on.
     val after = tapped.session as? Session.Running ?: return tapped
@@ -445,24 +447,24 @@ private fun tapSet(run: Run, state: AppState, event: WorkoutEvent.TapSet, env: E
 }
 
 /**
- * Set [set] of an exercise with a [target] logged as [reps], or cleared with null: what a tap does, and
+ * Set [set] of an exercise with a target logged as [reps], or cleared with null: what a tap does, and
  * what a number picked on an open set does in one step. Missed reps warn and rest longer, the set that
  * finishes the exercise with all reps feels like a success, and no rest follows the last set.
  */
-private fun logCount(run: Run, state: AppState, exercise: Int, set: Int, reps: Int?, target: Int): Transition {
+private fun logCount(run: Run, state: AppState, exercise: Int, set: Int, reps: Int?): Transition {
     // An open set that is logged starts with the rating of the set before; a logged one counted down keeps its own.
     val before = run.workout.exercises[exercise]
     val filled = if (reps != null && before.sets[set] == null && state.settings.trackRir) prefilledRir(before, set, run.lastRir) else null
     val workout = run.workout.editLog(exercise) { log -> withReps(log, set, reps).let { if (filled != null) withRir(it, set, filled) else it } }
     val rated = if (filled != null) run.copy(lastRir = filled) else run
     val feel = when {
-        reps != null && reps < target -> Feel.WARNING
+        reps != null && reps < before.minimumReps -> Feel.WARNING
         outcome(workout.exercises[exercise]) == Outcome.SUCCESS -> Feel.SUCCESS
         else -> Feel.TAP
     }
     val rest = when {
         reps == null || lastSetLogged(workout, exercise) -> Effect.StopRest
-        reps == target -> Effect.StartRest(state.settings.restDone, "All reps done.", exercise, set)
+        reps >= before.minimumReps -> Effect.StartRest(state.settings.restDone, "All reps done.", exercise, set)
         else -> Effect.StartRest(state.settings.restMissed, "Missed reps. Rest longer.", exercise, set)
     }
     return Transition(Session.Running(rated.copy(workout = workout)), state, listOf(Effect.Haptic(feel), rest) + lastSet(workout, exercise, set, reps))
@@ -510,9 +512,9 @@ private fun logReps(run: Run, state: AppState, event: WorkoutEvent.LogReps): Tra
         if (event.reps !in 0..target) return null
         // A logged set keeps its rest: the picker corrects it like the rest screen does.
         if (log.sets[event.set] != null) return correctReps(run, state, WorkoutEvent.CorrectReps(event.exercise, event.set, event.reps))
-        return logCount(run, state, event.exercise, event.set, event.reps, target)
+        return logCount(run, state, event.exercise, event.set, event.reps)
     }
-    if (target != null) return logCount(run, state, event.exercise, event.set, null, target)
+    if (target != null) return logCount(run, state, event.exercise, event.set, null)
     // A max-reps set holds 0 to MAX_LOGGED_REPS: what is above it was never counted.
     if (event.reps != null && event.reps !in 0..MAX_LOGGED_REPS) return null
     // A logged one is corrected like a set with a target: its rest runs on (the same count twice changes nothing).
@@ -576,13 +578,17 @@ private fun logHold(run: Run, state: AppState, event: WorkoutEvent.LogHold): Tra
 private fun finish(run: Run, state: AppState, env: Env): Transition {
     val workout = run.workout
     if (workout.exercises.all { outcome(it) == Outcome.SKIPPED }) return discard(run, state)
-    val result = applyProgression(state.progress, workout, state.settings.bar, state.settings.trackRir)
+    val result = applyProgression(state.forRoutine(workout.routineId), workout, state.settings.bar, state.settings.trackRir)
+    val planned = result.changes.fold(state) { acc, change ->
+        val entry = result.progress[change.id]
+        if (entry == null) acc else acc.storePlan(workout.routineId, change.id, entry)
+    }
     val offered = (state.routines.firstOrNull { it.id == state.nextRoutineId } ?: state.routines.firstOrNull())?.id ?: state.nextRoutineId
     val finished = workout.copy(finishedAt = env.now)
     return Transition(
         Session.Idle,
-        state.copy(
-            progress = result.progress,
+        planned.copy(
+            routines = planned.routines.map { if (it.id == workout.routineId) it.copy(lightNext = false) else it },
             history = listOf(finished) + state.history,
             nextRoutineId = nextRoutineId(state.routines, workout.routineId, offered),
         ),
@@ -621,7 +627,7 @@ internal inline fun Session.mapActiveRun(change: (Run) -> Run): Session = when (
 
 private fun setWorkingWeight(session: Session, state: AppState, event: WorkoutEvent.SetWorkingWeight): Transition {
     val weight = event.weight.coerceIn(0.0, MAX_WEIGHT)
-    val next = state.editProgress(event.id) { it.copy(weight = weight, fails = 0) }
+    val next = state.editProgress(event.id) { it.copy(weight = weight, fails = 0, wins = 0) }
     fun follow(run: Run) = run.workout { workout ->
         workout.copy(exercises = workout.exercises.map { if (it.id == event.id) it.copy(weight = weight) else it })
     }

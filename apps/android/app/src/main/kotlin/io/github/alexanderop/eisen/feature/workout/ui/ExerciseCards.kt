@@ -61,6 +61,8 @@ import io.github.alexanderop.eisen.app.elm.OrderedExercise
 import io.github.alexanderop.eisen.app.state.Settings
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.core.isPlateLoaded
+import io.github.alexanderop.eisen.feature.workout.minimumReps
+import io.github.alexanderop.eisen.feature.workout.goalText
 import io.github.alexanderop.eisen.feature.workout.lastLogged
 import io.github.alexanderop.eisen.feature.workout.rirOf
 import io.github.alexanderop.eisen.feature.workout.rirSuffix
@@ -118,7 +120,7 @@ internal fun lastTime(history: List<Workout>, id: String): String? {
 
 private fun setState(log: ExerciseLog, reps: Int?): SetState = when {
     reps == null -> SetState.EMPTY
-    log.targetReps != null && reps < log.targetReps -> SetState.MISSED
+    log.targetReps != null && reps < log.minimumReps -> SetState.MISSED
     else -> SetState.DONE
 }
 
@@ -197,7 +199,7 @@ internal fun ExerciseCard(
                         if (record && !item.done) PillBadge("New record")
                         Text(
                             buildAnnotatedString {
-                                append("${log.sets.size}×${targetText(log.targetReps, log.timed)} ")
+                                append("${log.sets.size}×${log.goalText()} ")
                                 withStyle(SpanStyle(color = EisenColors.Foreground, fontWeight = FontWeight.Bold)) {
                                     append(fmtLoad(log.equipment, log.weight, settings.unit))
                                 }

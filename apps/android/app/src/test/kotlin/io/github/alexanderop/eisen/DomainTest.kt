@@ -73,20 +73,21 @@ class DomainTest {
         assertEquals(1, result.changes.size)
     }
 
-    @Test fun `counts an unfinished exercise as a miss`() {
+    @Test fun `distinguishes open sets from missed targets`() {
         val workout = workoutWith(mapOf("hackSquat" to listOf(5, 5, null, null, null)))
-        assertEquals(Outcome.FAIL, outcome(workout.exercises[0]))
+        assertEquals(Outcome.INCOMPLETE, outcome(workout.exercises[0]))
     }
 
-    @Test fun `deloads 10 percent on the third miss in a row`() {
+    @Test fun `offers 10 percent on the third miss and waits for approval`() {
         val before = initialProgress() + ("hackSquat" to progress(100, 2, 5))
         val started = start("A", before)
         val workout = started.copy(
             exercises = started.exercises.mapIndexed { index, log -> if (index == 0) log.copy(sets = listOf(5, 4, 4, 3, 3)) else log },
         )
         val result = applyProgression(before, workout, 20.0)
-        assertEquals(progress(90, 0, 5), result.progress["hackSquat"])
-        assertEquals(ChangeKind.DELOAD, result.changes[0].kind)
+        assertEquals(progress(100, 3, 5), result.progress["hackSquat"])
+        assertEquals(90.0, result.changes.single().offer)
+        assertEquals(ChangeKind.REPEAT, result.changes[0].kind)
     }
 
     @Test fun `loads the heaviest plates first`() {

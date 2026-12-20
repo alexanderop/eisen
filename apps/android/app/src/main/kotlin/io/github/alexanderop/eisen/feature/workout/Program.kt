@@ -17,17 +17,24 @@ import io.github.alexanderop.eisen.core.roundTo
 import io.github.alexanderop.eisen.core.stepFor
 import io.github.alexanderop.eisen.core.unitDefaults
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Slot(
     val exerciseId: String,
     val sets: Int,
     /** null = as many reps as possible. For a timed exercise the hold in seconds, null = as long as possible. */
     val reps: Int?,
+    /** Null keeps the shared working weight of older plans. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: ExerciseProgress? = null,
 )
 
 /** A workout the lifter has set up: a name and the exercises to do. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class Routine(val id: String, val name: String, val slots: List<Slot>)
+data class Routine(
+    val id: String, val name: String, val slots: List<Slot>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val lightNext: Boolean = false,
+)
 
 const val MAX_SETS = 10
 const val MAX_REPS = 30
@@ -144,8 +151,8 @@ fun warmupStep(equipment: Equipment, unit: WeightUnit): Double {
 fun emptyWeight(equipment: Equipment, bar: Double): Double = if (equipment == Equipment.BARBELL) bar else 0.0
 
 const val DELOAD_AFTER_FAILS = 3
-const val DELOAD_FACTOR = 0.9
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class ExerciseProgress(
     val weight: Double,
@@ -153,6 +160,9 @@ data class ExerciseProgress(
     val fails: Int,
     /** Weight a fully completed workout adds. */
     val increment: Double,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rules: LiftRules = LiftRules(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val wins: Int = 0,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val lightNext: Boolean = false,
 )
 
 typealias Progress = Map<String, ExerciseProgress>
@@ -174,7 +184,7 @@ fun startProgress(exercise: Exercise, unit: WeightUnit) = ExerciseProgress(
 )
 
 /** Added weight on a bodyweight exercise never goes up by itself, so its increment stays 0. */
-fun convertProgress(entry: ExerciseProgress, equipment: Equipment, from: WeightUnit, to: WeightUnit) = ExerciseProgress(
+fun convertProgress(entry: ExerciseProgress, equipment: Equipment, from: WeightUnit, to: WeightUnit) = entry.copy(
     weight = convertWeight(entry.weight, equipment, from, to),
     fails = entry.fails,
     increment = if (equipment == Equipment.BODYWEIGHT) entry.increment else nearest(convert(entry.increment, from, to), increments(to)),
@@ -199,6 +209,8 @@ data class ExerciseLog(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rir: List<Int?> = emptyList(),
     /** Only exceptions to the planned load. Older logs use [weight] for every set. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val setWeights: List<Double?> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val repFloor: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val light: Boolean = false,
 )
 
 /** The local diary date stays fixed when the lifter travels or edits a session later. */
@@ -220,12 +232,16 @@ data class Workout(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val calories: WorkoutCalories? = null,
 )
 
-enum class Outcome { SUCCESS, FAIL, SKIPPED }
+enum class Outcome { SUCCESS, FAIL, SKIPPED, INCOMPLETE }
 
 enum class ChangeKind { UP, REPEAT, DELOAD }
 
-/** [boosted]: the weight went up twice the increment, because the last set had reps to spare. */
-data class Change(val id: String, val name: String, val kind: ChangeKind, val from: Double, val to: Double, val boosted: Boolean = false)
+data class Change(
+    val id: String, val name: String, val kind: ChangeKind, val from: Double, val to: Double,
+    val reason: PlanReason,
+    val offer: Double? = null,
+    val undo: ExerciseProgress? = null,
+)
 
 fun createLog(exercise: Exercise, slot: Slot, progress: Progress, unit: WeightUnit) = ExerciseLog(
     id = exercise.id,
@@ -247,6 +263,7 @@ fun createWorkout(
     unit: WeightUnit,
     now: Long,
     id: String,
+    bar: Double = unitDefaults(unit).bar,
 ) = Workout(
     id = id,
     routineId = routine.id,
@@ -254,7 +271,7 @@ fun createWorkout(
     unit = unit,
     startedAt = now,
     finishedAt = null,
-    exercises = routine.slots.mapNotNull { slot -> find(slot.exerciseId)?.let { createLog(it, slot, progress, unit) } },
+    exercises = routine.slots.mapNotNull { slot -> find(slot.exerciseId)?.let { createLog(it, slot, progress, unit).planned(slot, routine, unit, bar) } },
 )
 
 /** One tap on a set: empty -> all reps -> one fewer each tap -> 0 -> empty. Not for timed sets, which a timer logs. */
@@ -268,8 +285,9 @@ fun nextReps(current: Int?, target: Int): Int? = when (current) {
 fun outcome(log: ExerciseLog): Outcome = when {
     log.sets.all { it == null } -> Outcome.SKIPPED
     log.targetReps == null -> Outcome.SUCCESS
-    log.sets.all { it == log.targetReps } -> Outcome.SUCCESS
-    else -> Outcome.FAIL
+    log.sets.any { it != null && it < log.minimumReps } -> Outcome.FAIL
+    null in log.sets -> Outcome.INCOMPLETE
+    else -> Outcome.SUCCESS
 }
 
 fun isComplete(workout: Workout): Boolean = workout.exercises.all { log -> log.sets.all { it != null } }
@@ -284,59 +302,6 @@ fun totalReps(log: ExerciseLog): Int = log.sets.sumOf { it ?: 0 }
 
 /** The longest single hold of a timed exercise in seconds, 0 when none is logged. */
 fun longestHold(log: ExerciseLog): Int = log.sets.maxOfOrNull { it ?: 0 } ?: 0
-
-fun deloadWeight(weight: Double, equipment: Equipment, unit: WeightUnit, bar: Double): Double {
-    val step = stepFor(equipment, unit)
-    return maxOf(step, emptyWeight(equipment, bar), roundTo(weight * DELOAD_FACTOR, step))
-}
-
-class Progression(val progress: Progress, val changes: List<Change>)
-
-/**
- * Progressive overload: all reps done -> add weight next time.
- * Missed reps -> repeat the weight. Three misses in a row -> drop 10%.
- * Bodyweight and max-reps exercises have no target weight to progress. Weight added to a
- * bodyweight exercise only changes when the lifter changes it. A timed exercise with a weight
- * (a farmer's carry) goes up when every hold lasted its time.
- * With [trackRir], a last set rated [RIR_BOOST_FROM] or more in reserve makes the jump [RIR_BOOST_FACTOR] times
- * as big. It only ever adds: a missed target stays a miss however the sets were rated.
- */
-fun applyProgression(progress: Progress, workout: Workout, bar: Double, trackRir: Boolean = true): Progression {
-    val next = progress.toMutableMap()
-    val changes = mutableListOf<Change>()
-
-    for (log in workout.exercises) {
-        val entry = progress[log.id]
-        if (entry == null || log.equipment == Equipment.BODYWEIGHT || log.targetReps == null) continue
-        val result = outcome(log)
-        if (result == Outcome.SKIPPED) continue
-
-        // A lighter set is not proof of completing the planned weight. Don't count it as a failed visit either.
-        if (result == Outcome.SUCCESS && log.completedLoad() < log.weight) {
-            changes += Change(log.id, log.name, ChangeKind.REPEAT, log.weight, log.weight)
-            continue
-        }
-        if (result == Outcome.SUCCESS) {
-            val boosted = trackRir && boosts(log)
-            val to = log.weight + entry.increment * (if (boosted) RIR_BOOST_FACTOR else 1)
-            next[log.id] = entry.copy(weight = to, fails = 0)
-            changes += Change(log.id, log.name, ChangeKind.UP, log.weight, to, boosted)
-            continue
-        }
-
-        val fails = entry.fails + 1
-        if (fails >= DELOAD_AFTER_FAILS) {
-            val to = deloadWeight(log.weight, log.equipment, workout.unit, bar)
-            next[log.id] = entry.copy(weight = to, fails = 0)
-            changes += Change(log.id, log.name, ChangeKind.DELOAD, log.weight, to)
-        } else {
-            next[log.id] = entry.copy(weight = log.weight, fails = fails)
-            changes += Change(log.id, log.name, ChangeKind.REPEAT, log.weight, log.weight)
-        }
-    }
-
-    return Progression(next, changes)
-}
 
 fun loadText(log: ExerciseLog, unit: WeightUnit): String = loadText(log.equipment == Equipment.BODYWEIGHT, log.weight, unit)
 

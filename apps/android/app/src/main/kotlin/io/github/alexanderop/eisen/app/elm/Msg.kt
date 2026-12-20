@@ -270,6 +270,9 @@ sealed interface Msg {
         data class SetAccent(val accent: Accent) : Settings
 
         /** Discarding a workout puts an increment changed during it back. */
+        data class LightRoutine(val routine: String, val on: Boolean) : Settings
+        data class LiftPlan(val routine: String, val id: String, val plan: io.github.alexanderop.eisen.feature.workout.ExerciseProgress) : Settings
+        data class NextLoad(val workout: String, val id: String, val weight: Double?) : Settings
         data class SetIncrement(val id: String, val increment: Double) : Settings
     }
 

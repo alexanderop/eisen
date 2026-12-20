@@ -72,8 +72,8 @@ private fun nextLift(model: Model, lines: List<ResultLine>): NextLift? {
     val unit = model.settings.unit
     val candidates = lines.mapNotNull { line ->
         val id = line.exercise ?: return@mapNotNull null
-        val progress = model.state.progress[id] ?: return@mapNotNull null
         val last = lastLogged(model.state.history, id) ?: return@mapNotNull null
+        val progress = model.state.planFor(last.workout.routineId, id)
         val log = last.log
         if (log.targetReps == null || log.equipment == Equipment.BODYWEIGHT || last.workout.startedAt > model.now) return@mapNotNull null
         val misses = progress.fails
@@ -93,10 +93,10 @@ private fun nextLift(model: Model, lines: List<ResultLine>): NextLift? {
             outcome(log) == Outcome.SUCCESS -> "All sets complete."
             else -> "Check your last sets."
         }
-        val warning = if (misses == DELOAD_AFTER_FAILS - 1) {
-            val to = deloadWeight(progress.weight, log.equipment, unit, model.settings.bar)
-            "One more miss lowers the working weight to ${formatWeight(to, unit)}."
-                .takeIf { to < progress.weight } ?: "One more miss resets the count at the minimum load."
+        val warning = if (misses == progress.rules.resetAfter - 1) {
+            val to = deloadWeight(progress.weight, log.equipment, unit, model.settings.bar, progress.rules.reduction)
+            "One more miss offers a reset to ${formatWeight(to, unit)}."
+                .takeIf { to < progress.weight }
         } else null
         NextLift(line, "$action ${line.format(progress.weight)}", reason, misses, warning)
     }

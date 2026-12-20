@@ -12,7 +12,7 @@ import io.github.alexanderop.eisen.core.counted
 /** The highest rating, shown as "4+": four or more. */
 const val MAX_RIR = 4
 
-/** A last set rated this or higher doubles the next weight jump. */
+/** A last set rated this or higher can offer a larger jump. */
 const val RIR_BOOST_FROM = 3
 const val RIR_BOOST_FACTOR = 2
 
@@ -38,7 +38,8 @@ fun canRate(log: ExerciseLog, set: Int): Boolean = !log.timed && log.targetReps 
  * max-reps set, a hold), or the set before has no rating (never given, or taken away).
  */
 fun prefilledRir(log: ExerciseLog, set: Int, carried: Int?): Int? {
-    if (log.timed || log.targetReps == null || set !in log.sets.indices) return null
+    // The final rating may prompt a larger increase. Never infer it from another set.
+    if (log.timed || log.targetReps == null || set !in log.sets.indices || set == log.sets.lastIndex) return null
     val before = (set - 1 downTo 0).firstOrNull { log.sets[it] != null }
     return (if (before != null) rirOf(log, before) else carried)?.takeIf { it in 0..MAX_RIR }
 }

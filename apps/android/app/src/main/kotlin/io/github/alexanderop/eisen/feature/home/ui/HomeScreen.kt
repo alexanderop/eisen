@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.feature.workout.targetText
+import io.github.alexanderop.eisen.feature.workout.goalText
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.sportIcon
 import io.github.alexanderop.eisen.core.ui.pressShapes
@@ -83,7 +84,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
 
 /** One exercise of the workout on the card. [load] is "80kg", "BW" or "BW + 10kg". */
-private class ExerciseRow(val id: String, val name: String, val image: String?, val sets: Int, val reps: Int?, val timed: Boolean, val load: String)
+private class ExerciseRow(val id: String, val name: String, val image: String?, val sets: Int, val goal: String, val load: String)
 
 /** The running workout as it was started, or the next one as it is set up right now. */
 private fun rows(model: Model): List<ExerciseRow> {
@@ -96,22 +97,22 @@ private fun rows(model: Model): List<ExerciseRow> {
                 log.name,
                 findExercise(model, log.id)?.image,
                 log.sets.size,
-                log.targetReps,
-                log.timed,
+                log.goalText(),
                 fmtLoad(log.equipment, log.weight, unit),
             )
         }
     }
-    return nextRoutine(model).slots.mapNotNull { slot ->
+    val next = nextRoutine(model)
+    return next.slots.mapNotNull { slot ->
         val exercise = findExercise(model, slot.exerciseId) ?: return@mapNotNull null
+        val preview = model.state.previewLift(next, slot, exercise)
         ExerciseRow(
             exercise.id,
             exercise.name,
             exercise.image,
-            slot.sets,
-            slot.reps,
-            exercise.timed,
-            fmtLoad(exercise.equipment, progressOf(model, exercise.id).weight, unit),
+            preview.sets.size,
+            preview.goalText(),
+            fmtLoad(exercise.equipment, preview.weight, unit),
         )
     }
 }
@@ -476,6 +477,20 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                 } else {
                     TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) { Text(preview) }
                 }
+                val last = model.state.history.firstOrNull()?.startedAt
+                val returning = last != null && model.now - last >= 14L * 86_400_000
+                if (active == null && (expanded || returning || next.lightNext) && next.slots.any {
+                    it.reps != null && findExercise(model, it.exerciseId)?.equipment != io.github.alexanderop.eisen.core.Equipment.BODYWEIGHT
+                }) {
+                    Text(when {
+                        next.lightNext -> "Lighter workout planned. Your normal weights resume afterwards."
+                        returning -> "Back after two weeks or more? Try fewer sets with lighter weights."
+                        else -> "For a lighter day, halve the sets and reduce the weight on targeted lifts."
+                    }, color = onTint, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { dispatch(Msg.Settings.LightRoutine(next.id, !next.lightNext)) }) {
+                        Text(if (next.lightNext) "Restore normal workout" else "Make next workout lighter")
+                    }
+                }
                 if (expanded) Column(inset.padding(top = 4.dp)) {
                     rows.forEach { row ->
                         Row(
@@ -487,12 +502,12 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                             if (largeText()) {
                                 Column(Modifier.weight(1f)) {
                                     Text(row.name)
-                                    Text("${row.sets}×${targetText(row.reps, row.timed)} · ${row.load}", color = EisenColors.MutedForeground)
+                                    Text("${row.sets}×${row.goal} · ${row.load}", color = EisenColors.MutedForeground)
                                 }
                                 return@Row
                             }
                             Text(row.name, modifier = Modifier.weight(1f))
-                            Text("${row.sets}×${targetText(row.reps, row.timed)}", color = EisenColors.MutedForeground, style = LocalTextStyle.current.merge(TabularNumbers))
+                            Text("${row.sets}×${row.goal}", color = EisenColors.MutedForeground, style = LocalTextStyle.current.merge(TabularNumbers))
                             Text(
                                 row.load,
                                 modifier = Modifier.widthIn(min = 76.dp),

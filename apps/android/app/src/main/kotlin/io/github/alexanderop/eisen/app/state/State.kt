@@ -40,6 +40,7 @@ import io.github.alexanderop.eisen.feature.workout.MAX_WORKOUT_KCAL
 import io.github.alexanderop.eisen.feature.workout.defaultRoutines
 import io.github.alexanderop.eisen.feature.workout.nextRoutineId
 import io.github.alexanderop.eisen.feature.workout.startProgress
+import io.github.alexanderop.eisen.feature.workout.validPlan
 import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMERS
 import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMER_CALLS
 import io.github.alexanderop.eisen.feature.timer.TimerCalls
@@ -91,7 +92,7 @@ data class Settings(
     val restFullScreen: Boolean = true,
     /** What the voice of the interval timers says. One setting for all of them. */
     val timerCalls: TimerCalls = DEFAULT_TIMER_CALLS,
-    /** The rest screen asks for the reps in reserve after a set, and a high rating doubles the next weight jump. */
+    /** The rest screen asks for the reps in reserve after a set, and a high final rating can offer a larger jump. */
     val trackRir: Boolean = true,
     /** The colour of buttons, rings and highlights. Older files have none: lime, the colour they had. */
     val accent: Accent = Accent.LIME,
@@ -303,6 +304,7 @@ fun loadState(json: String): Loaded {
         }
         for (routine in state.routines) for (slot in routine.slots) {
             val exercise = catalogExercise(slot.exerciseId) ?: custom[slot.exerciseId]
+            if (slot.plan?.validPlan() == false) return Loaded.Broken("invalid progression plan")
             if (slot != slotWithin(slot, exercise?.timed == true)) return Loaded.Broken("invalid sets or reps in a routine")
         }
         Loaded.Ok(inLimits(state))
