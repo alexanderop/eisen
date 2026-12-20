@@ -24,7 +24,6 @@ import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.awards.ui.SavedAwardsReveal
 import io.github.alexanderop.eisen.feature.food.ui.FinishFood
 import io.github.alexanderop.eisen.feature.food.ui.WorkoutCaloriesAction
-import io.github.alexanderop.eisen.feature.food.ui.TimeButton
 import io.github.alexanderop.eisen.feature.share.ui.FinishShare
 import io.github.alexanderop.eisen.feature.workout.*
 import java.time.LocalDate
@@ -195,7 +194,7 @@ private fun NextVisitRow(model: Model, next: PlannedVisit?, open: () -> Unit) {
                 Caption("Open week planner")
             } else {
                 Text("Next · ${option.title}", fontWeight = FontWeight.Bold)
-                Caption(listOfNotNull(planDayLabel(entry.day), entry.minute?.let(::visitTime), option.detail).joinToString(" · "))
+                Caption(listOfNotNull(planDayLabel(entry.day), entry.minute?.let { clockLabel(it) }, option.detail).joinToString(" · "))
             }
         }
         Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
@@ -211,7 +210,7 @@ private fun EditNextVisit(next: PlannedVisit, dispatch: (Msg) -> Unit, close: ()
     TimeButton(minute) { minute = it }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(8, 10, 12, 16, 18, 19).forEach { hour ->
-            FilterChip(selected = minute == hour * 60, onClick = { minute = hour * 60 }, label = { Text(visitTime(hour * 60)) })
+            FilterChip(selected = minute == hour * 60, onClick = { minute = hour * 60 }, label = { Text(clockLabel(hour * 60)) })
         }
     }
     Button(onClick = {

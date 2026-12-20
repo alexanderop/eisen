@@ -100,11 +100,11 @@ fun TodayLayout.moveRow(from: Int, to: Int): TodayLayout =
 /** Short hint for a third of a row and supporting detail for a half. */
 internal data class SectionTile(val value: String, val hint: String, val detail: String, val fraction: Float? = null)
 
-internal fun sectionTile(model: Model, view: TodayView, section: TodaySection): SectionTile {
+internal fun sectionTile(model: Model, view: TodayView, section: TodaySection, formatTime: (Int) -> String): SectionTile {
     val plan = view.visit ?: view.next
     val date = plan?.occurrence?.entry?.let { entry ->
         val day = if (entry.day == planningToday(model)) "Today" else planDayLabel(entry.day)
-        listOfNotNull(day, entry.minute?.let(::visitTime)).joinToString(" · ")
+        listOfNotNull(day, entry.minute?.let(formatTime)).joinToString(" · ")
     }
     return when (section) {
         TodaySection.GREETING -> {
@@ -128,7 +128,7 @@ internal fun sectionTile(model: Model, view: TodayView, section: TodaySection): 
             view.moment == TodayMoment.REST -> SectionTile("Rest day", date ?: "View plan", plan?.option?.title ?: "View weekly plan")
             view.recap != null -> SectionTile(view.recap.title, "Finished", "Finished · ${activityDuration(view.recap.seconds)}")
             view.visit != null -> SectionTile(view.visit.option?.title ?: "Workout",
-                view.visit.occurrence.entry.minute?.let(::visitTime) ?: "Today",
+                view.visit.occurrence.entry.minute?.let(formatTime) ?: "Today",
                 listOfNotNull(date, view.visit.option?.detail).joinToString(" · "))
             else -> {
                 val next = nextRoutine(model)

@@ -21,13 +21,14 @@ import io.github.alexanderop.eisen.app.elm.mealLook
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.food.*
 
+@Composable
 private fun explanation(usual: UsualMeal): String {
     val days = when {
         !usual.weekdayPattern -> "days"
         usual.weekend -> "weekend days"
         else -> "weekdays"
     }
-    val timing = if (usual.afterTraining) "after training" else "around ${clockText(usual.minute)}"
+    val timing = if (usual.afterTraining) "after training" else "around ${clockLabel(usual.minute)}"
     return "${usual.days} $days $timing"
 }
 

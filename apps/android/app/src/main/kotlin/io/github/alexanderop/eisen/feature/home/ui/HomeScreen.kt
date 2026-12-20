@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import io.github.alexanderop.eisen.app.state.TodayLayout
 import io.github.alexanderop.eisen.core.ui.ProgressTrack
+import io.github.alexanderop.eisen.core.ui.rememberClockFormat
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.remember
@@ -214,7 +215,7 @@ internal fun HomeScreen(
                                         editing != null -> {
                                             val summary = when {
                                                 !visible(key) -> "Hidden today"
-                                                section != null -> sectionTile(model, view, section).let {
+                                                section != null -> sectionTile(model, view, section, rememberClockFormat()).let {
                                                     if (section == TodaySection.FOOD) "${it.value} ${it.hint}" else "${it.value} · ${it.hint}"
                                                 }
                                                 else -> card?.caption.orEmpty()
@@ -264,7 +265,7 @@ internal fun HomeScreen(
 
 @Composable
 private fun CompactSection(section: TodaySection, model: Model, view: TodayView, third: Boolean, open: () -> Unit) {
-    val tile = sectionTile(model, view, section)
+    val tile = sectionTile(model, view, section, rememberClockFormat())
     EisenCard(Modifier.fillMaxSize(), onClick = open) {
         CompactTile(section.title, third, EisenColors.Primary) {
             TileValue(tile.value, third)
@@ -276,7 +277,7 @@ private fun CompactSection(section: TodaySection, model: Model, view: TodayView,
 
 @Composable
 private fun SectionLink(section: TodaySection, model: Model, view: TodayView, open: () -> Unit) {
-    val tile = sectionTile(model, view, section)
+    val tile = sectionTile(model, view, section, rememberClockFormat())
     EisenCard(Modifier.fillMaxWidth(), onClick = open) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

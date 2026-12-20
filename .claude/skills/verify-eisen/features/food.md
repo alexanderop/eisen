@@ -184,7 +184,7 @@ eisenctl has "2,295 kcal left" "Banana, 118 g, 105 kcal" && eisenctl shot 02-ban
 eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl tap "Type a barcode" && eisenctl wait "Look up"
 eisenctl type 4056489000006 && eisenctl tap "Look up" && eisenctl wait "Skyr Natur is on the plate, 1 food now. Type the next barcode, or close this." && eisenctl shot 03-typed-run
 ! grep "EisenFood" "$(eisenctl log)" | grep -v "dish model: " | grep -q .
-eisenctl tap "Close" && eisenctl wait "Log 1 food · 270 kcal" && eisenctl visible "Plate, 1 food · 270 kcal" "Edit portions" "Log 1 food · 270 kcal" && eisenctl tap "Log 1 food · 270 kcal" && eisenctl wait "2,025 kcal left" && eisenctl has "Skyr Natur, 450 g, 270 kcal|[0-9]{2}:[0-9]{2}, 2 foods, 375 kcal" && eisenctl shot 04-day
+eisenctl tap "Close" && eisenctl wait "Log 1 food · 270 kcal" && eisenctl visible "Plate, 1 food · 270 kcal" "Edit portions" "Log 1 food · 270 kcal" && eisenctl tap "Log 1 food · 270 kcal" && eisenctl wait "2,025 kcal left" && eisenctl has "Skyr Natur, 450 g, 270 kcal|[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 2 foods, 375 kcal" && eisenctl shot 04-day
 jq -e '(.foodLog | map([.name, .amount, .kcal]) == [["Banana", 118, 105], ["Skyr Natur", 450, 270]]) and (.foodLog[1].foodId == "off:4056489000006") and (.foodLog[1].protein == 49.5)' "$(eisenctl state 05-state)"
 eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "2,025 kcal left" 2> /dev/null && break; eisenctl scroll down; done && eisenctl has "2,025 kcal left" && eisenctl has "375 / 2,400 kcal" "Protein 51 / 160 g, carbs [0-9]+ g, fat [0-9]+ g" && eisenctl shot 06-home-after
 eisenctl doctor && eisenctl cleanup
@@ -230,14 +230,17 @@ eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add foo
 eisenctl texts | sed -n '/^text=USUAL AT THIS TIME/,/^text=RECENT/p' | grep -q "^text=$usual	" && eisenctl has "RECENT" && eisenctl shot 12-usual
 eisenctl tap "Put .* on the plate" 1 && eisenctl wait "Plate, 1 food · .*" && eisenctl wait "Put .* on the plate" && eisenctl tap "Put .* on the plate" 1 && eisenctl wait "Plate, 2 foods · .*"
 eisenctl wait "Put .* on the plate" && eisenctl tap "Put .* on the plate" 1 && eisenctl wait "Plate, 3 foods · .*" && eisenctl shot 13-breakfast-plate
-eisenctl tap "Log .* kcal" && eisenctl wait "Logged 3 foods" && eisenctl tap "[0-9]{2}:[0-9]{2}, 3 foods, .* kcal"
+eisenctl tap "Log .* kcal" && eisenctl wait "Logged 3 foods" && eisenctl tap "[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 3 foods, .* kcal"
 eisenctl has "$usual, [0-9.]+ (g|ml), [0-9,]+ kcal" "Ingredients" && eisenctl shot 14-timeline
 for i in 1 2 3; do eisenctl visible "Save as meal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Save as meal" && eisenctl scroll up
 jq -e --arg usual "$usual" '(.foodLog | length == 115) and (.foodLog[112:] | map(.name) | index($usual) != null) and ([.foodLog[112:][].at] | unique | length == 1)' "$(eisenctl state 15-state)"
-nh=$(( t < 720 ? 20 : 3 )) && eisenctl tap "$usual, [0-9.]+ (g|ml), [0-9,]+ kcal" && eisenctl wait "Save changes" && eisenctl wait "hour [0-9]{2}"
-eisenctl tap "hour [0-9]{2}" && eisenctl type $nh && eisenctl back && eisenctl has "hour $(printf %02d $nh)" && eisenctl shot 16-entry-time && eisenctl tap "Save changes"
-eisenctl wait "[0-9]{2}:[0-9]{2}, 2 foods, .* kcal" && jq -e '[.foodLog[112:][].at] | unique | length == 2' "$(eisenctl state 17-state)"
+eisenctl tap "$usual, [0-9.]+ (g|ml), [0-9,]+ kcal" && eisenctl wait "Save changes" && eisenctl tap "Time [0-9]{1,2}:[0-9]{2}(.[AP]M)?" && eisenctl wait "Select time"
+# Choose an hour six hours away, keeping the current AM/PM half when applicable.
+if eisenctl visible Keyboard 2>/dev/null; then eisenctl tap Keyboard; fi
+nh=$(( (t / 60 + 5) % 12 + 1 ))
+eisenctl wait Clock && eisenctl type "$(printf %02d "$nh")" && eisenctl tap "Set time" && eisenctl wait "Save changes" && eisenctl shot 16-entry-time && eisenctl tap "Save changes"
+eisenctl wait "[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 2 foods, .* kcal" && jq -e '[.foodLog[112:][].at] | unique | length == 2' "$(eisenctl state 17-state)"
 eisenctl doctor && eisenctl cleanup
 ```
 
@@ -280,7 +283,7 @@ eisenctl tap "K Classic · tap to look up its calories" && eisenctl wait "Add 64
 eisenctl tap "Put Skyr Natur on the plate" && eisenctl wait "Log 1 food · 270 kcal" && eisenctl tap "Log 1 food · 270 kcal" && eisenctl wait "2,130 kcal left"
 for i in 1 2 3; do eisenctl visible "Add Skyr Natur 450 g again" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Add Skyr Natur 450 g again" && eisenctl tap "Add Skyr Natur 450 g again" && eisenctl wait "Added Skyr Natur, 450 g"
-grep -qE "^content-desc=[0-9]{2}:[0-9]{2}, 2 foods, 540 kcal" "$(eisenctl shot 26-again | sed 's/png$/txt/')" && eisenctl tap "Undo" && eisenctl wait "Skyr Natur, 450 g, 270 kcal"
+grep -qE "^content-desc=[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 2 foods, 540 kcal" "$(eisenctl shot 26-again | sed 's/png$/txt/')" && eisenctl tap "Undo" && eisenctl wait "Skyr Natur, 450 g, 270 kcal"
 eisenctl tap "Skyr Natur, 450 g, 270 kcal" && eisenctl wait "Save changes" && eisenctl tap "½ = 225 g" && eisenctl wait "Save changes" && eisenctl tap "Save changes" && eisenctl wait "Skyr Natur, 225 g, 135 kcal"
 set -- $(eisenctl texts | grep -E '^content-desc=Skyr Natur, 225 g, 135 kcal' | grep -oE '[0-9]+') && eisenctl adb shell input swipe 960 $(( ($4 + $6) / 2 )) 120 $(( ($4 + $6) / 2 )) 250
 eisenctl wait "Deleted Skyr Natur" && grep -q "^text=Your first meal" "$(eisenctl shot 27-deleted | sed 's/png$/txt/')" && eisenctl tap "Undo" && eisenctl wait "Skyr Natur, 225 g, 135 kcal"
@@ -449,7 +452,7 @@ eisenctl tap "calories per 100 g 0 kcal" && eisenctl type 45 && eisenctl back &&
 eisenctl wait "Log 2 foods · 910 kcal" && eisenctl tap "Log 2 foods · 910 kcal" && eisenctl wait "Logged 2 foods"
 jq -e '.foods | map(select(.source == "own" and .name == "Hafermilch"))[0].icon == "cereal"' "$(eisenctl state 64-state)"
 eisenctl adb shell am force-stop io.github.alexanderop.eisen && eisenctl adb shell am start -n io.github.alexanderop.eisen/.MainActivity > /dev/null && eisenctl wait "Start workout"
-eisenctl tab Food && eisenctl wait "1,490 kcal left" && eisenctl tap "[0-9]{2}:[0-9]{2}, 2 foods, 910 kcal" && eisenctl wait "Skyr Natur, 450 g, 270 kcal" && eisenctl shot 65-day-after-restart
+eisenctl tab Food && eisenctl wait "1,490 kcal left" && eisenctl tap "[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 2 foods, 910 kcal" && eisenctl wait "Skyr Natur, 450 g, 270 kcal" && eisenctl shot 65-day-after-restart
 eisenctl tap "Skyr Natur, 450 g, 270 kcal" && eisenctl wait "Save changes" && eisenctl has "Picture: Ice cream" && eisenctl tap "Close"
 eisenctl adb shell "rm -r /data/local/tmp/eisen-off"
 eisenctl doctor && eisenctl cleanup

@@ -129,7 +129,7 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                             EisenCard(Modifier.fillMaxWidth(), onClick = { selected = date.day; editing = planned }) {
                                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (planned.option != null) PlanTile(model, planned.occurrence.entry.target)
-                                    val time = planned.occurrence.entry.minute?.let { " · ${visitTime(it)}" }.orEmpty()
+                                    val time = planned.occurrence.entry.minute?.let { " · ${clockLabel(it)}" }.orEmpty()
                                     Text("${planned.option?.title ?: "Removed routine"} · $statusLabel$time", Modifier.weight(1f))
                                     Icon(Icons.ChevronRight, null)
                                 }

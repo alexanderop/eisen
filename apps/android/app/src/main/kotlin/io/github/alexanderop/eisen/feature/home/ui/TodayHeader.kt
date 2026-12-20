@@ -95,7 +95,7 @@ internal fun TodayHeader(
     }
     val time = view.visit?.occurrence?.entry?.minute
     val description = when (moment) {
-        TodayMoment.PLAN -> time?.let { "Your session is at ${visitTime(it)}." }
+        TodayMoment.PLAN -> time?.let { "Your session is at ${clockLabel(it)}." }
         TodayMoment.REST -> view.yesterday?.let { "You trained for ${activityDuration(it.seconds)} yesterday." }
         TodayMoment.FINISHED -> view.recap?.title
         else -> null

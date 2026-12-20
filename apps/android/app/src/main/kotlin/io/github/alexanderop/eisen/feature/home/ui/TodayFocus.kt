@@ -16,19 +16,14 @@ import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.ui.*
-import io.github.alexanderop.eisen.feature.food.ui.TimeButton
 import io.github.alexanderop.eisen.feature.workout.*
 
 @Composable
 internal fun VisitTime(minute: Int?, update: (Int?) -> Unit) {
     FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (minute == null) {
-            Text("Start time", fontWeight = FontWeight.SemiBold)
-            TextButton(onClick = { update(18 * 60) }) { Text("Set a time") }
-        } else {
-            TimeButton(minute) { update(it) }
-            TextButton(onClick = { update(null) }) { Text("Any time") }
-        }
+        if (minute == null) Text("Start time", fontWeight = FontWeight.SemiBold)
+        TimeButton(minute) { update(it) }
+        if (minute != null) TextButton(onClick = { update(null) }) { Text("Any time") }
     }
 }
 
@@ -70,7 +65,7 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(8, 12, 16, 18, 19).forEach { hour ->
                         FilterChip(selected = selection == hour * 60, onClick = { selection = hour * 60 },
-                            label = { Text(visitTime(hour * 60)) })
+                            label = { Text(clockLabel(hour * 60)) })
                     }
                 }
                 Button(onClick = {
@@ -144,8 +139,10 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             if (ready && routine != null) TextButton(onClick = { dispatch(Msg.Planning.Start(occurrence)) }) { Text("View plan") }
-            TextButton(onClick = { change = true }) {
-                Text(if (time == null) "Set a time" else if (ready) "Today · ${visitTime(time)}" else "Change time")
+            if (time == null) {
+                TimeButton(null) { dispatch(Msg.Planning.Change(occurrence, occurrence.entry.copy(minute = it))) }
+            } else TextButton(onClick = { change = true }) {
+                Text(if (ready) "Today · ${clockLabel(time)}" else "Change time")
             }
         }
     }
@@ -190,7 +187,7 @@ internal fun RestFocus(model: Model, next: PlannedVisit?, dispatch: (Msg) -> Uni
         Column(Modifier.weight(1f)) {
             Text(next.option?.title.orEmpty(), fontWeight = FontWeight.Bold)
             val date = if (entry.day == planningToday(model) + 1) "Tomorrow" else planDayLabel(entry.day)
-            Text(listOfNotNull(date, entry.minute?.let(::visitTime), next.option?.detail).joinToString(" · "), color = EisenColors.MutedForeground)
+            Text(listOfNotNull(date, entry.minute?.let { clockLabel(it) }, next.option?.detail).joinToString(" · "), color = EisenColors.MutedForeground)
         }
         Icon(Icons.ChevronRight, "Next planned visit")
     }

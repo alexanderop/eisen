@@ -94,6 +94,7 @@ import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.IntStepper
+import io.github.alexanderop.eisen.core.ui.TimeButton
 import io.github.alexanderop.eisen.core.ui.Stepper
 import io.github.alexanderop.eisen.core.ui.pressShapes
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
@@ -388,21 +389,10 @@ internal fun RemoveFromDiary(onRemove: () -> Unit) {
     }
 }
 
-/**
- * When an entry was eaten: its hour and minute, each typed or stepped. An entry without a time of its own (filled in later
- * for an earlier day) offers "Set a time", which starts at the time it is now.
- */
 @Composable
 internal fun TimeField(minute: Int?, now: Int, onChange: (Int) -> Unit) {
     Field("Time") {
-        if (minute == null) {
-            SecondaryButton("Set a time") { onChange(now - now % 5) }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                IntStepper(value = minute / 60, onValueChange = { onChange(it.coerceIn(0, 23) * 60 + minute % 60) }, label = "hour", step = 1, min = 0, max = 23, format = { "%02d".format(it) })
-                IntStepper(value = minute % 60, onValueChange = { onChange(minute / 60 * 60 + it.coerceIn(0, 59)) }, label = "minute", step = 5, snap = 1, min = 0, max = 59, format = { "%02d".format(it) })
-            }
-        }
+        TimeButton(minute, suggestion = now - now % 5, onChange = onChange)
     }
 }
 

@@ -37,7 +37,7 @@ import io.github.alexanderop.eisen.feature.food.FoodGoal
 import io.github.alexanderop.eisen.feature.food.MAX_MEALS
 import io.github.alexanderop.eisen.feature.food.TimeGroup
 import io.github.alexanderop.eisen.feature.food.minuteOfDay
-import io.github.alexanderop.eisen.feature.food.clockText
+import io.github.alexanderop.eisen.core.ui.clockLabel
 import io.github.alexanderop.eisen.feature.food.macroText
 import io.github.alexanderop.eisen.app.elm.kcalLine
 import io.github.alexanderop.eisen.app.elm.CheckIn
@@ -259,7 +259,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                         if (index > 0) HorizontalDivider(color = EisenColors.Border)
                         if (single != null && group.minute != null) {
                             SwipeToDelete(single.name, onDelete = { dispatch(Msg.Food.DeleteEntry(single.id)) }) {
-                                EntryRow(single, entryIcon(model, single), clockText(group.minute), picking, single.id in picked,
+                                EntryRow(single, entryIcon(model, single), clockLabel(group.minute), picking, single.id in picked,
                                     onPick = { pick(listOf(single.id), it) }, onOpen = { dispatch(Msg.Food.OpenEntry(single.id)) }, onTime = editTime)
                             }
                         } else {
@@ -316,15 +316,16 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     }
     if (editingTime != null) {
         val now = minuteOfDay(model.now, model.zone)
-        var minute by rememberSaveable(editingIds) { mutableStateOf(editingTime.minute ?: now) }
+        var minute by rememberSaveable(editingIds) { mutableStateOf(editingTime.minute) }
         val entries = editingTime.entries
         val label = entries.singleOrNull()?.name ?: counted(entries.size, "food")
         FoodSheet("Change time", { editingIds = null }) {
             Text("$label · ${day.title}", fontWeight = FontWeight.SemiBold)
             TimeField(minute, now) { minute = it }
-            PrimaryButton(if (entries.size == 1) "Save time" else "Set time for all $label") {
+            PrimaryButton(if (entries.size == 1) "Save time" else "Set time for all $label", enabled = minute != null) {
+                val selected = minute ?: return@PrimaryButton
                 editingIds = null
-                dispatch(Msg.Food.ChangeGroupTime(entries.map(FoodEntry::id), minute))
+                dispatch(Msg.Food.ChangeGroupTime(entries.map(FoodEntry::id), selected))
             }
         }
     }
@@ -505,7 +506,7 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
             MealPicture(look, 64.dp)
             Column {
                 Text("${kcalText(group.totals.kcal)} kcal · ${gramsText(group.totals.protein)} protein", fontWeight = FontWeight.Bold)
-                Text(listOfNotNull(openFoodDay(model)?.title, group.minute?.let(::clockText)).joinToString(" · "), color = EisenColors.MutedForeground)
+                Text(listOfNotNull(openFoodDay(model)?.title, group.minute?.let { clockLabel(it) }).joinToString(" · "), color = EisenColors.MutedForeground)
             }
         }
         Text("Ingredients", fontWeight = FontWeight.SemiBold)
@@ -523,7 +524,7 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
 
 @Composable
 private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, onTime: (() -> Unit)?, onPickAll: () -> Unit, onToggle: () -> Unit) {
-    val time = group.minute?.let(::clockText) ?: "No time"
+    val time = group.minute?.let { clockLabel(it) } ?: "No time"
     val count = counted(group.entries.size, "food")
     val stacked = largeText()
     Row(
@@ -656,7 +657,7 @@ private fun PickBar(chosen: List<FoodEntry>, canSave: Boolean, onClear: () -> Un
 @Composable
 private fun PlannedRow(daily: Daily, look: MealLook, modifier: Modifier, onOpen: () -> Unit, onLog: () -> Unit, onSkip: () -> Unit) {
     val totals = dailyTotals(daily)
-    val when_ = clockText(daily.minute) + if (daily.auto) " · Automatic" else " · Awaiting you"
+    val when_ = clockLabel(daily.minute) + if (daily.auto) " · Automatic" else " · Awaiting you"
     Row(
         modifier
             .fillMaxWidth()

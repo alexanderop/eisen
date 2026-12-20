@@ -105,6 +105,7 @@ class EisenApp(private val state: String? = null) : TestRule {
         override fun before() {
             zone = TimeZone.getDefault()
             TimeZone.setDefault(TimeZone.getTimeZone(BERLIN))
+            android.provider.Settings.System.putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "24")
             SystemClock.setCurrentTimeMillis(NOW)
             // As `eisenctl launch` grants it: a run and a rest show their notification without asking first.
             org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)

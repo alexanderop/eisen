@@ -6,7 +6,6 @@ import java.time.Instant
 import java.time.LocalDate
 
 fun localMinute(model: Model) = minuteOfDay(model.now, model.zone)
-fun visitTime(minute: Int) = clockText(minute)
 
 data class TodayProtein(val label: String, val progress: Float?)
 

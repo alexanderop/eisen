@@ -1,0 +1,94 @@
+package io.github.alexanderop.eisen.core.ui
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Date
+import java.util.TimeZone
+
+/** A wall-clock minute has no date or zone. Format it without applying a second local offset. */
+@Composable
+internal fun rememberClockFormat(): (Int) -> String {
+    val context = LocalContext.current
+    return remember(LocalConfiguration.current, DateFormat.is24HourFormat(context)) {
+        val format = DateFormat.getTimeFormat(context).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        val display: (Int) -> String = { minute -> format.format(Date(minute * 60_000L)) }
+        display
+    }
+}
+
+@Composable
+internal fun clockLabel(minute: Int) = rememberClockFormat()(minute)
+
+/** The suggested time is only a starting point. Dismissing an unset time leaves it unset. */
+@Composable
+internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, onChange: (Int) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    if (minute == null) {
+        TextButton(onClick = { picking = true }) { Text("Set a time") }
+    } else {
+        val shown = clockLabel(minute)
+        Surface(
+            onClick = { picking = true },
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.heightIn(min = 56.dp).semantics { contentDescription = "Time $shown" },
+        ) {
+            Box(Modifier.padding(horizontal = 18.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                Text(shown, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+    if (picking) {
+        TimeDialog(minute ?: suggestion, dismiss = { picking = false }) {
+            picking = false
+            onChange(it)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeDialog(initial: Int, dismiss: () -> Unit, confirm: (Int) -> Unit) {
+    val state = rememberTimePickerState(initial / 60, initial % 60, DateFormat.is24HourFormat(LocalContext.current))
+    val compact = LocalConfiguration.current.screenHeightDp < 600 || largeText()
+    var typing by rememberSaveable { mutableStateOf(compact) }
+    BasicAlertDialog(onDismissRequest = dismiss) {
+        Surface(shape = RoundedCornerShape(28.dp), color = EisenColors.Card) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Select time", Modifier.fillMaxWidth().padding(start = 12.dp), style = MaterialTheme.typography.titleLarge)
+                val colors = TimePickerDefaults.colors(
+                    clockDialColor = EisenColors.Muted,
+                    timeSelectorContainerColor = EisenColors.Muted,
+                    periodSelectorContainerColor = EisenColors.Muted,
+                )
+                if (typing) TimeInput(state)
+                else TimePicker(state, colors = colors, layoutType = TimePickerLayoutType.Vertical)
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    TextButton(onClick = { typing = !typing }) { Text(if (typing) "Clock" else "Keyboard") }
+                    TextButton(onClick = dismiss) { Text("Cancel") }
+                    TextButton(onClick = { confirm(state.hour * 60 + state.minute) }) { Text("Set time") }
+                }
+            }
+        }
+    }
+}

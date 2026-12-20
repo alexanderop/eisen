@@ -9,14 +9,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
@@ -67,7 +61,8 @@ import io.github.alexanderop.eisen.feature.food.MAX_AMOUNT
 import io.github.alexanderop.eisen.feature.food.MAX_MEAL_NAME
 import io.github.alexanderop.eisen.feature.food.MIN_AMOUNT
 import io.github.alexanderop.eisen.feature.food.amountText
-import io.github.alexanderop.eisen.feature.food.clockText
+import io.github.alexanderop.eisen.core.ui.TimeButton
+import io.github.alexanderop.eisen.core.ui.clockLabel
 import io.github.alexanderop.eisen.feature.food.dailyTotals
 import io.github.alexanderop.eisen.feature.food.daysText
 import io.github.alexanderop.eisen.feature.food.gramsText
@@ -75,7 +70,8 @@ import io.github.alexanderop.eisen.feature.food.itemWithAmount
 import io.github.alexanderop.eisen.feature.food.kcalText
 
 /** "07:30 · Every day · logs itself". */
-internal fun dailyLine(daily: Daily): String = "${clockText(daily.minute)} · ${daysText(daily.days)} · ${if (daily.auto) "logs itself" else "asks first"}"
+@Composable
+internal fun dailyLine(daily: Daily): String = "${clockLabel(daily.minute)} · ${daysText(daily.days)} · ${if (daily.auto) "logs itself" else "asks first"}"
 
 /** The sheet of the dailies, as the model says. */
 @Composable
@@ -227,7 +223,7 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
         Section("When should it count?") {
             ChoiceGroup(listOf(false, true), sheet.auto, label = { if (it) "Automatically" else "Ask me" }, onSelect = { dispatch(Msg.Food.SetDailyAuto(it)) })
             Text(
-                if (sheet.auto) "Logs itself at ${clockText(sheet.minute)}. Until then it shows as planned on the day, to log early or skip."
+                if (sheet.auto) "Logs itself at ${clockLabel(sheet.minute)}. Until then it shows as planned on the day, to log early or skip."
                 else "Appears as planned. Only counts when you tap Log.",
                 color = EisenColors.MutedForeground,
                 fontSize = 13.sp,
@@ -235,7 +231,7 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
             )
         }
         Column(Modifier.fillMaxWidth().clip(SectionShape).background(EisenColors.Muted).padding(14.dp)) {
-            Text("${daysText(sheet.days)} · ${clockText(sheet.minute)}", fontWeight = FontWeight.Bold)
+            Text("${daysText(sheet.days)} · ${clockLabel(sheet.minute)}", fontWeight = FontWeight.Bold)
             val starts = if (sheet.id == null) "From tomorrow · " else ""
             Text(starts + if (sheet.auto) "Logs automatically" else "Confirmation required", color = EisenColors.MutedForeground, fontSize = 14.sp)
         }
@@ -256,50 +252,6 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
         Text(title, Modifier.padding(start = 4.dp).semantics { heading() }, color = EisenColors.MutedForeground, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Surface(shape = SectionShape, color = EisenColors.Background, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
-        }
-    }
-}
-
-/** The time as a big tonal button, like an alarm's; a tap opens the clock to change it. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun TimeButton(minute: Int, onChange: (Int) -> Unit) {
-    var picking by rememberSaveable { mutableStateOf(false) }
-    val shown = clockText(minute)
-    Surface(
-        onClick = { picking = true },
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.heightIn(min = 56.dp).semantics { contentDescription = "Time $shown" },
-    ) {
-        Box(Modifier.padding(horizontal = 18.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-            Text(shown, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-    }
-    if (picking) {
-        val state = rememberTimePickerState(initialHour = minute / 60, initialMinute = minute % 60, is24Hour = true)
-        BasicAlertDialog(onDismissRequest = { picking = false }) {
-            Surface(shape = RoundedCornerShape(28.dp), color = EisenColors.Card) {
-                Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("Time", Modifier.fillMaxWidth(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    TimePicker(
-                        state = state,
-                        colors = TimePickerDefaults.colors(
-                            clockDialColor = EisenColors.Muted,
-                            timeSelectorContainerColor = EisenColors.Muted,
-                            periodSelectorContainerColor = EisenColors.Muted,
-                        ),
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { picking = false }) { Text("Cancel") }
-                        TextButton(onClick = {
-                            onChange(state.hour * 60 + state.minute)
-                            picking = false
-                        }) { Text("Set time") }
-                    }
-                }
-            }
         }
     }
 }

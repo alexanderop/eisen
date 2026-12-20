@@ -1,6 +1,8 @@
 package io.github.alexanderop.eisen.screens
 
 import android.content.ClipboardManager
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextReplacement
 import android.content.Intent
 import io.github.alexanderop.eisen.app.runtime.Eisen
 import io.github.alexanderop.eisen.app.state.encodeState
@@ -327,6 +329,22 @@ class FoodScreenTest {
         screen.has("Yesterday", "1,827 kcal left")
     }
 
+    @Test fun `the diary and the picker respect the phone clock and keep PM when saved`() = with(screen) {
+        android.provider.Settings.System.putString(activity.contentResolver, android.provider.Settings.System.TIME_12_24, "12")
+        tab("Food")
+        tap("+ Add food")
+        tap("Put Banana on the plate")
+        tap("Log 1 food · 105 kcal")
+        tap(Regex("Change time for Banana, 10:00.*AM"))
+        tap(Regex("Time 10:00.*AM"))
+        tap("PM")
+        tap("Set time")
+        has(Regex("Time 10:00.*PM"))
+        tap("Save time")
+        has(Regex("Change time for Banana, 10:00.*PM"))
+        assertEquals(json("[[${NOW + 12 * 3_600_000L}]]"), savedRows("foodLog", "at"))
+    }
+
     @Test fun `diary clock changes only the time and can move a whole group`() = with(screen) {
         tab("Food")
         tap("+ Add food")
@@ -334,29 +352,21 @@ class FoodScreenTest {
         tap("Log 1 food · 105 kcal")
         val before = saved("foodLog")
         tap("Change time for Banana, 10:00")
-        tap("hour 10")
-        type("7")
-        done()
+        pickTime("10:00", "7", "00")
         tap("Close")
         assertEquals(before, saved("foodLog"))
         tap("Change time for Banana, 10:00")
-        tap("hour 10")
-        type("7")
-        done()
+        pickTime("10:00", "7", "00")
         tap("Save time")
         has("Change time for Banana, 07:00")
         tap("+ Add food")
         tap("Put Banana on the plate")
         tap("Log 1 food · 105 kcal")
         tap("Change time for Banana, 10:00")
-        tap("hour 10")
-        type("7")
-        done()
+        pickTime("10:00", "7", "00")
         tap("Save time")
         tap("Change time for 2 foods, 07:00")
-        tap("minute 00")
-        type("23")
-        done()
+        pickTime("07:00", "07", "23")
         tap("Set time for all 2 foods")
         has("07:23, 2 foods, 210 kcal")
         val at = NOW - (3 * 60 - 23) * 60_000L
@@ -373,9 +383,7 @@ class FoodScreenTest {
         screen.tap("Log 1 food · 105 kcal")
         // The banana was eaten at 7, on its own: a group of the timeline of one.
         screen.tap("Banana, 118 g, 105 kcal")
-        screen.tap("hour 10")
-        screen.type("7")
-        screen.done()
+        screen.pickTime("10:00", "7", "00")
         screen.tap("Save changes")
         screen.tap("+ Add food")
         screen.tap("Type a barcode")
@@ -690,11 +698,9 @@ class FoodScreenTest {
         assertEquals(1, logged.map { (it as kotlinx.serialization.json.JsonArray)[1] }.toSet().size)
 
         screen.tap(skyr)
-        screen.has(Regex("Save changes"), Regex("hour 10"))
-        screen.tap("hour 10")
-        screen.type("20")
-        screen.done()
-        screen.has("hour 20")
+        screen.has(Regex("Save changes"), Regex("Time 10:00"))
+        screen.pickTime("10:00", "20", "00")
+        screen.has("Time 20:00")
         screen.tap(Regex("Save changes"))
         screen.has(Regex("[0-9]{2}:[0-9]{2}, 2 foods, .* kcal"))
         val after = (savedRows("foodLog", "at") as kotlinx.serialization.json.JsonArray).takeLast(3)
@@ -884,4 +890,14 @@ class FoodScreenTest {
         assertEquals(json("true"), saved("weightGoal.adjust"))
         assertEquals(json("[false, 2100, 2400]"), json(listOf("took", "target", "was").map { saved("weightGoal.checkIn.$it") }.toString()))
     }
+}
+
+private fun Screen.pickTime(current: String, hour: String, minute: String) {
+    tap("Time $current")
+    if ("Keyboard" in texts()) tap("Keyboard")
+    has("Clock")
+    val fields = onAllNodes(hasSetTextAction())
+    fields[0].performTextReplacement(hour)
+    fields[1].performTextReplacement(minute)
+    tap("Set time")
 }
