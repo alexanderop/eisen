@@ -262,7 +262,7 @@ internal fun weightMsg(model: Model, dice: java.util.Random): Msg? {
     fun <T> pick(items: List<T>): T = items[dice.nextInt(items.size)]
     val today = io.github.alexanderop.eisen.app.elm.today(model)
     if (model.weight.sheet != null && dice.nextInt(4) > 0) {
-        return pick(listOf(Msg.Weight.SetValue(pick(listOf(80.0, 82.4, 181.7, 1e9, -3.0, Double.NaN))), Msg.Weight.PreviousDay, Msg.Weight.NextDay, Msg.Weight.Save, Msg.Weight.Save, Msg.Weight.Delete, Msg.Weight.Close))
+        return pick(listOf(Msg.Weight.SetValue(pick(listOf(80.0, 82.4, 181.7, 1e9, -3.0, Double.NaN))), Msg.Weight.PickDay(plusDays(today, -21)), Msg.Weight.PickDay(today), Msg.Weight.PickDay(plusDays(today, 1)), Msg.Weight.Save, Msg.Weight.Save, Msg.Weight.Delete, Msg.Weight.Close))
     }
     if (shown && dice.nextInt(3) > 0) return pick(listOf(Msg.Weight.TakeCheckIn, Msg.Weight.KeepCheckIn))
     // A plan that does not add up is answered now and then; the dice is only thrown while there is one.

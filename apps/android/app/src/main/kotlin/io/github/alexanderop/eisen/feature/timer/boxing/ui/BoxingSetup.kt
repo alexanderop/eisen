@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.boxing.ui
 
+import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.scrollFade
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.BorderStroke
@@ -130,7 +131,6 @@ import io.github.alexanderop.eisen.feature.timer.boxing.callsText
 import io.github.alexanderop.eisen.feature.timer.boxing.comboGroups
 import io.github.alexanderop.eisen.feature.timer.boxing.comboTotal
 import io.github.alexanderop.eisen.feature.timer.boxing.drillOf
-import io.github.alexanderop.eisen.app.elm.defaultPresetName
 import io.github.alexanderop.eisen.feature.timer.boxing.pickText
 import io.github.alexanderop.eisen.feature.timer.boxing.planTotal
 import io.github.alexanderop.eisen.app.elm.presetOf
@@ -153,10 +153,10 @@ import io.github.alexanderop.eisen.core.ui.reorderContainer
 import io.github.alexanderop.eisen.core.ui.reorderHandle
 import kotlin.math.ceil
 import io.github.alexanderop.eisen.feature.timer.ui.CardShape
-import io.github.alexanderop.eisen.feature.timer.ui.NameDialog
 import io.github.alexanderop.eisen.feature.timer.ui.PresetRows
 import io.github.alexanderop.eisen.feature.timer.ui.RoundsWheel
-import io.github.alexanderop.eisen.feature.timer.ui.SecondsWheel
+import io.github.alexanderop.eisen.core.ui.SecondsWheel
+import io.github.alexanderop.eisen.core.ui.DurationRow
 import io.github.alexanderop.eisen.feature.timer.ui.SetupHeader
 import io.github.alexanderop.eisen.feature.timer.ui.SetupRow
 import io.github.alexanderop.eisen.feature.timer.ui.VoiceIcon
@@ -326,7 +326,6 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
     val sessionRounds = session.boxing?.rounds ?: plan.rounds
     var choosingKnown by rememberSaveable { mutableStateOf(false) }
     var voiceOpen by rememberSaveable { mutableStateOf(false) }
-    var naming by rememberSaveable { mutableStateOf(false) }
     val preset = presetOf(model, setup)
     val haptics = rememberHaptics()
     fun edit(change: (TimerConfig) -> TimerConfig) = dispatch(Msg.Timer.Edit(change(config)))
@@ -356,10 +355,10 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RoundsWheel(config.rounds, row, Modifier.weight(1f), max = MAX_BOXING_ROUNDS) { v -> edit { it.copy(rounds = v) } }
-                    SecondsWheel("Round", config.work, timerWheelSeconds(MIN_BOXING_ROUND_SECONDS, MAX_BOXING_ROUND_SECONDS, config.work), row, Modifier.weight(1f)) { v -> edit { it.copy(work = v) } }
-                    SecondsWheel("Rest", config.rest, timerWheelSeconds(MIN_BOXING_REST_SECONDS, MAX_BOXING_REST_SECONDS, config.rest), row, Modifier.weight(1f)) { v -> edit { it.copy(rest = v) } }
+                DurationRow(Modifier.fillMaxWidth()) { editing ->
+                    if (editing.value == null) RoundsWheel(config.rounds, row, Modifier.weight(1f), max = MAX_BOXING_ROUNDS) { v -> edit { it.copy(rounds = v) } }
+                    SecondsWheel("Round", config.work, timerWheelSeconds(MIN_BOXING_ROUND_SECONDS, MAX_BOXING_ROUND_SECONDS, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
+                    SecondsWheel("Rest", config.rest, timerWheelSeconds(MIN_BOXING_REST_SECONDS, MAX_BOXING_REST_SECONDS, config.rest), row, Modifier.weight(1f), editing) { v -> edit { it.copy(rest = v) } }
                 }
 
                 SetupRow(Icons.Check, "Combinations I know", knownSummary(known)) { choosingKnown = true }
@@ -415,9 +414,8 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                                     work = config.work,
                                     handle = Modifier.reorderHandle(reorder, index, enabled = plan.rounds.size > 1),
                                     canMove = plan.rounds.size > 1,
-                                    moves = buildList {
-                                        if (index > 0) add(CustomAccessibilityAction("Move earlier") { dispatch(Msg.Timer.MoveRound(index, index - 1)); true })
-                                        if (index < plan.rounds.lastIndex) add(CustomAccessibilityAction("Move later") { dispatch(Msg.Timer.MoveRound(index, index + 1)); true })
+                                    moves = moveActions(index, plan.rounds.size) { from, to ->
+                                        dispatch(Msg.Timer.MoveRound(from, to))
                                     },
                                 ) { dispatch(Msg.Timer.OpenRound(index)) }
                             }
@@ -434,7 +432,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                 StanceChoice(plan.stance) { dispatch(Msg.Timer.SetStance(it)) }
 
                 SetupRow(VoiceIcon, "Voice", boxingCallsSummary(calls)) { voiceOpen = true }
-                PresetRows(model, setup, dispatch) { naming = true }
+                PresetRows(model, setup, dispatch)
             }
         }
         Button(
@@ -465,16 +463,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
         )
     }
     if (voiceOpen) VoiceSheet(calls, dispatch, onClose = { voiceOpen = false }, boxing = true)
-    if (naming) {
-        NameDialog(
-            initial = defaultPresetName(TimerMode.BOXING, model.state.timerPresets),
-            onSave = {
-                dispatch(Msg.Timer.SavePreset(it))
-                naming = false
-            },
-            onClose = { naming = false },
-        )
-    }
+
 }
 
 /** A template by its name. TalkBack hears its hint too. */
@@ -703,8 +692,8 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
 
                 Text("This round", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionButton("Move earlier", enabled = index > 0, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index - 1)) }
-                    ActionButton("Move later", enabled = index < config.rounds - 1, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index + 1)) }
+                    ActionButton("Move up", enabled = index > 0, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index - 1)) }
+                    ActionButton("Move down", enabled = index < config.rounds - 1, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index + 1)) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionButton("Duplicate", enabled = config.rounds < MAX_BOXING_ROUNDS, Modifier.weight(1f)) { dispatch(Msg.Timer.DuplicateRound(index)) }

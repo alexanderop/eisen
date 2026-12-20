@@ -75,6 +75,7 @@ sealed interface Msg {
         data class Remove(val index: Int) : Activities
         data class Save(val routineName: String? = null, val routineOnly: Boolean = false) : Activities
         data class Delete(val id: String) : Activities
+        data object UndoDelete : Activities
         data class Forget(val name: String) : Activities
     }
 
@@ -142,6 +143,7 @@ sealed interface Msg {
     sealed interface Steps : Msg {
         data class Log(val day: String, val total: Int?) : Steps
         data class Goal(val total: Int?) : Steps
+        data object UndoDelete : Steps
         data object Connect : Steps
         data object Refresh : Steps
         data object Disconnect : Steps
@@ -238,13 +240,8 @@ sealed interface Msg {
         /** Corrects what a finished workout logged. Working weights stay as they are. */
         data class Edit(val id: String, val exercises: List<ExerciseLog>) : History
 
-        /** [offerUndo] shows "Workout deleted" with Undo (a swipe); the dialog asks first and offers none. */
-        data class Delete(val id: String, val offerUndo: Boolean = false) : History
-
-        /** Puts a deleted workout back at [index]. Nothing happens when it is still there. */
+        data class Delete(val id: String) : History
         data class Restore(val workout: FinishedWorkout, val index: Int) : History
-
-        /** The Undo of the last [Delete] with `offerUndo`. */
         data object UndoDelete : History
 
         /** A tap on a finished timer: the sheet "What was it?" opens over the log, see [ActivitySheet]. Not for a WOD. */
@@ -414,7 +411,7 @@ sealed interface Msg {
         data class DeleteOwn(val id: String) : Timer
         data object UndoDeleteOwn : Timer
 
-        /** A drag of a round's tile, or "Move earlier" / "Move later": round [from] goes to place [to]. */
+        /** A drag of a round's tile, or "Move up" / "Move down": round [from] goes to place [to]. */
         data class MoveRound(val from: Int, val to: Int) : Timer
 
         /** "Duplicate": a copy of round [index] right after it, up to the most rounds a workout has. */
@@ -929,9 +926,8 @@ sealed interface Msg {
         /** The number on the sheet, in the unit of the settings. Brought into the limits. */
         data class SetValue(val value: Double) : Weight
 
-        /** The arrows of the sheet: the day before, the day after (never after today). */
-        data object PreviousDay : Weight
-        data object NextDay : Weight
+        /** Change the draft day, never past today. */
+        data class PickDay(val day: String) : Weight
 
         /** "Save": the weight of the sheet's day, replacing one logged that day. */
         data object Save : Weight

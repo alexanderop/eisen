@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -103,6 +102,9 @@ import io.github.alexanderop.eisen.core.ui.SwipeHaptics
 import io.github.alexanderop.eisen.core.ui.Haptic
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.Wheel
+import io.github.alexanderop.eisen.core.ui.WheelBox
+import io.github.alexanderop.eisen.core.ui.SecondsWheel
+import io.github.alexanderop.eisen.core.ui.DurationRow
 import io.github.alexanderop.eisen.core.ui.pathIcon
 import io.github.alexanderop.eisen.core.ui.rememberHaptics
 import io.github.alexanderop.eisen.feature.timer.boxing.ui.BoxingModeCard
@@ -330,7 +332,6 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
     val mode = config.mode
     val calls = model.state.settings.timerCalls
     var voiceOpen by rememberSaveable { mutableStateOf(false) }
-    var naming by rememberSaveable { mutableStateOf(false) }
     val preset = presetOf(model, setup)
     fun edit(change: (TimerConfig) -> TimerConfig) = dispatch(Msg.Timer.Edit(change(config)))
 
@@ -356,24 +357,21 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                 }
                 // One wheel alone stays wheel-sized in the middle instead of stretching across the screen.
                 val single = mode == TimerMode.AMRAP || mode == TimerMode.FOR_TIME
-                Row(
-                    Modifier.fillMaxWidth(if (single) 0.6f else 1f).align(Alignment.CenterHorizontally),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                DurationRow(Modifier.fillMaxWidth(if (single) 0.6f else 1f).align(Alignment.CenterHorizontally)) { editing ->
                     when (mode) {
                         TimerMode.TABATA -> {
-                            SecondsWheel("Work", config.work, timerWheelSeconds(5, 600, config.work), row, Modifier.weight(1f)) { v -> edit { it.copy(work = v) } }
-                            SecondsWheel("Rest", config.rest, timerWheelSeconds(5, 300, config.rest), row, Modifier.weight(1f)) { v -> edit { it.copy(rest = v) } }
-                            RoundsWheel(config.rounds, row, Modifier.weight(1f)) { v -> edit { it.copy(rounds = v) } }
+                            SecondsWheel("Work", config.work, timerWheelSeconds(5, 600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
+                            SecondsWheel("Rest", config.rest, timerWheelSeconds(5, 300, config.rest), row, Modifier.weight(1f), editing) { v -> edit { it.copy(rest = v) } }
+                            if (editing.value == null) RoundsWheel(config.rounds, row, Modifier.weight(1f)) { v -> edit { it.copy(rounds = v) } }
                         }
                         TimerMode.EMOM -> {
-                            SecondsWheel("Every", config.work, timerWheelSeconds(10, 600, config.work), row, Modifier.weight(1f)) { v -> edit { it.copy(work = v) } }
-                            RoundsWheel(config.rounds, row, Modifier.weight(1f)) { v -> edit { it.copy(rounds = v) } }
+                            SecondsWheel("Every", config.work, timerWheelSeconds(10, 600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
+                            if (editing.value == null) RoundsWheel(config.rounds, row, Modifier.weight(1f)) { v -> edit { it.copy(rounds = v) } }
                         }
                         TimerMode.AMRAP ->
-                            SecondsWheel("Time", config.work, timerWheelSeconds(30, 3600, config.work), row, Modifier.weight(1f)) { v -> edit { it.copy(work = v) } }
+                            SecondsWheel("Time", config.work, timerWheelSeconds(30, 3600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
                         TimerMode.FOR_TIME ->
-                            SecondsWheel("Time cap", config.work, timerCapSeconds(config.work), row, Modifier.weight(1f), off = "Off") { v -> edit { it.copy(work = v) } }
+                            SecondsWheel("Time cap", config.work, timerCapSeconds(config.work), row, Modifier.weight(1f), editing, off = "Off") { v -> edit { it.copy(work = v) } }
                         // Boxing has a setup of its own, see BoxingSetup.kt.
                         TimerMode.BOXING -> Unit
                     }
@@ -387,7 +385,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                     color = EisenColors.Foreground,
                 )
                 SetupRow(VoiceIcon, "Voice", callsSummary(calls)) { voiceOpen = true }
-                PresetRows(model, setup, dispatch) { naming = true }
+                PresetRows(model, setup, dispatch)
             }
         }
         Button(
@@ -400,16 +398,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
     }
 
     if (voiceOpen) VoiceSheet(calls, dispatch, onClose = { voiceOpen = false })
-    if (naming) {
-        NameDialog(
-            initial = defaultPresetName(mode, model.state.timerPresets),
-            onSave = {
-                dispatch(Msg.Timer.SavePreset(it))
-                naming = false
-            },
-            onClose = { naming = false },
-        )
-    }
+
 }
 
 /** Back, the mode's name and what it is. */
@@ -426,7 +415,18 @@ internal fun SetupHeader(mode: TimerMode, dispatch: (Msg) -> Unit) {
 
 /** "Update preset" when the setup differs from its saved timer, and "Save as preset" or, saved as it is, "Saved". */
 @Composable
-internal fun PresetRows(model: Model, setup: TimerSetup, dispatch: (Msg) -> Unit, onName: () -> Unit) {
+internal fun PresetRows(model: Model, setup: TimerSetup, dispatch: (Msg) -> Unit) {
+    var naming by rememberSaveable { mutableStateOf(false) }
+    if (naming) {
+        PresetName(defaultPresetName(setup.config.mode, model.state.timerPresets),
+            onSave = {
+                dispatch(Msg.Timer.SavePreset(it))
+                naming = false
+            },
+            onClose = { naming = false },
+        )
+        return
+    }
     val preset = presetOf(model, setup)
     if (setupChanged(model, setup)) {
         SetupRow(SaveIcon, "Update preset", "Save the name and these numbers to ${preset?.name}") { dispatch(Msg.Timer.UpdatePreset) }
@@ -435,7 +435,7 @@ internal fun PresetRows(model: Model, setup: TimerSetup, dispatch: (Msg) -> Unit
     if (setupSaved(model, setup) && !setupChanged(model, setup)) {
         SetupRow(SaveIcon, "Saved", "In your saved timers", enabled = false) {}
     } else {
-        SetupRow(SaveIcon, "Save as preset", "Start it again in one tap", onClick = onName)
+        SetupRow(SaveIcon, "Save as preset", "Start it again in one tap", onClick = { naming = true })
     }
 }
 
@@ -464,44 +464,6 @@ internal fun SetupRow(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
 }
 
 @Composable
-internal fun WheelBox(header: String, modifier: Modifier, content: @Composable () -> Unit) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(EisenColors.Card)
-            .border(1.dp, EisenColors.Border, RoundedCornerShape(14.dp))
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(header, color = EisenColors.MutedForeground, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(4.dp))
-        content()
-    }
-}
-
-@Composable
-internal fun SecondsWheel(
-    header: String,
-    value: Int,
-    choices: List<Int>,
-    row: Dp,
-    modifier: Modifier,
-    off: String? = null,
-    onChange: (Int) -> Unit,
-) {
-    WheelBox(header, modifier) {
-        Wheel(
-            labels = remember(choices) { choices.map { if (it == 0 && off != null) off else holdText(it) } },
-            selected = choices.indexOf(value).coerceAtLeast(0),
-            onSettle = { onChange(choices[it]) },
-            label = header,
-            spoken = { index -> spokenSeconds(choices[index], off) },
-            rowHeight = row,
-        )
-    }
-}
-
-@Composable
 internal fun RoundsWheel(value: Int, row: Dp, modifier: Modifier, max: Int = MAX_TIMER_ROUNDS, onChange: (Int) -> Unit) {
     val choices = remember(max) { (1..max.coerceAtMost(MAX_TIMER_ROUNDS)).toList() }
     WheelBox("Rounds", modifier) {
@@ -516,33 +478,25 @@ internal fun RoundsWheel(value: Int, row: Dp, modifier: Modifier, max: Int = MAX
     }
 }
 
-internal fun spokenSeconds(seconds: Int, off: String?): String = when {
-    seconds == 0 && off != null -> off
-    seconds < 60 -> counted(seconds, "second")
-    seconds % 60 == 0 -> counted(seconds / 60, "minute")
-    else -> "${counted(seconds / 60, "minute")} ${counted(seconds % 60, "second")}"
-}
-
 @Composable
-internal fun NameDialog(initial: String, onSave: (String) -> Unit, onClose: () -> Unit) {
-    var text by remember { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
+private fun PresetName(initial: String, onSave: (String) -> Unit, onClose: () -> Unit) {
+    var text by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length)))
+    }
     val focus = remember { FocusRequester() }
+    androidx.activity.compose.BackHandler(onBack = onClose)
     LaunchedEffect(Unit) { focus.requestFocus() }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("Save as preset") },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { if (it.text.length <= PRESET_NAME_LENGTH) text = it },
-                label = { Text("Name") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onSave(text.text) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-        },
-        confirmButton = { TextButton(onClick = { onSave(text.text) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+    OutlinedTextField(
+        value = text,
+        onValueChange = { if (it.text.length <= PRESET_NAME_LENGTH) text = it },
+        label = { Text("Preset name") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { if (text.text.isNotBlank()) onSave(text.text) }),
+        modifier = Modifier.fillMaxWidth().focusRequester(focus),
     )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        TextButton(onClick = onClose) { Text("Cancel") }
+        TextButton(enabled = text.text.isNotBlank(), onClick = { onSave(text.text) }) { Text("Save") }
+    }
 }

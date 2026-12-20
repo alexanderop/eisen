@@ -16,7 +16,6 @@ import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.app.state.MAX_DAILY_STEPS
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.ui.*
-import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @Composable
@@ -148,32 +147,25 @@ private fun StepConnection(model: Model, dispatch: (Msg) -> Unit) {
 }
 
 @Composable
-internal fun StepEntry(model: Model, initial: String, dispatch: (Msg) -> Unit, close: () -> Unit) {
+internal fun StepEntry(model: Model, initial: String, dispatch: (Msg) -> Unit, removed: (() -> Unit)? = null, close: () -> Unit) {
     val now = today(model)
-    val yesterday = LocalDate.parse(now).minusDays(1).toString()
     var day by rememberSaveable { mutableStateOf(initial) }
-    var pick by rememberSaveable { mutableStateOf(false) }
     val manual = model.state.dailySteps[day]
     val imported = model.health.steps.totals[day]
     var input by rememberSaveable(day) { mutableStateOf(manual?.toString().orEmpty()) }
     val total = input.toIntOrNull()?.takeIf { it in 0..MAX_DAILY_STEPS }
     CardSheet("Log steps", "Save steps", { dispatch(Msg.Steps.Log(day, total)); close() }, close, enabled = total != null) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(day == now, { day = now }, { Text("Today") })
-            FilterChip(day == yesterday, { day = yesterday }, { Text("Yesterday") })
-            val other = day != now && day != yesterday
-            FilterChip(other, { pick = true }, { Text(if (other) shortDay(day, now) else "Pick date") })
-        }
+        HistoricalDay(day, now, shortDay(day, now)) { day = it }
+        if (manual != null) Text("Logged $manual steps on this day. Save replaces it.")
         StepField("Daily steps", input, { input = it })
         Text(if (imported == null) "Enter your total for the day from your phone or watch."
             else "Health Connect recorded $imported. Saving a manual total replaces it for this day.",
             color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-        if (manual != null) TextButton(onClick = { dispatch(Msg.Steps.Log(day, null)); close() }) {
+        if (manual != null) TextButton(onClick = { dispatch(Msg.Steps.Log(day, null)); (removed ?: close)() }) {
             Text(if (imported == null) "Remove entry" else "Use Health Connect total")
         }
         StepConnection(model, dispatch)
     }
-    if (pick) DayPickerDialog(day, "1900-01-01", now, { day = it }, { pick = false })
 }
 
 @Composable

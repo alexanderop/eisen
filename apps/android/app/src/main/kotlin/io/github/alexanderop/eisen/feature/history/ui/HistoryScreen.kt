@@ -7,7 +7,6 @@ import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.feature.workout.activityDuration
 import io.github.alexanderop.eisen.feature.workout.durationSeconds
 import io.github.alexanderop.eisen.feature.workout.metricSummary
-import io.github.alexanderop.eisen.core.ui.ConfirmButton
 import io.github.alexanderop.eisen.core.ui.EmptyPanel
 import io.github.alexanderop.eisen.core.ui.ScreenInset
 import io.github.alexanderop.eisen.core.ui.SectionTabs
@@ -322,14 +321,13 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, c
         }
     }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(null) }
-    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     var sharing by rememberSaveable { mutableStateOf<String?>(null) }
     val haptics = rememberHaptics()
 
     // A swipe deletes at once. The root's snackbar offers the way back instead of a dialog in the way.
     fun deleteWithUndo(workout: Workout) {
         if (history.none { it.id == workout.id }) return
-        dispatch(Msg.History.Delete(workout.id, offerUndo = true))
+        dispatch(Msg.History.Delete(workout.id))
         haptics.perform(Haptic.TAP)
     }
 
@@ -385,7 +383,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, c
                         calories(CalorieSession.Activity(session.id))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { dispatch(Msg.Activities.Repeat(session.id)) }) { Text("Repeat") }
-                            ConfirmButton("Delete", "Confirm delete", { dispatch(Msg.Activities.Delete(session.id)) }, ghost = true)
+                            TextButton(onClick = { dispatch(Msg.Activities.Delete(session.id)) }) { Text("Delete", color = EisenColors.Destructive) }
                         }
                     }
                 }
@@ -399,7 +397,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, c
                             onShare = { sharing = workout.id },
                             onSaveRoutine = { dispatch(Msg.Routines.Begin(workout.id)) },
                             onEdit = { draft = workout },
-                            onDelete = { deleting = workout.id },
+                            onDelete = { deleteWithUndo(workout) },
                         )
                     }
                 }
@@ -412,7 +410,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, c
                         }
                     }, modifier = Modifier.animateItem()) {
                         // A WOD is what it was: only a plain timer opens "What was it?".
-                        TimerRow(session, item.record, onOpen = if (session.wodId == null) ({ dispatch(Msg.History.OpenActivity(session.id)) }) else null)
+                        TimerRow(session, item.record, onDelete = { dispatch(Msg.Timer.DeleteSession(session.id)) }, onOpen = if (session.wodId == null) ({ dispatch(Msg.History.OpenActivity(session.id)) }) else null)
                     }
                 }
             }
@@ -442,24 +440,6 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, c
         )
     }
 
-    val doomed = history.firstOrNull { it.id == deleting }
-    if (doomed != null) {
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("Delete this workout?") },
-            text = { Text("${doomed.name} on ${formatDate(doomed.startedAt)} is removed from your history. It cannot be undone.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        dispatch(Msg.History.Delete(doomed.id))
-                        deleting = null
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Destructive),
-                ) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
-        )
-    }
 }
 
 private val CardShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
@@ -514,11 +494,11 @@ private val StopwatchIcon = pathIcon("Stopwatch", "M10 2h4", "M12 14l3-3", "M4 1
  * name ("Jump rope · Wed, Nov 25 · 2 rounds · 25s"). [onOpen]: a tap opens "What was it?"; null for a WOD.
  */
 @Composable
-private fun TimerRow(session: TimerSession, record: Boolean, onOpen: (() -> Unit)?) {
+private fun TimerRow(session: TimerSession, record: Boolean, onDelete: () -> Unit, onOpen: (() -> Unit)?) {
     val colors = CardDefaults.cardColors(containerColor = EisenColors.Card, contentColor = EisenColors.Foreground)
     val border = BorderStroke(1.dp, EisenColors.Border)
     if (onOpen == null) {
-        Card(Modifier.fillMaxWidth(), shape = CardShape, colors = colors, border = border) { TimerRowContent(session, record) }
+        Card(Modifier.fillMaxWidth(), shape = CardShape, colors = colors, border = border) { TimerRowContent(session, record, onDelete) }
     } else {
         Card(
             onClick = onOpen,
@@ -526,12 +506,12 @@ private fun TimerRow(session: TimerSession, record: Boolean, onOpen: (() -> Unit
             shape = CardShape,
             colors = colors,
             border = border,
-        ) { TimerRowContent(session, record) }
+        ) { TimerRowContent(session, record, onDelete) }
     }
 }
 
 @Composable
-private fun TimerRowContent(session: TimerSession, record: Boolean) {
+private fun TimerRowContent(session: TimerSession, record: Boolean, onDelete: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(EisenColors.Muted), contentAlignment = Alignment.Center) {
             Icon(StopwatchIcon, contentDescription = null, tint = EisenColors.Primary, modifier = Modifier.size(22.dp))
@@ -549,12 +529,12 @@ private fun TimerRowContent(session: TimerSession, record: Boolean) {
             }
             val line = listOfNotNull(activityNote(session), formatDate(session.startedAt), sessionLine(session)).joinToString(" · ")
             Text(line, fontSize = 13.sp, color = EisenColors.MutedForeground)
+            val outcome = timerOutcome(session)
+            if (outcome != TimerOutcome.COMPLETED) {
+                Text(OUTCOME_LABELS.getValue(outcome), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EisenColors.Warn)
+            }
         }
-        val outcome = timerOutcome(session)
-        if (outcome != TimerOutcome.COMPLETED) {
-            Spacer(Modifier.width(8.dp))
-            Text(OUTCOME_LABELS.getValue(outcome), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EisenColors.Warn)
-        }
+        IconButton(onClick = onDelete) { Icon(Icons.Trash, "Delete ${session.name}") }
     }
 }
 

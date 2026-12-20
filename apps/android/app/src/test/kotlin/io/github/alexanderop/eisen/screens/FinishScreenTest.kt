@@ -73,7 +73,7 @@ class FinishScreenTest {
         has("Workout saved", "Next · Workout B")
         tap("Next · Workout B")
         tap("19:00")
-        tap("Save time")
+        gone("Set time", "Save time")
         has(Regex(".*19:00 · Strength"))
         tap("Done")
         app.restart()

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -11,6 +13,27 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ActivitiesScreenTest {
     @get:Rule val app = EisenApp("food")
+
+    @Config(qualifiers = "w320dp-h710dp-xhdpi", fontScale = 1.3f)
+    @Test fun repeatedMovesStayInTheListAndSaveInOrder() = with(app.screen) {
+        tap("Quick actions")
+        tap("Log activity")
+        tap("Cross trainer")
+        for (sport in listOf("Boxing", "Jump rope", "Walking")) {
+            tap("Add activity")
+            tap(sport)
+        }
+        tap("Reorder activities")
+        find("Move up").assertIsNotEnabled()
+        repeat(3) { tap("Move down", it) }
+        has("4. Cross trainer · 30 min")
+        onAllNodesWithText("Move down")[3].assertIsNotEnabled()
+        tap("Done reordering")
+        tap("Save session")
+        app.restart()
+        assertEquals(listOf("Boxing", "Jump rope", "Walking", "Cross trainer"),
+            persistedState().activitySessions.single().routine.blocks.map { it.sport })
+    }
 
     @Test fun `a mixed visit repeats in two taps and counts once each time`() = with(app.screen) {
         tap("Quick actions")
@@ -63,7 +86,9 @@ class ActivitiesScreenTest {
         has("Bouldering", "Save session")
         tap("Cancel")
         tap("Delete")
-        tap("Confirm delete")
+        tap("Undo")
+        check(persistedState().activitySessions.size == 1)
+        tap("Delete")
         has("Nothing logged yet")
         absentFromList("Bouldering")
         check(persistedState().activitySessions.isEmpty())

@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,17 +65,17 @@ import io.github.alexanderop.eisen.app.elm.targetSheetView
 import io.github.alexanderop.eisen.app.elm.weightSheetView
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.ui.DayPickerDialog
+import io.github.alexanderop.eisen.core.ui.HistoricalDay
+import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.Stepper
-import io.github.alexanderop.eisen.core.ui.pathIcon
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.numberText
 import io.github.alexanderop.eisen.feature.food.entryNumberText
 
-private val ChevronLeft = pathIcon("ChevronLeft", "m15 18-6-6 6-6")
 
 private fun arrow(direction: Direction?): String = when (direction) {
     Direction.DOWN -> "↓"
@@ -143,7 +142,7 @@ internal fun CheckInCard(checkIn: CheckIn.Shown, unit: WeightUnit, dispatch: (Ms
 }
 
 /**
- * The sheet that logs a weight: the day (an earlier one by the arrow, never one to come), the number in the unit of the
+ * The sheet that logs a weight: the day (an earlier one by the calendar, never one to come), the number in the unit of the
  * settings, Save, and Delete for a day that has a weight. Over the Food tab or History › Progress.
  */
 @Composable
@@ -152,11 +151,7 @@ fun WeightSheet(model: Model, dispatch: (Msg) -> Unit) {
     val view = weightSheetView(model) ?: return
     val unit = view.unit
     FoodSheet("Weight", { dispatch(Msg.Weight.Close) }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { dispatch(Msg.Weight.PreviousDay) }) { Icon(ChevronLeft, contentDescription = "Previous day") }
-            Text(view.title, Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            IconButton(onClick = { dispatch(Msg.Weight.NextDay) }, enabled = view.canGoForward) { Icon(Icons.ChevronRight, contentDescription = "Next day") }
-        }
+        HistoricalDay(sheet.day, today(model), view.title) { dispatch(Msg.Weight.PickDay(it)) }
         Stepper(
             value = sheet.value,
             onValueChange = { dispatch(Msg.Weight.SetValue(it)) },

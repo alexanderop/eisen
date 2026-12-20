@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.EmptyPanel
 import io.github.alexanderop.eisen.core.ui.SectionTabs
 import io.github.alexanderop.eisen.core.ui.ScreenInset
@@ -185,12 +186,6 @@ fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit, planner: @Composable (
 private fun summary(model: Model, routine: Routine): String {
     val names = routine.slots.mapNotNull { findExercise(model, it.exerciseId)?.name }
     return if (names.isNotEmpty()) names.joinToString(" · ") else "No exercises yet"
-}
-
-/** "Move up" and "Move down" for TalkBack, the same moves a drag makes. */
-private fun moveActions(index: Int, count: Int, move: (from: Int, to: Int) -> Unit): List<CustomAccessibilityAction> = buildList {
-    if (index > 0) add(CustomAccessibilityAction("Move up") { move(index, index - 1); true })
-    if (index < count - 1) add(CustomAccessibilityAction("Move down") { move(index, index + 1); true })
 }
 
 @Composable

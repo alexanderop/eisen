@@ -226,11 +226,7 @@ private fun EditVisit(
         if (visit.option != null && !entry.skipped && entry.day >= today) {
             FilledTonalButton(onClick = adjust) { Text("Adjust this session") }
         }
-        var minute by rememberSaveable(occurrence.originalDay, occurrence.planId) { mutableStateOf(entry.minute) }
-        VisitTime(minute) { minute = it }
-        if (minute != entry.minute) Button(onClick = { change(entry.copy(minute = minute)) }) {
-            Text("Save time")
-        }
+        VisitTime(entry.minute) { change(entry.copy(minute = it)) }
         FilledTonalButton(onClick = { change(entry.copy(skipped = !entry.skipped)) }) {
             Text(if (entry.skipped) "Restore visit" else "Skip this visit")
         }

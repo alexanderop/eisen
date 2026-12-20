@@ -131,7 +131,7 @@ class NavigationScreenTest {
 
     @Test fun `log weight from Today opens the weight sheet over Today`() {
         screen.tap("Log weight")
-        screen.has("Weight", "Previous day")
+        screen.has("Weight", "Pick date")
     }
 
     @Test fun `weekly shortcut opens training history even after visiting medals`() {

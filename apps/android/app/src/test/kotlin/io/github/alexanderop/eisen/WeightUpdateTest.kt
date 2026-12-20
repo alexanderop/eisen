@@ -123,15 +123,15 @@ class WeightUpdateTest {
         assertEquals(listOf(82.418), open.at(Msg.Settings.SetUnit(WeightUnit.LB)).at(Msg.Weight.Save).state.weights.map { it.kg })
     }
 
-    @Test fun `the arrows move a day, never past today, and keep the number unless that day has a weight`() {
+    @Test fun `the picker changes day, never past today, and keep the number unless that day has a weight`() {
         val state = freshState(WeightUnit.KG).copy(weights = listOf(WeightEntry("2026-11-24", 81.0, 0)))
         val open = stepAt(state).at(Msg.Weight.Open()).at(Msg.Weight.SetValue(80.6))
-        assertIgnored(open, Msg.Weight.NextDay)
-        val wednesday = open.at(Msg.Weight.PreviousDay)
+        assertIgnored(open, Msg.Weight.PickDay("2026-11-27"))
+        val wednesday = open.at(Msg.Weight.PickDay("2026-11-25"))
         assertEquals(WeightSheet("2026-11-25", 80.6), wednesday.model.weight.sheet)
-        assertEquals(WeightSheet("2026-11-24", 81.0), wednesday.at(Msg.Weight.PreviousDay).model.weight.sheet)
-        assertEquals(WeightSheet(thursday, 80.6), wednesday.at(Msg.Weight.NextDay).model.weight.sheet)
-        assertIgnored(stepAt(state), Msg.Weight.PreviousDay)
+        assertEquals(WeightSheet("2026-11-24", 81.0), wednesday.at(Msg.Weight.PickDay("2026-11-24")).model.weight.sheet)
+        assertEquals(WeightSheet(thursday, 80.6), wednesday.at(Msg.Weight.PickDay(thursday)).model.weight.sheet)
+        assertIgnored(stepAt(state), Msg.Weight.PickDay("2026-11-25"))
     }
 
     @Test fun `Save keeps the weight of the day in kilograms, and a second one that day replaces it`() {
@@ -146,7 +146,7 @@ class WeightUpdateTest {
         val same = saved.at(Msg.Weight.Open(), later).at(Msg.Weight.Save, later)
         assertSame(saved.state, same.state)
         // An earlier day, typed in pounds: 180.0 lb is 81.647 kg.
-        val pounds = stepAt(freshState(WeightUnit.LB)).at(Msg.Weight.Open()).at(Msg.Weight.PreviousDay).at(Msg.Weight.SetValue(180.0)).at(Msg.Weight.Save)
+        val pounds = stepAt(freshState(WeightUnit.LB)).at(Msg.Weight.Open()).at(Msg.Weight.PickDay("2026-11-25")).at(Msg.Weight.SetValue(180.0)).at(Msg.Weight.Save)
         assertEquals(listOf(WeightEntry("2026-11-25", 81.647, now)), pounds.state.weights)
         assertIgnored(stepAt(freshState(WeightUnit.KG)), Msg.Weight.Save)
     }
@@ -165,7 +165,7 @@ class WeightUpdateTest {
         val relogged = deleted.at(Msg.Weight.Open()).at(Msg.Weight.SetValue(80.2)).at(Msg.Weight.Save).at(Msg.Weight.UndoDelete)
         assertEquals(listOf(81.0, 80.2), relogged.state.weights.map { it.kg })
         // A day without a weight has nothing to delete.
-        assertIgnored(open.at(Msg.Weight.PreviousDay).at(Msg.Weight.PreviousDay), Msg.Weight.Delete)
+        assertIgnored(open.at(Msg.Weight.PickDay("2026-11-24")), Msg.Weight.Delete)
     }
 
     @Test fun `the sheet goes with Close, Back, another tab, a backup and a Reset`() {

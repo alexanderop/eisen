@@ -1,6 +1,9 @@
 package io.github.alexanderop.eisen.screens
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.*
 import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,6 +23,35 @@ import org.robolectric.annotation.Config
 class HistoryScreenTest {
     @get:Rule val app = EisenApp("lifter")
     private val screen get() = app.screen
+
+    @Test fun menuSwipeAndTimerRecoverOriginalOrder() = with(screen) {
+        tab("Progress")
+        tap("History")
+        val before = persistedState()
+        tap("More options for Workout B")
+        tap("Delete")
+        has("Workout deleted")
+        tap("Undo")
+        assertEquals(before.history, persistedState().history)
+        fun swipeCard(name: String) {
+            find(name)
+            onAllNodes(SemanticsMatcher("Delete $name") { node ->
+                node.config.getOrNull(SemanticsActions.CustomActions)?.any { it.label == "Delete $name" } == true
+            }).onFirst().performTouchInput { swipeLeft() }
+            waitForIdle()
+        }
+        swipeCard("Workout B")
+        tap("Undo")
+        assertEquals(before.history, persistedState().history)
+        tap("Delete Cindy")
+        tap("Undo")
+        assertEquals(before.timerSessions, persistedState().timerSessions)
+        swipeCard("Cindy")
+        later(9)
+        gone("Undo")
+        app.restart()
+        assertEquals(before.timerSessions.drop(1), persistedState().timerSessions)
+    }
 
     @Test fun `Overview opens the same week across sports and lets me inspect a day`() = with(screen) {
         tab("Progress")

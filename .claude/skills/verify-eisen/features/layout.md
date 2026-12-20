@@ -209,7 +209,7 @@ for i in 1 2 3; do eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "K
 eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 61b-check-in-buttons-1.0
 eisenctl tap "Close" && eisenctl tap "Manage"
 eisenctl visible "Weight" "Weight trend 83.3 kg.*" && eisenctl small && eisenctl shot 61c-weight-card-1.0
-eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 61d-weight-sheet-1.0
+eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Pick date" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 61d-weight-sheet-1.0
 eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Progress && eisenctl tap "Body"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 61e-progress-weight-1.0
@@ -227,7 +227,7 @@ for i in 1 2 3; do eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "K
 eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 62b-check-in-buttons-1.3
 eisenctl tap "Close" && eisenctl tap "Manage"
 eisenctl visible "Weight" "Weight trend 83.3 kg.*" && eisenctl small && eisenctl shot 62c-weight-card-1.3
-eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 62d-weight-sheet-1.3
+eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Pick date" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 62d-weight-sheet-1.3
 eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Progress && eisenctl tap "Body"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 62e-progress-weight-1.3
@@ -245,7 +245,7 @@ for i in 1 2 3; do eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "K
 eisenctl visible "To lose 0.5 kg a week" "Take 2,200 kcal" "Keep 2,400 kcal" && eisenctl small && eisenctl shot 63b-check-in-buttons-2.0
 eisenctl tap "Close" && eisenctl tap "Manage"
 eisenctl visible "Weight" "Weight trend 83.3 kg.*" && eisenctl small && eisenctl shot 63c-weight-card-2.0
-eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 63d-weight-sheet-2.0
+eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weight" "Pick date" "Today" "weight 82.4 kg" "Save 82.4 kg" && eisenctl small && eisenctl shot 63d-weight-sheet-2.0
 eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Progress && eisenctl tap "Body"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 63e-progress-weight-2.0

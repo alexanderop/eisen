@@ -64,7 +64,7 @@ internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, onChange: (Int)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeDialog(initial: Int, dismiss: () -> Unit, confirm: (Int) -> Unit) {
+private fun TimeDialog(initial: Int, dismiss: () -> Unit, clear: (() -> Unit)? = null, confirm: (Int) -> Unit) {
     val state = rememberTimePickerState(initial / 60, initial % 60, DateFormat.is24HourFormat(LocalContext.current))
     val compact = LocalConfiguration.current.screenHeightDp < 600 || largeText()
     var typing by rememberSaveable { mutableStateOf(compact) }
@@ -76,6 +76,14 @@ private fun TimeDialog(initial: Int, dismiss: () -> Unit, confirm: (Int) -> Unit
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text("Select time", Modifier.fillMaxWidth().padding(start = 12.dp), style = MaterialTheme.typography.titleLarge)
+                if (clear != null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (hour in listOf(8, 10, 12, 16, 18, 19)) {
+                            TextButton(onClick = { confirm(hour * 60) }) { Text(clockLabel(hour * 60)) }
+                        }
+                        TextButton(onClick = clear) { Text("Any time") }
+                    }
+                }
                 val colors = TimePickerDefaults.colors(
                     clockDialColor = EisenColors.Muted,
                     timeSelectorContainerColor = EisenColors.Muted,
@@ -91,4 +99,10 @@ private fun TimeDialog(initial: Int, dismiss: () -> Unit, confirm: (Int) -> Unit
             }
         }
     }
+}
+
+/** A shortcut is itself a confirmation. The caller owns persistence or the enclosing draft. */
+@Composable
+internal fun VisitTimeDialog(minute: Int?, dismiss: () -> Unit, choose: (Int?) -> Unit) {
+    TimeDialog(minute ?: 18 * 60, dismiss, clear = { choose(null) }) { choose(it) }
 }

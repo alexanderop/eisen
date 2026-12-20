@@ -7,7 +7,12 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -47,4 +52,17 @@ fun DayPickerDialog(day: String, first: String, last: String, onPick: (String) -
     ) {
         DatePicker(state)
     }
+}
+
+@Composable
+internal fun HistoricalDay(day: String, today: String, label: String, choose: (String) -> Unit) {
+    val yesterday = LocalDate.parse(today).minusDays(1).toString()
+    var picking by rememberSaveable { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(day == today, { choose(today) }, { Text("Today") })
+        FilterChip(day == yesterday, { choose(yesterday) }, { Text("Yesterday") })
+        val other = day != today && day != yesterday
+        FilterChip(other, { picking = true }, { Text(if (other) label else "Pick date") })
+    }
+    if (picking) DayPickerDialog(day, "1900-01-01", today, choose) { picking = false }
 }

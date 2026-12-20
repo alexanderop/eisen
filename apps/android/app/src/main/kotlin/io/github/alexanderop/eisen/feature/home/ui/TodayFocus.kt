@@ -2,8 +2,6 @@ package io.github.alexanderop.eisen.feature.home.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,10 +18,11 @@ import io.github.alexanderop.eisen.feature.workout.*
 
 @Composable
 internal fun VisitTime(minute: Int?, update: (Int?) -> Unit) {
-    FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (minute == null) Text("Start time", fontWeight = FontWeight.SemiBold)
-        TimeButton(minute) { update(it) }
-        if (minute != null) TextButton(onClick = { update(null) }) { Text("Any time") }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { picking = true }) { Text(minute?.let { clockLabel(it) } ?: "Set a time") }
+    if (picking) VisitTimeDialog(minute, { picking = false }) {
+        picking = false
+        update(it)
     }
 }
 
@@ -55,25 +54,9 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
     val strength = target.lifting(model)
     val start = { dispatch(Msg.Planning.Start(occurrence, directly = ready)) }
     var change by rememberSaveable(visit.occurrence.planId, visit.occurrence.originalDay) { mutableStateOf(false) }
-    if (change) {
-        var selection by rememberSaveable(time) { mutableIntStateOf(time ?: 18 * 60) }
-        ModalBottomSheet(onDismissRequest = { change = false }, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Today’s start time", style = MaterialTheme.typography.headlineSmall)
-                TimeButton(selection) { selection = it }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(8, 12, 16, 18, 19).forEach { hour ->
-                        FilterChip(selected = selection == hour * 60, onClick = { selection = hour * 60 },
-                            label = { Text(clockLabel(hour * 60)) })
-                    }
-                }
-                Button(onClick = {
-                    change = false
-                    dispatch(Msg.Planning.Change(occurrence, occurrence.entry.copy(minute = selection)))
-                }, modifier = Modifier.fillMaxWidth()) { Text("Save time") }
-            }
-        }
+    if (change) VisitTimeDialog(time, { change = false }) {
+        change = false
+        dispatch(Msg.Planning.Change(occurrence, occurrence.entry.copy(minute = it)))
     }
     var expanded by rememberSaveable(occurrence.planId) { mutableStateOf(false) }
     if (strength != null && !expanded && !largeText()) {
@@ -139,10 +122,12 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             if (ready && routine != null) TextButton(onClick = { dispatch(Msg.Planning.Start(occurrence)) }) { Text("View plan") }
-            if (time == null) {
-                TimeButton(null) { dispatch(Msg.Planning.Change(occurrence, occurrence.entry.copy(minute = it))) }
-            } else TextButton(onClick = { change = true }) {
-                Text(if (ready) "Today · ${clockLabel(time)}" else "Change time")
+            TextButton(onClick = { change = true }) {
+                Text(when {
+                    time == null -> "Set a time"
+                    ready -> "Today · ${clockLabel(time)}"
+                    else -> "Change time"
+                })
             }
         }
     }

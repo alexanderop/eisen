@@ -435,7 +435,7 @@ class FoodScreenTest {
         screen.tap("Manage")
         screen.has("Weight", "Record a weigh-in")
         screen.tap("Weight")
-        screen.has("Save 80 kg", "Weight", "Previous day", "Today", "weight 80 kg")
+        screen.has("Save 80 kg", "Weight", "Pick date", "Today", "weight 80 kg")
         screen.tap("weight 80 kg")
         screen.type("82.4")
         screen.tap("Save 82.4 kg")
@@ -466,7 +466,7 @@ class FoodScreenTest {
         screen.has("Weight trend 82.1 kg")
 
         screen.tap("Weight")
-        screen.tap("Previous day")
+        screen.tap("Yesterday")
         screen.has("Yesterday")
         screen.tap("weight 82.1 kg")
         screen.type("82.8")

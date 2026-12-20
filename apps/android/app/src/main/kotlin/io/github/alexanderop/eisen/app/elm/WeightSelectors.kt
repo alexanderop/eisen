@@ -161,7 +161,7 @@ private fun changeWords(kgPerWeek: Double, unit: WeightUnit, perWeek: Boolean = 
 }
 
 /** The weight sheet as it shows: its day's title, the limits of the number in the unit, and whether the day has a weight to delete. */
-data class WeightSheetView(val title: String, val min: Double, val max: Double, val unit: WeightUnit, val logged: String?, val canGoForward: Boolean)
+data class WeightSheetView(val title: String, val min: Double, val max: Double, val unit: WeightUnit, val logged: String?)
 
 fun weightSheetView(model: Model): WeightSheetView? {
     val sheet = model.weight.sheet ?: return null
@@ -173,7 +173,6 @@ fun weightSheetView(model: Model): WeightSheetView? {
         max = bodyValue(bodyIn(MAX_BODY_KG, unit)),
         unit = unit,
         logged = weightOf(model.state.weights, sheet.day)?.let { bodyEntryText(it.kg, unit) },
-        canGoForward = sheet.day < now,
     )
 }
 

@@ -13,6 +13,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import io.github.alexanderop.eisen.core.ui.moveActions
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.ActivityChoices
 import io.github.alexanderop.eisen.app.elm.Model
@@ -41,11 +44,13 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
     var naming by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     val picking = choosing || blocks.isEmpty()
+    var reordering by rememberSaveable { mutableStateOf(false) }
     fun back() {
         when {
             details != null -> details = null
             editing != null -> editing = null
             choosing -> choosing = false
+            reordering -> reordering = false
             reviewing -> discard = true
             else -> dispatch(Msg.Activities.Close)
         }
@@ -99,10 +104,6 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 if (block.tabata != null && !reviewing) {
                     Text("Changing the minutes replaces Tabata with a countdown.")
                     TextButton(onClick = { editing = null; timing = index }) { Text("Edit timer") }
-                }
-                if (!reviewing && blocks.size > 1) Row {
-                    if (index > 0) TextButton(onClick = { dispatch(Msg.Activities.Move(index, index - 1)); editing = null }) { Text("Move earlier") }
-                    if (index < blocks.lastIndex) TextButton(onClick = { dispatch(Msg.Activities.Move(index, index + 1)); editing = null }) { Text("Move later") }
                 }
                 DurationPicker(block.minutes, remaining + block.minutes) {
                     val changed = when {
@@ -158,8 +159,22 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                         Box(Modifier.weight(part.durationSeconds.toFloat()).height(10.dp).background(colors[i % colors.size], CircleShape))
                     }
                 }
+                val canMove = !reviewing && blocks.size > 1
+                if (canMove) TextButton(onClick = { reordering = !reordering }) {
+                    Text(if (reordering) "Done reordering" else "Reorder activities")
+                }
                 blocks.forEachIndexed { i, part ->
-                    PlanRow(part, details = { details = i }, duration = { editing = i },
+                    if (canMove && reordering) {
+                        val move = { from: Int, to: Int -> dispatch(Msg.Activities.Move(from, to)) }
+                        Column {
+                            Text("${i + 1}. ${part.sport} · ${activityDuration(part.durationSeconds)}",
+                                Modifier.semantics { customActions = moveActions(i, blocks.size, move) })
+                            FlowRow {
+                                TextButton(enabled = i > 0, onClick = { move(i, i - 1) }) { Text("Move up") }
+                                TextButton(enabled = i < blocks.lastIndex, onClick = { move(i, i + 1) }) { Text("Move down") }
+                            }
+                        }
+                    } else PlanRow(part, details = { details = i }, duration = { editing = i },
                         timer = if (reviewing || resolvedMode(part) == TrainingMode.STRENGTH) null else ({ timing = i }))
                 }
                 if (!reviewing && !draft.planning) calories()
@@ -203,7 +218,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 }
             }
             TextButton(onClick = ::back) {
-                Text(if (editing != null || choosing || details != null) "Back" else if (reviewing) "Discard" else "Cancel")
+                Text(if (editing != null || choosing || details != null || reordering) "Back" else if (reviewing) "Discard" else "Cancel")
             }
         }
     }

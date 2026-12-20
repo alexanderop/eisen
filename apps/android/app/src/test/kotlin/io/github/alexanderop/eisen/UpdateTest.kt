@@ -238,11 +238,11 @@ class UpdateTest {
     @Test fun `a swiped delete offers Undo, which puts the workout back where it was`() {
         val done = withHistory()
         val workout = done.state.history[0]
-        val deleted = done.send(Msg.History.Delete(workout.id, offerUndo = true))
+        val deleted = done.send(Msg.History.Delete(workout.id))
         assertTrue(deleted.state.history.isEmpty())
         assertEquals(DeletedWorkout(workout, 0), deleted.model.undo.deletedWorkout)
         assertEquals(
-            UiEvent.Snackbar("Workout deleted", actionLabel = "Undo", onAction = Msg.History.UndoDelete, tag = HISTORY_SNACKBAR),
+            UiEvent.Snackbar("Workout deleted", actionLabel = "Undo", onAction = Msg.History.UndoDelete, millis = 8_000L, tag = HISTORY_SNACKBAR),
             deleted.snackbars().single(),
         )
         val undone = deleted.send(Msg.History.UndoDelete)
@@ -251,12 +251,11 @@ class UpdateTest {
         assertIgnored(undone, Msg.History.Restore(workout, 0))
     }
 
-    @Test fun `a delete from the dialog offers no Undo`() {
+    @Test fun `all deletes offer recovery and ignore missing records`() {
         val done = withHistory()
         val deleted = done.send(Msg.History.Delete(done.state.history[0].id))
         assertTrue(deleted.state.history.isEmpty())
-        assertTrue(deleted.snackbars().isEmpty())
-        assertNull(deleted.model.undo.deletedWorkout)
+        assertEquals(Msg.History.UndoDelete, deleted.snackbars().single().onAction)
         assertIgnored(deleted, Msg.History.Delete("nope"))
     }
 

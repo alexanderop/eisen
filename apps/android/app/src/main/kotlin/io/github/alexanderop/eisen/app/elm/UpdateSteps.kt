@@ -40,9 +40,19 @@ internal fun steps(msg: Msg.Steps, model: Model, env: Env): Next {
         is Msg.Steps.Log -> {
             if (!validStepDay(msg.day) || msg.day > localDay(env.now, env.zone) ||
                 (msg.total != null && msg.total !in 0..MAX_DAILY_STEPS) || model.state.dailySteps[msg.day] == msg.total) return model.only()
-            model.copy(now = env.now, zone = env.zone).withState {
+            val previous = model.state.dailySteps[msg.day]
+            val changed = model.copy(now = env.now, zone = env.zone).withState {
                 it.copy(dailySteps = if (msg.total == null) it.dailySteps - msg.day else it.dailySteps + (msg.day to msg.total))
-            }.only()
+            }
+            if (msg.total != null || previous == null) return changed.only()
+            changed.undo { it.copy(deletedSteps = msg.day to previous) } and
+                recordDeleted("Manual steps removed", Msg.Steps.UndoDelete, "steps")
+        }
+        Msg.Steps.UndoDelete -> {
+            val deleted = model.undo.deletedSteps ?: return model.only()
+            val cleared = model.undo { it.copy(deletedSteps = null) }
+            if (deleted.first in model.state.dailySteps) return cleared.only()
+            cleared.withState { it.copy(dailySteps = it.dailySteps + deleted) }.only()
         }
         is Msg.Steps.Goal -> if (msg.total == model.state.stepGoal || (msg.total != null && msg.total !in 1..MAX_DAILY_STEPS)) model.only()
             else model.withState { it.copy(stepGoal = msg.total) }.only()

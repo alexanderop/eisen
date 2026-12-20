@@ -100,6 +100,14 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
             shape = RoundedCornerShape(16.dp)) { Text("Done", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
     }
     val open = panel ?: return
+    if (open == Panel.VISIT && next != null) {
+        val entry = next.occurrence.entry
+        VisitTimeDialog(entry.minute, close) {
+            dispatch(Msg.Planning.Change(next.occurrence, entry.copy(minute = it)))
+            close()
+        }
+        return
+    }
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card, contentColor = EisenColors.Foreground) {
         if (open == Panel.PLANNER) {
             Planner(model, dispatch, close)
@@ -132,7 +140,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                     }
                     recap.workout?.let { ShareButton(it, model.state.history) }
                 }
-                Panel.VISIT -> if (next != null) EditNextVisit(next, dispatch, close)
+                Panel.VISIT -> Unit
                 Panel.PLANNER -> Unit
             }
         }
@@ -200,24 +208,6 @@ private fun NextVisitRow(model: Model, next: PlannedVisit?, open: () -> Unit) {
         }
         Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
     }
-}
-
-@Composable
-private fun EditNextVisit(next: PlannedVisit, dispatch: (Msg) -> Unit, close: () -> Unit) {
-    val entry = next.occurrence.entry
-    var minute by rememberSaveable(entry) { mutableIntStateOf(entry.minute ?: 1080) }
-    Text(next.option?.title.orEmpty(), style = MaterialTheme.typography.titleLarge)
-    Caption("${planDayLabel(entry.day)} · ${next.option?.detail.orEmpty()}")
-    TimeButton(minute) { minute = it }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(8, 10, 12, 16, 18, 19).forEach { hour ->
-            FilterChip(selected = minute == hour * 60, onClick = { minute = hour * 60 }, label = { Text(clockLabel(hour * 60)) })
-        }
-    }
-    Button(onClick = {
-        dispatch(Msg.Planning.Change(next.occurrence, entry.copy(minute = minute)))
-        close()
-    }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Save time") }
 }
 
 @Composable

@@ -412,7 +412,7 @@ private fun deleteEntries(model: Model, ids: Set<String>): Next {
     val closed = if (target is AmountFor.Entry && target.id in ids) model.food { it.copy(sheet = null) } else model
     return closed.withState { state -> state.copy(foodLog = state.foodLog.filterNot { it.id in ids }) }
         .undo { it.copy(deletedFoodEntries = deleted) } and
-        felt + Cmd.Ui(UiEvent.Snackbar("Deleted $name", actionLabel = "Undo", onAction = Msg.Food.UndoDeleteEntry, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
+        felt + recordDeleted("Deleted $name", Msg.Food.UndoDeleteEntry, FOOD_SNACKBAR)
 }
 
 private fun addAgain(model: Model, msg: Msg.Food.AddAgain, env: Env, today: String): Next {

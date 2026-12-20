@@ -234,7 +234,7 @@ internal fun randomMsg(model: Model, random: java.util.Random): Msg {
         { Msg.Exercises.AddCustom(pick(listOf("", "Cable Fly", "bench press", "Curl", "Hang")), pick(Equipment.entries), pick(listOf(null, AddTarget.Routine(routineId), AddTarget.Workout)), random.nextBoolean()) },
         { Msg.Exercises.DeleteCustom(exerciseId) },
         { Msg.History.Edit(workoutId, state.history.firstOrNull { it.id == workoutId }?.exercises.orEmpty().reversed()) },
-        { Msg.History.Delete(workoutId, random.nextBoolean()) },
+        { Msg.History.Delete(workoutId) },
         { Msg.History.UndoDelete },
         { model.undo.deletedWorkout?.let { Msg.History.Restore(it.workout, index(state.history.size)) } ?: Msg.History.UndoDelete },
         { Msg.Settings.SetUnit(pick(WeightUnit.entries)) },

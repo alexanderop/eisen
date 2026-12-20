@@ -55,7 +55,7 @@ private fun historyMsg(model: Model, dice: java.util.Random): Msg {
         { Msg.Nav.SelectTab(Tab.HISTORY) }, { Msg.Nav.SelectTab(Tab.HISTORY) }, { Msg.Nav.SelectTab(pick(Tab.entries)) },
         { Msg.Nav.ShowHistory(pick(HistoryView.entries)) }, { Msg.Nav.OpenTrainingLog }, { Msg.Nav.Back },
         { Msg.History.Edit(workoutId, history.firstOrNull { it.id == workoutId }?.exercises.orEmpty().reversed()) },
-        { Msg.History.Delete(workoutId, dice.nextBoolean()) }, { Msg.History.UndoDelete },
+        { Msg.History.Delete(workoutId) }, { Msg.History.UndoDelete },
         { model.undo.deletedWorkout?.let { Msg.History.Restore(it.workout, dice.nextInt(history.size + 2) - 1) } ?: Msg.History.UndoDelete },
         { Msg.Timer.Open(pick(listOf(TimerMode.FOR_TIME, TimerMode.TABATA, TimerMode.EMOM))) }, { Msg.Timer.Start },
     )

@@ -16,6 +16,8 @@ import io.github.alexanderop.eisen.feature.workout.durationSeconds
 import io.github.alexanderop.eisen.feature.workout.valid
 import io.github.alexanderop.eisen.feature.workout.validBlocks
 
+data class DeletedActivity(val session: ActivitySession, val index: Int)
+
 data class ActivityDraft(
     val blocks: List<ActivityBlock> = emptyList(),
     val title: String? = null,
@@ -125,7 +127,22 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
             }
             saved and Cmd.Ui(UiEvent.Snackbar("Session saved · ${activityDuration(routine.blocks.sumOf { it.durationSeconds })}", "History", Msg.Nav.OpenTrainingLog, afterSave = true))
         }
-        is Msg.Activities.Delete -> model.withState { it.copy(activitySessions = it.activitySessions.filterNot { s -> s.id == msg.id }) }.only()
+        is Msg.Activities.Delete -> {
+            val sessions = model.state.activitySessions
+            val index = sessions.indexOfFirst { it.id == msg.id }
+            val session = sessions.getOrNull(index) ?: return model.only()
+            model.withState { it.copy(activitySessions = sessions.filterNot { s -> s.id == msg.id }) }
+                .undo { it.copy(deletedActivity = DeletedActivity(session, index)) } and
+                recordDeleted("Activity deleted", Msg.Activities.UndoDelete, HISTORY_SNACKBAR)
+        }
+        Msg.Activities.UndoDelete -> {
+            val (session, index) = model.undo.deletedActivity ?: return model.only()
+            val cleared = model.undo { it.copy(deletedActivity = null) }
+            if (model.state.activitySessions.any { it.id == session.id }) return cleared.only()
+            cleared.withState { state ->
+                state.copy(activitySessions = state.activitySessions.toMutableList().apply { add(index.coerceAtMost(size), session) })
+            }.only()
+        }
         is Msg.Activities.Forget -> model.withState {
             it.copy(activityRoutines = it.activityRoutines.filterNot { r -> r.name == msg.name }).forgetPlannedActivity(msg.name)
         }.only()

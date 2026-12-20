@@ -122,8 +122,8 @@ the days of the week (described `Wed 25, 1,366 kcal`, today `..., today`). `Macr
 `Edit targets`. `Log again` offers one-tap logging. Open a diary group (`07:30, 3 foods, 546 kcal`) or an entry
 (`Skyr Natur, 450 g, 270 kcal`) to edit it. `Scan`, `+ Add food` and `Quick kcal` stay at the bottom. On the add screen
 use `Search foods` and `Put <name> on the plate`, then `Edit portions` or `Log N foods · X kcal`.
-Manage → Weight opens the weight sheet with `Previous day`,
-the day, `Next day`, the number (described `weight 82.4 kg`, a tap types it), `Save 82.4 kg` and, for a day with a weight,
+Manage → Weight opens the weight sheet with `Pick date`,
+`Today`, `Yesterday`, the number (described `weight 82.4 kg`, a tap types it), `Save 82.4 kg` and, for a day with a weight,
 `Delete`. On or after a Monday with enough data, `WEEKLY CHECK-IN` in Manage → Weekly check-in with `Take X kcal` and `Keep Y kcal`. The
 goal sheet (Manage → Daily targets) has `WEIGHT GOAL` below the macros: `Lose`, `Maintain`, `Gain`, the pace (described `pace 0.5 kg a
 week`), `Adjust my target each week`. `Progress` › `Body`: `3 months`, `1 year`, `All`, the chart (described
@@ -353,11 +353,11 @@ eisenctl launch --state food
 eisenctl tab Food && eisenctl wait "2,400 kcal left"
 eisenctl tap "Manage"
 eisenctl visible "Weight" "Record a weigh-in" && eisenctl small && eisenctl shot 42-weight-card-empty
-eisenctl tap "Weight" && eisenctl wait "Save 80 kg" && eisenctl visible "Weight" "Previous day" "Today" "weight 80 kg" "Save 80 kg" && eisenctl small
+eisenctl tap "Weight" && eisenctl wait "Save 80 kg" && eisenctl visible "Weight" "Pick date" "Today" "weight 80 kg" "Save 80 kg" && eisenctl small
 eisenctl tap "weight 80 kg" && eisenctl type 82.4 && eisenctl back && eisenctl wait "Save 82.4 kg" && eisenctl shot 43-logging && eisenctl tap "Save 82.4 kg"
 eisenctl tap "Manage" && eisenctl wait "Weight trend 82.4 kg" && eisenctl visible "Weight" && eisenctl shot 44-weight-card
 eisenctl tap "Weight" && eisenctl wait "Logged 82.4 kg on this day. Save replaces it." && eisenctl tap "weight 82.4 kg" && eisenctl type 82.1 && eisenctl back && eisenctl wait "Save 82.1 kg" && eisenctl tap "Save 82.1 kg" && eisenctl tap "Manage" && eisenctl wait "Weight trend 82.1 kg"
-eisenctl tap "Weight" && eisenctl wait "Save 82.1 kg" && eisenctl tap "Previous day" && eisenctl wait "Yesterday" && eisenctl tap "weight 82.1 kg" && eisenctl type 82.8 && eisenctl back && eisenctl wait "Save 82.8 kg" && eisenctl tap "Save 82.8 kg"
+eisenctl tap "Weight" && eisenctl wait "Save 82.1 kg" && eisenctl tap "Yesterday" && eisenctl wait "Yesterday" && eisenctl tap "weight 82.1 kg" && eisenctl type 82.8 && eisenctl back && eisenctl wait "Save 82.8 kg" && eisenctl tap "Save 82.8 kg"
 eisenctl tap "Manage" && eisenctl wait "Weight trend 82.7 kg"
 jq -e '(.weights | map(.kg) == [82.8, 82.1]) and (.weights[0].day < .weights[1].day)' "$(eisenctl state 45-state)"
 eisenctl tap "Weight" && eisenctl wait "Delete" && eisenctl tap "Delete" && eisenctl wait "Deleted the weight of today"

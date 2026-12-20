@@ -66,3 +66,59 @@ The default Today includes Start training below the workout and any existing pin
 New routines stay in a draft through activity recreation. Save routine adds to the rotation without logging a session. Save and start begins that routine immediately. Existing routines keep their inline editing. Save as routine from the recap or History copies logged set counts and the first completed count per exercise within routine limits. Exercise weights still belong to the lifter’s progression.
 
 Focus checks the load on a first weighted set. All exercises adds lifts and sets to the running session. The finish review lists skipped lifts and is the final confirmation. The overview keeps its early-finish dialog.
+
+## Interaction catalogue
+
+Start with the task. Each link points to a working example. Mark proposed controls **planned** until they ship.
+
+### Delete a record
+
+Use [recordDeleted](app/src/main/kotlin/io/github/alexanderop/eisen/app/elm/Update.kt) for a recoverable deletion.
+[History](app/src/main/kotlin/io/github/alexanderop/eisen/feature/history/ui/HistoryScreen.kt) sends the same delete message from the menu and the swipe.
+Timers have a visible trash button. Activities and manual step totals have a visible text action.
+Food entries and weigh-ins follow the same rule. Save immediately and offer **Undo** for eight seconds,
+extended by [Android accessibility settings](app/src/main/kotlin/io/github/alexanderop/eisen/app/runtime/Snackbars.kt).
+Close covering sheets. Restore the original item once at its saved position with its timestamp.
+A newer record with the same ID or day wins. Removing manual steps reveals any Health Connect reading.
+A replacement snackbar or restart ends the offer. Confirm irreversible actions before committing them.
+
+### Historical dates
+
+Use [HistoricalDay and DayPickerDialog](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/DayPicker.kt) for
+[weigh-ins](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/WeightCards.kt) and [manual steps](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/StepsSheet.kt).
+Today, Yesterday and Pick date wrap at large font sizes. The calendar stops at today.
+OK selects a draft day. Cancel and Back leave the input and day intact. Show the previous reading
+before Save replaces that day's record. Goal dates use the same dialog with future bounds.
+The Food week strip browses the diary without editing a record.
+
+### Start times
+
+Use [TimeButton and VisitTimeDialog](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/TimeButton.kt) for wall time.
+Keep the phone's clock format, minute precision, dial and keyboard. The scrollable dialog starts
+with keyboard entry on short displays or at large text sizes. Set time, a workout shortcut or
+Any time confirms once on [Today](app/src/main/kotlin/io/github/alexanderop/eisen/feature/home/ui/TodayFocus.kt) and
+[Finish](app/src/main/kotlin/io/github/alexanderop/eisen/feature/home/ui/FinishScreen.kt). Cancel and Back leave the plan alone.
+[Adding a visit](app/src/main/kotlin/io/github/alexanderop/eisen/feature/home/ui/Planner.kt) keeps the selection in the draft until Add to plan.
+Food time edits also stay in their enclosing form. Export formats are independent.
+
+### Durations
+
+Use [SecondsWheel and ExactDuration](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/Duration.kt) for elapsed work and rest
+in [timer setup](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/TimerScreen.kt) and
+[planned intervals](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/SessionPlan.kt). Show holdText and speak the units.
+The wheel offers quick stops plus the current value. Edit opens numeric entry in seconds.
+Set duration updates the setup or draft. Cancel leaves it intact. Save changes applies a session timer.
+Save as preset opens an inline name field. Save writes the setup and Cancel leaves it unsaved.
+Keep each field's limits and offer Off only for optional caps. Activity lengths and countdowns
+use whole minutes. Rounds and repetitions are counts.
+
+### Reorder a list
+
+Use [moveActions](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/Reorder.kt) for TalkBack on vertical lists.
+Offer Move up and Move down only in valid directions. Keep visible boundary buttons disabled.
+In [activity plans](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/ActivitySheet.kt), Reorder activities allows repeated moves.
+Done reordering returns to the draft. Saving the session or routine persists the order.
+Cancelling the draft discards it. Recorded session review preserves chronology.
+Routine, WOD and boxing handles support dragging and the same accessible moves.
+[Live exercises](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/WorkoutScreen.kt) move immediately among unfinished items only.
+Do later defers an exercise and keeps its logged sets.

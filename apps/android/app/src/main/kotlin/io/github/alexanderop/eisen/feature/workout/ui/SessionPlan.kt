@@ -88,8 +88,10 @@ internal fun SessionTimerSheet(
             if (adjusting) {
                 TimeField("Rounds", rounds, 1, 6) { rounds = it }
                 TimeField("Intervals per round", intervals, 1, 60) { intervals = it }
-                TimeField("Work (s)", work, 5, 3600, 5) { work = it }
-                TimeField("Rest (s)", rest, 5, 600, 5) { rest = it }
+                DurationRow(Modifier.fillMaxWidth()) { editing ->
+                    SecondsWheel("Work", work, timerWheelSeconds(5, 3600, work), 48.dp, Modifier.weight(1f), editing) { work = it }
+                    SecondsWheel("Rest", rest, timerWheelSeconds(5, 600, rest), 48.dp, Modifier.weight(1f), editing) { rest = it }
+                }
             }
         }
         val fits = result.durationSeconds <= available

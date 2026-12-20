@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.core.ui
 
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -664,4 +665,10 @@ private suspend fun AwaitPointerEventScope.followDrag(
     } finally {
         state.stop()
     }
+}
+
+/** "Move up" and "Move down" for TalkBack, the same moves a drag makes. */
+internal fun moveActions(index: Int, count: Int, move: (from: Int, to: Int) -> Unit): List<CustomAccessibilityAction> = buildList {
+    if (index > 0) add(CustomAccessibilityAction("Move up") { move(index, index - 1); true })
+    if (index < count - 1) add(CustomAccessibilityAction("Move down") { move(index, index + 1); true })
 }

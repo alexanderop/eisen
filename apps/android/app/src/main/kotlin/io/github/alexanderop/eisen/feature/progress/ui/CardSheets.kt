@@ -80,7 +80,7 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
     var entryDay by rememberSaveable { mutableStateOf<String?>(null) }
     if (card.key == "steps") {
         entryDay?.let { day ->
-            StepEntry(model, day, dispatch) { entryDay = null }
+            StepEntry(model, day, dispatch, removed = close) { entryDay = null }
             return
         }
         if (editGoal) {

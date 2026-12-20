@@ -17,7 +17,6 @@ import io.github.alexanderop.eisen.feature.food.weightGoalWithin
 import io.github.alexanderop.eisen.feature.food.bodyIn
 import io.github.alexanderop.eisen.feature.food.bodyKg
 import io.github.alexanderop.eisen.feature.food.carbsAndFatFor
-import io.github.alexanderop.eisen.feature.food.dayAfter
 import io.github.alexanderop.eisen.feature.food.dayBefore
 import io.github.alexanderop.eisen.feature.food.dayTitle
 import io.github.alexanderop.eisen.feature.food.entriesOf
@@ -68,15 +67,9 @@ private fun weightStep(msg: Msg.Weight, model: Model, env: Env): Next {
             if (value == sheet.value) model.only() else model.weight { it.copy(sheet = sheet.copy(value = value)) }.only()
         }
         // Another day keeps the number typed, unless that day has a weight of its own.
-        Msg.Weight.PreviousDay -> {
+        is Msg.Weight.PickDay -> {
             sheet ?: return model.only()
-            val day = dayBefore(sheet.day)
-            if (day == sheet.day) return model.only()
-            opened(WeightSheet(day, weightOf(weights, day)?.let { shown(model, it.kg) } ?: sheet.value)).only()
-        }
-        Msg.Weight.NextDay -> {
-            sheet ?: return model.only()
-            val day = dayAfter(sheet.day)
+            val day = msg.day
             if (!isPastOrToday(day, today) || day == sheet.day) return model.only()
             opened(WeightSheet(day, weightOf(weights, day)?.let { shown(model, it.kg) } ?: sheet.value)).only()
         }
@@ -93,7 +86,7 @@ private fun weightStep(msg: Msg.Weight, model: Model, env: Env): Next {
             val felt = if (model.state.settings.haptics) listOf(Cmd.Ui(UiEvent.Haptic(Feel.TAP))) else emptyList()
             val title = dayTitle(gone.day, today).let { if (it == "Today" || it == "Yesterday") it.lowercase() else it }
             opened(null).withState { state -> state.copy(weights = state.weights.filter { it.day != gone.day }) }.undo { it.copy(deletedWeight = gone) } and
-                felt + Cmd.Ui(UiEvent.Snackbar("Deleted the weight of $title", actionLabel = "Undo", onAction = Msg.Weight.UndoDelete, millis = FOOD_UNDO_MS, tag = WEIGHT_SNACKBAR))
+                felt + recordDeleted("Deleted the weight of $title", Msg.Weight.UndoDelete, WEIGHT_SNACKBAR)
         }
         Msg.Weight.UndoDelete -> {
             val deleted = model.undo.deletedWeight ?: return model.only()

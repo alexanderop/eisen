@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.test.performTextReplacement
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -11,6 +12,33 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class SessionTimersScreenTest {
     @get:Rule val app = EisenApp("short-timers")
+
+    @Test fun plannedIntervalsKeepExactSeconds() = with(app.screen) {
+        tap("Quick actions")
+        tap("Log activity")
+        tap("Boxing")
+        tap("Timer for Boxing")
+        tap("Short Tabata")
+        tap("Adjust intervals")
+        tap("Edit work")
+        find("Seconds").performTextReplacement("45")
+        tap("Set duration")
+        tap("Edit work")
+        has("45 seconds")
+        find("Seconds").performTextReplacement("90")
+        tap("Set duration")
+        tap("Edit rest")
+        find("Seconds").performTextReplacement("37")
+        tap("Set duration")
+        tap("Save changes")
+        has("Tabata · 3 × 1:30 / 37s")
+        tap("Save session")
+        app.restart()
+        val block = persistedState().activitySessions.single().routine.blocks.single()
+        assertEquals(90, block.tabata?.work)
+        assertEquals(37, block.tabata?.rest)
+        assertEquals(354, block.seconds)
+    }
 
     @Test fun addDuringBoxingAndKeepTheRestClockThroughRestart() = with(app.screen) {
         tap("Quick actions")

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.moveActions
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -172,8 +173,9 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
 
     fun actionsFor(row: OrderedExercise, position: Int): List<CustomAccessibilityAction> = buildList {
         if (row.done) return@buildList
-        if (position > 0) add(CustomAccessibilityAction("Move up") { quietly(Msg.WorkoutScreen.MoveBy(row.log.id, -1)); true })
-        if (position < openIds.size - 1) add(CustomAccessibilityAction("Move down") { quietly(Msg.WorkoutScreen.MoveBy(row.log.id, 1)); true })
+        addAll(moveActions(position, openIds.size) { from, to ->
+            quietly(Msg.WorkoutScreen.MoveBy(row.log.id, to - from))
+        })
         if (canDefer(ordered, row)) add(CustomAccessibilityAction("Do later") { defer(row.index); true })
     }
 

@@ -521,7 +521,7 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
             val session = model.state.timerSessions[index]
             model.withState { it.copy(timerSessions = it.timerSessions.filter { saved -> saved.id != msg.id }) }
                 .undo { it.copy(deletedTimer = DeletedTimerSession(session, index)) } and
-                Cmd.Ui(UiEvent.Snackbar("Timer deleted", actionLabel = "Undo", onAction = Msg.Timer.UndoDeleteSession, tag = HISTORY_SNACKBAR))
+                recordDeleted("Timer deleted", Msg.Timer.UndoDeleteSession, HISTORY_SNACKBAR)
         }
         Msg.Timer.UndoDeleteSession -> {
             val deleted = model.undo.deletedTimer ?: return model.only()

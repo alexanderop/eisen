@@ -229,14 +229,8 @@ internal fun history(msg: Msg.History, model: Model): Next = when (msg) {
         } else {
             val workout = model.state.history[index]
             val deleted = model.withState { state -> state.copy(history = state.history.filter { it.id != msg.id }) }
-            if (!msg.offerUndo) {
-                deleted.only()
-            } else {
-                // A second delete replaces the first snackbar, so only the newest one can be undone.
-                deleted.undo { it.copy(deletedWorkout = DeletedWorkout(workout, index)) } and Cmd.Ui(
-                    UiEvent.Snackbar("Workout deleted", actionLabel = "Undo", onAction = Msg.History.UndoDelete, tag = HISTORY_SNACKBAR),
-                )
-            }
+            deleted.undo { it.copy(deletedWorkout = DeletedWorkout(workout, index)) } and
+                recordDeleted("Workout deleted", Msg.History.UndoDelete, HISTORY_SNACKBAR)
         }
     }
     is Msg.History.Restore -> restoreWorkout(model, msg.workout, msg.index)

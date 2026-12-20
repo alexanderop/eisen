@@ -46,7 +46,7 @@ class WorkoutBonusTest {
         val only = edited.log(cardio, 500, false)
         assertEquals(500, only.state.activitySessions.single().calories?.kcal)
         assertEquals(listOf(lift), bonusLogs(only.model, day).map { it.session })
-        val deleted = only.send(Msg.History.Delete("id", offerUndo = true), now)
+        val deleted = only.send(Msg.History.Delete("id"), now)
         assertEquals(base, foodToday(deleted.model).goal)
         assertEquals(2600, foodToday(deleted.send(Msg.History.UndoDelete, now).model).goal.kcal)
         assertEquals(2800, foodToday(edited.log(lift, null).model).goal.kcal)

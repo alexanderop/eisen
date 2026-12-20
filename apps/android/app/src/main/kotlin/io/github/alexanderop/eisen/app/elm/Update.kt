@@ -151,6 +151,10 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
 /** The tag of the "Workout discarded" snackbar, so it goes away when the discard can no longer be undone. */
 const val DISCARD_SNACKBAR = "discard"
 const val HISTORY_SNACKBAR = "history"
+
+internal fun recordDeleted(text: String, undo: Msg, tag: String) =
+    Cmd.Ui(UiEvent.Snackbar(text, actionLabel = "Undo", onAction = undo, millis = 8_000L, tag = tag))
+
 const val SLOT_SNACKBAR = "slot"
 
 /** How long "Workout discarded" offers Undo. Longer than a plain snackbar: a whole workout is at stake. */

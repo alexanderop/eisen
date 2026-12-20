@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.wod.ui
 
+import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.ChipRow
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.app.elm.schemeNote
@@ -188,8 +189,9 @@ import io.github.alexanderop.eisen.feature.timer.ui.SetupRow
 import io.github.alexanderop.eisen.feature.timer.ui.StartIcon
 import io.github.alexanderop.eisen.feature.timer.ui.VoiceIcon
 import io.github.alexanderop.eisen.feature.timer.ui.VoiceSheet
-import io.github.alexanderop.eisen.feature.timer.ui.WheelBox
-import io.github.alexanderop.eisen.feature.timer.ui.spokenSeconds
+import io.github.alexanderop.eisen.core.ui.WheelBox
+import io.github.alexanderop.eisen.core.ui.spokenSeconds
+import io.github.alexanderop.eisen.core.ui.ExactDuration
 
 /*
  * The WODs page of the Timer tab, a WOD's detail and the builder. What they show comes from the
@@ -891,9 +893,8 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
                 key(index) {
                     ReorderableColumnItem(reorder, key = index, shape = RowShape) {
                         // The drag without a gesture, for TalkBack, like the routine editor.
-                        val moves = buildList {
-                            if (index > 0) add(CustomAccessibilityAction("Move up") { dispatch(Msg.Wods.MoveItem(index, index - 1)); true })
-                            if (index < wod.items.lastIndex) add(CustomAccessibilityAction("Move down") { dispatch(Msg.Wods.MoveItem(index, index + 1)); true })
+                        val moves = moveActions(index, wod.items.size) { from, to ->
+                            dispatch(Msg.Wods.MoveItem(from, to))
                         }
                         ItemRow(
                             item = item,
@@ -925,19 +926,19 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
         Number.ROUNDS -> WheelSheet("Rounds", (1..MAX_WOD_ROUNDS).toList(), wod.rounds, { it.toString() }, { counted(it, "round") }, onClose = { number = null }) {
             dispatch(Msg.Wods.SetRounds(it))
         }
-        Number.CAP -> WheelSheet("Time cap", timerCapSeconds(wod.timer.work), wod.timer.work, { if (it == 0) "Off" else holdText(it) }, { spokenSeconds(it, "Off") }, onClose = { number = null }) { v ->
+        Number.CAP -> WheelSheet("Time cap", timerCapSeconds(wod.timer.work), wod.timer.work, { if (it == 0) "Off" else holdText(it) }, { spokenSeconds(it, "Off") }, duration = true, onClose = { number = null }) { v ->
             timer { it.copy(work = v) }
         }
-        Number.TIME -> WheelSheet("Time", timerWheelSeconds(30, 3600, wod.timer.work), wod.timer.work, ::holdText, { spokenSeconds(it, null) }, onClose = { number = null }) { v ->
+        Number.TIME -> WheelSheet("Time", timerWheelSeconds(30, 3600, wod.timer.work), wod.timer.work, ::holdText, { spokenSeconds(it, null) }, duration = true, onClose = { number = null }) { v ->
             timer { it.copy(work = v) }
         }
-        Number.EVERY -> WheelSheet("Every", timerWheelSeconds(10, 600, wod.timer.work), wod.timer.work, ::holdText, { spokenSeconds(it, null) }, onClose = { number = null }) { v ->
+        Number.EVERY -> WheelSheet("Every", timerWheelSeconds(10, 600, wod.timer.work), wod.timer.work, ::holdText, { spokenSeconds(it, null) }, duration = true, onClose = { number = null }) { v ->
             timer { it.copy(work = v) }
         }
-        Number.WORK -> WheelSheet("Work", timerWheelSeconds(5, 600, wod.timer.work), wod.timer.work, ::holdText, { spokenSeconds(it, null) }, onClose = { number = null }) { v ->
+        Number.WORK -> WheelSheet("Work", timerWheelSeconds(5, 600, wod.timer.work), wod.timer.work, ::holdText, { spokenSeconds(it, null) }, duration = true, onClose = { number = null }) { v ->
             timer { it.copy(work = v) }
         }
-        Number.REST -> WheelSheet("Rest", timerWheelSeconds(5, 300, wod.timer.rest), wod.timer.rest, ::holdText, { spokenSeconds(it, null) }, onClose = { number = null }) { v ->
+        Number.REST -> WheelSheet("Rest", timerWheelSeconds(5, 300, wod.timer.rest), wod.timer.rest, ::holdText, { spokenSeconds(it, null) }, duration = true, onClose = { number = null }) { v ->
             timer { it.copy(rest = v) }
         }
         Number.INTERVALS -> WheelSheet("Rounds", (1..MAX_TIMER_ROUNDS).toList(), wod.timer.rounds, { it.toString() }, { counted(it, "round") }, onClose = { number = null }) { v ->
@@ -1107,13 +1108,20 @@ private fun WheelSheet(
     value: Int,
     label: (Int) -> String,
     spoken: (Int) -> String,
+    duration: Boolean = false,
     onClose: () -> Unit,
     onChange: (Int) -> Unit,
 ) {
+    var typing by rememberSaveable { mutableStateOf(false) }
     val sheet = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = EisenColors.Card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (typing) {
+                ExactDuration(title, value, choices.first { it > 0 }..choices.last(),
+                    if (0 in choices) "Off" else null, { typing = false }, onChange)
+                return@Column
+            }
             Text(title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
             Box(
                 Modifier
@@ -1131,8 +1139,10 @@ private fun WheelSheet(
                     label = title,
                     spoken = { spoken(choices[it]) },
                     rowHeight = 56.dp,
+                    onType = if (duration) ({ typing = true }) else null,
                 )
             }
+            if (duration) TextButton(onClick = { typing = true }) { Text("Edit ${title.lowercase()}") }
             Button(
                 onClick = { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } },
                 modifier = Modifier.fillMaxWidth().height(56.dp),

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.assertIsNotEnabled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,6 +25,45 @@ class TimerScreenTest {
     private fun sessionCount() = saved("timerSessions").let { it as kotlinx.serialization.json.JsonArray }.size
 
     private fun session(vararg keys: String) = json(keys.map { saved("timerSessions.0.$it") }.toString())
+
+    @Test fun preciseIntervalsSurvivePresetSave() = with(screen) {
+        timers()
+        tap("Tabata")
+        tap("Edit work")
+        find("Seconds").performTextReplacement("45")
+        tap("Cancel")
+        has("Total 3:50")
+        tap("Edit work")
+        find("Seconds").performTextReplacement("90")
+        has("1 minute 30 seconds")
+        tap("Set duration")
+        tap("Edit rest")
+        find("Seconds").performTextReplacement("37")
+        tap("Set duration")
+        tap("Save as preset")
+        find("Preset name").performTextReplacement("Exact")
+        tap("Save")
+        app.restart()
+        val saved = persistedState().timerPresets.single { it.name == "Exact" }
+        assertEquals(90, saved.config.work)
+        assertEquals(37, saved.config.rest)
+        timers()
+        tap("Exact")
+        has("Total 16:19")
+    }
+
+    @Test fun capCanBeTurnedOffAndOutOfRangeInputCannotBeApplied() = with(screen) {
+        timers()
+        tap("For Time")
+        tap("Edit time cap")
+        find("Seconds").performTextReplacement("3601")
+        find("Set duration").assertIsNotEnabled()
+        find("Seconds").performTextReplacement("90")
+        tap("Set duration")
+        tap("Edit time cap")
+        tap("Off")
+        has("No limit")
+    }
 
     private fun timers() {
         screen.tab("Train")

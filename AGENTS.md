@@ -16,6 +16,17 @@
   deletes `apps/web` moves that directory and the voice scripts in `apps/web/scripts` first, and
   removes `.github/workflows/deploy.yml`.
 
+## Android controls
+
+Before adding or changing an interaction, look up the task in the
+[interaction catalogue](apps/android/DESIGN.md#interaction-catalogue) and search
+`apps/android/app/src/main/kotlin/io/github/alexanderop/eisen/core/ui`.
+Reuse or extend the shared control and its save and cancel behavior. If the task genuinely
+needs a different pattern, explain why, document it in the catalogue with a working example
+and cover both the main path and an alternative or recovery path in a screen test.
+Label proposals as planned until implemented. Add an actionable rule in `UiConsistencyTest`
+when bypasses can be identified reliably. Keep the existing checks.
+
 ## Product decisions
 
 - For “make a video about X” or a social demo of an Eisen feature, use the repository

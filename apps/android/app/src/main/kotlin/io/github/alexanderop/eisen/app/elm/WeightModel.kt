@@ -19,7 +19,7 @@ data class WeightModel(val sheet: WeightSheet? = null, val shown: String? = null
  * the unit of the settings, as it is being chosen; Save keeps it in kilograms. One weight per day: Save on a day that has
  * one replaces it.
  *
- *            Open(day)                          SetValue, PreviousDay, NextDay: the same sheet, another number or day
+ *            Open(day)                          SetValue, PickDay: the same sheet, another number or day
  *   ┌──────┐ ─────────▶ ┌────────────────────┐ ◀─┘
  *   │ none │            │ WeightSheet(d, v)  │
  *   └──────┘ ◀───────── └────────────────────┘
