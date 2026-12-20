@@ -36,7 +36,7 @@ class MealArtTest {
         assertEquals(MealArt.SKYR, recognizeMeal(items("Skyr", "Banana", "Blueberries", "Oats")))
         assertEquals(MealArt.SKYR, recognizeMeal(items("Andechs Skyr", "Beeren", "Haferflocken")))
         assertEquals(MealArt.BANANA_YOGURT, recognizeMeal(items("Andechser Skyr Vanille", "Banane")))
-        assertNull(recognizeMeal(items("Gustavo Gusto Spinaci e Ricotta", "Andechser Skyr im Glas")))
+        assertNull(recognizeMeal(items("Pizza Spinaci e Ricotta", "Andechser Skyr im Glas")))
         assertNull(recognizeMeal(items("Turkey", "Rice")))
         assertNull(recognizeMeal(items("Chicken", "Quinoa")))
         assertEquals(MealArt.BAR_MILK, recognizeMeal(items("Milk", "Protein bar")))

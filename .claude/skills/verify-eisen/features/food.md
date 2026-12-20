@@ -101,7 +101,8 @@ is added from a photo of its nutrition table, read on the phone. Nothing but a b
   the "Again" chips, and 64 dp on top of the add sheet. A scanned product normally uses its Open Food Facts category.
   "High Protein Pudding Schoko" gets the red Protein pudding cup even under dairy desserts.
   "High Protein Milchreis Zimt" gets the brown rice pudding cup, also by barcode. Ehrmann puddings use
-  the flavour on the cup. Andechser Skyr and Gustavo Gusto pizzas also match by barcode or by brand and name.
+  the flavour on the cup. Andechser Skyr matches by barcode or brand and name. Pizzas match by barcode or topping
+  across brands, e.g. "Pizza Diavolo" shows Pizza Diavola and "Thunfischpizza" shows Pizza Tonno.
   "Andechs Skyr" means the plain cup. A plain food has its own
   picture. Otherwise the app guesses from the English or German name and falls back to a plate. Tap the picture on
   the add sheet or own food form to open the picture grid. The choice is kept.

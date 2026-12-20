@@ -186,7 +186,8 @@ private fun foodOf(product: JsonObject, barcode: String, lang: String = "en"): F
 private fun productIcon(product: JsonObject, name: String, code: String): FoodIcon? {
     packageIcon(name, brandOf(product), code)?.let { return it }
     if (name.contains("pudding", ignoreCase = true) && guessIcon(name) == FoodIcon.PROTEIN_PUDDING) return FoodIcon.PROTEIN_PUDDING
-    return iconOfCategories(categoriesOf(product))
+    val category = iconOfCategories(categoriesOf(product))
+    return pizzaIcon(name, pizzaCategory = category == FoodIcon.PIZZA) ?: category
 }
 
 /**

@@ -198,30 +198,42 @@ private val packageIcons = ehrmannCups + mapOf(
     "4104060030789" to FoodIcon.ANDECHSER_VANILLA,
     "4104060031196" to FoodIcon.ANDECHSER_JAR,
     "4104060032196" to FoodIcon.ANDECHSER_JAR,
-    "4260414150449" to FoodIcon.GUSTAVO_MARGHERITA,
-    "4260414150470" to FoodIcon.GUSTAVO_SALAME,
-    "4260414150456" to FoodIcon.GUSTAVO_PROSCIUTTO,
-    "4260414150487" to FoodIcon.GUSTAVO_TONNO,
-    "4260414150500" to FoodIcon.GUSTAVO_SPINACI,
-    "4260414151422" to FoodIcon.GUSTAVO_PICCANTE,
-    "4260414150531" to FoodIcon.GUSTAVO_FORMAGGI,
-    "4260414153099" to FoodIcon.GUSTAVO_DUE_SALAME,
-    "4260414153068" to FoodIcon.GUSTAVO_NEW_YORK,
+    "4260414150449" to FoodIcon.PIZZA_MARGHERITA,
+    "4260414150470" to FoodIcon.PIZZA_SALAMI,
+    "4260414150456" to FoodIcon.PIZZA_PROSCIUTTO,
+    "4260414150487" to FoodIcon.PIZZA_TONNO,
+    "4260414150500" to FoodIcon.PIZZA_SPINACI,
+    "4260414151422" to FoodIcon.PIZZA_DIAVOLA,
+    "4260414150531" to FoodIcon.PIZZA_FORMAGGI,
+    "4260414153099" to FoodIcon.PIZZA_SPECIALE,
+    "4260414153068" to FoodIcon.PIZZA_PEPPERONI,
 )
 
-private fun gustavoPizza(product: String): FoodIcon? {
-    fun has(vararg words: String) = words.any { it in product }
+/** Read toppings on either side of pizza, including compounds and the part after "mit" or a comma. */
+internal fun pizzaIcon(name: String, pizzaCategory: Boolean = false): FoodIcon? {
+    if (!pizzaCategory && !name.contains("pizza", ignoreCase = true)) return null
+    val words = tokens(normalName(name)).map { it.text }.takeWhile { it != "ohne" && it != "without" }
+    if (!pizzaCategory && words.none { it.endsWith("pizza") || it.startsWith("pizza") }) return null
+    if (words.any { it in setOf("pizzamehl", "pizzateig", "pizzasauce", "pizzabrot", "pizzabrotchen") }) return null
+    val toppings = words.map { it.removePrefix("pizza").removeSuffix("pizza") }.toSet()
+    fun has(vararg names: String) = names.any { it in toppings }
+    val salami = has("salami", "salame", "salamis", "rindersalami")
+    val ham = has("prosciutto", "schinken", "kochschinken", "hinterschinken", "ham")
+    val mushrooms = has("funghi", "fungi", "pilz", "pilze", "champignon", "champignons", "mushroom", "mushrooms")
     return when {
-        has("tricolore") -> FoodIcon.GUSTAVO_TRICOLORE
-        has("new york", "newyork") -> FoodIcon.GUSTAVO_NEW_YORK
-        has("piccante", "picante", "pikant") -> FoodIcon.GUSTAVO_PICCANTE
-        has("salam") && has("prosciutto", "schinken", normalName("due salame"), "doppelt") -> FoodIcon.GUSTAVO_DUE_SALAME
-        has("salam") -> FoodIcon.GUSTAVO_SALAME
-        has("prosciutto", "schinken") && has("funghi", "pilz", "champignon") -> FoodIcon.GUSTAVO_PROSCIUTTO
-        has("tonno", "thunfisch", "tuna") -> FoodIcon.GUSTAVO_TONNO
-        has("spinaci", "spinat", "spinach") -> FoodIcon.GUSTAVO_SPINACI
-        has("quattro formaggi", "4 formaggi", "vier kase", "4 kase", "vierkase", "four cheese") -> FoodIcon.GUSTAVO_FORMAGGI
-        has("margherita", "margarita") -> FoodIcon.GUSTAVO_MARGHERITA
+        has("hawaii", "hawai", "hawaiian", "ananas", "pineapple") -> FoodIcon.PIZZA_HAWAII
+        has("diavolo", "diavola", "diablo", "piccante", "picante", "pikant", "scharf", "scharfe", "spicy", "chili", "chilli") -> FoodIcon.PIZZA_DIAVOLA
+        has("tonno", "thunfisch", "tunfisch", "toonfish", "tunafish", "tuna") -> FoodIcon.PIZZA_TONNO
+        has("speciale", "speziale", "spezial", "special") || salami && (ham || mushrooms) -> FoodIcon.PIZZA_SPECIALE
+        has("spinaci", "spinat", "spinach", "blattspinat") -> FoodIcon.PIZZA_SPINACI
+        has("formaggi", "vierkase", "4kase", "4formaggi", "fourcheese", "4cheese") ||
+            has("vier", "four", "4", "quattro") && has("kase", "cheese", "cheeses") -> FoodIcon.PIZZA_FORMAGGI
+        has("pepperoni", "peperoni", "newyork") || words.zipWithNext().any { (a, b) -> a == "new" && b == "york" } -> FoodIcon.PIZZA_PEPPERONI
+        salami -> FoodIcon.PIZZA_SALAMI
+        ham -> FoodIcon.PIZZA_PROSCIUTTO
+        has("tricolore", "vegetarisch", "vegetarische", "vegetarian", "vegetariana", "verdure", "veggie", "gemuse", "vegetable") -> FoodIcon.PIZZA_VEGGIE
+        mushrooms -> FoodIcon.PIZZA_FUNGHI
+        has("margherita", "margarita", "margharita", "margerita", "mozzarella") -> FoodIcon.PIZZA_MARGHERITA
         else -> null
     }
 }
@@ -243,7 +255,7 @@ private fun ehrmannFlavour(text: String): FoodIcon? {
 internal fun packageIcon(name: String, brand: String, barcode: String?): FoodIcon? {
     barcode?.let { packageIcons[it.removePrefix("0")] }?.let { return it }
     val label = "$brand $name".lowercase(Locale.ROOT)
-    if ("andechs" !in label && "gustavo" !in label && "pudding" !in label && "milchreis" !in label) return null
+    if ("andechs" !in label && "pudding" !in label && "milchreis" !in label) return null
     val words = tokens(normalName(label)).map { it.text }
     val product = words.joinToString(" ")
     if (("milchreis" in product || "rice pudding" in product) &&
@@ -256,7 +268,6 @@ internal fun packageIcon(name: String, brand: String, barcode: String?): FoodIco
             else -> FoodIcon.ANDECHSER_SKYR
         }
     }
-    if ("gustavo gusto" in product || "gustavogusto" in words) return gustavoPizza(product)
     if ("ehrmann" in words) {
         val head = words.takeWhile { it !in AFTER_THE_HEAD }.joinToString(" ")
         if ("pudding" in head) return ehrmannFlavour(head)
@@ -265,7 +276,7 @@ internal fun packageIcon(name: String, brand: String, barcode: String?): FoodIco
 }
 
 fun guessIcon(name: String, brand: String = "", barcode: String? = null): FoodIcon? =
-    packageIcon(name, brand, barcode) ?: guessCategory(name)
+    packageIcon(name, brand, barcode) ?: pizzaIcon(name) ?: guessCategory(name)
 
 /** Match the head of the name first, then the whole name. */
 private fun guessCategory(name: String): FoodIcon? {

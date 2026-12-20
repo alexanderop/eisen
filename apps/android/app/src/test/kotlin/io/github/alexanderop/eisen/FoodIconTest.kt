@@ -167,8 +167,8 @@ class FoodIconTest {
         "Wassermelone" to FoodIcon.FRUIT,
         "Eistee Pfirsich" to FoodIcon.SODA,
         // A dish beats what it holds, a product its flavour, an animal its cut.
-        "Pizza Salami" to FoodIcon.PIZZA,
-        "Mini Pizza Salami" to FoodIcon.PIZZA,
+        "Pizza Salami" to FoodIcon.PIZZA_SALAMI,
+        "Mini Pizza Salami" to FoodIcon.PIZZA_SALAMI,
         "Proteinriegel" to FoodIcon.BAR,
         "Joghurt Erdbeere" to FoodIcon.YOGURT,
         "Schoko Müsli" to FoodIcon.CEREAL,
@@ -268,22 +268,36 @@ class FoodIconTest {
         "Andechser Natur Joghurt Vanille" to FoodIcon.YOGURT,
     )
 
-    @Test fun `the ten Gustavo classics match their toppings before generic pizza and salami`() = guesses(
-        "Gustavo Gusto Pizza Margherita" to FoodIcon.GUSTAVO_MARGHERITA,
-        "Gustavo-Gusto Salami" to FoodIcon.GUSTAVO_SALAME,
-        "Gustavo Gusto Pizza Prosciutto e Funghi" to FoodIcon.GUSTAVO_PROSCIUTTO,
-        "Gustavo Gusto Tonno e Cipolla" to FoodIcon.GUSTAVO_TONNO,
-        "Gustavo Gusto Spinaci e Ricotta" to FoodIcon.GUSTAVO_SPINACI,
-        "Gustavo Gusto Pizza Salame Piccante" to FoodIcon.GUSTAVO_PICCANTE,
-        "Gustavo Gusto Quattro Formaggi" to FoodIcon.GUSTAVO_FORMAGGI,
-        "Gustavo Gusto Pizza Vier Käse" to FoodIcon.GUSTAVO_FORMAGGI,
-        "Gustavo Gusto Pizza Due Salame e Prosciutto" to FoodIcon.GUSTAVO_DUE_SALAME,
-        "Gustavo Gusto Due Salame" to FoodIcon.GUSTAVO_DUE_SALAME,
-        "Gustavo Gusto New York Style Pizza Peperoni Salami" to FoodIcon.GUSTAVO_NEW_YORK,
-        "Pizza Tricolore, Gustavo Gusto" to FoodIcon.GUSTAVO_TRICOLORE,
-        "Pizza Salame Piccante" to FoodIcon.PIZZA,
-        "Gustavo Gusto Pizza Hawaii" to FoodIcon.PIZZA,
-    )
+    @Test fun `pizza toppings work across brands languages and word order`() {
+        val toppings = mapOf(
+            FoodIcon.PIZZA_MARGHERITA to listOf("Margherita", "Margarita", "Mozzarella"),
+            FoodIcon.PIZZA_SALAMI to listOf("Salami", "Salame"),
+            FoodIcon.PIZZA_PROSCIUTTO to listOf("Prosciutto e Funghi", "Schinken", "Ham & Mushroom"),
+            FoodIcon.PIZZA_TONNO to listOf("Tonno e Cipolla", "Thunfisch", "Tunfisch", "Tuna", "Toonfish"),
+            FoodIcon.PIZZA_SPINACI to listOf("Spinaci e Ricotta", "Spinat", "Spinach"),
+            FoodIcon.PIZZA_DIAVOLA to listOf("Diavolo", "Diavola", "Salame Piccante", "Spicy Pepperoni"),
+            FoodIcon.PIZZA_FORMAGGI to listOf("Quattro Formaggi", "Vier Käse", "4-Kaese", "Four Cheese"),
+            FoodIcon.PIZZA_SPECIALE to listOf("Speziale", "Speciale", "Salami & Schinken"),
+            FoodIcon.PIZZA_PEPPERONI to listOf("New York Style", "Pepperoni", "Peperoni Salami"),
+            FoodIcon.PIZZA_VEGGIE to listOf("Tricolore", "Veggie", "Vegetariana", "Gemüse"),
+            FoodIcon.PIZZA_HAWAII to listOf("Hawaii", "Schinken-Ananas", "Ham & Pineapple"),
+            FoodIcon.PIZZA_FUNGHI to listOf("Funghi", "Champignons", "Mushrooms"),
+        )
+        for ((icon, names) in toppings) for (name in names) {
+            guesses("Pizza $name" to icon, "$name-PIZZA" to icon, "Mini Pizza mit $name" to icon, "Pizza, $name" to icon)
+        }
+        guesses(
+            "Thunfischpizza" to FoodIcon.PIZZA_TONNO,
+            "PizzaDiavolo" to FoodIcon.PIZZA_DIAVOLA,
+            "Tiefkühlpizza Salami" to FoodIcon.PIZZA_SALAMI,
+            "Pizza ohne Salami" to FoodIcon.PIZZA,
+            "Pizza Surprise" to FoodIcon.PIZZA,
+            "Pizzamehl" to FoodIcon.BREAD,
+            "Thunfisch im eigenen Saft" to FoodIcon.FISH,
+            "Salami" to FoodIcon.SAUSAGE,
+            "Diavolo" to null,
+        )
+    }
 
     @Test fun `barcodes and separate brand fields identify packaged foods even with broad categories`() {
         val codes = mapOf(
@@ -292,17 +306,19 @@ class FoodIconTest {
             "4104060030789" to FoodIcon.ANDECHSER_VANILLA,
             "4104060031196" to FoodIcon.ANDECHSER_JAR,
             "4104060032196" to FoodIcon.ANDECHSER_JAR,
-            "4260414150449" to FoodIcon.GUSTAVO_MARGHERITA,
-            "4260414150470" to FoodIcon.GUSTAVO_SALAME,
-            "4260414150456" to FoodIcon.GUSTAVO_PROSCIUTTO,
-            "4260414150487" to FoodIcon.GUSTAVO_TONNO,
-            "4260414150500" to FoodIcon.GUSTAVO_SPINACI,
-            "4260414151422" to FoodIcon.GUSTAVO_PICCANTE,
-            "4260414150531" to FoodIcon.GUSTAVO_FORMAGGI,
-            "4260414153099" to FoodIcon.GUSTAVO_DUE_SALAME,
-            "4260414153068" to FoodIcon.GUSTAVO_NEW_YORK,
+            "4260414150449" to FoodIcon.PIZZA_MARGHERITA,
+            "4260414150470" to FoodIcon.PIZZA_SALAMI,
+            "4260414150456" to FoodIcon.PIZZA_PROSCIUTTO,
+            "4260414150487" to FoodIcon.PIZZA_TONNO,
+            "4260414150500" to FoodIcon.PIZZA_SPINACI,
+            "4260414151422" to FoodIcon.PIZZA_DIAVOLA,
+            "4260414150531" to FoodIcon.PIZZA_FORMAGGI,
+            "4260414153099" to FoodIcon.PIZZA_SPECIALE,
+            "4260414153068" to FoodIcon.PIZZA_PEPPERONI,
         )
         val body = """{"product":{"product_name":"Product","categories_tags":["en:frozen-pizzas"],"nutriments":{"energy-kcal_100g":100}}}"""
+        val tonno = productAnswer("4311501078471", 200, body.replace("Product", "Tonno")) as ProductAnswer.Found
+        assertEquals(FoodIcon.PIZZA_TONNO, tonno.food.icon)
         for ((code, picture) in codes) {
             val food = (productAnswer(code, 200, body) as ProductAnswer.Found).food
             assertEquals(code, picture, iconOf(food))
@@ -310,10 +326,10 @@ class FoodIconTest {
         }
         val result = """{"hits":[
             {"code":"4056489000006","brands":["xx:andechser-natur"],"product_name":"Bio Skyr Vanille","categories":["en:skyrs"]},
-            {"code":"4311501078471","brands":["xx:gustavo-gusto"],"product_name":"Pizza Tricolore","categories":["en:frozen-pizzas"]}
+            {"code":"4311501078471","product_name":"Pizza Tricolore","categories":["en:frozen-pizzas"]}
         ]}"""
         val hits = (searchAnswer(200, result) as SearchAnswer.Found).hits
-        assertEquals(listOf(FoodIcon.ANDECHSER_VANILLA, FoodIcon.GUSTAVO_TRICOLORE), hits.map(::iconOfHit))
+        assertEquals(listOf(FoodIcon.ANDECHSER_VANILLA, FoodIcon.PIZZA_VEGGIE), hits.map(::iconOfHit))
     }
 
     @Test fun `the Schoko cup wins over broad import categories but a chosen picture still wins`() {
@@ -346,7 +362,7 @@ class FoodIconTest {
             "4311596436040" to FoodIcon.SODA, // Gut & Günstig Cola: …, colas, sweetened-beverages
             "4311501705483" to FoodIcon.FISH, // Lachs
             "4311501634295" to FoodIcon.CEREAL, // Schoko Müsli: …, chocolate-cereals, mueslis, mueslis-with-chocolate
-            "4311501078471" to FoodIcon.PIZZA, // Pizza Speziale: frozen-foods, meals, …, frozen-pizzas
+            "4311501078471" to FoodIcon.PIZZA_SPECIALE, // Pizza Speziale: frozen-foods, meals, …, frozen-pizzas
             "4311596421640" to FoodIcon.CHIPS, // Chips Paprika
             "4313249419653" to FoodIcon.MEAT, // Hackfleisch Gemischt
             "4311501133262" to FoodIcon.BAR, // Müsliriegel Schokolade: …, bars, cereal-bars, chocolate-cereal-bars
@@ -474,7 +490,7 @@ class FoodIconTest {
         val script = File("../scripts/food-icons/cut.py").readText()
         val sheets = Regex("""SHEETS = \[(.*?)\n\]""", RegexOption.DOT_MATCHES_ALL).find(script)?.groupValues?.get(1).orEmpty()
         val cut = Regex(""""([a-z_]+)"""").findAll(sheets).map { it.groupValues[1] }.toList()
-        assertEquals(63, enum.size)
+        assertEquals(65, enum.size)
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)

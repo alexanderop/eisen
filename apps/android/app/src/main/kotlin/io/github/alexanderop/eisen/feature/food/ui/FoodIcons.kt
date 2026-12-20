@@ -79,16 +79,18 @@ fun drawableOf(icon: FoodIcon): Int = when (icon) {
     FoodIcon.POTATO -> R.drawable.food_potato
     FoodIcon.PASTRY -> R.drawable.food_pastry
     FoodIcon.PIZZA -> R.drawable.food_pizza
-    FoodIcon.GUSTAVO_MARGHERITA -> R.drawable.food_gustavo_margherita
-    FoodIcon.GUSTAVO_SALAME -> R.drawable.food_gustavo_salame
-    FoodIcon.GUSTAVO_PROSCIUTTO -> R.drawable.food_gustavo_prosciutto
-    FoodIcon.GUSTAVO_TONNO -> R.drawable.food_gustavo_tonno
-    FoodIcon.GUSTAVO_SPINACI -> R.drawable.food_gustavo_spinaci
-    FoodIcon.GUSTAVO_PICCANTE -> R.drawable.food_gustavo_piccante
-    FoodIcon.GUSTAVO_FORMAGGI -> R.drawable.food_gustavo_formaggi
-    FoodIcon.GUSTAVO_DUE_SALAME -> R.drawable.food_gustavo_due_salame
-    FoodIcon.GUSTAVO_NEW_YORK -> R.drawable.food_gustavo_new_york
-    FoodIcon.GUSTAVO_TRICOLORE -> R.drawable.food_gustavo_tricolore
+    FoodIcon.PIZZA_MARGHERITA -> R.drawable.food_gustavo_margherita
+    FoodIcon.PIZZA_SALAMI -> R.drawable.food_gustavo_salame
+    FoodIcon.PIZZA_PROSCIUTTO -> R.drawable.food_gustavo_prosciutto
+    FoodIcon.PIZZA_TONNO -> R.drawable.food_gustavo_tonno
+    FoodIcon.PIZZA_SPINACI -> R.drawable.food_gustavo_spinaci
+    FoodIcon.PIZZA_DIAVOLA -> R.drawable.food_gustavo_piccante
+    FoodIcon.PIZZA_FORMAGGI -> R.drawable.food_gustavo_formaggi
+    FoodIcon.PIZZA_SPECIALE -> R.drawable.food_gustavo_due_salame
+    FoodIcon.PIZZA_PEPPERONI -> R.drawable.food_gustavo_new_york
+    FoodIcon.PIZZA_VEGGIE -> R.drawable.food_gustavo_tricolore
+    FoodIcon.PIZZA_HAWAII -> R.drawable.food_pizza_hawaii
+    FoodIcon.PIZZA_FUNGHI -> R.drawable.food_pizza_funghi
     FoodIcon.FRUIT -> R.drawable.food_fruit
     FoodIcon.BERRIES -> R.drawable.food_berries
     FoodIcon.VEGETABLE -> R.drawable.food_vegetable
