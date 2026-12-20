@@ -277,9 +277,10 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
         Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Change weight", onClick = edit)) {
             if (!compact && log.equipment == Equipment.BARBELL && log.weight >= model.settings.bar) {
                 BarbellPlates(loadFor(log.weight, log.equipment, model.settings).plates,
-                    unitDefaults(unit).plates.first(), Modifier.height(60.dp))
+                    unit, Modifier.height(60.dp))
             }
-            Hint(platesText(log.weight, log.equipment, model.settings))
+            Text(platesText(log.weight, log.equipment, model.settings), Modifier.fillMaxWidth(),
+                color = EisenColors.MutedForeground, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
         return
     }

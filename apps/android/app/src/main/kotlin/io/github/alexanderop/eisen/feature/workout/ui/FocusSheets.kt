@@ -136,7 +136,7 @@ internal fun FocusEditor(
         if (isPlateLoaded(log.equipment)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 if (kg >= emptyWeightFor(log.equipment, model.settings)) {
-                    BarbellPlates(loadFor(kg, log.equipment, model.settings).plates, unitDefaults(unit).plates.first())
+                    BarbellPlates(loadFor(kg, log.equipment, model.settings).plates, unit)
                 }
                 Text(platesText(kg, log.equipment, model.settings), fontWeight = FontWeight.Bold)
                 plateChange(original, kg, log.equipment, model.settings)?.let { Hint(it) }

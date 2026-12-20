@@ -39,7 +39,6 @@ import io.github.alexanderop.eisen.app.state.Settings
 import io.github.alexanderop.eisen.core.incrementStep
 import io.github.alexanderop.eisen.core.isPlateLoaded
 import io.github.alexanderop.eisen.core.stepFor
-import io.github.alexanderop.eisen.core.unitDefaults
 import io.github.alexanderop.eisen.core.ui.ADDED_WEIGHT_HINT
 import io.github.alexanderop.eisen.core.ui.AddedWeightStepper
 import io.github.alexanderop.eisen.core.ui.EisenColors
@@ -126,7 +125,7 @@ internal fun EditExerciseSheet(
         }
         if (isPlateLoaded(log.equipment)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                BarbellPlates(loadFor(log.weight, log.equipment, settings).plates, largest = unitDefaults(unit).plates[0])
+                BarbellPlates(loadFor(log.weight, log.equipment, settings).plates, unit)
                 Text(platesText(log.weight, log.equipment, settings), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                 Text(
                     if (log.equipment == Equipment.MACHINE) "Plates only. The sled is not counted." else "Bar ${fmt(settings.bar, unit)}",

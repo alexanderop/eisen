@@ -19,7 +19,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.TextStyle
+import io.github.alexanderop.eisen.core.Accent
+import io.github.alexanderop.eisen.core.WeightUnit
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -37,13 +43,25 @@ import io.github.alexanderop.eisen.core.ui.fmt
 import kotlin.math.max
 import kotlin.math.sqrt
 
+// Keep each denomination recognizable across themes, including the text-only layout.
+internal fun plateColor(plate: Double, unit: WeightUnit): Color =
+    when (unitDefaults(unit).plates.indexOf(plate)) {
+        0 -> EisenColors.Rest          // 20 kg / 45 lb
+        1 -> Color(Accent.LIME.color)  // 15 kg / 35 lb
+        2 -> Color(Accent.MINT.color)  // 10 kg / 25 lb
+        3 -> Color(Accent.CHALK.color) // 5 kg / 10 lb
+        4 -> Color(Accent.VIOLET.color)
+        5 -> Color(Accent.PINK.color)
+        else -> EisenColors.Foreground
+    }
+
 /**
  * One side of the bar with its plates, so the lifter sees what to load at a glance.
  * Bigger plates are taller and thicker; heights grow with the square root so small plates stay visible.
  * Each plate carries its weight, like the print on a real plate.
  */
 @Composable
-fun BarbellPlates(plates: List<Double>, largest: Double, modifier: Modifier = Modifier) {
+fun BarbellPlates(plates: List<Double>, weightUnit: WeightUnit, modifier: Modifier = Modifier) {
     val still = rememberReducedMotion()
     var last by remember { mutableStateOf(plates) }
     val from = remember(plates) { last }
@@ -53,10 +71,10 @@ fun BarbellPlates(plates: List<Double>, largest: Double, modifier: Modifier = Mo
         if (slide.value < 1f) slide.animateTo(1f, tween(280))
     }
     val measurer = rememberTextMeasurer()
-    val primary = EisenColors.Primary
+    val largest = unitDefaults(weightUnit).plates.first()
     // In dp, not sp: the label has to fit the plate, which does not grow with the font size setting.
     val labelStyle = TextStyle(
-        color = EisenColors.OnPrimary,
+        color = EisenColors.Background,
         fontSize = with(LocalDensity.current) { 12.dp.toSp() },
         fontWeight = FontWeight.Bold,
         fontFeatureSettings = "tnum",
@@ -95,7 +113,7 @@ fun BarbellPlates(plates: List<Double>, largest: Double, modifier: Modifier = Mo
         sized.forEachIndexed { index, plate ->
             val moving = index >= kept && offset > 0f
             val tint = when {
-                !moving -> primary
+                !moving -> plateColor(stack[index], weightUnit)
                 leaving -> EisenColors.Destructive
                 else -> Color(0xFF68E09B)
             }
@@ -131,15 +149,29 @@ fun emptyWeightFor(equipment: Equipment, settings: Settings): Double = emptyWeig
 fun loadFor(weight: Double, equipment: Equipment, settings: Settings): PlateLoad =
     platesPerSide(weight, emptyWeightFor(equipment, settings), unitDefaults(settings.unit).plates)
 
-/** "20 + 2.5 per side", "Empty bar", or a note when the plates cannot make the weight. */
-fun platesText(weight: Double, equipment: Equipment, settings: Settings): String {
-    if (weight < emptyWeightFor(equipment, settings)) return "Lighter than the bar"
-    val load = loadFor(weight, equipment, settings)
-    if (load.plates.isEmpty() && load.remainder == 0.0) {
-        return if (equipment == Equipment.MACHINE) "Empty sled" else "Empty bar"
+fun platesText(weight: Double, equipment: Equipment, settings: Settings): AnnotatedString = buildAnnotatedString {
+    if (weight < emptyWeightFor(equipment, settings)) {
+        append("Lighter than the bar")
+        return@buildAnnotatedString
     }
-    val text = if (load.plates.isNotEmpty()) load.plates.joinToString(" + ") { formatNumber(it) } + " ${settings.unit.label} per side" else "No plates fit"
-    return if (load.remainder > 0) "$text (${fmt(load.remainder, settings.unit)} short)" else text
+    val load = loadFor(weight, equipment, settings)
+    val unit = settings.unit
+    if (load.plates.isEmpty()) {
+        append(when {
+            load.remainder > 0 -> "No plates fit"
+            equipment == Equipment.MACHINE -> "Empty sled"
+            else -> "Empty bar"
+        })
+    } else {
+        load.plates.forEachIndexed { index, plate ->
+            if (index > 0) append(" + ")
+            withStyle(SpanStyle(color = plateColor(plate, unit), fontWeight = FontWeight.Bold)) {
+                append(formatNumber(plate))
+            }
+        }
+        append(" ${unit.label} per side")
+    }
+    if (load.remainder > 0) append(" (${fmt(load.remainder, unit)} short)")
 }
 
 internal fun plateChange(before: Double, after: Double, equipment: Equipment, settings: Settings): String? {

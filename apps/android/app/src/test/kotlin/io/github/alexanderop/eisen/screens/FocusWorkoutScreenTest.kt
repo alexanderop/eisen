@@ -7,6 +7,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import io.github.alexanderop.eisen.core.WeightUnit
+import io.github.alexanderop.eisen.core.unitDefaults
+import io.github.alexanderop.eisen.feature.workout.ui.plateColor
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -19,6 +22,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class FocusWorkoutScreenTest {
     @get:Rule val app = EisenApp()
+
+    @Test fun everyPlateSizeHasADistinctColorInBothUnits() {
+        for (unit in WeightUnit.entries) {
+            val plates = unitDefaults(unit).plates
+            assertEquals(plates.size, plates.map { plateColor(it, unit) }.distinct().size)
+        }
+    }
 
     @Test fun barbellGuideFollowsWorkingWeightAndTheActualSetDuringRest() = with(app.screen) {
         tap("Start workout")
