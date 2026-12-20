@@ -8,6 +8,7 @@ import io.github.alexanderop.eisen.app.runtime.Eisen
 import io.github.alexanderop.eisen.app.state.encodeState
 import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.food.PictureOrigin
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -278,7 +279,7 @@ class FoodScreenTest {
         screen.has("1 day on goal · today keeps it going")
     }
 
-    @Test fun `search, a hit looked up by its barcode, Again with Undo, an entry changed and deleted with Undo`() {
+    private fun openSkyrFromSearch() {
         app.answers("search/skyr", "product/4337185761638")
         screen.tab("Food")
         screen.tap("+ Add food")
@@ -291,6 +292,31 @@ class FoodScreenTest {
         assertTrue(foodLog().toString(), "answered search skyr from files/off (found)" in foodLog())
         screen.tap("K Classic · tap to look up its calories")
         screen.await("Add 64 kcal to the plate")
+    }
+
+    @Test fun `older products identify the saved values as Eisen data`() {
+        screen.tab("Food")
+        screen.tap("+ Add food")
+        screen.tap("Search foods")
+        screen.type("skyr")
+        screen.tap("Skyr Natur")
+        screen.tap("Open Food Facts data")
+        screen.has("Barcode 4056489000006", "The original response wasn’t saved. This JSON shows only the values stored by Eisen.")
+    }
+
+    @Test fun `copy the product that supplied the calories without the search results`() {
+        openSkyrFromSearch()
+        screen.tap("Open Food Facts data")
+        screen.has("Barcode 4337185761638", "Product fields received when Eisen imported this food.")
+        screen.tap("Copy JSON")
+        val clipboard = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
+        val copied = clipboard.primaryClip?.getItemAt(0)?.text.toString()
+        val response = File(app.files, "off/product/4337185761638.json").readText()
+        assertEquals(json(response).jsonObject["product"], json(copied))
+    }
+
+    @Test fun `search, a hit looked up by its barcode, Again with Undo, an entry changed and deleted with Undo`() {
+        openSkyrFromSearch()
         screen.has("Skyr natur", "K-Classic", "64 kcal · 11 g protein", "1 serving 100 g", "1 pack 500 g")
         screen.tap("Close")
 

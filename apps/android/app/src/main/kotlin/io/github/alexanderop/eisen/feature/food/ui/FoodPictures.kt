@@ -163,7 +163,7 @@ private fun RequestPreview(pictures: List<FoodPicture>, dispatch: (Msg) -> Unit,
             pictures.size == 1 -> "Copy request"
             else -> "Copy ${pictures.size} requests"
         }) {
-            dispatch(Msg.Food.CopyPictures(text))
+            dispatch(Msg.Food.CopyText(text))
             copied = true
         }
         SecondaryButton(if (copied) "Done" else "Cancel", close)

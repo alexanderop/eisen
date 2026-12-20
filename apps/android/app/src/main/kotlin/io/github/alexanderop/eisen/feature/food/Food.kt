@@ -64,6 +64,7 @@ data class Food(
     val source: FoodSource,
     @EncodeDefault(EncodeDefault.Mode.NEVER) @Serializable(with = FoodIconOrNone::class) val icon: FoodIcon? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val pictureOrigin: PictureOrigin? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val offProductJson: String? = null,
 )
 
 /** A correction to this occurrence in the diary. Never changes the underlying product. */

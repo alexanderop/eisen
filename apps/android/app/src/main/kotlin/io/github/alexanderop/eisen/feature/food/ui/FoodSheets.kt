@@ -55,6 +55,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -72,6 +73,8 @@ import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.paceWarning
 import io.github.alexanderop.eisen.app.elm.planMath
 import io.github.alexanderop.eisen.app.elm.planBonusText
+import io.github.alexanderop.eisen.feature.food.productJson
+import io.github.alexanderop.eisen.feature.food.savedFoodJson
 import io.github.alexanderop.eisen.feature.food.planAddsUp
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.feature.food.Online
@@ -260,6 +263,7 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
                 Text("per 100 ${food.unit.label}", color = EisenColors.MutedForeground)
             }
         }
+        if (food.source == FoodSource.SCANNED) ProductData(food, dispatch)
         if (sheet.target is AmountFor.Entry) {
             foodEntry(model, sheet.target.id)?.let { WhyPicture(model, dispatch, it.foodId, it.name) }
         }
@@ -311,6 +315,26 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
         }
     }
     if (sheet.picker == IconPicker.Open) IconPickerSheet(icon, onPick = { dispatch(Msg.Food.PickIcon(it)) }, onClose = { dispatch(Msg.Food.CloseIcons) })
+}
+
+@Composable
+private fun ProductData(food: Food, dispatch: (Msg) -> Unit) {
+    var open by rememberSaveable(food.id) { mutableStateOf(false) }
+    TextButton(onClick = { open = true }) { Text("Open Food Facts data") }
+    if (!open) return
+    val product = remember(food) { productJson(food) }
+    val json = product ?: remember(food) { savedFoodJson(food) }
+    FoodSheet("Open Food Facts", { open = false }) {
+        Text(food.name, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        food.barcode?.let { Text("Barcode $it") }
+        Text(
+            if (product != null) "Product fields received when Eisen imported this food."
+            else "The original response wasn’t saved. This JSON shows only the values stored by Eisen.",
+            color = EisenColors.MutedForeground,
+        )
+        SecondaryButton("Copy JSON") { dispatch(Msg.Food.CopyText(json)) }
+        Text(json, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp)
+    }
 }
 
 /**

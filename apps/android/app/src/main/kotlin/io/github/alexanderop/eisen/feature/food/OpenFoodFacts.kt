@@ -116,6 +116,17 @@ private fun parse(body: String?): JsonObject? = body?.let {
     }
 }
 
+// Keep a single product, never the surrounding search results. Bound its cost in the saved state.
+private const val MAX_PRODUCT_JSON = 32_768
+private val Pretty = Json { prettyPrint = true }
+
+fun productJson(food: Food): String? = food.offProductJson
+    ?.takeIf { it.length <= MAX_PRODUCT_JSON }
+    ?.let(::parse)
+    ?.let { Pretty.encodeToString(JsonObject.serializer(), it) }
+
+fun savedFoodJson(food: Food): String = Pretty.encodeToString(Food.serializer(), food.copy(offProductJson = null))
+
 private fun busy(status: Int) = status == 429 || status == 503 || status == 502 || status == 504
 
 /**
@@ -181,6 +192,7 @@ private fun foodOf(product: JsonObject, barcode: String, lang: String): Food? {
             source = FoodSource.SCANNED,
             icon = picture?.icon,
             pictureOrigin = picture?.origin,
+            offProductJson = product.toString().takeIf { it.length <= MAX_PRODUCT_JSON },
         ),
     )
 }

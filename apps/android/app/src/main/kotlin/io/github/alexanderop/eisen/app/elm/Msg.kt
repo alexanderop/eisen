@@ -783,7 +783,7 @@ sealed interface Msg {
         /** "Copy day as Markdown" on the Food screen: the day it shows goes to the clipboard. */
         data object CopyDay : Food
 
-        data class CopyPictures(val text: String) : Food
+        data class CopyText(val text: String) : Food
         data class ReviewPicture(
             val foodId: String,
             val icon: io.github.alexanderop.eisen.feature.food.FoodIcon?,

@@ -21,6 +21,8 @@ import io.github.alexanderop.eisen.feature.food.productAnswer
 import io.github.alexanderop.eisen.feature.food.searchAnswer
 import io.github.alexanderop.eisen.feature.food.underLimit
 import io.github.alexanderop.eisen.feature.food.withRequest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,6 +54,7 @@ class OpenFoodFactsTest {
                     serving = null,
                     pack = 400.0,
                     source = FoodSource.SCANNED,
+                    offProductJson = Json.parseToJsonElement(saved("product/3017620422003.json")).jsonObject.getValue("product").toString(),
                 ),
             ),
             answer,
@@ -114,6 +117,9 @@ class OpenFoodFactsTest {
         assertTrue(world.none { it.barcode == "13206994" })
         val citron = world.first { it.barcode == "0049606042434" }
         assertEquals("Skyr citron", citron.name)
+        val snapshot = Json.parseToJsonElement(requireNotNull(citron.food?.offProductJson)).jsonObject
+        assertEquals("\"0049606042434\"", snapshot.getValue("code").toString())
+        assertTrue("nutriments" in snapshot && "hits" !in snapshot)
         val food = citron.food!!
         assertEquals(Triple(89.0, 8.9, 140.0), Triple(food.kcal, food.protein, food.serving))
         assertEquals(FoodSource.SCANNED to "off:0049606042434", food.source to food.id)

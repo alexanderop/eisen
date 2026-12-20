@@ -279,7 +279,7 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         Msg.Food.SubmitSearch -> onlineAfter(timed, SearchEvent.Submit(add?.query.orEmpty()), env)
         is Msg.Food.Searched -> onlineAfter(model, SearchEvent.Answer(msg.request, msg.answer), env)
         Msg.Food.OpenCredit -> if (!open) model.only() else timed.food { it.copy(sheet = FoodSheet.Credit) }.only()
-        is Msg.Food.CopyPictures -> if (msg.text.isBlank()) model.only() else model and listOf(Cmd.Ui(UiEvent.CopyText(msg.text)))
+        is Msg.Food.CopyText -> if (msg.text.isBlank()) model.only() else model and listOf(Cmd.Ui(UiEvent.CopyText(msg.text)))
         is Msg.Food.ReviewPicture -> {
             val food = knownFood(model, msg.foodId) ?: return model.only()
             if (model.state.foodLog.none { it.foodId == food.id }) return model.only()
