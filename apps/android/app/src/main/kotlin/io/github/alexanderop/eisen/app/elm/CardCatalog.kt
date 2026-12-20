@@ -39,6 +39,8 @@ internal fun ProgressCards.catalog(
                 "protein", "carbs", "fat" -> "nutrition macros"
                 "energy" -> "nutrition kcal"
                 "top-foods" -> "top five favorites favourites frequent"
+                "strength-profile" -> "progress comparison balance percentile standards powerlifting"
+                "muscle-sets" -> "heat map heatmap anatomy effort target weekly"
                 "big-three" -> "benchmarks big 3 personal bests"
                 "1rm" -> "1 rm one rep maximum e1rm"
                 "rep-records" -> "personal bests pr"

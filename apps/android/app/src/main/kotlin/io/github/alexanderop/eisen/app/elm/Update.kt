@@ -78,6 +78,19 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
                 val followsToday = model.food.day == today(model) && today(model) != today(refreshed)
                 withDailies(if (followsToday) refreshed.food { it.copy(day = today(refreshed)) } else refreshed).only()
             }
+            is Msg.Home.MuscleTarget -> model.withState {
+                val name = msg.muscle.name
+                when {
+                    msg.sets == null -> it.copy(muscleTargets = it.muscleTargets - name)
+                    io.github.alexanderop.eisen.core.validMuscleTarget(name, msg.sets) ->
+                        it.copy(muscleTargets = it.muscleTargets + (name to msg.sets))
+                    else -> it
+                }
+            }.only()
+            is Msg.Home.StrengthReference -> model.withState {
+                if (msg.key == null || io.github.alexanderop.eisen.feature.progress.competitionSample(msg.key) != null)
+                    it.copy(strengthReference = msg.key) else it
+            }.only()
             is Msg.Home.SetCards -> model.withState {
                 if (it.todayLayout == null) it.copy(todayCards = cleanTodayCards(msg.keys)) else it
             }.only()

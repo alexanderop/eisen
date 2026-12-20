@@ -33,6 +33,15 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                     TileNote("Last 28 days")
                 }
             }
+            is StrengthProfile -> {
+                val lift = data.changing.firstOrNull() ?: data.lifts.firstOrNull()
+                if (lift == null) TileNote(data.headline)
+                else {
+                    TileValue(if (lift.change == null) lift.estimate else lift.delta, third)
+                    TileNote(lift.exercise.name)
+                    if (!third) TileNote(data.comparison ?: "Estimated max · 28 days")
+                }
+            }
             is BigThree -> {
                 for (lift in data.lifts) {
                     val set = lift.heaviest

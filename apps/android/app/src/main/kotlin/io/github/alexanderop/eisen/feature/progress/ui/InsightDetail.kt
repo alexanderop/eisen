@@ -58,15 +58,16 @@ import kotlin.math.sin
  * card's question, the picture that shows it, then the numbers and rows behind it.
  */
 @Composable
-internal fun InsightDetail(model: Model, card: ProgressCard, insight: TrainingInsight, scroll: ScrollState, addFood: (String?) -> Unit) {
+internal fun InsightDetail(model: Model, card: ProgressCard, insight: TrainingInsight, scroll: ScrollState, dispatch: (Msg) -> Unit, addFood: (String?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (insight) {
             is TopFoods -> FoodRankingDetail(model, insight, card.tint(), addFood)
             is BigThree -> BigThreeDetail(insight)
             is RepRecords -> RepRecordDetail(insight)
             is MaxHistory -> MaxDetail(card, insight)
-            is MuscleSets -> MuscleSetsDetail(insight)
-            is LastTrained -> LastTrainedDetail(insight)
+            is MuscleSets -> MuscleDetail(insight.groups, insight.report, false, dispatch)
+            is LastTrained -> MuscleDetail(insight.groups, insight.report, true, dispatch)
+            is StrengthProfile -> ProfileDetail(model, insight, dispatch)
             is SetEffort -> EffortDetail(insight)
             is SameLoad -> SameLoadDetail(insight)
             is LiftTarget -> LiftGoalDetail(insight)
@@ -86,7 +87,7 @@ private val Ink = Color(0xFF0B0C0E)
 
 /** "12 sets": the number large, its unit small beside it, both on one baseline, wrapping as one text at large sizes. */
 @Composable
-private fun Headline(kicker: String?, value: String, unit: String?, badge: String? = null, tint: Color = EisenColors.Primary) {
+internal fun Headline(kicker: String?, value: String, unit: String?, badge: String? = null, tint: Color = EisenColors.Primary) {
     val large = largeText()
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
@@ -109,18 +110,18 @@ private fun Headline(kicker: String?, value: String, unit: String?, badge: Strin
 }
 
 @Composable
-private fun Badge(text: String, tint: Color) {
+internal fun Badge(text: String, tint: Color) {
     Text(text, Modifier.clip(RoundedCornerShape(8.dp)).background(tint.copy(alpha = .12f)).padding(horizontal = 8.dp, vertical = 4.dp),
         color = tint, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
 }
 
 @Composable
-private fun InsightSection(text: String) {
+internal fun InsightSection(text: String) {
     Text(text, Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
-private fun Caption(text: String) {
+internal fun Caption(text: String) {
     Text(text, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
 }
 
@@ -148,7 +149,7 @@ private fun InsightStats(stats: List<InsightStat>, perRow: Int = 3) {
 
 /** A labelled row that picks what the picture above shows; a second tap takes it back. */
 @Composable
-private fun PickRow(
+internal fun PickRow(
     selected: Boolean, onClick: () -> Unit, color: Color, name: String, value: String,
     detail: String? = null, fraction: Float? = null, hollow: Boolean = false,
 ) {
@@ -177,7 +178,7 @@ private fun PickRow(
 
 /** A pick that buzzes like an option chosen or taken back. */
 @Composable
-private fun rememberToggle(current: String?, set: (String?) -> Unit): (String) -> Unit {
+internal fun rememberToggle(current: String?, set: (String?) -> Unit): (String) -> Unit {
     val haptics = rememberHaptics()
     val now by rememberUpdatedState(current)
     return remember(haptics) {
@@ -189,133 +190,19 @@ private fun rememberToggle(current: String?, set: (String?) -> Unit): (String) -
     }
 }
 
-private fun percentOf(part: Int, whole: Int) = if (whole == 0) 0 else (part * 100f / whole).roundToInt()
-
-// ——— Sets by muscle group ———
-
-@Composable
-private fun MuscleSetsDetail(insight: MuscleSets) {
-    val groups = insight.groups
-    val total = groups.sumOf { it.sets }
-    val max = groups.maxOfOrNull { it.sets }?.coerceAtLeast(1) ?: 1
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    val pick = rememberToggle(chosen) { chosen = it }
-    val selected = groups.firstOrNull { it.name == chosen }
-    val heat = groups.associate { it.name to it.sets.toFloat() / max }
-    val trained = groups.filter { it.sets > 0 }
-
-    if (selected == null) {
-        Headline("Last 7 days", total.toString(), if (total == 1) "set" else "sets",
-            badge = if (total == 0) null else "${trained.size} of ${counted(groups.size, "group")} trained")
-    } else {
-        Headline(selected.name, selected.sets.toString(), if (selected.sets == 1) "set" else "sets",
-            badge = if (selected.sets == 0) "Last trained · ${selected.recency}"
-                else "${percentOf(selected.sets, total)}% of all sets · ${selected.recency}")
-    }
-    val said = if (trained.isEmpty()) "Body map, no sets in the last 7 days"
-        else "Body map, " + trained.joinToString { "${it.name} ${counted(it.sets, "set")}" }
-    MuscleMap(heat, chosen, pick, said)
-    HeatLegend("Fewer sets", "More sets")
-    if (total == 0) {
-        EmptyPanel("No sets in the last 7 days", "Log a working set in a workout and its muscle group lights up here.")
-    } else {
-        val top = trained.first()
-        val untrained = groups.filter { it.sets == 0 && it.name in MAPPED_GROUPS }
-        InsightStats(listOf(
-            InsightStat("Most sets", top.name, EisenColors.Primary),
-            InsightStat("Groups", "${trained.size} of ${groups.size}"),
-            InsightStat("Sets per group", formatNumber(roundTo(total.toDouble() / trained.size, .1))),
-        ))
-        if (untrained.isNotEmpty()) Caption("No sets in the last 7 days for " + untrained.joinToString { it.name })
-    }
-    InsightSection("By group")
-    Column(Modifier.selectableGroup()) {
-        for (group in groups) {
-            val onMap = group.name in MAPPED_GROUPS
-            PickRow(
-                chosen == group.name, { pick(group.name) }, heatColor(heat[group.name] ?: 0f), group.name,
-                counted(group.sets, "set"),
-                detail = if (onMap) (if (group.sets > 0) "${percentOf(group.sets, total)}% of sets" else "Last · ${group.recency}")
-                    else "Not on the map",
-                fraction = group.sets.toFloat() / max, hollow = !onMap,
-            )
-        }
-    }
-    Caption(insight.headline)
-}
+internal fun percentOf(part: Int, whole: Int) = if (whole == 0) 0 else (part * 100f / whole).roundToInt()
 
 /** The scale under a map: the unlit colour fading into the accent. */
 @Composable
-private fun HeatLegend(low: String, high: String) {
-    val stops = listOf(0f, .25f, .5f, .75f, 1f).map { heatColor(if (it == 0f) .01f else it) }
-    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically,
+internal fun HeatLegend(low: String, high: String) {
+    val stops = listOf(0f, .25f, .5f, .75f, 1f).map { heatColor(it) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Caption(low)
         Row(Modifier.weight(1f).height(6.dp).clip(CircleShape)) {
             for (color in stops) Box(Modifier.weight(1f).fillMaxHeight().background(color))
         }
         Caption(high)
-    }
-}
-
-// ——— Last trained ———
-
-/** How lit a group is by how fresh its last set is: today brightest, a fortnight or more faint, never unlit. */
-private fun freshness(daysAgo: Long?): Float = when {
-    daysAgo == null -> 0f
-    daysAgo <= 1 -> 1f
-    daysAgo <= 3 -> .72f
-    daysAgo <= 7 -> .45f
-    daysAgo <= 14 -> .22f
-    else -> .08f
-}
-
-@Composable
-private fun LastTrainedDetail(insight: LastTrained) {
-    val groups = insight.groups
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    val pick = rememberToggle(chosen) { chosen = it }
-    val selected = groups.firstOrNull { it.name == chosen }
-    val heat = groups.associate { it.name to freshness(it.daysAgo) }
-    val logged = groups.filter { it.daysAgo != null }
-    val week = logged.count { (it.daysAgo ?: Long.MAX_VALUE) < 7 }
-
-    when {
-        selected == null -> Headline("Trained in the last 7 days", "$week of ${groups.size}", "groups",
-            badge = logged.minByOrNull { it.daysAgo ?: Long.MAX_VALUE }?.let { "Latest · ${it.name}, ${it.recency.lowercase()}" })
-        selected.daysAgo == null || selected.daysAgo < 2 -> Headline(selected.name, selected.recency, null,
-            badge = "${counted(selected.sets, "set")} in the last 7 days")
-        else -> Headline(selected.name, selected.daysAgo.toString(), "days ago",
-            badge = "${counted(selected.sets, "set")} in the last 7 days")
-    }
-    val said = if (logged.isEmpty()) "Body map, no sets logged"
-        else "Body map, " + logged.joinToString { "${it.name} ${it.recency}" }
-    MuscleMap(heat, chosen, pick, said)
-    HeatLegend("Weeks ago", "Today")
-    if (logged.isEmpty()) {
-        EmptyPanel("No sets logged yet", "Finish a workout and each muscle group you trained starts its clock here.")
-    } else {
-        val freshest = logged.minBy { it.daysAgo ?: Long.MAX_VALUE }
-        val oldest = logged.maxBy { it.daysAgo ?: Long.MIN_VALUE }
-        val never = groups.count { it.daysAgo == null }
-        InsightStats(listOf(
-            InsightStat("Freshest", freshest.name, EisenColors.Primary),
-            InsightStat("Longest gap", oldest.name),
-            InsightStat("Never", if (never == 0) "None" else counted(never, "group")),
-        ))
-        val waiting = groups.filter { it.name in MAPPED_GROUPS && (it.daysAgo ?: Long.MAX_VALUE) >= 7 }
-        if (waiting.isNotEmpty()) Caption("A week or more since: " + waiting.joinToString { it.name })
-    }
-    InsightSection("By group")
-    Column(Modifier.selectableGroup()) {
-        for (group in groups) {
-            val onMap = group.name in MAPPED_GROUPS
-            PickRow(
-                chosen == group.name, { pick(group.name) }, heatColor(heat[group.name] ?: 0f), group.name, group.recency,
-                detail = if (onMap) "${counted(group.sets, "set")} in 7 days" else "Not on the map · ${counted(group.sets, "set")} in 7 days",
-                hollow = !onMap,
-            )
-        }
     }
 }
 

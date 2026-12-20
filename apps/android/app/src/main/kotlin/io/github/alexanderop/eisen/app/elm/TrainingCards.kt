@@ -19,11 +19,11 @@ data class MuscleWork(val name: String, val sets: Int, val daysAgo: Long?) {
     }
 }
 
-data class MuscleSets(val groups: List<MuscleWork>) : TrainingInsight {
+data class MuscleSets(val groups: List<MuscleWork>, val report: MuscleReport) : TrainingInsight {
     override val headline = counted(groups.sumOf { it.sets }, "set") + " · 7 days"
 }
 
-data class LastTrained(val groups: List<MuscleWork>) : TrainingInsight {
+data class LastTrained(val groups: List<MuscleWork>, val report: MuscleReport) : TrainingInsight {
     override val headline = groups.firstOrNull { it.daysAgo != null }?.let { "${it.name} · ${it.recency}" } ?: "No sets logged"
 }
 
@@ -119,6 +119,7 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
     val byName = exercises.groupBy { it.name.trim().lowercase() }
     val history = model.state.history.filter { it.startedAt <= model.now }.sortedBy { it.startedAt }
     val records = StrengthRecords(model.settings.unit)
+    val muscles = MuscleHistory(today)
     val groups = GROUPS.associateWith { MuscleWork(it, 0, null) }.toMutableMap()
     val ratings = MutableList(MAX_RIR + 1) { 0 }
     var total = 0
@@ -134,7 +135,10 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
         val session = StrengthSession(workout.startedAt, LocalDate.ofEpochDay(day), workout.name)
         for (log in workout.exercises) {
             records.record(session, log, workout.unit)
-            record(byId[log.id], day, log.sets.count { it != null })
+            val sets = log.sets.count { it != null }
+            record(byId[log.id], day, sets)
+            muscles.record(byId[log.id], day, sets, if (today - day >= 7) emptyList() else
+                log.sets.indices.mapNotNull { if (canRate(log, it)) rirOf(log, it) else null })
             if (today - day < 28) for (i in log.sets.indices) {
                 if (!canRate(log, i)) continue
                 total++
@@ -149,6 +153,7 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
         for (block in session.routine.blocks) for (set in block.metrics.sets) {
             val exercise = byName[set.exercise.trim().lowercase()]?.singleOrNull()
             record(exercise, day, 1)
+            muscles.record(exercise, day, 1)
             if (exercise != null && canHaveLiftGoal(exercise)) {
                 records.record(activity, exercise.id, set.grams / 1000.0, WeightUnit.KG, set.reps)
             }
@@ -175,11 +180,14 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
             val points = (insight as? WorkoutDuration)?.sessions.orEmpty()
             add(ProgressCard(key, title, group, if (insight is WorkoutDuration) "min" else "", description, points, insight = insight))
         }
+        val profile = records.profile(model, lifts, matches)
+        val report = muscles.report(model, profile)
+        addCard("strength-profile", "Strength profile", "Your best estimated maximum in the last 28 days versus the previous 28. Compare the same equipment and technique. Only weighted sets of 1–10 reps qualify.", profile)
         addAll(records.cards(lifts))
-        addCard("muscle-sets", "Sets by muscle group", "Working sets in the last 7 days. Each set counts once for its primary group. Unmatched exercises count as Other.",
-            MuscleSets(groups.values.sortedByDescending { it.sets }))
+        addCard("muscle-sets", "Sets by muscle group", "Muscle map · Working sets over 7 days. The group totals count each set once. Other includes unmatched exercises.",
+            MuscleSets(groups.values.sortedByDescending { it.sets }, report))
         addCard("last-trained", "Last trained", "Days since each group’s last working set, longest gap first. Never means no set has been logged.",
-            LastTrained(groups.values.sortedByDescending { it.daysAgo }))
+            LastTrained(groups.values.sortedByDescending { it.daysAgo }, report))
         addCard("rir", "Reps in reserve", "Effort ratings on eligible sets over 28 days. Zero means no reps left. Unrated sets stay out of the bar.",
             SetEffort(ratings, total))
         for (exercise in lifts.sortedByDescending { it.id in matches }) {

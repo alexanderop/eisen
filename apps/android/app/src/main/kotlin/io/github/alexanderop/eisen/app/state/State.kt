@@ -174,6 +174,8 @@ data class AppState(
     /** Ordered slots, including repeats. Both an unset layout and a cleared layout show no cards. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val todayCards: List<String>? = null,
     /** Once the whole page is customized, its rows own the progress pins too. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val muscleTargets: Map<String, Int> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val strengthReference: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val todayLayout: TodayLayout? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val todayPresets: Map<String, TodayLayout> = emptyMap(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val greetingName: String = "",
@@ -339,6 +341,8 @@ private fun inLimits(state: AppState): AppState {
         dailySteps = state.dailySteps.filter { (day, value) -> validStepDay(day) && value in 0..MAX_DAILY_STEPS },
         stepGoal = state.stepGoal?.takeIf { it in 1..MAX_DAILY_STEPS },
         todayCards = if (state.todayLayout == null) state.todayCards?.let(::cleanTodayCards) else null,
+        muscleTargets = state.muscleTargets.filter { (key, sets) -> io.github.alexanderop.eisen.core.validMuscleTarget(key, sets) },
+        strengthReference = state.strengthReference?.takeIf { io.github.alexanderop.eisen.feature.progress.competitionSample(it) != null },
         todayLayout = state.todayLayout?.cleaned(),
         todayPresets = state.todayPresets.cleanLayouts(),
         morningWeighIn = state.todayLayout?.hasWeighIn ?: state.morningWeighIn,

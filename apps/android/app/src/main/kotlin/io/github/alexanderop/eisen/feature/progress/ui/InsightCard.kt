@@ -97,17 +97,16 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                     insight.best?.let { Note("All-time best · ${it.estimatedWeight}") }
                 }
             }
+            is StrengthProfile -> {
+                Metric(insight.headline)
+                for (lift in insight.lifts.take(3)) RecordRow(lift.exercise.name, lift.estimate)
+                Note("Estimated max · Last 28 days")
+            }
             is MuscleSets -> {
-                val maximum = insight.groups.maxOfOrNull { it.sets }?.coerceAtLeast(1) ?: 1
-                val colors = listOf(EisenColors.Primary, Sky, Lilac, Mint)
-                for ((i, group) in insight.groups.withIndex()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(group.name, Modifier.weight(.85f), style = MaterialTheme.typography.bodySmall)
-                        ProgressTrack(group.sets.toFloat() / maximum, colors[i % colors.size], Modifier.weight(1f), animate = false)
-                        Text(group.sets.toString(), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-                Note(insight.headline)
+                val report = insight.report
+                MuscleMap(report.heat(report.defaultMode), null, null, insight.headline)
+                Note(insight.headline + " · " + report.defaultMode.label)
+                report.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
             is LastTrained -> {
                 Note("Longest gaps first")
@@ -233,7 +232,7 @@ internal fun InsightMiniature(insight: TrainingInsight) {
         is TopFoods -> Column(mini, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             for (food in insight.foods) ProgressTrack(food.days.toFloat() / insight.foods.first().days, Color(0xffffb780), animate = false)
         }
-        is BigThree, is RepRecords, is MaxHistory, is WorkoutDuration, is SameLoad, is LastTrained -> Unit
+        is StrengthProfile, is BigThree, is RepRecords, is MaxHistory, is WorkoutDuration, is SameLoad, is LastTrained -> Unit
     }
 }
 

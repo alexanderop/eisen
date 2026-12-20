@@ -287,11 +287,17 @@ internal fun CardChart(card: ProgressCard, count: Int) {
 @Composable
 internal fun Sparkline(card: ProgressCard, modifier: Modifier, count: Int = 8, grid: Boolean = false) {
     val values = card.points.takeLast(count).map { it.value }
+    PlotReadings(values, card.tint(), modifier, grid, card.bars, card.goal)
+}
+
+@Composable
+internal fun PlotReadings(
+    values: List<Double?>, color: Color, modifier: Modifier, grid: Boolean, bars: Boolean = false, goal: Int? = null,
+) {
     val present = values.filterNotNull()
     if (present.isEmpty()) return
-    val color = card.tint()
-    val low = if (card.bars) 0.0 else present.min()
-    val high = maxOf(present.max(), card.goal?.toDouble() ?: low)
+    val low = if (bars) 0.0 else present.min()
+    val high = maxOf(present.max(), goal?.toDouble() ?: low)
     Canvas(modifier) {
         val pad = if (grid) 6.dp.toPx() else 3.dp.toPx()
         val h = size.height - pad * 2
@@ -303,16 +309,16 @@ internal fun Sparkline(card: ProgressCard, modifier: Modifier, count: Int = 8, g
         val slot = size.width / values.size
         val points = values.mapIndexedNotNull { i, value ->
             if (value == null) return@mapIndexedNotNull null
-            val fraction = if (high == low) (if (card.bars) 0f else .5f) else ((value - low) / (high - low)).toFloat()
+            val fraction = if (high == low) (if (bars) 0f else .5f) else ((value - low) / (high - low)).toFloat()
             val y = pad + h * (1f - fraction)
-            if (card.bars) {
+            if (bars) {
                 drawRoundRect(if (i == values.lastIndex) color else color.copy(alpha = .55f),
                     Offset((i + .16f) * slot, y), Size(slot * .68f, (size.height - pad - y).coerceAtLeast(1.dp.toPx())),
                     CornerRadius(3.dp.toPx()))
             }
             Offset(if (values.size == 1) size.width / 2 else pad + i * (size.width - 2 * pad) / values.lastIndex, y)
         }
-        if (card.bars) return@Canvas
+        if (bars) return@Canvas
         val fill = Path().apply {
             moveTo(points.first().x, size.height)
             for (point in points) lineTo(point.x, point.y)

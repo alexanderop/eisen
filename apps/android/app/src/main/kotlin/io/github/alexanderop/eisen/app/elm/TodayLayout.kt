@@ -34,7 +34,7 @@ enum class TodayPreset(val label: String) {
         BALANCED -> listOf(listOf("@greeting"), listOf("@workout"), listOf("@food", "@week"),
             listOf("steps", "weight", "protein"), listOf("@planner"))
         STRENGTH -> listOf(listOf("@workout"), listOf("big-three"),
-            listOf("1rm:bench", "rep-records:bench"), listOf("volume", "sessions"), listOf("muscle-sets"),
+            listOf("1rm:bench", "rep-records:bench"), listOf("volume", "sessions"), listOf("muscle-sets"), listOf("strength-profile"),
             listOf("protein", "weight", "streak"), listOf("@planner"))
         CARDIO -> listOf(listOf("steps"), listOf("time", "@bonus"), listOf("training-mix"),
             listOf("running", "sessions", "streak"), listOf("@last"))

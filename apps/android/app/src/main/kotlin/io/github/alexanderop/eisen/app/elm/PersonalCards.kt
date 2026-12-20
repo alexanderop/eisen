@@ -85,6 +85,8 @@ internal class StrengthRecords(private val unit: WeightUnit) {
         if (reps <= 10 && set.projected > (lift.peaks[session]?.projected ?: 0.0)) lift.peaks[session] = set
     }
 
+    fun peaks(id: String): Collection<BestSet> = results[id]?.peaks?.values.orEmpty()
+
     fun cards(lifts: List<Exercise>): List<ProgressCard> {
         val bigThree = listOf("squat" to "Squat", "bench" to "Bench Press", "deadlift" to "Deadlift").map { (id, name) ->
             val lift = results[id]
