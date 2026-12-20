@@ -1,0 +1,4 @@
+interface:
+  display_name: "Eisen Reel"
+  short_description: "Make a narrated or silent Android feature video"
+  default_prompt: "Use $eisen-reel to make a video about the latest Eisen feature for my socials."

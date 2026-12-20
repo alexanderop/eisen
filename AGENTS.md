@@ -18,6 +18,8 @@
 
 ## Product decisions
 
+- For “make a video about X” or a social demo of an Eisen feature, use the repository
+  [eisen-reel skill](.claude/skills/eisen-reel/SKILL.md). Prefer it over a personal showcase skill.
 - For “do UX research about …”, a UX/UI review or a new-user walkthrough of an Eisen flow,
   use the project [ux-research skill](.claude/skills/ux-research/SKILL.md). Both Claude Code and
   Codex share this workflow.
