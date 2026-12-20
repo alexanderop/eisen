@@ -50,3 +50,11 @@ valid raw full meet per named lifter in that group, from sanctioned, tested meet
 Age and body weight are measured at the meet. The percentile counts half of ties. Matched
 squat ranges use the middle 50% of lifters within 5 kg of the bench estimate rounded to 2.5 kg.
 Groups and matched ranges require 100 lifters. The sample represents competitors.
+
+## Editing Today
+
+Edit cards opens one draft from the header or Settings. Add a card opens that draft's picker directly. Adding or featuring a metric on the default page retains its adaptive sections. A saved custom grid keeps its rows, including repeated cards. Long-press targets the exact copy.
+
+Tap a card for actions or use its grip for a named destination. Above and Below create a row, Beside inserts after a card and Swap exchanges positions. Row tools reveals insertion, move and width handles. Tapping a width and dragging to it must have the same effect. Preserve reading order when pulling cards up or spilling them below.
+
+Preview shows the dashboard without activating its controls. A preset needs Use layout before it changes the draft. Only Save layout persists changes. Closing a changed draft asks before discarding it. Removing a card keeps its underlying data.

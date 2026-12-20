@@ -1,10 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -119,53 +116,15 @@ internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Uni
     selected?.let { cards.byKey[it] }?.let { card -> CardDetail(model, card, cards, dispatch, origin = origin) { selected = null } }
 }
 
-@Composable
-internal fun todayProgressHeader(cards: ProgressCards, dispatch: (Msg) -> Unit, editPage: (String) -> Unit): LazyListScope.() -> Unit {
-    var editing by rememberSaveable { mutableStateOf(false) }
-    if (editing) EditCards(cards, dispatch, editPage = { editing = false; editPage("") }) { editing = false }
-    return {
-        item("progressHeader") {
-            if (cards.keys.isEmpty()) {
-                TextButton(onClick = { editing = true }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Plus, null)
-                    Text("Choose progress cards")
-                }
-            } else {
-                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween,
-                    itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text("At a glance", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold)
-                    TextButton(onClick = { editing = true }) {
-                        Icon(Icons.Pencil, null, Modifier.size(16.dp))
-                        Text("Customize", Modifier.padding(start = 6.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-internal fun cardRow(index: Int, columns: Int) = if (index == 0) 0 else 1 + (index - 1) / columns
-
-/** Today and its editor lay out the same rows, composing only the ones near the viewport. */
-internal fun LazyListScope.progressRows(cards: List<ProgressCard>, columns: Int, selection: Int, select: (Int) -> Unit) {
-    if (cards.isEmpty()) return
-    items(cardRow(cards.lastIndex, columns) + 1) { row ->
-        val start = if (row == 0) 0 else 1 + (row - 1) * columns
-        val end = if (row == 0) 1 else minOf(start + columns, cards.size)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 10.dp).height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (index in start until end) {
-                val card = cards[index]
-                val outline = if (selection == index) Modifier.border(2.dp, EisenColors.Primary, MaterialTheme.shapes.large)
-                    else Modifier
-                val edit = Modifier.semantics {
-                    selected = selection == index
-                    contentDescription = "Select ${card.title}, card ${index + 1}"
-                }
-                EisenCard(Modifier.weight(1f).fillMaxHeight().then(outline).then(edit), onClick = { select(index) }) {
-                    TodayStat(card, end - start)
-                }
+internal fun todayProgressHeader(empty: Boolean, add: () -> Unit): LazyListScope.() -> Unit = {
+    item("progressHeader") {
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(if (empty) "Track your progress" else "At a glance", Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            TextButton(onClick = add) {
+                Icon(Icons.Plus, null, Modifier.size(18.dp))
+                Text("Add a card", Modifier.padding(start = 4.dp))
             }
         }
     }

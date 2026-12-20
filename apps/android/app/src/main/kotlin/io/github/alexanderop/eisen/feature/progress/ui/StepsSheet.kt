@@ -37,8 +37,8 @@ internal fun StepsCard(card: ProgressCard) {
                 else Text(card.number(total), style = TabularNumbers, fontSize = 34.sp,
                     fontWeight = FontWeight.Bold)
                 val note = when {
-                    goal == null -> if (total == null) "Log your steps" else "Today"
-                    total == null -> "Goal · ${card.number(goal.toDouble())}"
+                    total == null -> "Log your steps" + (goal?.let { " · Goal ${card.number(it.toDouble())}" } ?: "")
+                    goal == null -> "Today"
                     total >= goal -> "Goal reached"
                     else -> "${card.number(goal - total)} to go"
                 }

@@ -16,12 +16,15 @@ import io.github.alexanderop.eisen.feature.progress.ui.*
 internal fun TodayPage(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?) {
     val cards = rememberProgressCards(model)
     val layout = model.state.todayLayout
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var focus by remember { mutableStateOf<TodaySlot?>(null) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val origin = remember { CardOrigin() }
-    val edit: (String) -> Unit = { editing = it }
-    val header = if (layout == null) todayProgressHeader(cards, dispatch, edit) else null
-    HomeScreen(model, dispatch, selectedExercise, cards, layout, edit, header ?: {}) { card, columns, index ->
+    val edit: (TodaySlot?) -> Unit = { focus = it; adding = false; editing = true }
+    val add = { adding = true; focus = null; editing = true }
+    val header = todayProgressHeader(cards.keys.isEmpty(), add)
+    HomeScreen(model, dispatch, selectedExercise, cards, layout, edit, header, add = add) { card, columns, index ->
         val source = remember { CardOrigin() }
         val size = if (columns == 1) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
         EisenCard(size.trackCard(source), onClick = { origin.bounds = source.bounds; selected = index }) {
@@ -31,17 +34,17 @@ internal fun TodayPage(model: Model, dispatch: (Msg) -> Unit, selectedExercise: 
     selected?.let { index ->
         cards.pinned.getOrNull(index)?.let { CardDetail(model, it, cards, dispatch, index, origin) { selected = null } }
     }
-    editing?.let { focus ->
-        TodayLayoutEditor(model, cards, focus, dispatch, selectedExercise) { editing = null }
+    if (editing) {
+        TodayLayoutEditor(model, cards, focus, dispatch, selectedExercise, adding) { editing = false }
     }
 }
 
 @Composable
 internal fun TodayLayoutEditor(
-    model: Model, cards: ProgressCards, focus: String, dispatch: (Msg) -> Unit, selectedExercise: String?, close: () -> Unit,
+    model: Model, cards: ProgressCards, focus: TodaySlot?, dispatch: (Msg) -> Unit, selectedExercise: String?, adding: Boolean, close: () -> Unit,
 ) {
-    TodayEditor(model, cards, focus, dispatch, selectedExercise, close, picker = { keys, back, add ->
-        CardPicker(cards, keys, back, sections = true, add = add)
+    TodayEditor(model, cards, focus, dispatch, selectedExercise, adding, close, picker = { keys, back, add ->
+        CardPicker(cards, keys, back, add = add)
     }) { card, columns, _ ->
         EisenCard(if (columns == 1) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) { TodayStat(card, columns) }
     }

@@ -20,8 +20,10 @@ class TodayMovesScreenTest {
     @get:Rule val app = EisenApp("food")
 
     private fun Screen.setupCards() {
-        tap("Edit Today")
-        tap("Blank")
+        tap("Edit cards")
+        tap("Layouts")
+        tap("Preview Blank")
+        tap("Use layout")
         tap("Add card")
         tap("Add Steps")
         tap("Add card")
@@ -68,6 +70,7 @@ class TodayMovesScreenTest {
 
     @Test fun twoRowsBecomeThreeThenThreeCardsFitAcross() = with(app.screen) {
         setupCards()
+        tap("Row tools")
         tap("Add beside row 1")
         tap("Add Carbs")
         tap("Add beside row 2")
@@ -83,6 +86,7 @@ class TodayMovesScreenTest {
 
     @Test fun gapsAddAtTheChosenPositionAndPresetsSurviveRestart() = with(app.screen) {
         setupCards()
+        tap("Row tools")
         tap("Add beside row 1")
         tap("Add Carbs")
         tap("Insert between cards in row 1")
@@ -94,11 +98,15 @@ class TodayMovesScreenTest {
         tap("Preset name")
         type("My stats")
         tap("Add preset")
-        tap("Blank")
+        tap("Layouts")
+        tap("Preview Blank")
+        tap("Use layout")
         tap("Save layout")
         app.restart()
-        tap("Edit Today")
-        tap("My stats")
+        tap("Edit cards")
+        tap("Layouts")
+        tap("Preview My stats")
+        tap("Use layout")
         tap("Save layout")
         app.restart()
         assertEquals(listOf(listOf("steps", "fat", "carbs"), listOf("@bonus"), listOf("protein")),
@@ -107,6 +115,7 @@ class TodayMovesScreenTest {
 
     @Test fun resizeDragWholeRowAndRemoveWithUndo() = with(app.screen) {
         setupCards()
+        tap("Row tools")
         drag("Resize row 1", "Resize row 1", { it.center - Offset(110f, 0f) })
         has("Edit Protein in row 1, position 2")
         tap("Add card")
@@ -119,5 +128,65 @@ class TodayMovesScreenTest {
         has("Edit Steps in row 2, position 1")
         tap("Save layout")
         assertEquals(listOf(listOf("carbs"), listOf("steps", "protein")), persistedState().todayLayout?.rows)
+    }
+
+    @Test fun tapResizeFillsFromBelowJustLikeDragging() = with(app.screen) {
+        setupCards()
+        tap("Edit Steps in row 1, position 1")
+        tap("2 cards in row 1")
+        has("Edit Protein in row 1, position 2")
+        tap("Save layout")
+        app.restart()
+        assertEquals(listOf(listOf("steps", "protein")), persistedState().todayLayout?.rows)
+    }
+
+    @Test fun cancelProtectsTheDraftUntilDiscarded() = with(app.screen) {
+        setupCards()
+        val sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog
+        tap("Cancel editing")
+        tap("Keep editing")
+        has("Edit Protein in row 2, position 1")
+        // The editor owns a dialog window with its own Back dispatcher.
+        runOnUiThread {
+            sheet.onBackPressedDispatcher.onBackPressed()
+        }
+        tap("Discard changes")
+        assertNull(persistedState().todayLayout)
+    }
+
+    @Test fun tapGripOffersNamedDestinationsAndPreviewDoesNotOverwriteDraft() = with(app.screen) {
+        setupCards()
+        tap("Move Protein in row 2, position 1")
+        tap("Beside")
+        tap("Beside Steps")
+        has("Edit Protein in row 1, position 2", "Protein moved to row 1")
+        tap("Layouts")
+        tap("Preview Strength")
+        tap("Back to layouts")
+        tap("Back to layout")
+        has("Edit Protein in row 1, position 2")
+        tap("Move Protein in row 1, position 2")
+        tap("Above Steps")
+        has("Edit Protein in row 1, position 1", "Edit Steps in row 2, position 1")
+        tap("Move Steps in row 2, position 1")
+        tap("Above Protein")
+        tap("Preview")
+        tap("Keep editing")
+        assertNull(persistedState().todayLayout)
+        tap("Save layout")
+        app.restart()
+        assertEquals(listOf(listOf("steps"), listOf("protein")), persistedState().todayLayout?.rows)
+    }
+
+    @Test fun rowGripsOpenRowToolsWithoutTargetingTheFirstCard() = with(app.screen) {
+        setupCards()
+        tap("Row tools")
+        tap("Resize row 1")
+        gone("Remove from Today")
+        tap("2 cards in row 1")
+        tap("Move row 1")
+        gone("Replace card")
+        tap("1 card in row 1")
+        has("Edit Protein in row 2, position 1")
     }
 }

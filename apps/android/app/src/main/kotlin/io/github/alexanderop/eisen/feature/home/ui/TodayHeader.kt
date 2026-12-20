@@ -30,25 +30,41 @@ import java.util.Locale
 @Composable
 internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit, level: Boolean = true, edit: (() -> Unit)? = null) {
     var planner by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        val date = LocalDate.ofEpochDay(planningToday(model)).format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.ENGLISH))
-        Box(Modifier.weight(1f)) {
-            TextButton(onClick = { planner = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                Text(date, Modifier.weight(1f, fill = false), color = Color.White, fontWeight = FontWeight.SemiBold)
-                Icon(Icons.ChevronDown, "Week planner", Modifier.size(18.dp), tint = Color.White)
+    val separate = edit != null && (largeText() || gridColumnLimit() < 3)
+    val day = LocalDate.ofEpochDay(planningToday(model))
+    val format = if (edit == null || separate && !largeText()) "EEEE, MMM d" else "MMM d"
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                TextButton(onClick = { planner = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    Text(day.format(DateTimeFormatter.ofPattern(format, Locale.ENGLISH)),
+                        Modifier.weight(1f, fill = false), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Icon(Icons.ChevronDown, "Week planner", Modifier.size(18.dp), tint = Color.White)
+                }
+            }
+            if (level) LevelChip(model, dispatch)
+            if (edit != null && !separate) EditCardsButton(edit)
+            IconButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }) {
+                Icon(Icons.Gear, "Settings", tint = Color.White)
             }
         }
-        if (level) LevelChip(model, dispatch)
-        if (edit != null) IconButton(onClick = edit) { Icon(Icons.Pencil, "Edit Today", tint = Color.White) }
-        IconButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }) {
-            Icon(Icons.Gear, "Settings", tint = Color.White)
-        }
+        if (edit != null && separate) Box(Modifier.align(Alignment.End)) { EditCardsButton(edit) }
     }
     if (planner) {
         val close = { planner = false }
         ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
             Planner(model, dispatch, close)
         }
+    }
+}
+
+@Composable
+private fun EditCardsButton(edit: () -> Unit) {
+    FilledTonalButton(onClick = edit, modifier = Modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Card.copy(alpha = .85f),
+            contentColor = Color.White), contentPadding = PaddingValues(horizontal = 10.dp)) {
+        Icon(Icons.Pencil, null, Modifier.size(16.dp))
+        Text("Edit cards", Modifier.padding(start = 5.dp))
     }
 }
 
@@ -93,7 +109,12 @@ internal fun TodayHeader(
         )))
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp)) {
             if (top) TodayBar(model, dispatch, level, edit)
-            Spacer(Modifier.height(if (!artwork) 8.dp else if (compact) 48.dp else 68.dp))
+            Spacer(Modifier.height(when {
+                !artwork -> 8.dp
+                top && edit != null && (largeText() || gridColumnLimit() < 3) -> 20.dp
+                compact -> 48.dp
+                else -> 68.dp
+            }))
             Text(title, Modifier.semantics { heading() }, fontWeight = FontWeight.ExtraBold,
                 fontSize = if (compact) 28.sp else 32.sp, lineHeight = 37.sp, letterSpacing = (-1).sp)
             description?.let { Text(it, Modifier.padding(top = 5.dp), color = EisenColors.Foreground) }

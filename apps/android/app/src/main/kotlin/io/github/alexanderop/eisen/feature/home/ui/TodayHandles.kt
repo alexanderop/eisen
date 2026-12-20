@@ -25,7 +25,7 @@ internal fun RowHandles(editor: TodayEditing, row: Int) {
     @Composable fun handle(kind: Handle, label: String) {
         val key = Grab(slot, kind)
         DisposableEffect(drag, key) { onDispose { drag.handles.remove(key) } }
-        IconButton(onClick = { editor.tap(slot) }, modifier = Modifier.background(EisenColors.Background).onGloballyPositioned { drag.handles[key] = it }) {
+        IconButton(onClick = { editor.rowTools(row) }, modifier = Modifier.background(EisenColors.Background).onGloballyPositioned { drag.handles[key] = it }) {
             Icon(if (kind == Handle.ROW) grip else resize, label, Modifier.size(20.dp), tint = EisenColors.MutedForeground)
         }
     }

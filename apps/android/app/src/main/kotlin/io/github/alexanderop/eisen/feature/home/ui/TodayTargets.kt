@@ -49,6 +49,8 @@ internal class TodayDrag(val layout: TodayLayout, private val haptics: Haptics, 
     var trash: LayoutCoordinates? = null
     val slots = mutableMapOf<TodaySlot, LayoutCoordinates>()
     val handles = mutableMapOf<Grab, LayoutCoordinates>()
+    // Only the original grid can supply drop targets, even during the first frame after scrolling.
+    var showingOriginal = true
     private var scrolled = false
     private var anchors = emptyMap<TodaySlot, Rect>()
     var grab by mutableStateOf<Grab?>(null)
@@ -59,6 +61,11 @@ internal class TodayDrag(val layout: TodayLayout, private val haptics: Haptics, 
     var moved by mutableStateOf(false)
     val removing get() = target == TodayDrop.Remove
     val preview get() = if (removing) null else change
+
+    fun onHandle(item: Grab, at: Offset): Boolean {
+        val point = viewport?.takeIf { it.isAttached }?.localToRoot(at) ?: return false
+        return handles[item]?.takeIf { it.isAttached }?.boundsInRoot()?.contains(point) == true
+    }
 
     fun hit(at: Offset): Grab? {
         val point = viewport?.takeIf { it.isAttached }?.localToRoot(at) ?: return null
@@ -102,7 +109,7 @@ internal class TodayDrag(val layout: TodayLayout, private val haptics: Haptics, 
         // Layout coordinates are placed after scrollBy returns. Read them on the next input,
         // once the original rows have been placed again, including at the end of the list.
         if (scrolling) scrolled = true
-        else if (scrolled) {
+        else if (scrolled && showingOriginal) {
             capture()
             scrolled = false
         }

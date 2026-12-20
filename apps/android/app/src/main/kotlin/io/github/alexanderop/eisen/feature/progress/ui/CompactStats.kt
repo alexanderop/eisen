@@ -196,7 +196,13 @@ private fun ColumnScope.CompactReading(card: ProgressCard, third: Boolean) {
     val goal = card.goal?.takeIf { it > 0 }
     val steps = card.key == "steps"
     if (value == null) {
-        TileNote(if (steps || card.group == CardGroup.FOOD) "No entry today" else "No entries yet")
+        TileNote(when {
+            steps -> "Log your steps"
+            card.group == CardGroup.FOOD -> "Log a meal in Food"
+            card.group == CardGroup.WEIGHT -> "Log a weigh-in"
+            card.group == CardGroup.LIFTS -> "Log your first set"
+            else -> "Finish a workout"
+        })
         if (goal != null) TileNote("Goal · ${card.reading(goal.toDouble())}")
         if (!third) {
             MiniTrend(card, false)

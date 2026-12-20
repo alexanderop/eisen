@@ -119,22 +119,24 @@ private fun rows(model: Model): List<ExerciseRow> {
 @Composable
 internal fun HomeScreen(
     model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?, cards: ProgressCards,
-    layout: TodayLayout?, edit: ((String) -> Unit)?, progressHeader: LazyListScope.() -> Unit,
-    editing: TodayEditing? = null, stat: @Composable (ProgressCard, Int, Int) -> Unit,
+    layout: TodayLayout?, edit: ((TodaySlot?) -> Unit)?, progressHeader: LazyListScope.() -> Unit,
+    editing: TodayEditing? = null, add: (() -> Unit)? = null, stat: @Composable (ProgressCard, Int, Int) -> Unit,
 ) {
     val view = remember(model.state, model.now, model.zone) { todayView(model) }
     val moment = view.moment
     var planner by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf<TodaySection?>(null) }
     val openPlanner = { planner = true }
-    val editPage: (() -> Unit)? = edit?.let { open -> { open("") } }
+    val editPage: (() -> Unit)? = edit?.let { open -> { open(null) } }
     val level = layout?.level ?: true
     val artwork = layout?.artwork ?: true
     val active = moment == TodayMoment.ACTIVE
     val morning = localMinute(model) < 720 && moment == TodayMoment.PLAN
     val original = layout ?: originalToday(model.state.todayCards.orEmpty(), model.state.morningWeighIn, morning)
     val source = editing?.drag?.preview?.layout ?: original
-    val header = source.rows.firstOrNull() == listOf("@greeting")
+    if (editing != null) androidx.compose.runtime.SideEffect { editing.drag.showingOriginal = source === original }
+    val header = editing == null && source.rows.firstOrNull() == listOf("@greeting")
+    val preview = edit == null && editing == null
     val columns = gridColumnLimit()
     fun visible(key: String) = when (TodaySection.of(key)) {
         TodaySection.OPEN -> moment == TodayMoment.PLAN && view.visit == null
@@ -147,14 +149,13 @@ internal fun HomeScreen(
     // Preserve the saved slot through wrapping and conditional cards. Hidden items never shrink a visible neighbour.
     val rows = source.rows.flatMapIndexed { r, row ->
         if (header && r == 0) return@flatMapIndexed emptyList()
-        val (shown, hidden) = row.indices.map { TodaySlot(r, it) }.partition { visible(source[it]) }
-        shown.chunked(columns) + if (editing == null) emptyList() else hidden.map { listOf(it) }
+        row.indices.map { TodaySlot(r, it) }.filter { editing != null || visible(source[it]) }.chunked(columns)
     }
     val scroll = editing?.scroll ?: key(layout, cards.keys, moment, view.visit?.occurrence?.planId) { rememberLazyListState() }
     editing?.reveal?.let { row ->
         LaunchedEffect(row) {
             val index = rows.indexOfFirst { it.first().row == row }
-            scroll.scrollToItem(if (index < 0) 0 else index + if (active) 2 else 1)
+            scroll.scrollToItem(if (index < 0) 0 else index + 1)
             editing.revealed()
         }
     }
@@ -162,21 +163,17 @@ internal fun HomeScreen(
     val progressStart = if (layout == null) rows.indexOfFirst { it.first().row >= 2 } else -1
     TodayList(scroll, original, cards, edit, editing) { drag ->
         item("header") {
-            if (header) Column {
-                if (editing != null) RowHandles(editing, 0)
-                Box {
-                    TodayTile(Modifier, drag, editing, TodaySlot(0, 0), TodaySection.GREETING.title) {
-                        TodayHeader(model, view, dispatch, artwork, level, top = true, edit = editPage)
-                    }
-                    if (editing != null && drag.preview == null) BesideHandle(editing, listOf(TodaySlot(0, 0)))
+            if (header) {
+                TodayTile(Modifier, drag, null, TodaySlot(0, 0), TodaySection.GREETING.title, preview) {
+                    TodayHeader(model, view, dispatch, artwork, level, top = true, edit = editPage)
                 }
-            } else FixedTodayItem(editing) {
+            } else if (editing == null) FixedTodayItem(preview) {
                 Box(Modifier.padding(start = 16.dp, end = 8.dp)) { TodayBar(model, dispatch, level, editPage) }
             }
         }
-        // A minimized workout always has a way back, even on a completely blank page.
-        if (active) item("active") {
-            FixedTodayItem(editing) {
+        // An active workout is fixed even on a completely blank page.
+        if (active && editing == null) item("active") {
+            FixedTodayItem(preview) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { NextCard(model, dispatch, selectedExercise) }
             }
         }
@@ -187,16 +184,17 @@ internal fun HomeScreen(
             val first = pin
             pin += row.count { it in cards.byKey }
             item(if (editing == null) "today-$index-${row.joinToString()}" else "editor-$index") {
-                val inset = if (row == listOf("@greeting")) 0.dp else 16.dp
+                val inset = if (editing == null && row == listOf("@greeting")) 0.dp else 16.dp
                 val firstLine = rows.getOrNull(index - 1)?.first()?.row != slots.first().row
                 val padding = when {
-                    editing != null && firstLine -> 0.dp
+                    editing?.showRows == true && firstLine -> 0.dp
+                    editing != null -> 6.dp
                     row == listOf("@workout") -> 6.dp
                     else -> 10.dp
                 }
                 val pinRow = layout == null && row.first() in cards.byKey
                 Column(if (editing == null) Modifier else Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())) {
-                    if (editing != null && firstLine) RowHandles(editing, slots.first().row)
+                    if (editing?.showRows == true && firstLine) RowHandles(editing, slots.first().row)
                     Box {
                         Row(Modifier.fillMaxWidth().padding(horizontal = inset).padding(top = padding, bottom = if (pinRow) 0.dp else padding)
                             .then(if (row.size == 1) Modifier else Modifier.height(IntrinsicSize.Min)),
@@ -206,14 +204,23 @@ internal fun HomeScreen(
                                 val key = source[slot]
                                 val section = TodaySection.of(key)
                                 val card = cards.byKey[key]
-                                val title = section?.title ?: card?.title ?: if (key.isEmpty()) "" else "Unavailable"
+                                val title = if (key.isEmpty()) "" else cards.cardName(key)
                                 val modifier = Modifier.weight(1f).then(if (row.size == 1) Modifier else Modifier.fillMaxHeight())
                                 val cardIndex = position
                                 if (card != null) position++
-                                TodayTile(modifier, drag, editing, slot, title) {
+                                TodayTile(modifier, drag, editing, slot, title, preview) {
                                     when {
                                         key.isEmpty() -> EmptyTodaySlot()
-                                        !visible(key) -> HiddenTodaySlot(title)
+                                        editing != null -> {
+                                            val summary = when {
+                                                !visible(key) -> "Hidden today"
+                                                section != null -> sectionTile(model, view, section).let {
+                                                    if (section == TodaySection.FOOD) "${it.value} ${it.hint}" else "${it.value} · ${it.hint}"
+                                                }
+                                                else -> card?.caption.orEmpty()
+                                            }
+                                            EditorCard(title, summary, row.size > 1)
+                                        }
                                         card != null -> stat(card, row.size, cardIndex)
                                         section == null -> Unit
                                         row.size == 1 -> HomeSection(section, model, view, dispatch, artwork, morning, openPlanner)
@@ -231,15 +238,15 @@ internal fun HomeScreen(
                                 }
                             }
                         }
-                        if (editing != null && drag.preview == null) BesideHandle(editing, slots)
+                        if (editing?.showRows == true && drag.preview == null) BesideHandle(editing, slots)
                     }
                 }
             }
         }
-        if (layout != null && rows.isEmpty() && !active && editPage != null) item {
-            TextButton(onClick = editPage, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+        if (layout != null && add != null) item {
+            TextButton(onClick = add, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
                 Icon(Icons.Plus, null)
-                Text("Add your first row")
+                Text(if (rows.isEmpty()) "Add your first card" else "Add a card")
             }
         }
     }

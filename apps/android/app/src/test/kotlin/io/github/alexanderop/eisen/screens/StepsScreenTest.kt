@@ -19,7 +19,7 @@ class StepsScreenTest {
         type("7250")
         tap("Save steps")
         app.restart()
-        has("Choose progress cards")
+        has("Add a card")
         tab("Progress")
         has("7,250 steps today")
         tap("Pin Steps to Today")
@@ -39,14 +39,13 @@ class StepsScreenTest {
         tap("Remove entry")
         has("No entry today")
         tap("Remove from Today")
-        has("Choose progress cards")
+        has("Add a card")
         assertEquals(8000, persistedState().stepGoal)
         assertEquals(emptyMap<String, Int>(), persistedState().dailySteps)
     }
 
     @Test fun addFromGalleryAndFillYesterdayWithoutInventingATotalForToday() = with(app.screen) {
-        tap("Choose progress cards")
-        tap("Add card")
+        tap("Add a card")
         tap("Add Steps")
         tap("Save layout")
         tap("Steps")

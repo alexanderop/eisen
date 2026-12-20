@@ -27,7 +27,7 @@ internal fun SettingsPage(model: Model, dispatch: (Msg) -> Unit, selectedExercis
     SettingsScreen(model, dispatch) { editor = it }
     when (editor) {
         null -> Unit
-        SettingsEditor.LAYOUT -> TodayLayoutEditor(model, rememberProgressCards(model), "", dispatch, selectedExercise, close)
+        SettingsEditor.LAYOUT -> TodayLayoutEditor(model, rememberProgressCards(model), null, dispatch, selectedExercise, false, close)
         SettingsEditor.STEPS -> StepGoalSheet(model, dispatch, close)
         SettingsEditor.NUTRITION -> NutritionGoalSheet(model, { dispatch(Msg.Settings.SaveNutrition(it)); close() }, close)
         SettingsEditor.WEEKLY -> ModalBottomSheet(

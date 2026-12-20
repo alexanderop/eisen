@@ -21,12 +21,12 @@ class ResponsiveCardsScreenTest {
     @get:Rule val app = EisenApp("lifter")
 
     @Test fun lastPinAloneGetsTheSameFullChartInPreviewAndOnToday() = with(app.screen) {
-        tap("Choose progress cards")
-        tap("Add card")
+        tap("Add a card")
         tap("Add Weekly goal")
         tap("Add card")
         tap("Add Bench Press")
-        has("+10 kg", "6 sessions")
+        tap("Preview")
+        assertTrue("+10 kg" in texts() && "6 sessions" in texts())
         tap("Save layout")
         has("+10 kg", "6 sessions")
     }

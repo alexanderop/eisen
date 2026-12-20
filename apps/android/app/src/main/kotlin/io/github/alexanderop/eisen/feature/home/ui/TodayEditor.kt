@@ -7,7 +7,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
@@ -19,7 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import kotlinx.serialization.Serializable
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -43,31 +42,43 @@ private val SwapIcon = pathIcon("Move", "M3 8h17l-4-4M21 16H4l4 4")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TodayEditor(
-    model: Model, cards: ProgressCards, focus: String, dispatch: (Msg) -> Unit, selectedExercise: String?, close: () -> Unit,
+    model: Model, cards: ProgressCards, focus: TodaySlot?, dispatch: (Msg) -> Unit, selectedExercise: String?, startAdding: Boolean, close: () -> Unit,
     picker: @Composable (List<String>, () -> Unit, (String) -> Unit) -> Unit,
     stat: @Composable (ProgressCard, Int, Int) -> Unit,
 ) {
-    val initial = remember {
-        val morning = localMinute(model) < 720 && todayView(model).moment == TodayMoment.PLAN
-        model.state.todayLayout ?: originalToday(model.state.todayCards.orEmpty(), model.state.morningWeighIn, morning)
-    }
+    val morning = rememberSaveable { localMinute(model) < 720 && todayView(model).moment == TodayMoment.PLAN }
+    fun adaptiveLayout(pins: List<String>) = originalToday(pins, model.state.morningWeighIn, morning)
+    val initial = remember { model.state.todayLayout ?: adaptiveLayout(model.state.todayCards.orEmpty()) }
     var page by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(EditorDraft(initial, model.state.todayPresets)) }
     val draft = page.layout
+    val dirty = draft != initial || page.presets != model.state.todayPresets
+    val adaptive = model.state.todayLayout == null && draft == adaptiveLayout(draft.pins)
     val drag = rememberTodayDrag(draft)
     var undo by remember { mutableStateOf(emptyList<EditorDraft>()) }
     var redo by remember { mutableStateOf(emptyList<EditorDraft>()) }
     var naming by remember { mutableStateOf(false) }
+    var quickAdd by rememberSaveable { mutableStateOf(startAdding) }
     var adding by remember { mutableStateOf<TodayDrop?>(null) }
+    var showRows by rememberSaveable { mutableStateOf(false) }
+    var tools by remember { mutableStateOf<Int?>(null) }
+    var layouts by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<TodayLayout?>(null) }
+    var preset by remember { mutableStateOf<String?>(null) }
+    var discarding by remember { mutableStateOf(false) }
     var actions by remember { mutableStateOf<TodaySlot?>(null) }
     var moving by remember { mutableStateOf<TodaySlot?>(null) }
     var appearance by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     val scroll = rememberLazyListState()
-    var selected by remember {
-        val row = initial.rows.indexOfFirst { focus in it }
-        mutableStateOf(if (row < 0) null else TodaySlot(row, initial.rows[row].indexOf(focus)))
-    }
+    var selected by remember { mutableStateOf(focus) }
     var reveal by remember { mutableStateOf(selected?.row) }
+    fun save() {
+        if (dirty) {
+            if (adaptive && page.presets == model.state.todayPresets) dispatch(Msg.Home.SetCards(draft.pins))
+            else dispatch(Msg.Home.SetLayout(draft, page.presets))
+        }
+        close()
+    }
     fun change(
         next: TodayLayout, message: String = "", highlight: TodaySlot? = null, jump: Int? = null,
         presets: Map<String, TodayLayout> = page.presets,
@@ -82,79 +93,140 @@ internal fun TodayEditor(
         selected = highlight
         reveal = jump
         moving = null
+        tools = null
         actions = null
         adding = null
+        quickAdd = false
+    }
+    fun pinIndex(slot: TodaySlot): Int? {
+        if (!adaptive || draft[slot] !in cards.byKey) return null
+        return draft.rows.take(slot.row).sumOf { row -> row.count { !it.startsWith("@") } } + slot.column
+    }
+    fun changePins(pins: List<String>, index: Int, message: String) {
+        val next = adaptiveLayout(pins)
+        val slot = next.rows.flatMapIndexed { row, keys ->
+            keys.indices.filter { !keys[it].startsWith("@") }.map { TodaySlot(row, it) }
+        }.getOrNull(index)
+        change(next, message, slot, slot?.row)
+    }
+    fun remove(slot: TodaySlot) {
+        val pin = pinIndex(slot)
+        val message = "${cards.cardName(draft[slot])} removed from Today"
+        if (pin == null) change(draft.removeCard(slot), message)
+        else changePins(draft.pins.filterIndexed { i, _ -> i != pin }, pin - 1, message)
+    }
+    fun undoChange() {
+        redo = redo + page
+        page = undo.last()
+        undo = undo.dropLast(1)
+        selected = null
+        notice = "Change undone"
     }
     fun goBack() {
         when {
+            preview != null -> { preview = null; preset = null }
             naming -> naming = false
-            adding != null -> adding = null
-            moving != null -> moving = null
+            layouts -> layouts = false
+            adding != null || quickAdd -> { adding = null; quickAdd = false }
+            dirty -> discarding = true
             else -> close()
         }
     }
     fun applyDrop(result: TodayChange, target: TodayDrop) {
+        val landing = result.landing
+        val name = landing?.let { cards.cardName(result.layout[it]) }.orEmpty()
         val message = when (target) {
-            is TodayDrop.Swap -> if (draft[target.slot].isEmpty()) "Card moved" else "Cards swapped"
             is TodayDrop.Row -> "Row moved"
             is TodayDrop.Resize -> "Row resized"
-            TodayDrop.Remove -> "Card removed"
-            else -> "Card moved"
+            TodayDrop.Remove -> return remove(drag.grab?.slot ?: return)
+            else -> "$name moved to row ${(landing?.row ?: 0) + 1}"
         }
-        change(result.layout, message, result.landing)
-    }
-    fun insert(target: TodayDrop) {
-        val from = moving
-        if (from == null) adding = target
-        else draft.drop(from, target)?.let { applyDrop(it, target) }
+        change(result.layout, message, landing, landing?.row.takeIf { drag.grab == null })
     }
     fun tap(slot: TodaySlot) {
-        val from = moving
-        when {
-            from == slot -> moving = null
-            from != null -> insert(TodayDrop.Swap(slot))
-            draft[slot].isEmpty() -> adding = TodayDrop.Swap(slot)
-            else -> actions = slot
-        }
+        if (draft[slot].isEmpty()) adding = TodayDrop.Swap(slot) else actions = slot
     }
+    // A swipe must follow the same exit path as Back, including while a child page is open.
+    val back by rememberUpdatedState(::goBack)
+    val sheet = rememberBottomSheetState(initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        confirmValueChange = { value ->
+            if (value == SheetValue.Hidden) { back(); false } else true
+        })
     ModalBottomSheet(onDismissRequest = ::goBack, containerColor = EisenColors.Background,
-        contentColor = EisenColors.Foreground, sheetState = rememberFullSheetState(), dragHandle = null) {
+        contentColor = EisenColors.Foreground, sheetState = sheet, dragHandle = null) {
         BackHandler(onBack = ::goBack)
+        if (discarding) AlertDialog(
+            onDismissRequest = { discarding = false },
+            title = { Text("Discard your changes?") },
+            text = { Text("Your saved dashboard will stay as it was.") },
+            confirmButton = { TextButton(onClick = close) { Text("Discard changes", color = EisenColors.Destructive) } },
+            dismissButton = { TextButton(onClick = { discarding = false }) { Text("Keep editing") } },
+        )
         Column(Modifier.fillMaxSize()) {
+            val sample = preview
+            if (sample != null) {
+                val name = preset
+                Text(name?.let { "$it layout" } ?: "Preview", Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.titleLarge)
+                Box(Modifier.weight(1f)) {
+                    if (sample.rows.isEmpty() && model.state.active == null)
+                        Text("No cards on Today", Modifier.align(Alignment.Center))
+                    else HomeScreen(model, {}, selectedExercise, cards, sample, null, {}, stat = stat)
+                }
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = ::goBack, modifier = Modifier.weight(1f)) {
+                        Text(if (name == null) "Keep editing" else "Back to layouts")
+                    }
+                    Button(onClick = {
+                        if (name == null) save() else {
+                            change(sample, "$name layout applied", jump = 0)
+                            preset = null
+                            preview = null
+                            layouts = false
+                        }
+                    }, modifier = Modifier.weight(1f)) { Text(if (name == null) "Save layout" else "Use layout") }
+                }
+                return@Column
+            }
+            if (layouts && !naming) {
+                Layouts(page.presets, { layouts = false }, { naming = true }) { name, layout ->
+                    preset = name
+                    preview = layout
+                }
+                return@Column
+            }
             if (naming) {
                 PresetEditor(page.presets, { naming = false }) { name, remove ->
                     val presets = if (remove) page.presets - name else page.presets + (name to draft.cleaned())
                     change(draft, if (remove) "Preset removed" else "Preset added · Save layout to keep it", presets = presets)
                     naming = false
+                    layouts = false
                     appearance = false
                 }
                 return@Column
             }
-            val destination = adding
+            val destination = if (quickAdd) TodayDrop.NewRow(draft.rows.size) else adding
             if (destination != null) {
-                picker(draft.rows.flatten(), { adding = null }) { key ->
-                    if (destination is TodayDrop.Swap) {
+                picker(draft.rows.flatten(), ::goBack) { key ->
+                    val name = cards.cardName(key)
+                    if (quickAdd && adaptive && key in cards.byKey) {
+                        changePins(draft.pins + key, draft.pins.size, "$name added")
+                    } else if (destination is TodayDrop.Swap) {
                         val slot = destination.slot
                         val previous = draft.rows.getOrNull(slot.row)?.getOrNull(slot.column)
-                        change(draft.addOrReplace(slot, key), if (previous.isNullOrEmpty()) "Card added" else "Card replaced", slot, slot.row)
+                        change(draft.addOrReplace(slot, key), if (previous.isNullOrEmpty()) "$name added" else "$name replaced ${cards.cardName(previous)}", slot, slot.row)
                     } else draft.insertCard(destination, key)?.let {
-                        change(it.layout, "Card added", it.landing, it.landing?.row)
+                        change(it.layout, "$name added", it.landing, it.landing?.row)
                     }
                 }
                 return@Column
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = close) { Icon(Icons.Close, "Cancel editing") }
-                Text("Edit Today", Modifier.weight(1f).semantics { heading() },
+                IconButton(onClick = ::goBack) { Icon(Icons.Close, "Cancel editing") }
+                Text("Edit cards", Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                IconButton(enabled = undo.isNotEmpty(), onClick = {
-                    redo = redo + page
-                    page = undo.last()
-                    undo = undo.dropLast(1)
-                    moving = null
-                    selected = null
-                    notice = "Change undone"
-                }) { Icon(UndoIcon, "Undo layout change") }
+                IconButton(enabled = undo.isNotEmpty(), onClick = ::undoChange) { Icon(UndoIcon, "Undo layout change") }
                 IconButton(enabled = redo.isNotEmpty(), onClick = {
                     undo = undo + page
                     page = redo.last()
@@ -172,45 +244,35 @@ internal fun TodayEditor(
                     FilterChip(selected = draft.level, onClick = { change(draft.copy(level = !draft.level)) },
                         label = { Text("Level") }, leadingIcon = if (draft.level) ({ Icon(Icons.Check, null) }) else null)
                     TextButton(onClick = { naming = true }) { Text("Save preset") }
-                    TextButton(onClick = { change(initial, "Saved layout restored", jump = 0); appearance = false }) { Text("Reset") }
+                    TextButton(onClick = { change(initial, "Saved layout restored", jump = 0, presets = model.state.todayPresets); appearance = false }) { Text("Revert to saved") }
                 }
             } else {
-                val presets = TodayPreset.entries
-                val custom = page.presets.toList()
-                val active = custom.indexOfFirst { it.second == draft }
-                val builtIn = presets.indexOfFirst { draft == it.layout() }
-                ChipRow(selected = if (active >= 0) active else if (builtIn >= 0) custom.size + builtIn else null) {
-                    items(custom) { (name, preset) ->
-                        FilterChip(selected = draft == preset, onClick = { change(preset, name, jump = 0) },
-                            label = { Text(name, Modifier.widthIn(max = ChipLabelMax), maxLines = 1, overflow = TextOverflow.Ellipsis) })
-                    }
-                    items(presets) { preset ->
-                        FilterChip(selected = active < 0 && draft == preset.layout(), label = { Text(preset.label) },
-                            onClick = { change(preset.layout(), "${preset.label} layout", jump = 0) })
-                    }
-                    item { AssistChip(onClick = { naming = true }, label = { Text("Save preset") }) }
+                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { layouts = true }) { Text("Layouts") }
+                    FilterChip(selected = showRows, onClick = { showRows = !showRows }, label = { Text("Row tools") })
+                    TextButton(onClick = { preset = null; preview = draft.cleaned() }) { Text("Preview") }
                 }
             }
-            val move = moving
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                val hint = when {
-                    move != null -> "Tap a card to swap or + to insert."
-                    draft.rows.isEmpty() -> "Choose a layout above or add your first card."
-                    else -> "Hold a card to move. Drag ≡ to move a row or ↔ to resize."
-                }
-                Text(hint, Modifier.weight(1f), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-                if (move != null) TextButton(onClick = { moving = null }) { Text("Cancel move") }
-            }
+            Text(if (draft.rows.isEmpty()) "Choose a layout or add your first card."
+                else if (showRows) "Move a row, insert one or change its width."
+                else "Tap a card for options. Tap or drag the dots to move it.",
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EisenColors.MutedForeground,
+                style = MaterialTheme.typography.bodyMedium)
             Box(Modifier.weight(1f)) {
-                val editor = TodayEditing(scroll, move ?: selected, reveal, { reveal = null }, ::tap, drag, ::insert, ::applyDrop)
-                HomeScreen(model, {}, selectedExercise, cards, draft, null, {}, editor, stat)
+                val editor = TodayEditing(scroll, selected, showRows, reveal, { reveal = null }, ::tap,
+                    { moving = it }, { tools = it }, drag, { adding = it }, ::applyDrop)
+                HomeScreen(model, {}, selectedExercise, cards, draft, null, {}, editor, stat = stat)
             }
             HorizontalDivider(color = EisenColors.Border)
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val empty = draft.rows.any { "" in it }
-                if (empty || notice.isNotBlank()) Text(if (empty) "Empty slots disappear when you save." else notice,
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground,
-                    style = MaterialTheme.typography.bodySmall)
+                if (empty || notice.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (empty) "Empty slots disappear when you save." else notice,
+                        Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground,
+                        style = MaterialTheme.typography.bodySmall)
+                    if (undo.isNotEmpty()) TextButton(onClick = ::undoChange) { Text("Undo") }
+                }
                 if (drag.grab?.handle == Handle.CARD) {
                     Box(Modifier.fillMaxWidth().heightIn(min = ButtonHeight)
                         .onGloballyPositioned { drag.trash = it }
@@ -225,46 +287,61 @@ internal fun TodayEditor(
                 } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val button = Modifier.weight(1f).heightIn(min = ButtonHeight)
                     OutlinedButton(onClick = {
-                        insert(TodayDrop.NewRow(draft.rows.size))
+                        quickAdd = true
                     }, modifier = button, contentPadding = PaddingValues(8.dp)) {
                         Icon(Icons.Plus, null, Modifier.size(18.dp))
-                        Text(if (move == null) "Add card" else "New row", Modifier.padding(start = 6.dp))
+                        Text("Add card", Modifier.padding(start = 6.dp), textAlign = TextAlign.Center)
                     }
-                    Button(onClick = {
-                        if (draft != initial || page.presets != model.state.todayPresets)
-                            dispatch(Msg.Home.SetLayout(draft, page.presets))
-                        close()
-                    }, modifier = button, contentPadding = PaddingValues(8.dp)) { Text("Save layout") }
+                    Button(onClick = ::save, modifier = button, contentPadding = PaddingValues(8.dp)) { Text("Save layout", textAlign = TextAlign.Center) }
                 }
             }
         }
-        actions?.let { slot ->
-            val key = draft[slot]
-            val section = TodaySection.of(key)
-            val row = slot.row
+        moving?.let { from ->
+            ModalBottomSheet(onDismissRequest = { moving = null }, containerColor = EisenColors.Card, sheetState = rememberFullSheetState()) {
+                MoveCard(draft, from, cards, { moving = null }, ::applyDrop)
+            }
+        }
+        val row = tools ?: actions?.row
+        if (row != null) {
             val width = draft.rows[row].size
-            ModalBottomSheet(onDismissRequest = { actions = null }, containerColor = EisenColors.Card, sheetState = rememberFullSheetState()) {
+            ModalBottomSheet(onDismissRequest = { actions = null; tools = null },
+                containerColor = EisenColors.Card, sheetState = rememberFullSheetState()) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                    Text(section?.title ?: cards.byKey[key]?.title ?: "Unavailable", style = MaterialTheme.typography.titleLarge)
-                    Text(section?.detail ?: cards.byKey[key]?.caption.orEmpty(), color = EisenColors.MutedForeground)
-                    val beside = draft.rows[row].indexOf("").takeIf { it >= 0 } ?: width
-                    if (beside < 3) TextButton(onClick = { actions = null; adding = TodayDrop.Swap(TodaySlot(row, beside)) }) {
-                        Icon(Icons.Plus, null); Text("Add beside", Modifier.padding(start = 8.dp))
+                    actions?.let { slot ->
+                        val key = draft[slot]
+                        val name = cards.cardName(key)
+                        val pin = pinIndex(slot)
+                        Text(name, style = MaterialTheme.typography.titleLarge)
+                        Text(TodaySection.of(key)?.detail ?: cards.byKey[key]?.caption.orEmpty(), color = EisenColors.MutedForeground)
+                        TextButton(onClick = { actions = null; moving = slot }) {
+                            Icon(SwapIcon, null); Text("Move card", Modifier.padding(start = 8.dp))
+                        }
+                        if (pin != null && pin > 0) TextButton(onClick = {
+                            changePins(draft.pins.toMutableList().apply { add(0, removeAt(pin)) }, 0, "$name featured")
+                        }) { Text("Feature $name") }
+                        val beside = draft.rows[row].indexOf("").takeIf { it >= 0 } ?: width
+                        if (beside < 3) TextButton(onClick = { actions = null; adding = TodayDrop.Swap(TodaySlot(row, beside)) }) {
+                            Icon(Icons.Plus, null); Text("Add beside", Modifier.padding(start = 8.dp))
+                        }
+                        TextButton(onClick = { actions = null; adding = TodayDrop.Swap(slot) }) {
+                            Icon(Icons.Pencil, null); Text("Replace card", Modifier.padding(start = 8.dp))
+                        }
+                        TextButton(onClick = { remove(slot) }) {
+                            Icon(Icons.Trash, null, tint = EisenColors.Destructive)
+                            Text("Remove from Today", Modifier.padding(start = 8.dp), color = EisenColors.Destructive)
+                        }
+                        Text("Your history stays intact.", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
+                        HorizontalDivider(Modifier.padding(top = 12.dp), color = EisenColors.Border)
                     }
-                    TextButton(onClick = { actions = null; adding = TodayDrop.Swap(slot) }) { Icon(Icons.Pencil, null); Text("Replace card", Modifier.padding(start = 8.dp)) }
-                    TextButton(onClick = { actions = null; moving = slot }) { Icon(SwapIcon, null); Text("Move or swap", Modifier.padding(start = 8.dp)) }
-                    TextButton(onClick = { change(draft.removeCard(slot), "Card removed") }) {
-                        Icon(Icons.Trash, null, tint = EisenColors.Destructive)
-                        Text("Remove card", Modifier.padding(start = 8.dp), color = EisenColors.Destructive)
-                    }
-                    HorizontalDivider(color = EisenColors.Border)
                     Text("Cards per row", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelLarge)
+                    Text("More columns pull cards from below. Fewer move them down.",
+                        color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
                     RowTools(row, width, draft.rows.size,
                         resize = { size ->
-                            val next = draft.resizeRow(row, size)
-                            change(next, if (next.rows.size > draft.rows.size) "Extra cards moved to the row below" else "", jump = row)
+                            val target = TodayDrop.Resize(size)
+                            draft.drop(TodaySlot(row, 0), target)?.let { applyDrop(it, target) }
                         },
-                        move = { to -> change(draft.moveRow(row, to), "Row moved", slot.copy(row = to), to) },
+                        move = { to -> change(draft.moveRow(row, to), "Row moved", TodaySlot(to, 0), to) },
                         remove = { change(draft.copy(rows = draft.rows.filterIndexed { i, _ -> i != row }), "Row removed") })
                 }
             }
@@ -278,15 +355,6 @@ internal fun EmptyTodaySlot() {
         verticalArrangement = Arrangement.Center) {
         Icon(Icons.Plus, null, tint = EisenColors.Primary)
         Text("Add", color = EisenColors.Primary)
-    }
-}
-
-@Composable
-internal fun HiddenTodaySlot(title: String) {
-    FlowRow(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontWeight = FontWeight.SemiBold)
-        Text("Hidden today", style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
     }
 }
 

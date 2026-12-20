@@ -14,8 +14,7 @@ class PersonalCardsScreenTest {
     @get:Rule val app = EisenApp("food")
 
     @Test fun firstFoodCanBeLoggedAgainWithConfirmation() = with(app.screen) {
-        tap("Choose progress cards")
-        tap("Add card")
+        tap("Add a card")
         tap("Add Top 5 foods")
         tap("Save layout")
         tap("Top 5 foods")
@@ -39,8 +38,10 @@ class PersonalCardsScreenTest {
 
     @Test @Fixture("food-history")
     fun nutritionPresetRanksFoodsAndLetsMeSelectAnotherPortion() = with(app.screen) {
-        tap("Edit Today")
-        tap("Nutrition")
+        tap("Edit cards")
+        tap("Layouts")
+        tap("Preview Nutrition")
+        tap("Use layout")
         tap("Save layout")
         tap("Top 5 foods")
         has("Log Apple again", "14 days")
@@ -53,8 +54,10 @@ class PersonalCardsScreenTest {
 
     @Test @Fixture("lifter")
     fun strengthPresetShowsActualSetsAndEstimatesAndCanSwitchLifts() = with(app.screen) {
-        tap("Edit Today")
-        tap("Strength")
+        tap("Edit cards")
+        tap("Layouts")
+        tap("Preview Strength")
+        tap("Use layout")
         tap("Save layout")
         app.restart()
         tap("Big three")
