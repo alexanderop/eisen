@@ -46,3 +46,9 @@ fun warmupSets(work: Double, bar: Double, step: Double): List<WarmupSet> {
     }
     return result
 }
+
+/** Only the shared inner stack can stay on the sleeve during a swap. */
+fun sharedPlates(before: List<Double>, after: List<Double>): Int {
+    val limit = minOf(before.size, after.size)
+    return (0 until limit).firstOrNull { before[it] != after[it] } ?: limit
+}

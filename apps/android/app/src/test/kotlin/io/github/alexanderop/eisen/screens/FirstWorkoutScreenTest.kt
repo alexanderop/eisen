@@ -27,6 +27,7 @@ class FirstWorkoutScreenTest {
         type("bench")
         tap("Bench Press")
         has("My workout", "Enter reps")
+        inView("20 + 10 kg per side")
         tap("Enter reps")
         tap("Decrease weight")
         tap("Log set")

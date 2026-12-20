@@ -1,9 +1,13 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.*
+import io.github.alexanderop.eisen.core.ui.rememberReducedMotion
+import io.github.alexanderop.eisen.feature.workout.sharedPlates
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.core.Equipment
+import io.github.alexanderop.eisen.core.isPlateLoaded
 import io.github.alexanderop.eisen.feature.workout.PlateLoad
 import io.github.alexanderop.eisen.app.state.Settings
 import io.github.alexanderop.eisen.feature.workout.emptyWeight
@@ -39,6 +44,14 @@ import kotlin.math.sqrt
  */
 @Composable
 fun BarbellPlates(plates: List<Double>, largest: Double, modifier: Modifier = Modifier) {
+    val still = rememberReducedMotion()
+    var last by remember { mutableStateOf(plates) }
+    val from = remember(plates) { last }
+    val slide = remember(plates) { Animatable(if (still || from == plates) 1f else 0f) }
+    LaunchedEffect(plates) {
+        last = plates
+        if (slide.value < 1f) slide.animateTo(1f, tween(280))
+    }
     val measurer = rememberTextMeasurer()
     val primary = EisenColors.Primary
     // In dp, not sp: the label has to fit the plate, which does not grow with the font size setting.
@@ -50,9 +63,20 @@ fun BarbellPlates(plates: List<Double>, largest: Double, modifier: Modifier = Mo
     )
     Canvas(modifier.fillMaxWidth().height(88.dp)) {
         val unit = 1.dp.toPx()
-        val sized = plates.map { plate ->
+        val kept = sharedPlates(from, plates)
+        val removing = kept < from.size
+        val adding = kept < plates.size
+        val split = if (removing && adding) .5f else if (removing) 1f else 0f
+        val leaving = slide.value < split
+        val stack = if (leaving) from else plates
+        val offset = when {
+            leaving -> slide.value / split
+            slide.value == 1f -> 0f
+            else -> (1f - slide.value) / (1f - split)
+        }
+        val sized = stack.map { plate ->
             val ratio = plate / largest
-            Size((if (ratio > 0.3) 22 else 18) * unit, (26 + sqrt(ratio) * 54).toFloat() * unit)
+            Size((if (ratio > 0.3) 22 else 18) * unit, (24 + sqrt(ratio) * (size.height / unit - 32)).toFloat() * unit)
         }
         val gap = 2 * unit
         val shaftWidth = 96 * unit
@@ -69,9 +93,16 @@ fun BarbellPlates(plates: List<Double>, largest: Double, modifier: Modifier = Mo
 
         var x = sleeveLeft + gap
         sized.forEachIndexed { index, plate ->
-            val outline = roundRect(primary, x, middle, plate.width, plate.height, leftRadius = 4 * unit, rightRadius = 4 * unit)
-            val label = measurer.measure(formatNumber(plates[index]), labelStyle)
-            val centre = Offset(x + plate.width / 2, middle)
+            val moving = index >= kept && offset > 0f
+            val tint = when {
+                !moving -> primary
+                leaving -> EisenColors.Destructive
+                else -> Color(0xFF68E09B)
+            }
+            val leftEdge = x + if (moving) offset * size.width else 0f
+            val outline = roundRect(tint, leftEdge, middle, plate.width, plate.height, leftRadius = 4 * unit, rightRadius = 4 * unit)
+            val label = measurer.measure(formatNumber(stack[index]), labelStyle)
+            val centre = Offset(leftEdge + plate.width / 2, middle)
             // Reads bottom to top, like the print on a real plate seen from the side. A label too long for its plate is cut off.
             clipPath(outline) {
                 rotate(-90f, pivot = centre) {
@@ -107,6 +138,20 @@ fun platesText(weight: Double, equipment: Equipment, settings: Settings): String
     if (load.plates.isEmpty() && load.remainder == 0.0) {
         return if (equipment == Equipment.MACHINE) "Empty sled" else "Empty bar"
     }
-    val text = if (load.plates.isNotEmpty()) load.plates.joinToString(" + ") { formatNumber(it) } + " per side" else "No plates fit"
+    val text = if (load.plates.isNotEmpty()) load.plates.joinToString(" + ") { formatNumber(it) } + " ${settings.unit.label} per side" else "No plates fit"
     return if (load.remainder > 0) "$text (${fmt(load.remainder, settings.unit)} short)" else text
+}
+
+internal fun plateChange(before: Double, after: Double, equipment: Equipment, settings: Settings): String? {
+    if (!isPlateLoaded(equipment) || before == after ||
+        minOf(before, after) < emptyWeightFor(equipment, settings)) return null
+    val old = loadFor(before, equipment, settings)
+    val new = loadFor(after, equipment, settings)
+    if (old.remainder > 0 || new.remainder > 0) return null
+    val kept = sharedPlates(old.plates, new.plates)
+    val steps = buildList {
+        if (old.plates.size > kept) add("Remove " + old.plates.drop(kept).reversed().joinToString(" + ") { formatNumber(it) })
+        if (new.plates.size > kept) add("Add " + new.plates.drop(kept).joinToString(" + ") { formatNumber(it) })
+    }
+    return steps.joinToString(" · ") { "$it ${settings.unit.label}" } + " per side"
 }

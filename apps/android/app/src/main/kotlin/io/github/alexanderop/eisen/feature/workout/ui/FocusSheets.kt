@@ -133,6 +133,15 @@ internal fun FocusEditor(
         val step = stepFor(log.equipment, unit)
         Stepper(kg, { kg = it }, step, "weight", min = if (added) 0.0 else step, max = MAX_WEIGHT,
             snap = typedWeightSnap(log.equipment, unit), large = true)
+        if (isPlateLoaded(log.equipment)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                if (kg >= emptyWeightFor(log.equipment, model.settings)) {
+                    BarbellPlates(loadFor(kg, log.equipment, model.settings).plates, unitDefaults(unit).plates.first())
+                }
+                Text(platesText(kg, log.equipment, model.settings), fontWeight = FontWeight.Bold)
+                plateChange(original, kg, log.equipment, model.settings)?.let { Hint(it) }
+            }
+        }
         if (set != null && !log.timed && log.targetReps != null && model.settings.trackRir) {
             Text("Reps in reserve · Optional", fontWeight = FontWeight.Bold)
             EffortChoices(rating) { rating = it }

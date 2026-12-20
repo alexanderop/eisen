@@ -20,6 +20,24 @@ import org.robolectric.annotation.Config
 class FocusWorkoutScreenTest {
     @get:Rule val app = EisenApp()
 
+    @Test fun barbellGuideFollowsWorkingWeightAndTheActualSetDuringRest() = with(app.screen) {
+        tap("Start workout")
+        tap("All exercises")
+        tap("Bench Press")
+        tap("20 + 10 kg per side")
+        repeat(2) { tap("Increase weight") }
+        has("20 + 10 + 2.5 kg per side", "Add 2.5 kg per side")
+        tap("Update weight")
+        inView("20 + 10 + 2.5 kg per side", "Log 5 reps")
+        tap("Log 5 reps")
+        tap("Log set")
+        tap("Edit set 1")
+        repeat(2) { tap("Decrease weight") }
+        has("Remove 2.5 kg per side")
+        tap("Save changes")
+        inView("End rest", "Add 2.5 kg per side")
+    }
+
     @Test fun elapsedTimeContinuesWithoutARestAndAfterReopening() = with(app.screen) {
         tap("Start workout")
         later(3.2)

@@ -147,13 +147,15 @@ internal fun FocusWorkout(
                 ) {
                     if (rest != null) {
                         InlineClock(rest, model.now, next, log, workout.unit, compact, dispatch)
+                        rest.set?.let { plateChange(log.weightAt(it), log.weight, log.equipment, model.settings) }
+                            ?.let { Hint(it) }
                         if (previous != null && model.settings.trackRir && canRate(log, previous)) {
                             Text("Set ${previous + 1} · Reps in reserve · Optional", Modifier.fillMaxWidth().padding(top = if (compact) 4.dp else 12.dp, bottom = 5.dp),
                                 fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                             EffortChoices(rirOf(log, previous)) { send(WorkoutEvent.RateSet(index, previous, it)) }
                         }
                     } else {
-                        Target(log, next, following, model) { panel = Panel.LOAD }
+                        Target(log, next, following, model, compact) { panel = Panel.LOAD }
                         if (next < 0 && workout.routineId == FREE_WORKOUT) {
                             TextButton(onClick = onAdd) { Text("Add exercise") }
                         }
@@ -242,7 +244,7 @@ private fun FocusAction(title: String, modifier: Modifier, pencil: Boolean = fal
 }
 
 @Composable
-private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: Model, edit: () -> Unit) {
+private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: Model, compact: Boolean, edit: () -> Unit) {
     val unit = model.settings.unit
     if (next < 0) {
         Eyebrow("Exercise complete", color = EisenColors.Primary)
@@ -271,11 +273,20 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
     ) {
         Text(metric, fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = TextAutoSize.StepBased(16.sp, 50.sp))
     }
+    if (isPlateLoaded(log.equipment) && !log.timed) {
+        Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Change weight", onClick = edit)) {
+            if (!compact && log.equipment == Equipment.BARBELL && log.weight >= model.settings.bar) {
+                BarbellPlates(loadFor(log.weight, log.equipment, model.settings).plates,
+                    unitDefaults(unit).plates.first(), Modifier.height(60.dp))
+            }
+            Hint(platesText(log.weight, log.equipment, model.settings))
+        }
+        return
+    }
     Hint(when {
         log.timed -> "Tap Start hold when ready"
         model.state.active?.routineId == FREE_WORKOUT -> "Enter the reps you completed"
         log.targetReps == null -> "As many reps as you can"
-        isPlateLoaded(log.equipment) -> platesText(log.weight, log.equipment, model.settings)
         else -> log.equipment.label
     })
 }
