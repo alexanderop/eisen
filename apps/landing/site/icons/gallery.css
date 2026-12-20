@@ -47,8 +47,12 @@ h1 { font: italic 800 clamp(3.2rem, 11vw, 7rem)/.9 Barlow, Impact, sans-serif; t
 em { color: var(--lime) }
 .intro p { color: #bdc0c4; font-size: clamp(1rem, 1.4vw, 1.15rem); line-height: 1.6; max-width: 32em; text-wrap: pretty }
 
+.collections { display: inline-flex; gap: 4px; background: var(--card); padding: 4px; border-radius: 14px }
+.collections a { padding: 10px 20px; font-weight: 700; border-radius: 10px }
+.collections [aria-current] { background: var(--lime); color: #0b0c0e }
+.tools select { background: var(--card); color: inherit; border: 1px solid #3a3d41; border-radius: 14px; padding: 0 10px; font: inherit; min-height: 48px; min-width: 0 }
 .tools { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; padding-block: 12px; background: linear-gradient(#0b0c0e 80%, #0b0c0e00) }
-.search { position: relative; flex: 1; display: flex; align-items: center; gap: 10px; padding-inline: 16px 8px; min-height: 54px; background: var(--card); border: 1px solid #3a3d41; border-radius: 14px; color: var(--muted); transition: border-color .15s }
+.search { min-width: 0; position: relative; flex: 1; display: flex; align-items: center; gap: 10px; padding-inline: 16px 8px; min-height: 54px; background: var(--card); border: 1px solid #3a3d41; border-radius: 14px; color: var(--muted); transition: border-color .15s }
 .search:focus-within { border-color: var(--lime); color: var(--lime) }
 .search input { flex: 1; min-width: 0; height: 52px; background: none; border: 0; color: white; font: inherit; font-size: 1.05rem; outline: none }
 .search input::placeholder { color: #6f747b }
@@ -104,7 +108,7 @@ body:has(dialog[open]) { overflow: hidden }
 
 @media (max-width: 540px) {
   .tools { flex-wrap: wrap }
-  .dice { flex: 1 }
+  .tools select, .dice { flex: 1; font-size: .9rem; padding-inline: 8px }
   .search { flex-basis: 100% }
   .search kbd { display: none }
   .grid { gap: 10px }

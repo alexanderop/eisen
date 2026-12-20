@@ -46,7 +46,7 @@ class TimedTest {
         }
         assertEquals(Exercise("farmersCarry", "Farmer's Carry", "Arms", Equipment.WEIGHT, 20.0, 2.0, "farmers-carry", timed = true), catalogExercise("farmersCarry"))
         assertEquals(Exercise("plank", "Plank", "Core", Equipment.BODYWEIGHT, 0.0, 0.0, "plank", timed = true), catalogExercise("plank"))
-        assertEquals("supermanHold", CATALOG.first { it.image == "plank" }.id)
+        assertEquals("superman-hold", catalogExercise("supermanHold")?.image)
     }
 
     @Test fun `a new timed exercise starts at 3 holds of a minute, a weighted one too`() {

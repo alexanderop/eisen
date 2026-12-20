@@ -56,6 +56,21 @@ async function check(browser) {
   assert.ok(await iphone.getByRole("button", { name: "Copy page link" }).isVisible());
 }
 
+async function decodeIcons(icons) {
+  await icons.evaluateAll(rows => Promise.all(rows.map(row => {
+    const image = row.querySelector("img");
+    image.loading = "eager";
+    return image.decode();
+  })));
+}
+
+async function checkWidths(page) {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+}
+
 async function checkGallery(browser) {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   const errors = [];
@@ -69,11 +84,7 @@ async function checkGallery(browser) {
   await icons.first().waitFor();
   const total = await icons.count();
   assert.ok(total >= 213);
-  await icons.evaluateAll(rows => Promise.all(rows.map(row => {
-    const image = row.querySelector("img");
-    image.loading = "eager";
-    return image.decode();
-  })));
+  await decodeIcons(icons);
   await search.fill("eHrMaNn pudding");
   await page.reload();
   assert.equal(await search.inputValue(), "eHrMaNn pudding");
@@ -90,10 +101,39 @@ async function checkGallery(browser) {
   await page.getByRole("button", { name: "Surprise me" }).click();
   await dialog.waitFor();
   await dialog.getByRole("button", { name: "Close" }).click();
-  for (const width of [320, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-  }
+  await checkWidths(page);
+  await page.getByRole("link", { name: "Exercises", exact: true }).click();
+  const exercises = page.getByRole("list", { name: "Exercise icons" }).getByRole("listitem");
+  await exercises.first().waitFor();
+  const exerciseCount = await exercises.count();
+  assert.ok(exerciseCount >= 84);
+  await decodeIcons(exercises);
+  const group = page.getByRole("combobox", { name: "Exercise group" });
+  const exerciseSearch = page.getByRole("searchbox", { name: "Search exercise icons" });
+  await group.selectOption("Legs");
+  await exerciseSearch.fill("squat");
+  await page.reload();
+  await exercises.first().waitFor();
+  assert.equal(await group.inputValue(), "Legs");
+  assert.equal(await exerciseSearch.inputValue(), "squat");
+  await exercises.getByRole("button", { name: "Front Squat" }).click();
+  await dialog.getByRole("heading", { name: "Front Squat" }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await dialog.locator(".detail-id").textContent(), "Legs");
+  await page.keyboard.press("Escape");
+  await exerciseSearch.fill("bench press");
+  await page.getByRole("button", { name: "Show all icons" }).click();
+  assert.equal(await exercises.count(), exerciseCount);
+  await exerciseSearch.fill("egym");
+  assert.equal(await exercises.count(), 7);
+  await page.getByRole("link", { name: "Food", exact: true }).click();
+  await icons.first().waitFor();
+  assert.equal(await icons.count(), total);
+  await page.goto(url);
+  await page.getByRole("link", { name: /Explore all exercise icons/ }).click();
+  await exercises.first().waitFor();
+  assert.equal(await exercises.count(), exerciseCount);
+  await checkWidths(page);
   assert.deepEqual(errors, []);
 }
 

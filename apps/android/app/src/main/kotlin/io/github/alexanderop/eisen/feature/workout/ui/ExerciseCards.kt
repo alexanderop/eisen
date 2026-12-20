@@ -3,7 +3,6 @@ package io.github.alexanderop.eisen.feature.workout.ui
 import io.github.alexanderop.eisen.feature.workout.completedLoad
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,7 +39,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
@@ -85,7 +83,7 @@ import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.SetButton
 import io.github.alexanderop.eisen.core.ui.PillBadge
 import io.github.alexanderop.eisen.core.ui.SetState
-import io.github.alexanderop.eisen.core.ui.exerciseBitmap
+import io.github.alexanderop.eisen.core.ui.ExerciseBanner
 import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.ui.fmtLoad
 import io.github.alexanderop.eisen.core.ui.formatShortDate
@@ -174,8 +172,8 @@ internal fun ExerciseCard(
                 }
                 Icon(if (expanded) Icons.ChevronUp else Icons.ChevronDown, contentDescription = null, tint = EisenColors.Primary)
             }
-        } else if (first) {
-            Banner(image)
+        } else if (first && image != null) {
+            ExerciseBanner(image, Modifier.height(168.dp))
         }
         if (!item.done || expanded) {
             Column(
@@ -338,15 +336,6 @@ private fun SetsGrid(log: ExerciseLog, lastSets: List<Int?>, showRir: Boolean, o
                 }
             }
         }
-    }
-}
-
-/** A wide picture of the exercise across the top of the card. Nothing without an image. */
-@Composable
-private fun Banner(image: String?) {
-    val bitmap = exerciseBitmap(image) ?: return
-    Box(Modifier.fillMaxWidth().height(168.dp).background(EisenColors.Tile), contentAlignment = Alignment.Center) {
-        Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(160.dp))
     }
 }
 

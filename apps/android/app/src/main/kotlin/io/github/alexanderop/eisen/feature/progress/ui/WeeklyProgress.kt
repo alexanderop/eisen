@@ -172,8 +172,7 @@ private fun Results(lines: List<ResultLine>, first: Long, show: (String) -> Unit
                     Measure.TIME, Measure.ROUNDS -> sportIcon(line.sport)
                     else -> Icons.Workouts
                 }
-                val art = if (details) exerciseBitmap(line.image) else null
-                if (art != null) Image(art, null, Modifier.size(52.dp))
+                if (details && line.image != null) ExerciseTile(line.image, line.name, size = 52.dp)
                 else Box(Modifier.size(36.dp).background(color.copy(alpha = .12f), CircleShape), contentAlignment = Alignment.Center) {
                     Icon(icon, null, Modifier.size(21.dp), tint = color)
                 }
@@ -219,7 +218,7 @@ private fun NextLiftCard(week: ProgressWeek, show: (String) -> Unit) {
                 Text(lift.action, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(lift.reason, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
             }
-            exerciseBitmap(lift.line.image)?.let { Image(it, null, Modifier.size(80.dp)) }
+            lift.line.image?.let { ExerciseTile(it, lift.line.name, size = 80.dp) }
             Icon(Icons.ChevronRight, null, tint = EisenColors.MutedForeground)
         }
     }

@@ -1,7 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,10 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -134,7 +129,9 @@ internal fun FocusWorkout(
                     }
                     if (next < 0 && log.sets.size < MAX_SETS) {
                         TextButton(onClick = { send(WorkoutEvent.AddSet(log.id)) }) { Text("Add set") }
-                    } else if (showArt && image != null) ExerciseArt(image, if (few && !compact) 116 else 80)
+                    } else if (showArt && image != null) {
+                        ExerciseTile(image, log.name, size = if (few && !compact) 116.dp else 80.dp)
+                    }
                 }
                 key(log.id) {
                     FocusSets(log, workout.unit, next, model.settings.trackRir,
@@ -226,15 +223,6 @@ private fun Elapsed(now: Long, start: Long) {
     val seconds = ((now - start).coerceAtLeast(0) / 1000).toInt()
     Icon(Icons.Timer, null, Modifier.size(16.dp), tint = EisenColors.MutedForeground)
     Text(formatClock(seconds), Modifier.padding(start = 4.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-}
-
-@Composable
-private fun ExerciseArt(image: String, height: Int) {
-    val picture = exerciseBitmap(image) ?: return
-    val filter = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1.48f, 1.48f, 1.48f, 1f) }) }
-    Box(Modifier.size(height.dp).background(Brush.radialGradient(listOf(Color(0xff495747), Color.Transparent))), contentAlignment = Alignment.Center) {
-        Image(picture, null, Modifier.fillMaxSize().padding(4.dp), colorFilter = filter)
-    }
 }
 
 @Composable

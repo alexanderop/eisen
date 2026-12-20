@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0c0e">
-  <title>Eisen food icons — every picture in the Android app</title>
-  <meta name="description" content="Browse and search every food picture Eisen for Android shows when you log a meal.">
+  <title>Eisen icons — food and exercises</title>
+  <meta name="description" content="Browse food and exercise icons from Eisen for Android.">
   <link rel="icon" href="../eisen.svg">
   <link rel="preload" href="../fonts/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="gallery.css">
@@ -20,11 +20,15 @@
   </header>
   <main class="wrap">
     <section class="intro" aria-labelledby="title">
-      <div class="kicker"><i></i>Eisen for Android &nbsp;/&nbsp; Food pictures</div>
+      <div class="kicker"><i></i>Eisen for Android &nbsp;/&nbsp; Icon library</div>
       <h1 id="title">The <em>pantry.</em></h1>
       <p>Every picture Eisen can put next to a meal you log. Search for your breakfast, or let the app pick a snack for you.</p>
     </section>
 
+    <nav class="collections" aria-label="Icon collections">
+      <a href="?collection=food">Food</a>
+      <a href="?collection=exercises">Exercises</a>
+    </nav>
     <div class="tools" role="search">
       <div class="search">
         <label class="sr" for="q">Search food icons</label>
@@ -33,6 +37,7 @@
         <kbd aria-hidden="true">/</kbd>
         <button class="clear" type="button" aria-label="Clear search" hidden>×</button>
       </div>
+      <select aria-label="Exercise group" hidden><option value="">All groups</option></select>
       <button class="dice" type="button"><span aria-hidden="true">🎲</span> Surprise me</button>
     </div>
     <p id="count" class="count" role="status" aria-live="polite">Loading icons…</p>
@@ -41,8 +46,8 @@
 
     <div class="empty" hidden>
       <div class="plate" aria-hidden="true"></div>
-      <h2>Nothing on this plate.</h2>
-      <p>No icon matches “<span class="term"></span>”. Eisen still logs the food, it just shows a plain picture.</p>
+      <h2>No matches.</h2>
+      <p>No icon matches “<span class="term"></span>”.</p>
       <button class="reset" type="button">Show all icons</button>
     </div>
   </main>

@@ -5,15 +5,37 @@
   const dialog = $('.detail'), dImg = dialog.querySelector('img')
   const dName = $('#detail-name'), dId = $('.detail-id')
 
+  const params = new URLSearchParams(location.search)
+  const exercises = params.get('collection') === 'exercises'
+  const group = $('.tools select')
+  const collection = exercises ? 'exercises' : 'food'
+  $(`.collections a[href="?collection=${collection}"]`).setAttribute('aria-current', 'page')
+  if (exercises) {
+    document.title = 'Eisen exercise icons'
+    $('#title em').textContent = 'gym.'
+    $('.intro p').textContent = 'Find a lift, a machine or a bodyweight exercise. Choose a group or search by name.'
+    $('label[for="q"]').textContent = 'Search exercise icons'
+    input.placeholder = 'Search squats, rows, eGym…'
+    grid.setAttribute('aria-label', 'Exercise icons')
+  }
+
   const fold = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   // The compact diary labels omit "pudding". Old pizza file keys still
   // mention Gustavo even for generic pizzas, so don't search those as brands.
-  const searchKey = ({ id, label }) => {
+  const searchKey = ({ id, label, group }) => {
+    if (group) return fold(`${label} ${group} ${id.replace(/([a-z])([A-Z])/g, '$1 $2')}`)
     const words = id.startsWith('gustavo_') && label.startsWith('Pizza ') ? '' : id.replace(/[-_]/g, ' ')
     const category = id.startsWith('ehrmann_') ? 'protein pudding' : ''
     return fold(`${label} ${words} ${category}`)
   }
-  const raw = Array.isArray(window.foodIcons) ? window.foodIcons : []
+  const catalog = exercises ? window.exerciseIcons : window.foodIcons
+  const raw = Array.isArray(catalog) ? catalog : []
+  if (exercises) {
+    for (const name of new Set(raw.map(icon => icon.group))) group.add(new Option(name, name))
+    group.value = params.get('group') || ''
+    if (!group.value) group.selectedIndex = 0
+    group.hidden = false
+  }
   const icons = raw
     .filter((i) => i && i.id && i.src)
     .map((i) => ({ ...i, label: i.label || i.id, key: searchKey(i) }))
@@ -82,7 +104,7 @@
     const words = fold(q).split(/\s+/).filter(Boolean)
     visible = []
     for (const icon of icons) {
-      const hit = words.every((w) => icon.key.includes(w))
+      const hit = (!group.value || icon.group === group.value) && words.every((w) => icon.key.includes(w))
       icon.li.hidden = !hit
       if (hit) { visible.push(icon); label(icon.name, icon.label, words) }
     }
@@ -92,10 +114,12 @@
     term.textContent = q
     count.textContent = ''
     const b = document.createElement('b')
-    if (!q) { b.textContent = plural(icons.length); count.append(b, ' in the Android app') }
-    else { b.textContent = plural(visible.length); count.append(b, ` of ${icons.length} match “${q}”`) }
+    b.textContent = plural(visible.length)
+    count.append(b, group.value ? ' in ' + group.value : ' in the Android app')
+    if (q) count.append(` matching “${q}”`)
     const url = new URL(location.href)
     if (q) url.searchParams.set('q', q); else url.searchParams.delete('q')
+    if (group.value) url.searchParams.set('group', group.value); else url.searchParams.delete('group')
     history.replaceState(null, '', url)
   }
 
@@ -104,7 +128,7 @@
     dImg.src = icon.src
     dImg.alt = icon.label
     dName.textContent = icon.label
-    dId.textContent = icon.id
+    dId.textContent = icon.group || icon.id
     dImg.style.animation = 'none'
     void dImg.offsetWidth
     dImg.style.animation = ''
@@ -136,19 +160,21 @@
   }
 
   let timer
+  const reset = () => { input.value = ''; group.value = ''; apply() }
+  group.addEventListener('change', apply)
   input.addEventListener('input', apply)
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; apply() }
     if (e.key === 'Enter' && visible.length === 1) show(visible[0])
   })
   clear.addEventListener('click', () => { input.value = ''; apply(); input.focus() })
-  $('.reset').addEventListener('click', () => { input.value = ''; apply(); input.focus() })
+  $('.reset').addEventListener('click', () => { reset(); input.focus() })
   grid.addEventListener('click', (e) => {
     const tile = e.target.closest('.tile')
     if (tile) show(icons[tile.dataset.n])
   })
   dice.addEventListener('click', () => {
-    if (!visible.length) { input.value = ''; apply() }
+    if (!visible.length) reset()
     const pick = random()
     dice.classList.add('rolling')
     clearTimeout(timer)
@@ -175,6 +201,6 @@
     }
   })
 
-  input.value = new URLSearchParams(location.search).get('q') || ''
+  input.value = params.get('q') || ''
   apply()
 })()

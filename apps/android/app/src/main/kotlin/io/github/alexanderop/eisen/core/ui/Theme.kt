@@ -47,8 +47,6 @@ object EisenColors {
     val Warn = Color(0xFFFFB020)
     /** The rest of an interval timer: calm, and told apart from work across the room. */
     val Rest = Color(0xFF5BC8FF)
-    /** Pale ground for the exercise images, which are dark on transparent. */
-    val Tile = Color(0xFFECEEF1)
 }
 
 private fun schemeOf(accent: Accent) = darkColorScheme(

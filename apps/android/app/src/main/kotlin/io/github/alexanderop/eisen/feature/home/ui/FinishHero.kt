@@ -77,8 +77,7 @@ internal fun FinishHero(highlight: FinishHighlight, poster: Boolean = false) {
                     alpha = .3f + .7f * reveal.value
                 }
                 if (image != null) {
-                    val filter = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1.38f, 1.38f, 1.38f, 1f) }) }
-                    Image(image, null, art, colorFilter = filter)
+                    Image(image, null, art)
                 } else Icon(sportIcon(highlight.sport), null, art.padding(30.dp), tint = accent)
             }
         }

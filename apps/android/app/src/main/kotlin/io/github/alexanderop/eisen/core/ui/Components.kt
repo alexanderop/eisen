@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -204,19 +205,16 @@ fun exerciseBitmap(image: String?): ImageBitmap? {
     }
 }
 
-/**
- * A small square picture of an exercise for lists. The images are dark equipment on a
- * transparent background, so they sit on a pale tile. Without an image it shows the first letter.
- */
+/** A list thumbnail, or the first letter for a custom exercise. */
 @Composable
 fun ExerciseTile(image: String?, name: String, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     val bitmap = exerciseBitmap(image)
     Box(
-        modifier.size(size).clip(RoundedCornerShape(10.dp)).background(if (bitmap != null) EisenColors.Tile else EisenColors.Muted),
+        modifier.size(size).clip(RoundedCornerShape(10.dp)).background(if (bitmap != null) EisenColors.Card else EisenColors.Muted),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {
-            Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.padding(3.dp))
+            Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(1.dp))
         } else {
             Text(name.take(1).uppercase(), color = EisenColors.MutedForeground, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.4f).sp)
         }
@@ -228,7 +226,7 @@ fun ExerciseTile(image: String?, name: String, modifier: Modifier = Modifier, si
 fun ExerciseBanner(image: String?, modifier: Modifier = Modifier) {
     val bitmap = exerciseBitmap(image) ?: return
     Box(
-        modifier.fillMaxWidth().aspectRatio(16f / 7f).clip(RoundedCornerShape(12.dp)).background(EisenColors.Tile),
+        modifier.fillMaxWidth().aspectRatio(16f / 7f).clip(RoundedCornerShape(12.dp)).background(EisenColors.Card),
         contentAlignment = Alignment.Center,
     ) {
         Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.padding(8.dp))

@@ -134,8 +134,9 @@ class DomainTest {
         assertEquals(listOf(WarmupSet(20.0, 5, 2), WarmupSet(25.0, 2, 1)), warmupSets(30.0, 20.0, 2.5))
     }
 
-    @Test fun `catalog has unique ids and an image file for every exercise`() {
+    @Test fun `catalog has unique ids and a distinct image file for every exercise`() {
         assertEquals(CATALOG.size, CATALOG.map { it.id }.toSet().size)
+        assertEquals(CATALOG.size, CATALOG.map { it.image }.toSet().size)
         val folder = java.io.File("../../web/src/assets/exercises")
         for (exercise in CATALOG) {
             val file = java.io.File(folder, "${exercise.image}.webp")
