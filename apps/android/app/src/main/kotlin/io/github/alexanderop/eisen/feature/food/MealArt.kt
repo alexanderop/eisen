@@ -17,7 +17,7 @@ enum class MealArt(val key: String, val label: String) {
     BAR_MILK("bar_milk", "Bar & milk"),
     BAR_CUPS("bar_cups", "Bar & peanut cups"),
     BERRY_PUDDING("berry_pudding", "Pudding & berries"),
-    OATS("oats", "Oats with milk"),
+    OATS("oats", "Oats with Milk"),
     CHICKEN_RICE("chicken_rice", "Chicken & rice"),
     SKYR("skyr", "Skyr bowl"),
     TOMATO_PASTA("tomato_pasta", "Tomato pasta"),
@@ -159,14 +159,54 @@ private val porridgeExtras = toppings + setOf(MILK, WATER)
 private val skyrExtras = toppings + OAT
 private val shakeExtras = toppings + setOf(MILK, WATER, OAT, COFFEE, POWDER)
 
+fun mealExtras(art: MealArt, items: List<MealItem>, icon: (MealItem) -> FoodIcon): String? {
+    val base = when (art) {
+        MealArt.OATS -> setOf(OAT, CHOCOLATE_OAT, MILK)
+        MealArt.CHICKEN_RICE -> setOf(CHICKEN, RICE)
+        MealArt.SKYR -> setOf(SKYR)
+        MealArt.EGG_TOAST -> setOf(EGG, BREAD)
+        MealArt.PROTEIN_SHAKE -> setOf(POWDER, MILK, WATER)
+        else -> return null
+    }
+    val extras = items.mapNotNull { item ->
+        val picture = icon(item)
+        val kind = ingredient(item.name, picture.family ?: picture)
+        val text = normalName(item.name)
+        when {
+            kind in base -> null
+            "ahornsirup" in text || "maple syrup" in text -> "Maple Syrup"
+            kind == BERRY -> "Berries"
+            kind == PEANUT -> "Peanut Butter"
+            kind == BANANA -> "Banana"
+            kind == COCOA -> "Chocolate"
+            kind == POWDER -> "Protein Powder"
+            "honig" in text -> "Honey"
+            else -> item.name.substringBefore(',').take(24)
+        }
+    }.distinct().sorted()
+    return when (extras.size) {
+        0 -> null
+        1 -> extras.first()
+        2 -> extras.joinToString(" & ")
+        3 -> "${extras[0]}, ${extras[1]} & ${extras[2]}"
+        else -> "${extras[0]}, ${extras[1]} + ${extras.size - 2} more"
+    }
+}
+
 /** Match the whole group, including optional sides. A timestamp alone is never evidence of a dish. */
 fun recognizeMeal(items: List<MealItem>, icon: (MealItem) -> FoodIcon = { guessIcon(it.name) ?: FoodIcon.PLATE }): MealArt? {
-    if (items.size !in 2..MAX_PLATE_ITEMS) return null
+    if (items.size < 2) return null
     val kinds = items.map { item ->
         val picture = icon(item)
         ingredient(item.name, picture.family ?: picture)
     }
     val foods = kinds.toSet()
+    // A named porridge keeps its recipe. Rolled oats and milk are a base even with unfamiliar toppings.
+    if (MILK in foods && items.indices.any { i ->
+            (kinds[i] == OAT || kinds[i] == CHOCOLATE_OAT) &&
+                (!items[i].name.contains("porridge", ignoreCase = true) || items[i].name.contains("haferflocken", ignoreCase = true))
+        }) return MealArt.OATS
+    if (items.size > MAX_PLATE_ITEMS) return null
     if (UNKNOWN in foods || foods.size < 2) return null
     fun fits(vararg required: Ingredient, extras: Set<Ingredient> = emptySet()) =
         required.all { it in foods } && foods.all { it in required || it in extras }

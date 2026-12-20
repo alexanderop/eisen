@@ -184,7 +184,7 @@ internal fun confirmText(target: AmountFor, kcal: Int): String = when (target) {
 /** A bottom sheet with a title and a close button, like the workout's. [full]: opens all the way, for the ones that type. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FoodSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun FoodSheet(title: String, onDismiss: () -> Unit, actions: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     val state = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = EisenColors.Card) {
@@ -194,6 +194,7 @@ internal fun FoodSheet(title: String, onDismiss: () -> Unit, content: @Composabl
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            actions()
             FilledTonalIconButton(
                 onClick = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
                 colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.MutedForeground),

@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.food.DiaryChoice
+import io.github.alexanderop.eisen.feature.food.MAX_MEAL_NAME
+import io.github.alexanderop.eisen.feature.food.mealArt
 import io.github.alexanderop.eisen.feature.food.Food
 import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.food.FoodGoal
@@ -182,6 +185,20 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
                 })
             }.only()
         }
+        is Msg.Food.DiaryPreferences -> model.withState {
+            it.copy(settings = it.settings.copy(groupFoods = msg.group, recognizeMeals = msg.recognize))
+        }.only()
+        is Msg.Food.EditGroup -> {
+            val choice = DiaryChoice(name = msg.name?.trim()?.take(MAX_MEAL_NAME)?.ifBlank { null }, picture = mealArt(msg.picture)?.key)
+            changeDiary(model, msg.ids, "Meal updated") { choice.takeUnless { it == DiaryChoice() } }
+        }
+        is Msg.Food.Separate -> {
+            if (msg.selected.isEmpty() || !msg.ids.containsAll(msg.selected)) return model.only()
+            changeDiary(model, msg.ids, if (msg.selected.size == 1) "Ingredient separated" else "Ingredients separated") {
+                if (it.id in msg.selected) DiaryChoice(separate = true) else it.diary
+            }
+        }
+        Msg.Food.UndoGroup -> model.restoreChoices(model.undo.diaryChoices).undo { it.copy(diaryChoices = emptyMap()) }.only()
         is Msg.Food.DeleteGroup -> {
             val group = openFoodDay(model)?.groups?.firstOrNull { it.entries.map(FoodEntry::id) == msg.ids }
                 ?: return model.only()
@@ -383,7 +400,7 @@ private fun confirmAmount(model: Model, env: Env, today: String): Next {
             val at = timeOf(old, sheet.minute, env)
             // Only its time changed: it keeps the numbers it was logged with, also when its food was edited since.
             val changed = if (sheet.amount == old.amount) old.copy(at = at)
-                else entryOf(sheet.food, sheet.amount, old.id, at, old.day).copy(name = old.name, foodId = old.foodId, unit = old.unit, daily = old.daily)
+                else entryOf(sheet.food, sheet.amount, old.id, at, old.day).copy(name = old.name, foodId = old.foodId, unit = old.unit, daily = old.daily, diary = old.diary)
             closed.withState { state -> state.copy(foodLog = state.foodLog.map { if (it.id == target.id) changed else it }) }.only()
         }
         is AmountFor.OnPlate -> {
@@ -396,6 +413,20 @@ private fun confirmAmount(model: Model, env: Env, today: String): Next {
 /** When [entry] was eaten once its time of day is set to [minute]: on its own day, so it has a time from then on. */
 private fun timeOf(entry: FoodEntry, minute: Int?, env: Env): Long =
     if (minute == null || minute == entryMinute(entry, env.zone)) entry.at else atOfDay(entry.day, minute, env.zone) ?: entry.at
+
+private fun Model.restoreChoices(choices: Map<String, DiaryChoice?>): Model = withState { state ->
+    state.copy(foodLog = state.foodLog.map { if (it.id in choices) it.copy(diary = choices[it.id]) else it })
+}
+
+private fun changeDiary(model: Model, ids: List<String>, text: String, choice: (FoodEntry) -> DiaryChoice?): Next {
+    val group = openFoodDay(model)?.groups?.firstOrNull { it.entries.size > 1 && it.entries.map(FoodEntry::id) == ids }
+        ?: return model.only()
+    val before = group.entries.associate { it.id to it.diary }
+    val after = group.entries.associate { it.id to choice(it) }
+    if (before == after) return model.only()
+    return model.restoreChoices(after).undo { it.copy(diaryChoices = before) } and
+        listOf(Cmd.Ui(UiEvent.Snackbar(text, actionLabel = "Undo", onAction = Msg.Food.UndoGroup, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR)))
+}
 
 private fun deleteEntries(model: Model, ids: Set<String>): Next {
     val deleted = model.state.foodLog.mapIndexedNotNull { index, entry ->
@@ -438,7 +469,7 @@ private fun saveQuick(model: Model, msg: Msg.Food.SaveQuick, env: Env, today: St
         AmountFor.Plate -> plateAfter(PlateEvent.Put(listOf(quickPlateItem(msg.kcal, msg.protein, msg.name, env.newId()))), closed, env)
         is AmountFor.Entry -> {
             val old = model.state.foodLog.firstOrNull { it.id == target.id } ?: return closed.only()
-            val changed = quickEntry(msg.kcal, msg.protein, msg.name, old.id, timeOf(old, msg.minute, env), old.day).copy(daily = old.daily)
+            val changed = quickEntry(msg.kcal, msg.protein, msg.name, old.id, timeOf(old, msg.minute, env), old.day).copy(daily = old.daily, diary = old.diary)
             closed.withState { state -> state.copy(foodLog = state.foodLog.map { if (it.id == target.id) changed else it }) }.only()
         }
         is AmountFor.OnPlate -> {

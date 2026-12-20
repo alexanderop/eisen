@@ -10,6 +10,9 @@ import io.github.alexanderop.eisen.core.ui.ChipLabelMax
 import io.github.alexanderop.eisen.core.ui.scrollFade
 import io.github.alexanderop.eisen.core.ui.largeText
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import io.github.alexanderop.eisen.feature.food.mealArt
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.CircleShape
@@ -271,9 +274,9 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     val editTime: (() -> Unit)? = if (picking) null else ({ editingIds = group.entries.map(FoodEntry::id) })
                     Column(Modifier.animateItem().clip(shape).background(EisenColors.Card)) {
                         if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                        if (single != null && group.minute != null) {
-                            SwipeToDelete(single.name, onDelete = { dispatch(Msg.Food.DeleteEntry(single.id)) }) {
-                                EntryRow(single, entryIcon(model, single), clockLabel(group.minute), picking, single.id in picked,
+                        if (single != null && (group.minute != null || single.diary?.separate == true || !model.state.settings.groupFoods)) {
+                            SwipeEntry(single.name, onSwipe = { dispatch(Msg.Food.DeleteEntry(single.id)) }) {
+                                EntryRow(single, entryIcon(model, single), group.minute?.let { clockLabel(it) } ?: "No time", picking, single.id in picked,
                                     onPick = { pick(listOf(single.id), it) }, onOpen = { dispatch(Msg.Food.OpenEntry(single.id)) }, onTime = editTime)
                             }
                         } else {
@@ -320,7 +323,10 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         dispatch(Msg.Food.OpenDailies)
     })
     if (manage) ManageFood(model, picking, copy.takeIf { suggestions.isNotEmpty() },
-        onPatterns = { manage = false; patternsOpen = true }, onWeek = { manage = false; weekly = true }, close = { manage = false }) { manage = false; dispatch(it) }
+        onPatterns = { manage = false; patternsOpen = true }, onWeek = { manage = false; weekly = true }, close = { manage = false }) {
+        if (it !is Msg.Food.DiaryPreferences) manage = false
+        dispatch(it)
+    }
     if (weekly) FoodSheet("Weekly check-in", { weekly = false }) {
         if (review != null) CheckInCard(review, model.state.settings.unit) { weekly = false; dispatch(it) }
         val week = foodWeek(model)
@@ -514,18 +520,65 @@ private fun Bar(label: String, value: Double, goal: Double?, text: String, displ
     }
 }
 
-private fun groupLook(model: Model, group: TimeGroup): MealLook =
-    if (group.minute == null) MealLook(counted(group.entries.size, "food"), null, MEAL_ICON)
-    else mealLook(model, group.entries.map(::mealItemOf))
+private fun groupLook(model: Model, group: TimeGroup): MealLook {
+    val automatic = if (group.minute == null) MealLook(counted(group.entries.size, "food"), null, MEAL_ICON)
+        else mealLook(model, group.entries.map(::mealItemOf))
+    val choice = group.entries.firstNotNullOfOrNull { it.diary } ?: return automatic
+    return automatic.copy(title = choice.name ?: automatic.title, art = mealArt(choice.picture) ?: automatic.art)
+}
+
+private enum class GroupAction(val label: String) {
+    RENAME("Rename meal"), PICTURE("Change picture"), SEPARATE("Separate ingredients"), ALL("Ungroup all")
+}
 
 @Composable
 private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispatch: (Msg) -> Unit) {
     val look = groupLook(model, group)
     val ids = group.entries.map { it.id }
-    FoodSheet(look.title, close) {
+    val choice = group.entries.firstNotNullOfOrNull { it.diary }
+    var menu by remember { mutableStateOf(false) }
+    var action by rememberSaveable { mutableStateOf<GroupAction?>(null) }
+    var selected by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var name by rememberSaveable { mutableStateOf(look.title) }
+    var picture by rememberSaveable { mutableStateOf(choice?.picture) }
+    FoodSheet(action?.label ?: look.title, close, actions = {
+        if (action == null && ids.size > 1) Box {
+            IconButton(onClick = { menu = true }) { Icon(More, "Manage meal") }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                for (option in GroupAction.entries) DropdownMenuItem(text = { Text(option.label) }, onClick = {
+                    menu = false
+                    if (option == GroupAction.ALL) dispatch(Msg.Food.Separate(ids, ids.toSet())) else action = option
+                })
+            }
+        }
+    }) {
+        if (action != null) {
+            if (action == GroupAction.SEPARATE) {
+                Text("Choose foods to show separately. Times and nutrition stay the same.")
+                Column(Modifier.clip(RowShape)) {
+                    for (entry in group.entries) EntryRow(entry, entryIcon(model, entry), null, true, entry.id in selected,
+                        { selected = if (it) selected + entry.id else selected - entry.id }, {})
+                }
+                PrimaryButton("Separate ${counted(selected.size, "ingredient")}", enabled = selected.isNotEmpty()) {
+                    dispatch(Msg.Food.Separate(ids, selected.toSet()))
+                }
+            } else {
+                Text("Only this diary entry will change.", color = EisenColors.MutedForeground)
+                if (action == GroupAction.RENAME) {
+                    NameField(name) { name = it }
+                    TextButton(onClick = { dispatch(Msg.Food.EditGroup(ids, null, choice?.picture)) }) { Text("Use automatic name") }
+                } else ChooseMealPicture(mealLook(model, group.entries.map(::mealItemOf)), picture) { picture = it }
+                PrimaryButton("Save changes", enabled = name.isNotBlank()) {
+                    dispatch(Msg.Food.EditGroup(ids, if (action == GroupAction.RENAME) name else choice?.name, picture))
+                }
+            }
+            SecondaryButton("Cancel") { action = null; selected = emptyList(); name = look.title; picture = choice?.picture }
+            return@FoodSheet
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MealPicture(look, 64.dp)
             Column {
+                look.extras?.let { Text(it, color = EisenColors.MutedForeground) }
                 Text("${kcalText(group.totals.kcal)} kcal · ${gramsText(group.totals.protein)} protein", fontWeight = FontWeight.Bold)
                 Text(listOfNotNull(openFoodDay(model)?.title, group.minute?.let { clockLabel(it) }).joinToString(" · "), color = EisenColors.MutedForeground)
             }
@@ -534,7 +587,9 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
         Column(Modifier.clip(RowShape).background(EisenColors.Muted)) {
             group.entries.forEachIndexed { index, entry ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                EntryRow(entry, entryIcon(model, entry), null, false, false, {}, { dispatch(Msg.Food.OpenEntry(entry.id)) })
+                SwipeEntry(entry.name, separate = true, onSwipe = { dispatch(Msg.Food.Separate(ids, setOf(entry.id))) }) {
+                    EntryRow(entry, entryIcon(model, entry), null, false, false, {}, { dispatch(Msg.Food.OpenEntry(entry.id)) })
+                }
             }
         }
         if (model.state.meals.size < MAX_MEALS) SecondaryButton("Save as meal") { dispatch(Msg.Food.NewMealOf(ids)) }
@@ -565,6 +620,7 @@ private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, onTime: ((
         MealPicture(look, rowIconSize()?.let { 48.dp })
         Column(Modifier.weight(1f)) {
             Text(look.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            look.extras?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             Text("$time · ${gramsText(group.totals.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)
             if (stacked) {
                 DiaryCalories(group.totals.kcal)
@@ -610,7 +666,7 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: B
         Column(Modifier.weight(1f)) {
             Text(entry.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
             val line = listOfNotNull(time, "Daily".takeIf { entry.daily != null }, amount).joinToString(" · ")
-            val detail = if (time == null) listOf(line, "Edit").filter { it.isNotEmpty() }.joinToString(" · ")
+            val detail = if (picking) line else if (time == null) listOf(line, "Edit").filter { it.isNotEmpty() }.joinToString(" · ")
                 else listOfNotNull(time, "Daily".takeIf { entry.daily != null }, "${gramsText(entry.protein)} protein").joinToString(" · ")
             if (detail.isNotEmpty()) Text(detail, color = EisenColors.MutedForeground, fontSize = 13.sp)
             if (largeText()) DiaryCalories(entry.kcal)
@@ -779,6 +835,7 @@ private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onPatte
     val weight = weightCard(model)
     val count = model.state.dailies.count { it.on }
     FoodSheet("Manage food", close) {
+        val settings = model.state.settings
         Column(Modifier.clip(RowShape).background(EisenColors.Muted)) {
             ManageRow("Daily targets", targets.joinToString(" · ").ifEmpty { "Set calories and protein" }, TargetIcon) { dispatch(Msg.Food.OpenGoal) }
             ManageRow("Saved meals", "${model.state.meals.size} saved", SaveIcon) { dispatch(Msg.Food.OpenMeals) }
@@ -794,6 +851,25 @@ private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onPatte
             MenuItem("Copy day as Markdown", Copy) { dispatch(Msg.Food.CopyDay) }
             MenuItem("Food data", Info) { dispatch(Msg.Food.OpenCredit) }
         }
+        Text("Diary preferences", fontWeight = FontWeight.Bold)
+        DiarySwitch("Automatically group foods", "Show foods logged within 30 minutes as one meal.", settings.groupFoods) {
+            dispatch(Msg.Food.DiaryPreferences(it, settings.recognizeMeals))
+        }
+        DiarySwitch("Recognize meal names", "Suggest a name and picture from the ingredients.", settings.recognizeMeals) {
+            dispatch(Msg.Food.DiaryPreferences(settings.groupFoods, it))
+        }
+    }
+}
+
+@Composable
+private fun DiarySwitch(title: String, detail: String, checked: Boolean, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(detail, color = EisenColors.MutedForeground, fontSize = 13.sp)
+        }
+        Switch(checked, onCheckedChange = null)
     }
 }
 
@@ -863,11 +939,13 @@ internal fun ButtonLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Swiping an entry to the left deletes it, with Undo in the snackbar. It takes 40% of the width or a fling, so a
+ * A left swipe separates an ingredient inside a meal or deletes a standalone entry. Both offer Undo. It takes 40% of the width or a fling, so a
  * sloppy scroll deletes nothing. TalkBack gets the same as an action.
  */
 @Composable
-private fun SwipeToDelete(name: String, onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun SwipeEntry(name: String, separate: Boolean = false, onSwipe: () -> Unit, content: @Composable () -> Unit) {
+    val action = if (separate) "Separate" else "Delete"
+    val ink = if (separate) MaterialTheme.colorScheme.onPrimary else OnDestructive
     // Not saved: an entry brought back by Undo comes back as a row, not as a swiped-away one.
     val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold = { it * 0.4f }) }
     SwipeHaptics(state)
@@ -876,19 +954,19 @@ private fun SwipeToDelete(name: String, onDelete: () -> Unit, modifier: Modifier
         backgroundContent = {
             if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
                 Row(
-                    Modifier.fillMaxSize().clip(RowShape).background(EisenColors.Destructive).padding(horizontal = 24.dp),
+                    Modifier.fillMaxSize().clip(RowShape).background(if (separate) MaterialTheme.colorScheme.primary else EisenColors.Destructive).padding(horizontal = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Trash, contentDescription = null, tint = OnDestructive)
-                    Text("Delete", color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    if (!separate) Icon(Icons.Trash, contentDescription = null, tint = ink)
+                    Text(action, color = ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         },
-        modifier = modifier.semantics { customActions = listOf(CustomAccessibilityAction("Delete $name") { onDelete(); true }) },
+        modifier = Modifier.semantics { customActions = listOf(CustomAccessibilityAction("$action $name") { onSwipe(); true }) },
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
-        onDismiss = { onDelete() },
+        onDismiss = { onSwipe() },
     ) {
         content()
     }

@@ -83,7 +83,7 @@ fun entriesOfMeal(meal: Meal, first: String, at: Long, day: String): List<FoodEn
 
 /** The entries of another day copied onto [day]: the same foods and numbers, new ids, logged [at]. */
 fun copiedEntries(entries: List<FoodEntry>, first: String, at: Long, day: String): List<FoodEntry> =
-    entries.zip(entryIds(first, entries.size)) { entry, id -> entry.copy(id = id, at = at, day = day) }
+    entries.zip(entryIds(first, entries.size)) { entry, id -> entry.copy(id = id, at = at, day = day, diary = null) }
 
 /**
  * A name for a new meal by the [hour] it is made at (0 to 23): Breakfast before 11, Lunch before 15, a Snack before

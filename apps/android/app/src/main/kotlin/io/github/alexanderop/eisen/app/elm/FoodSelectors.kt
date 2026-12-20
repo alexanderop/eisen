@@ -68,7 +68,7 @@ fun foodDay(model: Model, day: String): FoodDay {
     val goal = model.state.foodGoal.copy(kcal = goalOfDay(model.state, day).first)
     val bonus = if (goal.kcal != null) model.state.workoutBonuses[day] ?: 0 else 0
     return FoodDay(day, dayTitle(day, now), entries, totalsOf(entries), goal,
-        isPastOrToday(dayAfter(day), now), timeline(entries, model.zone), bonus)
+        isPastOrToday(dayAfter(day), now), timeline(entries, model.zone, model.state.settings.groupFoods), bonus)
 }
 
 /** The day the Food screen shows, while it is open. */
@@ -184,6 +184,7 @@ fun canSaveMeal(model: Model): Boolean = openFoodDay(model)?.entries?.isNotEmpty
  */
 fun suggestedMealName(model: Model, entries: List<FoodEntry> = emptyList()): String {
     if (entries.size > 1 && timeline(entries, model.zone).singleOrNull()?.minute != null) {
+        entries.map { it.diary?.name }.distinct().singleOrNull()?.let { return it }
         val look = mealLook(model, entries.map(::mealItemOf), null)
         if (look.art != null && model.state.meals.none { it.name.equals(look.title, ignoreCase = true) }) return look.title
     }

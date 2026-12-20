@@ -22,16 +22,19 @@ data class TimeGroup(val minute: Int?, val entries: List<FoodEntry>, val totals:
  * group before it joins that group. Entries without a time of their own are one group at the end. Every entry is in
  * exactly one group, so the groups add up to the day.
  */
-fun timeline(entries: List<FoodEntry>, zone: ZoneId): List<TimeGroup> {
+fun timeline(entries: List<FoodEntry>, zone: ZoneId, groupFoods: Boolean = true): List<TimeGroup> {
     val (timed, untimed) = entries.partition { hasTime(it, zone) }
     val groups = mutableListOf<MutableList<Pair<Int, FoodEntry>>>()
     for (pair in timed.map { minuteOfDay(it.at, zone) to it }.sortedWith(compareBy<Pair<Int, FoodEntry>> { it.first }.thenBy { it.second.at })) {
         val last = groups.lastOrNull()
         if (last != null && pair.first - last.first().first <= GROUP_MINUTES) last += pair else groups += mutableListOf(pair)
     }
-    val timedGroups = groups.map { group -> TimeGroup(group.first().first, group.map { it.second }, totalsOf(group.map { it.second })) }
-    val noTime = untimed.sortedBy { it.at }.takeIf { it.isNotEmpty() }?.let { TimeGroup(null, it, totalsOf(it)) }
-    return timedGroups + listOfNotNull(noTime)
+    // Split inside each original window so separating its first food cannot pull in a later meal.
+    fun split(window: List<FoodEntry>): List<TimeGroup> {
+        val parts = window.groupBy { if (!groupFoods || it.diary?.separate == true) it.id else null }
+        return parts.values.map { TimeGroup(entryMinute(it.first(), zone), it, totalsOf(it)) }
+    }
+    return groups.flatMap { group -> split(group.map { it.second }) } + split(untimed.sortedBy { it.at })
 }
 
 /** A minute of the day as "07:30". */

@@ -87,7 +87,7 @@ internal fun MealSheets(model: Model, sheet: MealSheet, dispatch: (Msg) -> Unit,
 }
 
 @Composable
-private fun NameField(name: String, onName: (String) -> Unit) {
+internal fun NameField(name: String, onName: (String) -> Unit) {
     OutlinedTextField(
         value = name,
         onValueChange = { onName(it.take(MAX_MEAL_NAME)) },
@@ -109,7 +109,7 @@ private fun PickSheet(model: Model, sheet: MealSheet.Pick, dispatch: (Msg) -> Un
     val others = entries.filter { it.id !in sheet.picked }
     var typedName by rememberSaveable { mutableStateOf<String?>(null) }
     val name = typedName ?: suggestedMealName(model, picked)
-    var picture by rememberSaveable { mutableStateOf<String?>(null) }
+    var picture by rememberSaveable { mutableStateOf(picked.map { it.diary?.picture }.distinct().singleOrNull()) }
     val totals = totalsOf(picked)
     FoodSheet("New meal", close) {
         ChooseMealPicture(mealLook(model, picked.map(::mealItemOf), null), picture) { picture = it }

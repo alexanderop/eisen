@@ -66,6 +66,10 @@ data class Food(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val pictureOrigin: PictureOrigin? = null,
 )
 
+/** A correction to this occurrence in the diary. Never changes the underlying product. */
+@Serializable
+data class DiaryChoice(val separate: Boolean = false, val name: String? = null, val picture: String? = null)
+
 /**
  * Something eaten. Its numbers are its own, worked out when it was logged: editing or deleting its food
  * later changes none of them. [foodId] is null for a quick entry of calories, which has no [amount].
@@ -88,6 +92,7 @@ data class FoodEntry(
     val at: Long,
     val day: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val daily: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val diary: DiaryChoice? = null,
 )
 
 /**
@@ -167,6 +172,7 @@ private fun grams(value: Double): Double = round1(finite(value).coerceIn(0.0, MA
 
 /** [entry] in its limits, for a file written by hand or by an older build. */
 fun entryWithin(entry: FoodEntry): FoodEntry = entry.copy(
+    diary = entry.diary?.let { it.copy(name = it.name?.trim()?.take(MAX_MEAL_NAME)?.ifBlank { null }, picture = mealArt(it.picture)?.key) },
     name = entry.name.trim().take(MAX_FOOD_NAME).ifEmpty { QUICK_NAME },
     amount = amountWithin(entry.amount),
     kcal = entry.kcal.coerceIn(0, MAX_ENTRY_KCAL),

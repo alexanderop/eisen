@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.app.state.AppState
+import io.github.alexanderop.eisen.feature.food.DiaryChoice
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingPlan
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingRound
 import io.github.alexanderop.eisen.feature.workout.Change
@@ -431,6 +432,7 @@ data class Undo(
     val deletedWod: DeletedWod? = null,
     val deletedOwn: DeletedOwn? = null,
     /** One diary entry or a whole meal removed together. */
+    val diaryChoices: Map<String, DiaryChoice?> = emptyMap(),
     val deletedFoodEntries: List<DeletedFoodEntry> = emptyList(),
     /** The id of the entry the last tap on "Again" logged. */
     val againEntry: String? = null,

@@ -9,6 +9,13 @@ import java.io.File
 
 class MealArtTest {
     private val model = Model(freshState())
+    @Test fun oatsKeepTheirBaseWithExtraIngredients() {
+        val bowl = items("Haferflocken glutenfrei", "Beeren-Mischung", "Laktosefreie H-Milch", "Ahornsirup")
+        assertEquals("Oats with Milk", mealLook(model, bowl).title)
+        assertEquals("Berries & Maple Syrup", mealLook(model, bowl.reversed()).extras)
+        assertEquals(MealArt.OATS, recognizeMeal(items("Milk", "Oats", "Whey")))
+        assertEquals(MealArt.OATS, recognizeMeal(bowl.reversed() + items("Mystery topping")))
+    }
     private fun items(vararg names: String) = names.map { MealItem(it, it, 100.0, kcal = 100) }
 
     @Test fun shakeFlavoursAndMixersWorkInEitherOrder() {
@@ -19,7 +26,7 @@ class MealArtTest {
             MealArt.BERRY_SHAKE to listOf("Milk", "Whey isolate", "Strawberries"),
             MealArt.PEANUT_SHAKE to listOf("Milk", "Whey", "Peanut butter"),
             MealArt.PROTEIN_COFFEE to listOf("Milk", "Whey", "Coffee"),
-            MealArt.OAT_SHAKE to listOf("Milk", "Whey", "Banana", "Oats"),
+            MealArt.OAT_SHAKE to listOf("Water", "Whey", "Banana", "Oats"),
             MealArt.BANANA_SHAKE to listOf("Milch", "Eiweißpulver", "Banane"),
         )
         for ((art, names) in cases) {
@@ -53,7 +60,7 @@ class MealArtTest {
             "Crispies & milk" to listOf("Rühl’s Protein Crispies", "Milch 1,5 %"),
             "Peanut butter oats" to listOf("Haferporridge", "Erdnussmus", "Beeren", "Milch"),
             "Chocolate porridge" to listOf("Schokoporridge", "Peanut butter", "Heidelbeeren", "Milch"),
-            "Chocolate porridge" to listOf("Oats", "Cocoa", "Milk", "Peanut butter"),
+            "Oats with Milk" to listOf("Oats", "Cocoa", "Milk", "Peanut butter"),
             "Skyr with fruit" to listOf("Skyr Pfirsich-Maracuja", "Mandarinen", "Mandelmus"),
             "Skyr bowl" to listOf("Skyr Himbeer-Cranberry", "Beeren", "Erdnussbutter"),
             "Milchreis & pudding" to listOf("Ehrmann High Protein Pudding", "Zimt Milchreis", "Beeren", "Honig"),

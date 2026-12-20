@@ -233,7 +233,9 @@ eisenctl wait "Put .* on the plate" && eisenctl tap "Put .* on the plate" 1 && e
 eisenctl tap "Log .* kcal" && eisenctl wait "Logged 3 foods" && eisenctl tap "[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 3 foods, .* kcal"
 eisenctl has "$usual, [0-9.]+ (g|ml), [0-9,]+ kcal" "Ingredients" && eisenctl shot 14-timeline
 for i in 1 2 3; do eisenctl visible "Save as meal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Save as meal" && eisenctl scroll up
+eisenctl visible "Save as meal"
+# Dragging down at the top dismisses the sheet. Scroll back only if the ingredient is out of view.
+if ! eisenctl visible "$usual, [0-9.]+ (g|ml), [0-9,]+ kcal" 2> /dev/null; then eisenctl scroll up; fi
 jq -e --arg usual "$usual" '(.foodLog | length == 115) and (.foodLog[112:] | map(.name) | index($usual) != null) and ([.foodLog[112:][].at] | unique | length == 1)' "$(eisenctl state 15-state)"
 eisenctl tap "$usual, [0-9.]+ (g|ml), [0-9,]+ kcal" && eisenctl wait "Save changes" && eisenctl tap "Time [0-9]{1,2}:[0-9]{2}(.[AP]M)?" && eisenctl wait "Select time"
 # Choose an hour six hours away, keeping the current AM/PM half when applicable.
