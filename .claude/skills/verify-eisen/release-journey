@@ -100,6 +100,14 @@ wait "Log 1 food · .* kcal"
 tap "Log 1 food · .* kcal"
 wait "Logged 1 food"
 shot 08-logged
+wait "Nutrient sources"
+tap "Nutrient sources"
+wait "7 days"
+tap "30 days"
+wait "Carbs"
+shot 08b-sources
+tap "Close"
+wait "Manage"
 
 # A photo of a label: its way in here, the photo picker and ML Kit reading it on the phone.
 tap "\+ Add food"

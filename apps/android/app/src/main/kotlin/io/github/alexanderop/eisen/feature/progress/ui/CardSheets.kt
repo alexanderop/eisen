@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.ui.*
+import io.github.alexanderop.eisen.feature.food.ui.SourceDetail
 
 /** Snapshot taken on click, before a lazy row can scroll off screen. */
 internal class CardOrigin {
@@ -134,7 +135,11 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
                 }
             }
         }
-        key(card.key) {
+        val sources = card.sources
+        if (sources != null) {
+            SourceDetail(model, sources.mix.daily.last().first.toString(), sources.nutrient) { choice = it.key }
+            Text("Today cards always show the last 7 days.", color = EisenColors.MutedForeground)
+        } else key(card.key) {
             when {
                 steps -> StepHistory(model, card, dispatch, log = { entryDay = it }, goal = { editGoal = true })
                 card.mix != null -> MixDetail(card, card.mix)

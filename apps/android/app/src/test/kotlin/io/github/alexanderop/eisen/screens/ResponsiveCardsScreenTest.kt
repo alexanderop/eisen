@@ -57,6 +57,20 @@ class ResponsiveCardsScreenTest {
         has("Log Apple again", "Milk, 2% fat", "Total protein")
     }
 
+    @Test @Fixture("food-weight")
+    fun nutrientCardsShowThreeTwoOrOneSourcesAndOpenTheSameBreakdown() = with(app.screen) {
+        row("protein-sources")
+        inView("Protein sources", "Dinner", "Lunch", "Breakfast", "Last 7 days")
+        row("protein-sources", "steps")
+        inView("Dinner", "Lunch", "Steps")
+        gone("Breakfast")
+        row("protein-sources", "steps", "sessions")
+        inView("Dinner", "39%", "Last 7 days")
+        gone("Lunch")
+        tap("Protein sources")
+        has("Dinner", "Lunch", "Breakfast", "Share of total")
+    }
+
     @Test fun comparisonAndTrendKeepTheirExerciseWhenResized() = with(app.screen) {
         row("big-three")
         inView("Heaviest sets · All time", "90 kg × 5", "140 kg × 5")

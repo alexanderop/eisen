@@ -40,12 +40,13 @@ class CardMix(
     val total = parts.sumOf { it.value }
     val slices = if (parts.size <= 4) parts else parts.take(3) + Slice("Other", parts.drop(3).sumOf { it.value })
     // Assign leftover points to the largest remainders so the legend always adds up to 100%.
-    val percentages: List<Int> = run {
+    val percentages = percentagesFor(slices)
+    internal fun percentagesFor(slices: List<Slice>): List<Int> {
         val shares = slices.map { it.value / total * 100 }
         val rounded = shares.map { it.toInt() }.toMutableList()
         val order = shares.indices.sortedByDescending { shares[it] - rounded[it] }
         for (i in order.take(100 - rounded.sum())) rounded[i]++
-        rounded
+        return rounded
     }
 }
 
@@ -56,6 +57,7 @@ data class ProgressCard(
     val insight: TrainingInsight? = null,
     val streakHistory: StreakHistory? = null,
     val averages: List<Double> = emptyList(),
+    val sources: NutrientSources? = null,
 ) {
     val family get() = if (insight?.subject == null) key else key.substringBefore(':')
     val summary get() = when {
@@ -207,8 +209,13 @@ fun progressCards(model: Model): ProgressCards {
         CardPoint(day.date, day.protein?.roundToInt()?.toDouble(), sources =
             meals[day.date.toString()].orEmpty().map { Slice(it.name, it.protein) })
     }
-    val sourceDays = protein.takeLast(7).map { it.date to it.sources }
-    val sources = CardMix(7, sourceDays.flatMap { it.second }, sourceDays)
+    val window = SourceWindow(model, today, 7)
+    val sourceCards = Nutrient.entries.map { nutrient ->
+        val sources = window.sources(nutrient)
+        ProgressCard(nutrient.key, nutrient.title, CardGroup.FOOD, nutrient.unit,
+            "Logged ${nutrient.label.lowercase()} by food over the last 7 days", emptyList(),
+            mix = sources.mix, sources = sources)
+    }
     // A diary may have calories but no macro breakdown. Keep missing readings distinct from logged zeroes.
     fun macro(value: (FoodEntry) -> Double?) = recent.map { day ->
         val values = meals[day.date.toString()].orEmpty().mapNotNull(value)
@@ -250,10 +257,8 @@ fun progressCards(model: Model): ProgressCards {
         ProgressCard("top-foods", "Top 5 foods", CardGroup.FOOD, "",
             "Most frequently eaten foods by days logged in the last 28 days. Ties favor more recent days. Quick calorie entries are excluded.",
             emptyList(), insight = topFoods(state.foodLog, today)),
-        ProgressCard("protein-sources", "Protein sources", CardGroup.FOOD, "g", "Logged protein by food",
-            emptyList(), mix = sources),
         ProgressCard("energy", "Calories", CardGroup.FOOD, "kcal", "Daily energy intake",
             recent.map { CardPoint(it.date, it.kcal?.toDouble()) }, goalOfDay(state, today.toString()).first?.takeIf { it > 0 }),
     )
-    return ProgressCards(cards, state.pinnedToday, state.todayLayout)
+    return ProgressCards(cards + sourceCards, state.pinnedToday, state.todayLayout)
 }

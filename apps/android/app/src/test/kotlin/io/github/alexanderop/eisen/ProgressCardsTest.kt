@@ -43,6 +43,32 @@ class ProgressCardsTest {
         assertEquals(Msg.Home.SetCards(keys.filterNot { it == "time" }), cards.toggle("time"))
     }
 
+    @Test fun sourcesUseTheSelectedDateAndOnlyKnownNutrients() {
+        val end = java.time.LocalDate.of(2026, 11, 24)
+        fun item(offset: Int, name: String, carbs: Double?) = FoodEntry("$offset", name = name,
+            kcal = 100, protein = 10.0, carbs = carbs, at = now, day = end.plusDays(offset.toLong()).toString())
+        val log = listOf(item(-30, "Old", 50.0), item(-29, "Rice", 30.0), item(-6, "Egg", 0.0),
+            item(-2, "rice", 10.0), item(0, "Rice", 20.0), item(0, "Quick kcal", null), item(1, "Tomorrow", 80.0))
+        val data = model.copy(state = model.state.copy(foodLog = log))
+        val week = SourceWindow(data, end, 7)
+        val carbs = week.sources(Nutrient.CARBS)
+        assertEquals(3, carbs.logged)
+        assertEquals(1, carbs.missing)
+        assertEquals(30.0, carbs.mix.total, 0.0)
+        assertEquals("100%", carbs.share(0))
+        assertEquals(listOf(end.minusDays(2) to 10.0, end to 20.0), carbs.breakdown(carbs.mix.parts.single()))
+        assertEquals(400.0, week.sources(Nutrient.CALORIES).mix.total, 0.0)
+        assertEquals(4, week.sources(Nutrient.FAT).missing)
+        assertEquals(60.0, SourceWindow(data, end, 30).sources(Nutrient.CARBS).mix.total, 0.0)
+        assertEquals(20.0, SourceWindow(data, end, 1).sources(Nutrient.CARBS).mix.total, 0.0)
+        val cards = progressCards(data)
+        for (nutrient in Nutrient.entries) {
+            val sources = requireNotNull(cards.byKey.getValue(nutrient.key).sources)
+            assertEquals(if (sources.mix.total > 0) 100 else 0, sources.percentages.sum())
+            assertEquals(7, sources.mix.days)
+        }
+    }
+
     @Test fun proteinSourcesUseDiaryDatesAndKeepSmallSlicesInTheTotal() {
         val foods = listOf("Egg", "egg", "Peas", "Bread", "Milk", "Rice", "Old", "Future")
         val log = foods.mapIndexed { i, food ->
@@ -134,6 +160,7 @@ class ProgressCardsTest {
         assertTrue("duration:B" in results("duration workout b"))
         assertTrue("weight-trend" in results("scale", CardShelf.BODY))
         assertEquals(setOf("protein", "fat", "carbs"), results("macros", CardShelf.FOOD).toSet())
+        assertEquals(Nutrient.entries.map { it.key }, results("nutrient sources", CardShelf.FOOD))
         assertFalse("goal:bench" in results("bench", CardShelf.CHARTS))
         assertTrue(cards.catalog("", CardShelf.TODAY, false).sections.isEmpty())
         assertEquals(listOf(TodaySection.BONUS), cards.catalog("bonus workout", CardShelf.TODAY, true).sections)

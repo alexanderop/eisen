@@ -38,6 +38,7 @@ internal fun ProgressCards.catalog(
                 "weight", "weight-trend" -> "scale weigh in"
                 "protein", "carbs", "fat" -> "nutrition macros"
                 "energy" -> "nutrition kcal"
+                "calorie-sources", "protein-sources", "carb-sources", "fat-sources" -> "nutrient sources foods"
                 "top-foods" -> "top five favorites favourites frequent"
                 "strength-profile" -> "progress comparison balance percentile standards powerlifting"
                 "muscle-sets" -> "heat map heatmap anatomy effort target weekly"

@@ -133,6 +133,7 @@ internal fun todayProgressHeader(empty: Boolean, add: () -> Unit): LazyListScope
 @Composable
 internal fun TodayStat(card: ProgressCard, columns: Int) {
     when {
+        card.sources != null -> SourceCard(card.sources, columns)
         columns > 1 -> CompactStat(card, third = columns == 3)
         card.key == "steps" -> StepsCard(card)
         card.insight != null -> InsightCard(card, card.insight)

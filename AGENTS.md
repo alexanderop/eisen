@@ -37,6 +37,14 @@ when bypasses can be identified reliably. Keep the existing checks.
 - For brainstorming or a prototype request, show the shortest complete flow and let the owner try
   it before building the feature. Include first use, a populated screen and customization where it
   matters. An explicit request to implement is enough to start.
+- For every substantial feature, decide during design what someone would want to see or do on
+  Today. If a card would add little, briefly explain why. Otherwise, design the card alongside
+  its detail screen and show all three sizes in prototypes using the same sample data:
+  - **Full (one card per row)** shows the main result and supporting detail.
+  - **Medium (two per row)** keeps the result and a short comparison or list.
+  - **Simple (three per row)** shows one key result with enough context to understand it.
+  Specify what tapping the card opens and what appears before any data is logged. Check narrow
+  screens and large text. Choose the size from the cards actually sharing the row after wrapping.
 - A push needs a clear destination. If dictation makes it ambiguous, use the agreed destination
   from this conversation or clarify before publishing.
 
