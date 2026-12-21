@@ -57,7 +57,7 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text("Quick actions", Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             if (model.liveMinimised) {
-                Action(Icons.Timer, "Resume session") {
+                Action(Icons.Resume, "Resume session") {
                     open = false
                     dispatch(Msg.Live.Return)
                 }
@@ -68,7 +68,7 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                 val option = visit?.option
                 val routine = nextRoutine(model)
                 when {
-                    active -> Action(Icons.Workouts, "Resume workout") {
+                    active -> Action(Icons.Resume, "Resume workout") {
                         open = false
                         dispatch(Msg.Nav.OpenWorkout)
                     }
@@ -91,15 +91,15 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                             dispatch(Msg.Workout(WorkoutEvent.Start))
                         }
                 }
-                if (!active) Action(Icons.Plus, "Start empty workout") {
+                if (!active) Action(Icons.Workouts, "Start empty workout") {
                     open = false
                     dispatch(Msg.Routines.PickFirst(true))
                 }
-                if (!active) Action(Icons.Timer, "Plan a session") {
+                if (!active) Action(Icons.Plan, "Plan a session") {
                     open = false
                     dispatch(Msg.Activities.Plan)
                 }
-                Action(Icons.Plus, "Log activity") {
+                Action(Icons.Activity, "Log activity") {
                     open = false
                     dispatch(Msg.Activities.Open)
                 }

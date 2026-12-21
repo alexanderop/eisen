@@ -692,7 +692,7 @@ $(echo "$ignored" | cut -c1-160)"
     # it must hold both with it and without it.
     # The scanner: its own screen, or the typed barcode while Play services fetches it, either way put away.
     phone_scan() {
-      go tap "Scan" && sleep 5 && go shot 05-scan && seen && go back && sleep 1
+      go tap "Scan barcode" && sleep 5 && go shot 05-scan && seen && go back && sleep 1
       if "$self" has "Look up" 2> /dev/null; then go back; fi
     }
     # From the label's sheet, a photo of a label through the system's photo picker, read on the phone by ML Kit (its

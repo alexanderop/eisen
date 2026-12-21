@@ -121,7 +121,7 @@ class FoodScreenTest {
         screen.has("Settings")
         screen.has("FOOD TODAY", "2,400 kcal left", "0 / 2,400 kcal", "Protein 0 / 160 g, carbs 0 g, fat 0 g", "Scan", "+ Add food")
         screen.tap("+ Add food")
-        screen.has("COMMON FOODS", "Add food", "Search foods", "Scan", "Banana")
+        screen.has("COMMON FOODS", "Add food", "Search foods", "Scan barcode", "Banana")
         screen.tap("Put Banana on the plate")
         screen.has("Log 1 food · 105 kcal", "Take Banana off the plate")
         screen.tap("Log 1 food · 105 kcal")
@@ -494,7 +494,7 @@ class FoodScreenTest {
         screen.type("oats")
         screen.tap("Put Oats, rolled on the plate")
         screen.tap("Log 2 foods · 573 kcal")
-        screen.has("07:00 · 1 g protein", "10:00, 2 foods, 573 kcal", "10:00 · 60 g protein")
+        screen.has("118 g", "07:00 · 1 g protein", "10:00, 2 foods, 573 kcal", "10:00 · 60 g protein")
         screen.later(10)
 
         // A long press starts picking: the bar at the bottom takes the place of Scan and Add.
@@ -723,8 +723,8 @@ class FoodScreenTest {
         // The photo itself (the picker, ML Kit reading it) is the journey's: Robolectric has neither.
         screen.tab("Food")
         screen.tap("+ Add food")
-        screen.has("Type a barcode", "Label", "New food")
-        screen.tap("Label")
+        screen.has("Type a barcode", "Nutrition label", "New food")
+        screen.tap("Nutrition label")
         screen.has("Photo of the label", "Take a photo", "Choose a photo", "Close")
         screen.tap("Close")
         screen.tap("New food")

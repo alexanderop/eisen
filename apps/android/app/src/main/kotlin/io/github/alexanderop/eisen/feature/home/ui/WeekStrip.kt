@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import androidx.compose.material3.Icon
+import io.github.alexanderop.eisen.core.ui.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +55,7 @@ fun WeekStrip(model: Model, dispatch: (Msg) -> Unit) {
                 Eyebrow("This week", Modifier.padding(end = 8.dp))
                 if (started) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (week.fraction >= 1f) Icon(Icons.Goal, null, Modifier.size(18.dp), tint = EisenColors.Primary)
                         Text(
                             week.value,
                             color = if (week.fraction >= 1f) EisenColors.Primary else EisenColors.Foreground,
@@ -77,7 +80,9 @@ private fun Day(day: TrainingDay) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val dot = Modifier.size(22.dp).clip(CircleShape).background(if (day.trained) EisenColors.Primary else EisenColors.Muted)
         // Today has a rim, trained or not yet.
-        Box(if (day.today) dot.border(2.dp, EisenColors.Foreground, CircleShape) else dot)
+        Box(if (day.today) dot.border(2.dp, EisenColors.Foreground, CircleShape) else dot, contentAlignment = Alignment.Center) {
+            if (day.trained) Icon(Icons.Check, null, Modifier.size(16.dp), tint = EisenColors.OnPrimary)
+        }
         Text(
             day.letter,
             color = if (day.today) EisenColors.Foreground else EisenColors.MutedForeground,

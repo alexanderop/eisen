@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.annotation.GraphicsMode
 
 /** The add screen: the search with Scan and Label under it, and a food from the list onto the plate and into the day. */
 @RunWith(RobolectricTestRunner::class)
@@ -21,9 +22,26 @@ class AddFoodScreenTest {
 
     @Test fun `Scan and Label sit under the search, Dish only on a phone with Gemini Nano`() {
         screen.tap("+ Add food")
-        screen.has("Add food", "Search foods", "Scan", "Label", "COMMON FOODS")
+        screen.has("Add food", "Search foods", "Scan barcode", "Nutrition label", "COMMON FOODS")
         // Robolectric has no AICore: the model is missing, as on a phone without it.
-        screen.gone("Dish")
+        screen.gone("Dish photo")
+        screen.tap("Nutrition label")
+        screen.has("Take a photo", "Choose a photo")
+        screen.tap("Close")
+        screen.has("Search foods", "Scan barcode", "Nutrition label")
+        assertEquals(json("[]"), saved("foodLog"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w320dp-h740dp-xhdpi", fontScale = 2f)
+    fun captureChoicesRemainReachableWithLargeText() = with(screen) {
+        tap("+ Add food")
+        inView("Search foods", "Nutrition label", "Scan barcode")
+        tap("Nutrition label")
+        tap("Close")
+        tap("Put Banana on the plate")
+        inView("Log 1 food · 105 kcal")
     }
 
     /** Only the external camera is simulated. Each launch returns the same product. */
@@ -38,13 +56,13 @@ class AddFoodScreenTest {
     @Config(shadows = [SkyrScanner::class])
     @Test fun `a scan waits for a portion and a repeat can be dismissed without adding twice`() = with(screen) {
         tap("+ Add food")
-        tap("Scan")
+        tap("Scan barcode")
         has("Skyr Natur", "Milbona", "60 kcal · 11 g protein", "Add 270 kcal to the plate")
         gone("Log 1 food · 270 kcal", "Already on your plate. Add another portion?")
         tap("½ = 225 g")
         tap("Add 135 kcal to the plate")
-        has("Search foods", "Scan", "Plate, 1 food · 135 kcal")
-        tap("Scan")
+        has("Search foods", "Scan barcode", "Plate, 1 food · 135 kcal")
+        tap("Scan barcode")
         has("Already on your plate. Add another portion?", "Add 270 kcal to the plate")
         tap("Close")
         has("Plate, 1 food · 135 kcal")

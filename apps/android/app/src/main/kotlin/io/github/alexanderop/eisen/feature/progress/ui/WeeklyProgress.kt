@@ -35,11 +35,17 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                             val volume = String.format(Locale.US, "%,d", week.report.volume)
                             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1.3f)) {
-                                    Text("Volume lifted", style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        LeadingIcon(Icons.Workouts, EisenColors.MutedForeground)
+                                        Text("Volume lifted", style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+                                    }
                                     Text("$volume ${week.report.unit.label}", style = MaterialTheme.typography.titleLarge)
                                 }
                                 Column(Modifier.weight(1f)) {
-                                    Text("Working sets", style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        LeadingIcon(Icons.Sets, EisenColors.MutedForeground)
+                                        Text("Working sets", style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+                                    }
                                     Text(week.report.sets.toString(), style = MaterialTheme.typography.titleLarge)
                                 }
                                 Icon(Icons.ChevronRight, null, tint = EisenColors.MutedForeground)
@@ -65,7 +71,8 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                         EisenCard {
                             week.report.sports.forEach { (sport, seconds) ->
                                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                                    Row {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        LeadingIcon(sportIcon(sport), EisenColors.MutedForeground)
                                         Text(sport, Modifier.weight(1f))
                                         Text(recapTime(seconds))
                                     }
@@ -180,8 +187,12 @@ private fun Results(lines: List<ResultLine>, first: Long, show: (String) -> Unit
                     Text(line.name, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                         Text(line.format(line.latest.value), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text(line.change(first), color = if (line.latest.missed) EisenColors.Warn else color,
-                            style = MaterialTheme.typography.labelMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (line.measure == Measure.LOAD && line.increased(first)) LeadingIcon(Icons.Trend, color)
+                            if (line.measure == Measure.REPS && line.increased(first)) LeadingIcon(Icons.Up, color)
+                            Text(line.change(first), color = if (line.latest.missed) EisenColors.Warn else color,
+                                style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                     if (details) Text(line.latest.detail, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
                 }

@@ -21,6 +21,12 @@ class UiConsistencyTest {
                 add("$path:$line $reason. Use $replacement (apps/android/DESIGN.md#$section)")
             }
         }
+        if (path == "feature/shell/ui/QuickActions.kt")
+            check("""\bAction\s*\(\s*Icons\.Plus\b""",
+                "Generic plus inside Quick actions", "an icon for the destination or action", "icons-and-labels")
+        if (path == "feature/food/ui/AddScreen.kt")
+            check("""\bIcon\s*\(\s*(?:DishIcon|ScanIcon|LabelIcon)\b""",
+                "Unlabelled capture shortcut", "Capture with a visible label", "choose-a-food-source")
         if (path != "core/ui/Reorder.kt") {
             Regex("""\bCustomAccessibilityAction\s*\(\s*"Move (up|down|earlier|later)" """.trim()).findAll(source).forEach {
                 if (stripped[it.range.first] == 'C') {
@@ -65,6 +71,15 @@ class UiConsistencyTest {
         assertTrue(files.isNotEmpty())
         val failures = files.flatMap { violations(it.relativeTo(root).invariantSeparatorsPath, it.readText()) }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test fun iconRulesDistinguishTheLauncherFromItsChoices() {
+        val quick = "feature/shell/ui/QuickActions.kt"
+        assertTrue(violations(quick, "Icon(Icons.Plus, description)").isEmpty())
+        assertTrue("destination" in violations(quick, "Action(Icons.Plus, label)").single())
+        val food = "feature/food/ui/AddScreen.kt"
+        assertTrue(violations(food, "Capture(LabelIcon, title, action)").isEmpty())
+        assertTrue("visible label" in violations(food, "Icon(LabelIcon, description)").single())
     }
 
     @Test fun clockRulesStayWithThePicker() {

@@ -32,7 +32,7 @@ is added from a photo of its nutrition table, read on the phone. The food story 
   direction of the weight goal: losing up to the goal, gaining at least the goal, maintaining either side. Every day is
   held against today's goal. Nothing without a calorie goal.
 - `food-goal` the goal sheet: calories, protein, carbs and fat (the last two optional), "Fill carbs and fat from the rest".
-- `food-dish` "Dish" beside `Scan` and `Label` in the add screen header, only on a phone that has Gemini Nano
+- `food-dish` "Dish photo" beside `Scan barcode` and `Nutrition label` under the food search field, only on a phone that has Gemini Nano
   (Android's AICore, asked through ML Kit's Prompt API each time the add screen opens): the camera app or the photo
   picker, the photo shown to the model on the phone and thrown away, the foods it names found among the foods the phone
   knows at the grams it guessed, `Put 3 foods on the plate`, and `Search` for a name the phone knows no food for. The
@@ -40,7 +40,7 @@ is added from a photo of its nutrition table, read on the phone. The food story 
 - `food-copy` "Copy day as Markdown" under `Manage` in the Food tab's bar: the day shown, as Markdown, on the clipboard; "Share" on its
   snackbar opens the share sheet with the same text.
 - `food-add` the add screen: search, Scan, `USUAL AT THIS TIME`, `RECENT` (or `COMMON FOODS` on a new phone), `MEALS`,
-  `Type a barcode`, `New food`, `Quick kcal` (`Scan`, `Label` and `Dish` sit in the header); `+` on a row, a check on a row that
+  `Type a barcode`, `New food`, `Quick kcal` (`Scan barcode`, `Nutrition label` and `Dish photo` sit below search); `+` on a row, a check on a row that
   is on the plate.
 - `food-plate` shows the selected count and protein, `Edit portions` and `Log N foods · X kcal`. A tap on a selected row edits that portion. Undo restores the previous diary. Unlogged selections survive leaving the screen or app.
 - `food-schedules` in Manage lets you choose a food or saved meal. New schedules start tomorrow, weekdays at 08:00, with `Ask me` selected. `Log` and `Skip` both offer Undo. Tap a diary entry to schedule its displayed portion without changing the diary.
@@ -96,7 +96,7 @@ is added from a photo of its nutrition table, read on the phone. The food story 
   day from the date picker, the pace it takes), then how far the trend came from where it stood: the share of the way, what
   is left, the days left, the change a week it takes and whether the trend is ahead of a straight line or behind it. The
   goal pace follows the target. The Weight row in Manage shows the trend. `Change weight goal`, `Remove weight goal`.
-- `food-label` "Label" beside `Scan` in the add screen header, and "Read from a photo" in a new food's form: the
+- `food-label` "Nutrition label" beside `Scan barcode` under the food search field, and "Read from a photo" in a new food's form: the
   camera app or the system's photo picker (no permission for either), the photo read on the phone by ML Kit and thrown
   away, and the own food form filled per 100 g or ml with the serving the label names, the name empty and focused, each
   value marked `read` or `check` (calm, no warning colour); "No nutrition table found" with `Try again` and `Type it in`.
@@ -146,7 +146,7 @@ with `Keep <day> · eat X kcal` and `Move the day to <day>`. The screen test `a 
 (`FoodScreenTest`) walks the sheet; `GoalPlanTest` the forecast and the two ways back (a goal falls behind only after
 weeks, so no journey reaches it); only the picker's look needs a phone.
 
-The photo of a label: on the add screen, `Label` under the search; the sheet
+The photo of a label: on the add screen, `Nutrition label` under the search; the sheet
 `Photo of the label` with `Take a photo` and `Choose a photo`; the picker's photos described `Photo taken on Nov 27,
 2026 4:20 PM`; then the form `New food` with "Read from the photo of the label.", `Read another photo` beside `PER 100
 G`, and each value read marked by a chip described `Calories read from the photo` (or `..., check it`) above its number
@@ -183,7 +183,7 @@ eisenctl launch --state food
 eisenctl adb shell "run-as io.github.alexanderop.eisen mkdir -p files/off/product"
 eisenctl visible "Settings" && for i in 1 2 3 4; do eisenctl visible "FOOD TODAY" "\+ Add food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "FOOD TODAY" "2,400 kcal left" "0 / 2,400 kcal" "Protein 0 / 160 g, carbs 0 g, fat 0 g" "Scan" "\+ Add food" && eisenctl small && eisenctl shot 01-home-card
-eisenctl tap "\+ Add food" && eisenctl wait "COMMON FOODS" && eisenctl has "Add food" "Search foods" "Scan" "Banana" && eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl tap "Log 1 food · 105 kcal" && eisenctl wait "Logged 1 food"
+eisenctl tap "\+ Add food" && eisenctl wait "COMMON FOODS" && eisenctl has "Add food" "Search foods" "Scan barcode" "Banana" && eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl tap "Log 1 food · 105 kcal" && eisenctl wait "Logged 1 food"
 eisenctl has "2,295 kcal left" "Banana, 118 g, 105 kcal" && eisenctl shot 02-banana
 eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl tap "Type a barcode" && eisenctl wait "Look up"
 eisenctl type 4056489000006 && eisenctl tap "Look up" && eisenctl wait "Skyr Natur is on the plate, 1 food now. Type the next barcode, or close this." && eisenctl shot 03-typed-run
@@ -479,9 +479,9 @@ scene). The ice cream fills the form with 200 kcal, 1.6 g protein, 25.5 g carbs,
 eisenctl launch --state food
 eisenctl adb shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && eisenctl adb push .claude/skills/verify-eisen/fixtures/labels/vanille-eis.jpg /sdcard/Pictures/eisen-label-vanille-eis.jpg > /dev/null && eisenctl adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
 eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
-for i in 1 2 3 4 5; do eisenctl visible "Label" "New food" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Type a barcode" "Label" "New food" && eisenctl small && eisenctl shot 66-label-entry
-eisenctl tap "Label" && eisenctl wait "Choose a photo" && eisenctl visible "Photo of the label" "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 67-label-choice
+for i in 1 2 3 4 5; do eisenctl visible "Nutrition label" "New food" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Type a barcode" "Nutrition label" "New food" && eisenctl small && eisenctl shot 66-label-entry
+eisenctl tap "Nutrition label" && eisenctl wait "Choose a photo" && eisenctl visible "Photo of the label" "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 67-label-choice
 eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*"
 # The picker is translucent. Home stops the underlying activity so Android saves its state.
 eisenctl adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
@@ -507,8 +507,8 @@ eisenctl tap "New food" && eisenctl wait "Read from a photo" && eisenctl tap "Re
 eisenctl wait "Calories read from the photo, check it" 20 && eisenctl has "Protein read from the photo, check it" "calories per 100 g 368 kcal" "protein per 100 g 12 g" && eisenctl shot 73-label-check
 eisenctl back && eisenctl tap "Close" && eisenctl wait "Search foods"
 eisenctl adb shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && eisenctl adb push .claude/skills/verify-eisen/fixtures/labels/nutella-front.jpg /sdcard/Pictures/eisen-label-nutella-front.jpg > /dev/null && eisenctl adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
-for i in 1 2 3 4 5; do eisenctl visible "Label" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Label" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo
+for i in 1 2 3 4 5; do eisenctl visible "Nutrition label" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Nutrition label" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo
 eisenctl wait "No nutrition table found on this photo.*" 20 && eisenctl visible "Try again" "Type it in" && eisenctl small && eisenctl shot 74-label-nothing
 eisenctl tap "Type it in" && eisenctl wait "Read from a photo" && eisenctl has "calories per 100 g 0 kcal" && eisenctl tap "Close" && eisenctl wait "Search foods"
 jq -e '(.foods | length == 2) and (.foodLog | length == 1)' "$(eisenctl state 75-state-after)"
@@ -542,28 +542,28 @@ tested here. That needs a phone that has the model. Any photo serves: the answer
 ```sh
 eisenctl launch --fresh && eisenctl tab Food && eisenctl wait "\+ Add food" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
 for i in 1 2 3 4 5; do eisenctl visible "Quick kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl has "Label" && eisenctl gone "Dish" && grep -q "EisenFood: dish model: MISSING" "$(eisenctl log)" && eisenctl shot 82-dish-no-model
+eisenctl has "Nutrition label" && eisenctl gone "Dish photo" && grep -q "EisenFood: dish model: MISSING" "$(eisenctl log)" && eisenctl shot 82-dish-no-model
 eisenctl dish "rice, cooked; 180\nchicken breast, grilled; 150\n- **Broccoli, cooked**; 90 g\nchicken curry; 250"
 eisenctl adb shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && eisenctl adb push .claude/skills/verify-eisen/fixtures/labels/nutella-front.jpg /sdcard/Pictures/eisen-label-dish.jpg > /dev/null && eisenctl adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
 eisenctl tap "Back" && eisenctl wait "\+ Add food" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
 for i in 1 2 3 4 5; do eisenctl visible "Quick kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Scan" "Label" "Dish" "Quick kcal" && eisenctl small && eisenctl shot 83-dish-entry
-eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl visible "Photo of a dish" "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 84-dish-choice
+eisenctl visible "Scan barcode" "Nutrition label" "Dish photo" "Quick kcal" && eisenctl small && eisenctl shot 83-dish-entry
+eisenctl tap "Dish photo" && eisenctl wait "Choose a photo" && eisenctl visible "Photo of a dish" "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 84-dish-choice
 eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Put 3 foods on the plate · 493 kcal" 20
 eisenctl visible "Rice, white, cooked, 180 g, 234 kcal" "Chicken breast, grilled, 150 g, 227 kcal" "Broccoli, cooked, 90 g, 32 kcal" "NOT ON THIS PHONE" "chicken curry" "Search chicken curry" "Another photo" && eisenctl small && eisenctl shot 85-dish-found
 grep -q "EisenFood: dish photo read" "$(eisenctl log)"
 eisenctl tap "Put 3 foods on the plate · 493 kcal" && eisenctl wait "Log 3 foods · 493 kcal" && eisenctl has "Plate, 3 foods · 493 kcal" && eisenctl shot 86-dish-plate
-for i in 1 2 3 4 5 6 7 8; do eisenctl visible "Dish" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Search chicken curry" 20
+for i in 1 2 3 4 5 6 7 8; do eisenctl visible "Dish photo" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Dish photo" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Search chicken curry" 20
 eisenctl tap "Another photo" && eisenctl wait "Choose a photo" && eisenctl tap "Close" && eisenctl wait "Log 3 foods · 493 kcal"
 eisenctl tap "Log 3 foods · 493 kcal" && eisenctl wait "Logged 3 foods" && eisenctl has "493 kcal eaten" && eisenctl shot 87-dish-logged
 eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
-for i in 1 2 3 4 5; do eisenctl visible "Dish" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Search chicken curry" 20
+for i in 1 2 3 4 5; do eisenctl visible "Dish photo" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Dish photo" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Search chicken curry" 20
 eisenctl tap "Search chicken curry" && eisenctl wait "Nothing on this phone matches “chicken curry”\." && eisenctl has "Log 3 foods · 493 kcal" && eisenctl shot 88-dish-search
 eisenctl font 2.0 && eisenctl tap "Back" && eisenctl wait "\+ Add food" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
-for i in 1 2 3 4 5 6 7 8 9 10 11 12; do eisenctl visible "Dish" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Dish" && eisenctl small && eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl visible "Take a photo" "Choose a photo" "Close" && eisenctl small
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do eisenctl visible "Dish photo" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Dish photo" && eisenctl small && eisenctl tap "Dish photo" && eisenctl wait "Choose a photo" && eisenctl visible "Take a photo" "Choose a photo" "Close" && eisenctl small
 eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Rice, white, cooked, 180 g, 234 kcal" 20 && eisenctl small && eisenctl shot 89-dish-found-2x
 for i in 1 2 3 4 5 6; do eisenctl visible "Another photo" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Search chicken curry" "Put 3 foods on the plate · 493 kcal" "Another photo" && eisenctl small && eisenctl tap "Close" && eisenctl font 1.0
@@ -583,7 +583,7 @@ eisenctl tap "Search foods" && eisenctl type skyr && eisenctl wait "Skyr Natur"
 if eisenctl adb shell dumpsys input_method | grep -q 'mIsInputViewShown=true'; then eisenctl back; fi
 eisenctl tap "Skyr Natur" && eisenctl wait "Add 270 kcal to the plate" && eisenctl visible "Skyr Natur" "Milbona" "60 kcal · 11 g protein" "½ = 225 g" "Close"
 eisenctl tap "½ = 225 g" && eisenctl wait "Add 135 kcal to the plate" && eisenctl small && eisenctl shot 90-review
-eisenctl tap "Add 135 kcal to the plate" && eisenctl wait "Plate, 1 food · 135 kcal" && eisenctl visible "Scan" "Log 1 food · 135 kcal"
+eisenctl tap "Add 135 kcal to the plate" && eisenctl wait "Plate, 1 food · 135 kcal" && eisenctl visible "Scan barcode" "Log 1 food · 135 kcal"
 eisenctl tap "Skyr Natur" && eisenctl wait "Already on your plate\. Add another portion\?" && eisenctl small && eisenctl shot 91-repeat
 eisenctl tap "Close" && eisenctl wait "Plate, 1 food · 135 kcal" && eisenctl tap "Log 1 food · 135 kcal" && eisenctl wait "Skyr Natur, 225 g, 135 kcal"
 jq -e '(.foodLog | map([.name, .amount, .kcal]) == [["Skyr Natur", 225, 135]])' "$(eisenctl state 92-logged)"

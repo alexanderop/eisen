@@ -147,6 +147,14 @@ internal fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color =
 
 /** A lime pill such as "Next" or "New record". */
 @Composable
+internal fun RecordBadge(label: String) {
+    Badge(containerColor = EisenColors.Achievement, contentColor = EisenColors.Background) {
+        LeadingIcon(Icons.Trophy)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 internal fun PillBadge(text: String, modifier: Modifier = Modifier) {
     Badge(modifier = modifier, containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary) {
         Text(text, fontSize = 12.sp, fontWeight = FontWeight.Bold)

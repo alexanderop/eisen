@@ -47,6 +47,7 @@ internal fun WeekPicker(week: ProgressWeek, offset: Int, change: (Int) -> Unit, 
         IconButton(onClick = { change(offset - 1) }) { Icon(Left, "Previous week") }
         Row(Modifier.weight(1f).clickable(onClick = choose).heightIn(min = 48.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            LeadingIcon(Icons.Calendar, EisenColors.MutedForeground)
             Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
             Icon(Icons.ChevronDown, "Choose week", Modifier.size(19.dp))
         }
@@ -82,6 +83,7 @@ internal fun ProgressHero(model: Model, week: ProgressWeek, show: (String) -> Un
                         Text(if (current || done != 1) "sessions" else "session", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (current && done >= goal) LeadingIcon(Icons.Goal, EisenColors.Primary)
                         Text(message, Modifier.weight(1f, fill = false), fontSize = 14.sp)
                         Icon(Icons.ChevronRight, null, Modifier.size(17.dp))
                     }

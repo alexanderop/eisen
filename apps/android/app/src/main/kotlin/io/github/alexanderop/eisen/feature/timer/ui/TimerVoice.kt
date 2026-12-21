@@ -48,7 +48,6 @@ private val HalfIcon = pathIcon("Halfway", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-2
 private val FlagIcon = pathIcon("Final", "M4 22V4", "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z")
 private val RepeatIcon = pathIcon("Rounds", "m17 2 4 4-4 4", "M3 11v-1a4 4 0 0 1 4-4h14", "m7 22-4-4 4-4", "M21 13v1a4 4 0 0 1-4 4H3")
 private val BeepIcon = pathIcon("Beeps", "M2 12h3l3-8 4 16 3-8h7")
-private val PlayIcon = pathIcon("Play", "M7 4.5v15l12-7.5z", filled = true)
 
 /** "Off", "1 min", ...: the segmented choice of how often the minutes left are said. */
 private fun minutesLabel(minutes: Int): String = if (minutes == 0) "Off" else "$minutes min"
@@ -85,7 +84,7 @@ fun TimerCallsControls(calls: TimerCalls, dispatch: (Msg) -> Unit, modifier: Mod
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
         ) {
-            Icon(PlayIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.Play, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Play sample", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }

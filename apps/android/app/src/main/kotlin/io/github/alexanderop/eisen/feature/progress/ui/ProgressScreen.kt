@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
+import io.github.alexanderop.eisen.core.ui.Icons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -120,7 +123,7 @@ private fun Consistency(state: AppState, now: Long, zone: java.time.ZoneId) {
         Stats(
             listOf(
                 Stat("This week", counts.last().toString()),
-                Stat("Weeks in a row", streak.toString()),
+                Stat("Weeks in a row", streak.toString(), icon = Icons.Streak.takeIf { streak > 0 }),
                 Stat("Per week", String.format(Locale.ROOT, "%.1f", perWeek)),
             ),
         )
@@ -196,7 +199,7 @@ internal fun GoalWay(goal: TargetCard, unmeasured: String) {
     }
 }
 
-internal class Stat(val label: String, val value: String, val note: String? = null)
+internal class Stat(val label: String, val value: String, val note: String? = null, val icon: ImageVector? = null)
 
 @Composable
 internal fun Stats(stats: List<Stat>) {
@@ -206,7 +209,10 @@ internal fun Stats(stats: List<Stat>) {
             for (stat in stats) {
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                     Text(stat.label, color = EisenColors.MutedForeground, fontSize = 12.sp)
-                    Text(stat.value, style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        stat.icon?.let { LeadingIcon(it, EisenColors.Primary) }
+                        Text(stat.value, style = MaterialTheme.typography.titleMedium)
+                    }
                     stat.note?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 12.sp) }
                 }
             }

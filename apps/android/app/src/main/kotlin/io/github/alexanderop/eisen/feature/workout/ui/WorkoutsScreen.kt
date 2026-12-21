@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.EmptyPanel
 import io.github.alexanderop.eisen.core.ui.SectionTabs
@@ -220,10 +221,11 @@ private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
     ) {
         if (model.state.liveTraining == null && !workoutRunning(model)) {
             Button(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                LeadingIcon(Icons.Play)
                 Text("Start empty workout")
             }
         } else if (model.state.active?.let { w -> routines.none { it.id == w.routineId } } == true) {
-            Button(onClick = { dispatch(Msg.Nav.OpenWorkout) }, Modifier.fillMaxWidth()) { Text("Resume workout") }
+            Button(onClick = { dispatch(Msg.Nav.OpenWorkout) }, Modifier.fillMaxWidth()) { LeadingIcon(Icons.Resume); Text("Resume workout") }
         }
         if (workoutRunning(model) || model.state.liveTraining != null) {
             Text("Finish your current session before starting another.", color = EisenColors.MutedForeground)
@@ -263,7 +265,7 @@ private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
                             Text(summary(model, routine), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                             val active = model.state.active
                             if (routine.slots.isEmpty()) {
-                                TextButton(onClick = { dispatch(Msg.Nav.OpenRoutine(routine.id)) }) { Text("Add exercise") }
+                                TextButton(onClick = { dispatch(Msg.Nav.OpenRoutine(routine.id)) }) { LeadingIcon(Icons.AddExercise); Text("Add exercise") }
                             }
                             if (active?.routineId == routine.id || (active == null && model.state.liveTraining == null && routine.slots.isNotEmpty())) {
                                 TextButton(
@@ -273,7 +275,7 @@ private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
                                     },
                                     modifier = Modifier.heightIn(min = 48.dp),
                                     contentPadding = PaddingValues(0.dp),
-                                ) { Text(if (active != null) "Resume workout" else "Start workout") }
+                                ) { LeadingIcon(if (active != null) Icons.Resume else Icons.Play); Text(if (active != null) "Resume workout" else "Start workout") }
                             }
                         }
                     }
@@ -411,6 +413,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             modifier = Modifier.fillMaxWidth().height(ButtonHeight),
             shape = MaterialTheme.shapes.medium,
         ) {
+            LeadingIcon(Icons.AddExercise)
             Text("Add exercise", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         if (isDraft) {

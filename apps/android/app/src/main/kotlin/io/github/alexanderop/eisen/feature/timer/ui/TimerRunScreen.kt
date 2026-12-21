@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.ChipChoice
 import io.github.alexanderop.eisen.feature.timer.ACTIVITIES
 import androidx.compose.animation.animateColorAsState
@@ -413,19 +414,20 @@ private fun PhaseWord(word: String, round: String?, color: Color, size: androidx
 
 /**
  * In a rest the big button lets it end early, in the quiet style: the clock counts the rest anyway.
- * "Back" stays beside it: the tap that started the rest may have been one too many.
+ * "Undo" stays beside it: the tap that started the rest may have been one too many.
  */
 @Composable
 private fun SkipRest(height: Dp, enabled: Boolean, dispatch: (Msg) -> Unit) {
     Row(Modifier.fillMaxWidth().widthIn(max = 520.dp).height(height), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         FilledTonalButton(
             onClick = { dispatch(Msg.Timer.Untap) },
-            modifier = Modifier.width(64.dp).height(minOf(height, 56.dp).coerceAtLeast(48.dp)),
+            modifier = Modifier.widthIn(min = 80.dp).height(minOf(height, 56.dp).coerceAtLeast(48.dp)),
             shape = RoundedCornerShape(14.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
         ) {
-            Text("Back", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = "Take back a step" })
+            LeadingIcon(Icons.Undo)
+            Text("Undo", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = "Take back a step" })
         }
         FilledTonalButton(
             onClick = { dispatch(Msg.Timer.SkipRest) },
@@ -433,7 +435,7 @@ private fun SkipRest(height: Dp, enabled: Boolean, dispatch: (Msg) -> Unit) {
             modifier = Modifier.weight(1f).fillMaxHeight(),
             shape = RoundedCornerShape(22.dp),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-        ) { Text("Skip rest", fontWeight = FontWeight.Black, fontSize = 24.sp) }
+        ) { LeadingIcon(Icons.Skip); Text("Skip rest", fontWeight = FontWeight.Black, fontSize = 24.sp) }
     }
 }
 
@@ -603,13 +605,14 @@ private fun WodButton(wod: Wod, taps: Int, app: AppState, height: Dp, color: Col
         FilledTonalButton(
             onClick = { dispatch(Msg.Timer.Untap) },
             enabled = taps > 0,
-            modifier = Modifier.width(64.dp).height(minOf(height, 56.dp).coerceAtLeast(48.dp)),
+            modifier = Modifier.widthIn(min = if (amrap) 64.dp else 80.dp).height(minOf(height, 56.dp).coerceAtLeast(48.dp)),
             shape = RoundedCornerShape(14.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
         ) {
+            if (!amrap) LeadingIcon(Icons.Undo)
             Text(
-                if (amrap) "−1" else "Back",
+                if (amrap) "−1" else "Undo",
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = if (amrap) 18.sp else 15.sp,
                 maxLines = 1,
@@ -1095,8 +1098,9 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                             Text(OUTCOME_LABELS.getValue(outcome), color = accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         }
                         if (record) {
-                            Box(Modifier.background(EisenColors.Primary, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                Text("New record", color = EisenColors.OnPrimary, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                            Row(Modifier.background(EisenColors.Achievement, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                LeadingIcon(Icons.Trophy, EisenColors.Background)
+                                Text("New record", color = EisenColors.Background, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }

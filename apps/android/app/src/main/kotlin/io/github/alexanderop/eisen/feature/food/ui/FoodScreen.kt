@@ -681,8 +681,17 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: B
         Column(Modifier.weight(1f)) {
             Text(entry.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
             val line = listOfNotNull(time, "Daily".takeIf { entry.daily != null }, amount).joinToString(" · ")
-            val detail = if (picking) line else if (time == null) listOf(line, "Edit").filter { it.isNotEmpty() }.joinToString(" · ")
-                else listOfNotNull(time, "Daily".takeIf { entry.daily != null }, "${gramsText(entry.protein)} protein").joinToString(" · ")
+            val detail = when {
+                picking -> line
+                time == null -> listOf(line, "Edit").filter { it.isNotEmpty() }.joinToString(" · ")
+                else -> listOfNotNull(time, "Daily".takeIf { entry.daily != null }, "${gramsText(entry.protein)} protein").joinToString(" · ")
+            }
+            if (onTime != null && !picking) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(Icons.Pencil, null, Modifier.size(14.dp), tint = EisenColors.MutedForeground)
+                    Text(amount ?: "Edit", color = EisenColors.Foreground, fontSize = 13.sp)
+                }
+            }
             if (detail.isNotEmpty()) Text(detail, color = EisenColors.MutedForeground, fontSize = 13.sp)
             if (largeText()) DiaryCalories(entry.kcal)
         }
@@ -809,7 +818,7 @@ private fun LogAgain(model: Model, meals: List<Meal>, items: List<AgainItem>, on
                 val kcal = kcalText(mealTotals(meal).kcal)
                 SuggestionChip(
                     onClick = { onMeal(meal) },
-                    label = { ChipLabel(meal.name) },
+                    label = { ChipLabel(meal.name, "$kcal kcal") },
                     icon = { MealPicture(mealLook(model, meal.items, meal), ChipIconSize) },
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Add meal ${meal.name}, $kcal kcal" },
                     shape = RoundedCornerShape(16.dp),
@@ -821,7 +830,7 @@ private fun LogAgain(model: Model, meals: List<Meal>, items: List<AgainItem>, on
                 val text = "${item.food.name} ${amountText(item.amount, item.food.unit)}"
                 SuggestionChip(
                     onClick = { onAdd(item) },
-                    label = { ChipLabel(item.food.name) },
+                    label = { ChipLabel(item.food.name, amountText(item.amount, item.food.unit)) },
                     icon = { FoodIconImage(iconOf(item.food), size = ChipIconSize) },
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Add $text again" },
                     shape = RoundedCornerShape(16.dp),
@@ -833,12 +842,15 @@ private fun LogAgain(model: Model, meals: List<Meal>, items: List<AgainItem>, on
     }
 }
 
-/** A chip's text with a plus after it: the chip logs, it is not a tag. */
+/** Show the serving before a one-tap repeat. */
 @Composable
-private fun ChipLabel(text: String) {
+private fun ChipLabel(text: String, portion: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(text, Modifier.widthIn(max = ChipLabelMax), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Icon(Icons.Plus, contentDescription = null, tint = EisenColors.Primary, modifier = Modifier.size(16.dp))
+        Column {
+            Text(text, Modifier.widthIn(max = ChipLabelMax), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(portion, style = MaterialTheme.typography.labelSmall, color = EisenColors.MutedForeground)
+        }
+        Text("Log", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -929,7 +941,10 @@ private fun BottomActions(dispatch: (Msg) -> Unit) {
     ) {
         val tonal = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground)
         FilledTonalButton(onClick = { dispatch(Msg.Food.Scan) }, modifier = Modifier.width(60.dp).height(52.dp), shapes = pressShapes(14.dp), colors = tonal, contentPadding = PaddingValues(0.dp)) {
-            Icon(ScanIcon, contentDescription = "Scan", modifier = Modifier.size(22.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!largeText()) Icon(ScanIcon, null, Modifier.size(20.dp))
+                ButtonLabel("Scan")
+            }
         }
         Button(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = Modifier.weight(1f).height(52.dp), shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
             ButtonLabel("+ Add food")

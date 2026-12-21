@@ -143,13 +143,16 @@ internal fun TodayStat(card: ProgressCard, columns: Int) {
 }
 
 internal fun cardIcon(card: ProgressCard) = when (card.group) {
-    CardGroup.TRAINING, CardGroup.LIFTS, CardGroup.VOLUME -> Icons.Workouts
+    CardGroup.TRAINING, CardGroup.LIFTS -> Icons.Workouts
+    CardGroup.VOLUME -> if (card.key == "weekly-sets") Icons.Sets else Icons.Workouts
     CardGroup.WEIGHT -> Icons.Scale
     CardGroup.FOOD -> Icons.Food
     CardGroup.ACTIVITY -> when (card.family) {
         "sessions", "active-days", "plan-follow" -> Calendar
         "steps" -> sportIcon("Walking")
-        "duration" -> Icons.Timer
+        "duration", "time" -> Icons.Timer
+        "streak" -> Icons.Streak
+        "running" -> sportIcon("Running")
         else -> Icons.Progress
     }
 }

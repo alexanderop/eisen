@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -90,13 +91,14 @@ internal fun FocusWorkout(
         val large = largeText()
         Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { dispatch(Msg.Nav.CloseWorkout) }, modifier = if (large) Modifier.weight(1f) else Modifier) {
+                LeadingIcon(Icons.ChevronDown)
                 Text("Hide workout", maxLines = 1, autoSize = TextAutoSize.StepBased(12.sp, 15.sp))
             }
             if (!large) {
                 Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Elapsed(model.now, workout.startedAt)
             }
-            TextButton(onClick = { panel = Panel.REVIEW }) { Text("Finish", fontWeight = FontWeight.Bold) }
+            TextButton(onClick = { panel = Panel.REVIEW }) { LeadingIcon(Icons.Finish); Text("Finish", fontWeight = FontWeight.Bold) }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
             val compact = maxHeight < 680.dp || largeText()
@@ -112,7 +114,7 @@ internal fun FocusWorkout(
             val short = maxHeight < 480.dp || largeText()
             val scroll = key(log.id, next, rest != null) { rememberScrollState() }
             val layout = if (short) Modifier.verticalScroll(scroll).heightIn(min = maxHeight) else Modifier.fillMaxSize()
-            val stacked = large || maxWidth < 300.dp
+            val stacked = large || maxWidth < 340.dp
             Column(layout) {
                 if (stacked) ExerciseProgress(logs, index, following, compact) { panel = Panel.LIST }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -120,26 +122,33 @@ internal fun FocusWorkout(
                     if (!stacked) Box(Modifier.weight(1f)) {
                         ExerciseProgress(logs, index, following, compact) { panel = Panel.LIST }
                     }
-                    if (log.sets.size < MAX_SETS) TextButton(onClick = { send(WorkoutEvent.AddSet(log.id)) }) { Text("Add set") }
+                    if (log.sets.size < MAX_SETS) TextButton(onClick = { send(WorkoutEvent.AddSet(log.id)) }) { LeadingIcon(Icons.AddSet); Text("Add set") }
                     if (next >= 0 && following != null) TextButton(onClick = {
                         dispatch(Msg.WorkoutScreen.SettleNow)
                         send(WorkoutEvent.Defer(index))
                         select(following.id)
-                    }) { Text("Do later") }
+                    }) { LeadingIcon(Icons.Later); Text("Do later") }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(log.name, Modifier.fillMaxWidth().semantics { heading() }, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             fontSize = if (compact) 24.sp else 30.sp, lineHeight = if (compact) 27.sp else 34.sp,
                             fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
+                        var summaryIcon: ImageVector? = null
                         val summary = when {
                             fresh && !log.timed -> if (log.equipment == Equipment.BODYWEIGHT) "Adjust reps to match your set" else "Check your weight and adjust reps"
                             rest != null && firstRest -> "You can edit your set during rest"
                             next < 0 && model.state.history.isEmpty() && logs.count { isDone(it) } == 1 -> "Continue or add another set"
                             log.light -> "Lighter session · Usual plan resumes next time"
                             log.repFloor != null -> "${counted(log.sets.size, "set")} · ${log.goalText()} per set"
-                            history != null -> "Last time · $history"
-                            !log.timed && log.equipment != Equipment.BODYWEIGHT && previous == null -> "First time · Check your weight"
+                            history != null -> {
+                                summaryIcon = Icons.Previous
+                                "Last time · $history"
+                            }
+                            !log.timed && log.equipment != Equipment.BODYWEIGHT && previous == null -> {
+                                summaryIcon = Icons.First
+                                "First time · Check your weight"
+                            }
                             log.timed -> targetText(log.targetReps, true)
                             workout.routineId == FREE_WORKOUT -> "Log the reps you completed"
                             log.targetReps == null -> "Max reps"
@@ -149,9 +158,12 @@ internal fun FocusWorkout(
                             Text(workout.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Elapsed(model.now, workout.startedAt)
                         }
-                        Text(summary, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium,
-                            maxLines = if (compact && !large) 1 else 3, overflow = TextOverflow.Ellipsis)
-                        if (log.id in records) Text("New record", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!compact) summaryIcon?.let { LeadingIcon(it, EisenColors.MutedForeground) }
+                            Text(summary, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium,
+                                maxLines = if (compact && !large) 1 else 3, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (log.id in records) RecordBadge("New record")
                     }
                     if (showArt && image != null) ExerciseTile(image, log.name, size = 72.dp)
                 }
@@ -188,7 +200,7 @@ internal fun FocusWorkout(
                             EffortChoices(rirOf(log, log.sets.lastIndex)) { send(WorkoutEvent.RateSet(index, log.sets.lastIndex, it)) }
                         }
                         if (next < 0 && workout.routineId == FREE_WORKOUT) {
-                            TextButton(onClick = onAdd) { Text("Add exercise") }
+                            TextButton(onClick = onAdd) { LeadingIcon(Icons.AddExercise); Text("Add exercise") }
                         }
                     }
                 }

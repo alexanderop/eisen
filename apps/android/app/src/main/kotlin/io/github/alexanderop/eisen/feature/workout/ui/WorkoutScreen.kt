@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -224,6 +225,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 },
                 actions = {
                     TextButton(onClick = { send(WorkoutEvent.RequestFinish) }) {
+                        LeadingIcon(Icons.Finish)
                         Text("Finish", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Box {
@@ -437,7 +439,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
             confirmButton = {
                 TextButton(onClick = { send(WorkoutEvent.Confirm) }) {
                     if (nothingLogged) Text("Discard workout", color = EisenColors.Destructive, fontWeight = FontWeight.Bold)
-                    else Text("Finish workout", fontWeight = FontWeight.Bold)
+                    else { LeadingIcon(Icons.Finish); Text("Finish workout", fontWeight = FontWeight.Bold) }
                 }
             },
             dismissButton = {

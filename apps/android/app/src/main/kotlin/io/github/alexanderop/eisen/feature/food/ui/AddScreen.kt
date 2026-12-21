@@ -1,5 +1,10 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.FilledTonalButton
 import io.github.alexanderop.eisen.app.elm.mealLook
 import io.github.alexanderop.eisen.app.elm.MealLook
 import io.github.alexanderop.eisen.app.elm.openFoodDay
@@ -116,20 +121,19 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
             navigationIcon = {
                 IconButton(onClick = { dispatch(Msg.Food.CloseAdd) }) { Icon(Icons.Back, "Back") }
             },
-            actions = {
-                if (model.food.dishAi != DishAi.MISSING) IconButton(onClick = { dispatch(Msg.Food.ReadDish) }) { Icon(DishIcon, "Dish") }
-                IconButton(onClick = { dispatch(Msg.Food.ReadLabel()) }) { Icon(LabelIcon, "Label") }
-                IconButton(onClick = { dispatch(Msg.Food.Scan) }) { Icon(ScanIcon, "Scan") }
-            },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = EisenColors.Background),
         )
         SearchRow(add.query, dispatch)
+        val showDish = model.food.dishAi != DishAi.MISSING
+        if (!compact) CaptureActions(showDish, dispatch, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                // Keep the plate reachable with large type or a landscape keyboard.
+                if (compact) item(key = "capture") { CaptureActions(showDish, dispatch) }
                 item(key = "instructions") {
                     Text("Choose foods, then tap Log. Tap a portion to edit.", color = EisenColors.MutedForeground,
                         fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
@@ -145,6 +149,34 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
     }
     }
     FoodSheets(model, dispatch)
+}
+
+@Composable
+private fun CaptureActions(showDish: Boolean, dispatch: (Msg) -> Unit, modifier: Modifier = Modifier) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp), maxItemsInEachRow = if (largeText()) 1 else 3) {
+        @Composable
+        fun Capture(icon: ImageVector, label: String, action: Msg.Food) {
+            FilledTonalButton(
+                onClick = { dispatch(action) }, modifier = Modifier.weight(1f).heightIn(min = 60.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                if (largeText()) {
+                    Icon(icon, null, Modifier.padding(end = 8.dp).size(21.dp))
+                    Text(label, style = MaterialTheme.typography.labelMedium)
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(icon, null, Modifier.size(21.dp))
+                        Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+        if (showDish) Capture(DishIcon, "Dish photo", Msg.Food.ReadDish)
+        Capture(LabelIcon, "Nutrition label", Msg.Food.ReadLabel())
+        Capture(ScanIcon, "Scan barcode", Msg.Food.Scan)
+    }
 }
 
 /** The search field. */

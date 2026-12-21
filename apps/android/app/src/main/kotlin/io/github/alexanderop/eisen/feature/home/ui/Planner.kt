@@ -273,6 +273,7 @@ private fun EditVisit(
         if (entry.day == today && !entry.skipped && visit.option != null && canLift &&
             (entry.target.cardio == null || entry.target.cardio.chosen != null)) {
             Button(onClick = { close(); dispatch(Msg.Planning.Start(occurrence)) }) {
+                if (entry.target.strength) LeadingIcon(Icons.Play)
                 Text(if (entry.target.strength) "Start planned workout" else "Open planned session")
             }
         }

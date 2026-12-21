@@ -45,7 +45,7 @@ internal fun RoutineSaved(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             Button(onClick = {
                 dismiss()
                 dispatch(Msg.App.LaunchWorkout(routine.id, restored = false, fromHistory = false))
-            }, modifier = action) { Text("Start workout") }
+            }, modifier = action) { LeadingIcon(Icons.Play); Text("Start workout") }
             val next = nextRoutine(model)
             Text("Next in rotation · ${next.name}", color = EisenColors.MutedForeground)
             if (next.id != routine.id) {

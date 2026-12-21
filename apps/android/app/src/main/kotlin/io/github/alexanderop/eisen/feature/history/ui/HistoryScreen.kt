@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
+import io.github.alexanderop.eisen.core.ui.RecordBadge
 import io.github.alexanderop.eisen.feature.workout.withSetWeight
 import io.github.alexanderop.eisen.feature.workout.weightAt
 import io.github.alexanderop.eisen.feature.workout.loadRows
@@ -34,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -522,9 +522,7 @@ private fun TimerRowContent(session: TimerSession, record: Boolean, onDelete: ()
                 Text(session.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
                 if (record) {
                     Spacer(Modifier.width(6.dp))
-                    Badge(containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary) {
-                        Text("Record", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
-                    }
+                    RecordBadge("Record")
                 }
             }
             val line = listOfNotNull(activityNote(session), formatDate(session.startedAt), sessionLine(session)).joinToString(" · ")
@@ -630,9 +628,7 @@ private fun LogLine(log: ExerciseLog, workout: Workout, record: Boolean) {
             Text(log.name, fontSize = 15.sp, modifier = Modifier.weight(1f, fill = false))
             if (record) {
                 Spacer(Modifier.width(6.dp))
-                Badge(containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary) {
-                    Text("Record", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
-                }
+                RecordBadge("Record")
             }
         }
         Spacer(Modifier.width(8.dp))

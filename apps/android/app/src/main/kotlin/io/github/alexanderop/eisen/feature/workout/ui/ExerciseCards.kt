@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.feature.workout.completedLoad
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.BorderStroke
@@ -81,13 +82,12 @@ import io.github.alexanderop.eisen.core.ui.SwipeHaptics
 import io.github.alexanderop.eisen.core.ui.ExerciseTile
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.SetButton
-import io.github.alexanderop.eisen.core.ui.PillBadge
+import io.github.alexanderop.eisen.core.ui.RecordBadge
 import io.github.alexanderop.eisen.core.ui.SetState
 import io.github.alexanderop.eisen.core.ui.ExerciseBanner
 import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.ui.fmtLoad
 import io.github.alexanderop.eisen.core.ui.formatShortDate
-import io.github.alexanderop.eisen.core.ui.pathIcon
 
 internal val CardShape = RoundedCornerShape(18.dp)
 
@@ -166,7 +166,7 @@ internal fun ExerciseCard(
                 ExerciseTile(image, log.name, size = 40.dp)
                 Column(Modifier.weight(1f)) {
                     Text(log.name, fontWeight = FontWeight.Bold)
-                    if (record) PillBadge("New record")
+                    if (record) RecordBadge("New record")
                     Text(log.sets.joinToString(" · ") { it?.let { count -> setText(count, log.timed) } ?: "" },
                         color = EisenColors.Primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
@@ -194,7 +194,7 @@ internal fun ExerciseCard(
                     if (!item.done && !first) ExerciseTile(image, log.name, size = 40.dp)
                     Column(Modifier.weight(1f)) {
                         Text(if (item.done) "Sets" else log.name, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        if (record && !item.done) PillBadge("New record")
+                        if (record && !item.done) RecordBadge("New record")
                         Text(
                             buildAnnotatedString {
                                 append("${log.sets.size}×${log.goalText()} ")
@@ -210,13 +210,16 @@ internal fun ExerciseCard(
                 }
                 SetsGrid(log, lastSets, showRir, onTap, holds)
                 if (log.sets.size < MAX_SETS) {
-                    androidx.compose.material3.TextButton(onClick = onAddSet) { Text("Add set") }
+                    androidx.compose.material3.TextButton(onClick = onAddSet) { LeadingIcon(Icons.AddSet); Text("Add set") }
                 }
                 if (hint) {
                     Text(HOLD_HINT, color = EisenColors.MutedForeground, fontSize = 13.sp)
                 }
                 if (lastTime != null) {
-                    Text("Last time, $lastTime", color = EisenColors.Foreground, fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LeadingIcon(Icons.Previous, EisenColors.MutedForeground)
+                        Text("Last time, $lastTime", color = EisenColors.Foreground, fontSize = 13.sp)
+                    }
                 }
                 if (log.timed) {
                     Text(
@@ -414,8 +417,6 @@ private fun Check(done: Boolean) {
     }
 }
 
-private val Clock = pathIcon("Clock", "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z", "M12 6v6l4 2")
-
 /**
  * Swiping an open exercise to the left puts it off, like its "Do later" button. The card springs
  * back and moves behind the other open ones. Only sideways drags start it, so scrolling and
@@ -452,7 +453,7 @@ internal fun DeferSwipe(enabled: Boolean, onDefer: () -> Unit, content: @Composa
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
-                    Icon(Clock, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    LeadingIcon(Icons.Later, MaterialTheme.colorScheme.onSecondaryContainer)
                     Text("Do later", color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold)
                 }
             }

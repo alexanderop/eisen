@@ -302,12 +302,11 @@ private fun PresetRow(preset: TimerPreset, onOpen: () -> Unit, onStart: () -> Un
                 onClick = onStart,
                 modifier = Modifier.size(48.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary),
-            ) { Icon(StartIcon, contentDescription = "Start ${preset.name}", modifier = Modifier.size(20.dp)) }
+            ) { Icon(Icons.Play, contentDescription = "Start ${preset.name}", modifier = Modifier.size(20.dp)) }
         }
     }
 }
 
-internal val StartIcon = pathIcon("Play", "M7 4.5v15l12-7.5z", filled = true)
 
 private val OnDestructive = Color(0xFF2B0A0A)
 

@@ -1,6 +1,6 @@
 # Eisen on Android
 
-Four destinations surround Quick actions while browsing. Train contains Timer. A wide, tall window uses a navigation rail. Narrow windows and large text use two rows instead of shrinking the labels. Keep the same round Quick actions button everywhere, including Food. The local Add food button logs food directly.
+Four destinations surround Quick actions while browsing. Train contains Timer. A wide, tall window uses a navigation rail. Narrow windows and large text use two rows instead of shrinking the labels. Keep the same round Quick actions button everywhere, including Food. The local Add food button opens the plate. Log commits the selection to the diary.
 
 | Destination | What belongs here |
 | --- | --- |
@@ -18,6 +18,33 @@ A shortcut opens the information it names. For instance, the week on Today goes 
 - Use the theme's headlineLarge for screen titles, titleLarge for sections, titleMedium for card names, bodyMedium for supporting text and labelLarge for controls. Keep the specialized tabular metrics and workout clocks legible at a distance.
 - Use ScreenInset for outer gutters, ScreenBottom for list endings, 8 dp between related controls and 16 dp between groups. Reserve the tinted HeroCard for the current workout. Use EisenCard for one related group, plain rows for settings and EmptyPanel to explain the next step.
 - Use the selected accent for actions and selection. Pair color with a label or icon. Keep touch targets at least 48 dp, include an accessible alternative to drag and swipe, and allow rows to reflow at large text sizes.
+
+## Icons and labels
+
+Use an icon when it helps someone pick an action, compare rows or read a state at a glance.
+Keep the label when two actions could share a picture. Leave headings and explanatory text alone.
+
+- Reuse [Icons and LeadingIcon](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/Components.kt) and
+  [sportIcon](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/SportIcons.kt). Draw new symbols on the 24 dp grid with 2 dp rounded strokes.
+  Use an 18 dp leading icon with a 6 dp gap inside a labelled control. Keep the entire row or button tappable.
+- Let the label supply the accessible name. Pass null for a decorative icon. Give a standalone control an action
+  description that identifies the object. The diary clock changes the time. The pencil beside the amount belongs to the entry row.
+- Keep the selected accent for actions and completed days. Use the matching on-accent ink for a check inside a day.
+  The rim marks today independently. Use foreground for standard controls, muted foreground for supporting information,
+  Achievement gold for records, Warn for missed targets and Destructive for removal. Pair every state with text or shape.
+- Preserve the label and the 48 dp target at large text sizes. LeadingIcon drops the extra glyph above 1.25×.
+  Reflow the controls or let the list scroll. Check 320 and 360 dp widths at 1×, 1.3× and 2× with real data.
+
+| Task or state | Visual cue | Working example |
+| --- | --- | --- |
+| Start, resume, hide, finish | Play, circular play, down chevron, flag | [Focus workout](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/FocusWorkout.kt) and [Train](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/WorkoutsScreen.kt) |
+| Add a set, add an exercise, defer | Circled plus, dumbbell with plus, clock with arrow | Focus workout |
+| Plan, log activity, choose timer | Calendar with plus, pulse, stopwatch | [Quick actions](app/src/main/kotlin/io/github/alexanderop/eisen/feature/shell/ui/QuickActions.kt). Reserve the bare plus for the launcher here. |
+| Undo a step, skip rest | Curved arrow, skip forward | [Running timer](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/TimerRunScreen.kt). Undo corrects a tap. Back leaves a screen. |
+| First lift, previous result, record | Sparkle, history clock, trophy with text | Focus workout and [History](app/src/main/kotlin/io/github/alexanderop/eisen/feature/history/ui/HistoryScreen.kt) |
+| Weekly goal reached, streak | Checked target, flame | [Progress](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/ProgressHero.kt) |
+| Volume, sets, time, sport | Dumbbell, layers, stopwatch, sport symbol | [Weekly progress](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/WeeklyProgress.kt) |
+| More load or reps | Rising line or up arrow beside the signed change | Only show a weekly increase for a comparable result. Leave gaps, mixed loads and missed targets unmarked. |
 
 ## Checking a change
 
@@ -143,6 +170,16 @@ Cancelling the draft discards it. Recorded session review preserves chronology.
 Routine, WOD and boxing handles support dragging and the same accessible moves.
 [Live exercises](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/WorkoutScreen.kt) move immediately among unfinished items only.
 Do later defers an exercise and keeps its logged sets.
+
+### Choose a food source
+
+[Add food](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/AddScreen.kt) pairs each picture with its target under search.
+Dish photo estimates a plate on supported devices. Nutrition label reads a printed table. Scan barcode looks up a product.
+Keep these choices in the scrolling list when height is limited or text is large. Cancelling a capture keeps the existing plate.
+
+A plus on a result selects a portion for review. In the [diary](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/FoodScreen.kt),
+show the portion or meal calories before a one-tap repeat. Use Log or Log meal for immediate writes and keep Undo available.
+Retain the food picture for recognition. The separate clock edits time.
 
 ### Review a recurring food
 

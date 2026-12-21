@@ -36,7 +36,6 @@ private val DraftSaver = Saver<EditorDraft, String>(
     restore = { StateJson.decodeFromString(EditorDraft.serializer(), it) },
 )
 private val RedoIcon = pathIcon("Redo", "M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12h3")
-private val UndoIcon = pathIcon("Undo", "M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3")
 private val SwapIcon = pathIcon("Move", "M3 8h17l-4-4M21 16H4l4 4")
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -240,7 +239,7 @@ internal fun TodayEditor(
                 IconButton(onClick = ::goBack) { Icon(Icons.Close, "Cancel editing") }
                 Text("Edit cards", Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                IconButton(enabled = undo.isNotEmpty(), onClick = ::undoChange) { Icon(UndoIcon, "Undo layout change") }
+                IconButton(enabled = undo.isNotEmpty(), onClick = ::undoChange) { Icon(Icons.Undo, "Undo layout change") }
                 IconButton(enabled = redo.isNotEmpty(), onClick = {
                     undo = undo + page
                     page = redo.last()

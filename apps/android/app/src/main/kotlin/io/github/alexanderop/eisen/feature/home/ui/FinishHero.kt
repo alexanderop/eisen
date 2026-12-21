@@ -27,13 +27,13 @@ import io.github.alexanderop.eisen.core.ui.*
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val trophy = pathIcon("Trophy", "M6 3H18V9A6 6 0 0 1 6 9Z", "M6 5H2V7Q2 11 6 11M18 5H22V7Q22 11 18 11M12 15V21M7 21H17")
 private val bolt = pathIcon("Bolt", "M14 2 4 14H11L10 22 20 10H13Z")
 
 @Composable
 internal fun FinishHero(highlight: FinishHighlight, poster: Boolean = false) {
     val quiet = highlight.style == FinishStyle.QUIET
     val accent = when (highlight.style) {
+        FinishStyle.RECORD -> EisenColors.Achievement
         FinishStyle.QUIET -> Color(0xffc7d7ff)
         FinishStyle.INTERVALS -> Color(0xffffb074)
         else -> EisenColors.Primary
@@ -83,7 +83,7 @@ internal fun FinishHero(highlight: FinishHighlight, poster: Boolean = false) {
         }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             val icon = when (highlight.style) {
-                FinishStyle.RECORD -> trophy
+                FinishStyle.RECORD -> Icons.Trophy
                 FinishStyle.INTERVALS -> bolt
                 else -> null
             }

@@ -43,6 +43,7 @@ object EisenColors {
     val MutedForeground = Color(0xFFA4ABB7)
     val Border = Color(0xFF2B2F37)
     val Destructive = Color(0xFFFF6464)
+    val Achievement = Color(0xFFFFD166)
     /** Missed reps and deloads, and the "Get ready" of the interval timers. */
     val Warn = Color(0xFFFFB020)
     /** The rest of an interval timer: calm, and told apart from work across the room. */

@@ -29,7 +29,6 @@ import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.ui.*
 
-private val Trend = pathIcon("Trend", "M3 17l6-6 4 4 8-9", "M15 6h6v6")
 private val TileShape = RoundedCornerShape(12.dp)
 
 /**
@@ -62,7 +61,7 @@ internal fun LiftHeadline(model: Model, card: ProgressCard, point: CardPoint, ch
                             color = EisenColors.MutedForeground, fontSize = 20.sp, fontWeight = FontWeight.Medium)
                     }
                 }
-                if (change != null) ChangeBadge(change, tint)
+                if (change != null) ChangeBadge(change, tint, measure)
             }
             if (loadout != null && loadout.onBar && !stacked) {
                 BarbellArt(loadout, Modifier.fillMaxWidth(.46f).height(146.dp))
@@ -76,10 +75,10 @@ internal fun LiftHeadline(model: Model, card: ProgressCard, point: CardPoint, ch
 }
 
 @Composable
-private fun ChangeBadge(change: String, tint: Color) {
+private fun ChangeBadge(change: String, tint: Color, measure: Measure) {
     Row(Modifier.clip(RoundedCornerShape(8.dp)).background(tint.copy(alpha = .11f)).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (change.startsWith("+")) Icon(Trend, null, Modifier.size(16.dp), tint = tint)
+        if (change.startsWith("+")) Icon(if (measure == Measure.REPS) Icons.Up else Icons.Trend, null, Modifier.size(16.dp), tint = tint)
         Text(change, color = tint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }

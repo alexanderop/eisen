@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -310,6 +311,7 @@ private fun HomeSection(
             Text("Choose exercises, sets and weights. Save for later or start now.", color = EisenColors.MutedForeground,
                 style = MaterialTheme.typography.bodyMedium)
             FilledTonalButton(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, modifier = action) {
+                LeadingIcon(Icons.Play)
                 Text("Start empty workout")
             }
             Text("Pick your first exercise to start the clock.", color = EisenColors.MutedForeground,
@@ -479,7 +481,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                 TextButton(onClick = {
                     dispatch(Msg.Nav.ShowTrain(exerciseLibrary = false))
                     dispatch(Msg.Nav.OpenRoutine(next.id))
-                }) { Text("Add exercise") }
+                }) { LeadingIcon(Icons.AddExercise); Text("Add exercise") }
                 Text(
                     "Add exercises to this routine in Train.",
                     modifier = inset.padding(vertical = 12.dp),
@@ -550,6 +552,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
             val button = inset.fillMaxWidth().height(ButtonHeight)
             if (active != null) {
                 Button(onClick = { dispatch(Msg.Nav.OpenWorkout) }, modifier = button, shape = MaterialTheme.shapes.medium) {
+                    LeadingIcon(Icons.Resume)
                     Text("Resume workout", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 // The same question and Undo as the workout screen's menu, see WorkoutSessionHost.
@@ -572,6 +575,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
 private fun StartWorkout(dispatch: (Msg) -> Unit, modifier: Modifier, enabled: Boolean) {
     Button(onClick = { dispatch(Msg.Workout(WorkoutEvent.Start)) }, enabled = enabled,
         modifier = modifier.heightIn(min = 48.dp), shapes = pressShapes(14.dp)) {
+        LeadingIcon(Icons.Play)
         Text("Start workout", fontWeight = FontWeight.Bold)
     }
 }

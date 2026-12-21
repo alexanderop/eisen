@@ -112,7 +112,7 @@ wait "Manage"
 # A photo of a label: its way in here, the photo picker and ML Kit reading it on the phone.
 tap "\+ Add food"
 wait "Search foods"
-tap "Label"
+tap "Nutrition label"
 wait "Photo of the label"
 wait "Choose a photo"
 phone label

@@ -186,7 +186,6 @@ import io.github.alexanderop.eisen.core.ui.reorderHandle
 import kotlinx.coroutines.launch
 import io.github.alexanderop.eisen.feature.timer.ui.CardShape
 import io.github.alexanderop.eisen.feature.timer.ui.SetupRow
-import io.github.alexanderop.eisen.feature.timer.ui.StartIcon
 import io.github.alexanderop.eisen.feature.timer.ui.VoiceIcon
 import io.github.alexanderop.eisen.feature.timer.ui.VoiceSheet
 import io.github.alexanderop.eisen.core.ui.WheelBox
@@ -600,7 +599,7 @@ internal fun WodCard(wod: Wod, find: FindExercise, unit: WeightUnit, best: Timer
                     onClick = onStart,
                     modifier = Modifier.size(48.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary),
-                ) { Icon(StartIcon, contentDescription = "Start ${wodName(wod)}", modifier = Modifier.size(20.dp)) }
+                ) { Icon(Icons.Play, contentDescription = "Start ${wodName(wod)}", modifier = Modifier.size(20.dp)) }
             }
         }
     }
@@ -703,7 +702,7 @@ internal fun WodDetail(model: Model, wod: Wod, dispatch: (Msg) -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(64.dp),
             shapes = pressShapes(16.dp),
         ) {
-            Icon(StartIcon, contentDescription = null, modifier = Modifier.size(22.dp))
+            Icon(Icons.Play, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
             Text("Start", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }

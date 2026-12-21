@@ -31,10 +31,17 @@ data class ResultLine(
     }
 
     /** Compare the most recent result to the prior calendar week only. Don't infer a result from a gap. */
+    private fun priorWeek(first: Long) = points.lastOrNull { it.day in first - 7 until first && !it.missed }
+
+    fun increased(first: Long): Boolean {
+        val prior = priorWeek(first) ?: return false
+        return !latest.missed && !latest.mixed && latest.value - prior.value >= .001
+    }
+
     fun change(first: Long): String {
         if (latest.missed) return if (measure == Measure.TIME || measure == Measure.ROUNDS) "Incomplete" else "Missed target"
         if (latest.mixed) return "Mixed loads"
-        val prior = points.lastOrNull { it.day in first - 7 until first && !it.missed }
+        val prior = priorWeek(first)
             ?: return if (points.size == 1) "First result" else "No comparison"
         val difference = latest.value - prior.value
         if (abs(difference) < .001) return "Unchanged"

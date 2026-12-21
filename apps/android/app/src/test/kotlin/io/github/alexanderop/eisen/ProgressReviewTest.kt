@@ -11,6 +11,21 @@ import org.junit.Test
 import java.time.*
 
 class ProgressReviewTest {
+    @Test fun increasesRequireComparableAttemptsInAdjacentWeeks() {
+        val prior = ResultPoint(1, 7, 40.0, "")
+        val latest = ResultPoint(2, 14, 45.0, "")
+        fun increased(vararg attempts: ResultPoint) =
+            ResultLine("lift", "Row", "Strength", Measure.LOAD, attempts.toList(), WeightUnit.KG).increased(14)
+
+        assertTrue(increased(prior, latest))
+        assertFalse(increased(latest))
+        assertFalse(increased(prior.copy(day = 6), latest))
+        assertFalse(increased(prior.copy(missed = true), latest))
+        assertFalse(increased(prior, latest.copy(mixed = true)))
+        assertFalse(increased(prior, latest.copy(missed = true)))
+        assertFalse(increased(prior, latest.copy(value = 40.0)))
+    }
+
     private val zone = ZoneId.of("Europe/Berlin")
     private fun time(d: Int) = LocalDate.of(2026, 12, d).atTime(10, 0).atZone(zone).toInstant().toEpochMilli()
     private val model = Model(freshState(WeightUnit.KG), now = time(18), zone = zone)

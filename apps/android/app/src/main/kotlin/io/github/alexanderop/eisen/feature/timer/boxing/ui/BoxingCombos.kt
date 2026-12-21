@@ -78,7 +78,6 @@ import io.github.alexanderop.eisen.core.ui.rememberHaptics
  * `Msg.Timer.SaveOwn`.
  */
 
-private val PlayIcon = pathIcon("Play", "M7 4.5v15l12-7.5z", filled = true)
 private val PlusIcon = pathIcon("Plus", "M12 5v14", "M5 12h14")
 private val OwnShape = RoundedCornerShape(14.dp)
 
@@ -117,7 +116,7 @@ internal fun OwnCombos(plan: BoxingPlan, onPlay: (String) -> Unit, onEdit: (Stri
                     Text(shown(combo, other(plan.style)), fontSize = 13.sp, color = EisenColors.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = { onPlay(own.id) }) {
-                    Icon(PlayIcon, contentDescription = "Hear ${combo.names}", tint = EisenColors.Foreground, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Play, contentDescription = "Hear ${combo.names}", tint = EisenColors.Foreground, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -274,7 +273,7 @@ internal fun ComboBuilder(
                     contentPadding = PaddingValues(horizontal = 12.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
                 ) {
-                    Icon(PlayIcon, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Play, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Listen", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }

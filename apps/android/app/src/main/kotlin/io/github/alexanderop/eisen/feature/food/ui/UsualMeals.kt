@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,8 +72,9 @@ internal fun UsualMeals(model: Model, meals: List<UsualMeal>, dispatch: (Msg) ->
                         Text("Log meal")
                     }
                 } else if (usual != first) {
-                    IconButton(onClick = { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) }) {
-                        Icon(Icons.Plus, "Log ${meal.name}", tint = EisenColors.Primary)
+                    TextButton(onClick = { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) },
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Log ${meal.name}" }) {
+                        Text("Log")
                     }
                     UsualOptions(usual, dispatch)
                 }

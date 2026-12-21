@@ -159,7 +159,10 @@ private fun FinishWeek(model: Model, next: PlannedVisit?) {
     val today = planningToday(model)
     val reached = goal.done >= goal.target
     FlowRow(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(if (reached) "Weekly goal reached" else "This week", fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (reached) LeadingIcon(Icons.Goal, EisenColors.Primary)
+            Text(if (reached) "Weekly goal reached" else "This week", fontWeight = FontWeight.Bold)
+        }
         Text("${goal.done} of ${counted(goal.target, "workout")}", color = if (reached) EisenColors.Primary else EisenColors.MutedForeground)
     }
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {

@@ -71,7 +71,9 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
                 Text("${counted(strength.slots.size, "exercise")} · ${counted(strength.slots.sumOf { it.sets }, "set")}",
                     color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             }
-            Button(onClick = start, modifier = Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) {
+            Button(onClick = start, modifier = Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                LeadingIcon(Icons.Play)
                 Text("Start planned workout")
             }
         }
@@ -117,6 +119,7 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
             if (target.cardio.chosen == null) return@Column
         }
         Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp), shape = MaterialTheme.shapes.medium) {
+            if (target.strength || ready) LeadingIcon(Icons.Play)
             Text(when {
                 target.strength -> "Start planned workout"
                 target.cardio != null -> "Open planned session"

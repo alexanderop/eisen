@@ -142,8 +142,33 @@ fun pathIcon(name: String, vararg paths: String, filled: Boolean = false): Image
         }
     }.build()
 
-/** Icons used on more than one screen. A screen keeps its own next to its code. */
+/** Pair with visible text. Compact controls keep the label at large font scales. */
+@Composable
+fun LeadingIcon(icon: ImageVector, tint: Color = LocalContentColor.current) {
+    if (!largeText()) Icon(icon, null, Modifier.padding(end = 6.dp).size(18.dp), tint = tint)
+}
+
+/** Icons shared by actions, metrics and navigation. */
 object Icons {
+    val Play = pathIcon("Play", "M7 4.5v15l12-7.5z")
+    val Resume = pathIcon("Resume", "M3 9a9 9 0 1 1 1 9 M3 4v5h5 M10 8v8l6-4z")
+    val Calendar = pathIcon("Calendar", "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2 M7 3v4 M17 3v4 M3 10h18")
+    val Activity = pathIcon("Activity", "M2 12h5l3-9 4 18 3-9h5")
+    val Undo = pathIcon("Undo", "M8 4l-6 6 6 6 M2 10h12q7 0 7 9")
+    val Skip = pathIcon("Skip", "M5 5v14l11-7z M19 5v14")
+    val Finish = pathIcon("Finish", "M5 22V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0 M5 9q4-3 8 0t8 0 M13 4v10")
+    val AddSet = pathIcon("AddSet", "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20 M7 12h10 M12 7v10")
+    val AddExercise = pathIcon("AddExercise", "M2 14h2m0-4v8m3-10v12m0-6h10m0-3v9m3-8v6m0-4h2 M14 5h7 M17.5 1.5v7")
+    val Later = pathIcon("Later", "M3 12a9 9 0 1 1 3 7 M12 7v5l3 2 M2 16h6v6 M8 16l-6 6")
+    val Previous = pathIcon("Previous", "M3 10a9 9 0 1 1 1 7 M3 5v5h5 M12 7v5l4 2")
+    val First = pathIcon("First", "M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9Z M19 2v6 M16 5h6")
+    val Goal = pathIcon("Goal", "M20 8a9 9 0 1 0 1 5 M15 8a5 5 0 1 0 2 5 M9 11l3 3 9-10")
+    val Streak = pathIcon("Streak", "M12 2q2 7-3 10l-2-5Q3 12 4 16a8 8 0 0 0 16-2q0-6-8-12Z M9 20q-1-3 3-6 4 3 3 6")
+    val Trend = pathIcon("Trend", "M3 17l6-6 4 4 8-9 M14 6h7v7")
+    val Up = pathIcon("Up", "M12 20V4 M5 11l7-7 7 7")
+    val Sets = pathIcon("Sets", "M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4")
+    val Plan = pathIcon("Plan", "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2 M7 3v4 M17 3v4 M3 10h18 M9 15h6 M12 12v6")
+    val Trophy = pathIcon("Trophy", "M6 3H18V9A6 6 0 0 1 6 9Z", "M6 5H2V7Q2 11 6 11M18 5H22V7Q22 11 18 11M12 15V21M7 21H17")
     val Home = pathIcon("Home", "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", filled = true)
     val Workouts = pathIcon("Workouts", "M2 10h2v4H2zM5 7h3v10H5zM9 11h6v2H9zM16 7h3v10h-3zM20 10h2v4h-2z", filled = true)
     val History = pathIcon("History", "M5 4h14v3H5zM5 10.5h14v3H5zM5 17h14v3H5z", filled = true)

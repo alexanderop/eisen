@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,10 @@ internal fun PeriodOverview(model: Model, report: Recap, picker: @Composable () 
                 color = EisenColors.MutedForeground)
         } else {
             if (report.sessions > 0) {
-                Text("Time trained", style = MaterialTheme.typography.labelLarge, color = EisenColors.MutedForeground)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LeadingIcon(Icons.Timer, EisenColors.MutedForeground)
+                    Text("Time trained", style = MaterialTheme.typography.labelLarge, color = EisenColors.MutedForeground)
+                }
                 Text(recapTime(report.seconds), style = MaterialTheme.typography.headlineLarge, color = EisenColors.Primary)
                 if (before.sessions > 0) {
                     val difference = report.seconds - before.seconds

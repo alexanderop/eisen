@@ -176,9 +176,7 @@ internal val BoxingTheme.tint: Color get() = Color(color)
 internal val BoxingTheme.shade: Color get() = lerp(tint, Color.Black, 0.42f)
 
 private val ChevronLeft = pathIcon("ChevronLeft", "m15 18-6-6 6-6")
-private val PlayIcon = pathIcon("Play", "M7 4.5v15l12-7.5z", filled = true)
 private val CopyIcon = pathIcon("Copy", "M8 8h12v12H8z", "M4 16V4h12")
-private val UndoIcon = pathIcon("Undo", "M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
 
 // Lucide's grip-vertical, as in the routine editor and the WOD builder.
 private val Grip = pathIcon(
@@ -388,7 +386,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                             contentPadding = PaddingValues(horizontal = 12.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary),
                         ) {
-                            Icon(UndoIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Undo", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                         }
@@ -803,7 +801,7 @@ private fun ListenButton(heard: String?, tint: Color, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {
-            Icon(PlayIcon, contentDescription = null, tint = EisenColors.OnPrimary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Play, contentDescription = null, tint = EisenColors.OnPrimary, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -1033,7 +1031,7 @@ private fun ComboRows(
                     Text(shown(combo, if (style == BoxingStyle.NUMBERS) BoxingStyle.NAMES else BoxingStyle.NUMBERS), fontSize = 13.sp, color = EisenColors.MutedForeground)
                 }
                 IconButton(onClick = { play(combo) }) {
-                    Icon(PlayIcon, contentDescription = "Hear ${combo.names}", tint = EisenColors.Foreground, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Play, contentDescription = "Hear ${combo.names}", tint = EisenColors.Foreground, modifier = Modifier.size(18.dp))
                 }
             }
         }
