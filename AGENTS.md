@@ -18,6 +18,9 @@
 
 ## Android controls
 
+Use [UX principles](apps/android/UX_PRINCIPLES.md) when designing a flow. Check the affected
+task and recovery path with [UX review](apps/android/UX_REVIEW.md). Reserve scoring for full audits.
+
 Before adding or changing an interaction, look up the task in the
 [interaction catalogue](apps/android/DESIGN.md#interaction-catalogue) and search
 `apps/android/app/src/main/kotlin/io/github/alexanderop/eisen/core/ui`.

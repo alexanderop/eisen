@@ -1,5 +1,8 @@
 # Eisen on Android
 
+Use [UX principles](UX_PRINCIPLES.md) to decide what deserves attention and the
+[task review](UX_REVIEW.md) to verify first use, repeat use and recovery.
+
 Four destinations surround Quick actions while browsing. Train contains Timer. A wide, tall window uses a navigation rail. Narrow windows and large text use two rows instead of shrinking the labels. Keep the same round Quick actions button everywhere, including Food. The local Add food button opens the plate. Log commits the selection to the diary.
 
 | Destination | What belongs here |

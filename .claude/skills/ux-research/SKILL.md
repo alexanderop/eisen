@@ -11,6 +11,10 @@ Respect explicit limits such as “research only”, “no web”, “no agents�
 
 ## Investigate before choosing a solution
 
+Read [UX principles](../../../apps/android/UX_PRINCIPLES.md) and use the
+[task review](../../../apps/android/UX_REVIEW.md) to define success, unchanged data and
+recovery before the walkthrough. Give participants only the goal.
+
 Read the project's AGENTS.md and apps/android/DESIGN.md. Record the Android revision and relevant local changes. Trace the real route through Compose, state updates and screen tests. Check existing fixtures and prior concepts in docs/brainstorm, treating concepts as proposals. Inspect the running flow or rendered screens where feasible. Report exactly what you inspected.
 
 Ask independent subagents to work in parallel. Give each the user's task and a narrow brief. Keep them read-only and reserve the prototype and final recommendation for yourself. Give reviewers the current checkout or evidence, without steering them toward a proposed solution.
@@ -22,6 +26,10 @@ Ask independent subagents to work in parallel. Give each the user's task and a n
 In T3 Code, follow the owner's current subagent preferences. Unless explicitly overridden, check orchestration capabilities and use `delegate_task` with `target.providerInstanceId` set to `claudeAgent` and `target.model` to `claude-opus-5-5`. If unavailable, tell the owner and wait for approval before switching. Outside T3 use the host's available subagents. If that host lacks delegation, perform the three reviews separately yourself and disclose that. If research tools are unavailable, identify the evidence gap and omit unverified claims.
 
 ## Decide what to improve
+
+Lead with blockers and separate observed failures from hypotheses. For a full audit, use
+the task review scorecard with evidence per criterion. Report missing coverage explicitly.
+Keep focused reviews unscored. Never treat a prototype or agent walkthrough as human testing.
 
 Reconcile conflicting findings against the actual Android behavior. Prioritize blocked tasks, unintended changes and hard-to-recover mistakes ahead of cosmetic polish. For each important finding connect **current behavior → consequence → proposed change → how to verify it**. Give a clear first recommendation and explain what should stay. Link relevant code or tests and place direct research links beside the claims they support. Label inferred friction as a hypothesis. An expert walkthrough does not establish how real users performed.
 
