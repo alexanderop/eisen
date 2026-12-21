@@ -43,6 +43,21 @@ case "$*" in
     if [ -e late-shade ]; then echo tap >> shade-took; else echo tap >> app-took; fi
     touch selected ;;
   'shell input swipe 70 70 72 71 60') touch confirmed ;;
+  # A cold keyboard: not drawn, then drawn but busy, then an answer, then busy again with the layout after it.
+  'shell dumpsys window -a InputMethod')
+    if [ -e keyboard-undrawn ]; then rm keyboard-undrawn; echo 'mDrawState=DRAW_PENDING'; else echo 'mDrawState=HAS_DRAWN'; fi ;;
+  'shell dumpsys input_method')
+    case "$(head -1 keyboard-answers)" in
+      busy) echo 'Failed to dump input method service: java.io.IOException: Timeout' ;;
+      *) printf '  mInputStarted=true mInputViewStarted=true\n  mIsInputViewShown=true mStatusIcon=0\n' ;;
+    esac
+    sed 1d keyboard-answers > keyboard-answers.next && mv keyboard-answers.next keyboard-answers ;;
+  'shell input text '*)
+    # A busy keyboard doubles the first key, and the keys queued behind it in the same command go stale.
+    keys="${4//%s/ }"
+    if [ -e keyboard-undrawn ] || grep -q busy keyboard-answers; then keys="${keys:0:1}${keys:0:1}"; fi
+    printf '%s' "$keys" >> typed
+    echo "$4" >> text-commands ;;
   'exec-out uiautomator dump /dev/tty')
     if [ -e picker ]; then
       if [ ! -e selected ]; then
@@ -78,6 +93,15 @@ rm -f app-took shade-took disconnected
 "$skill/bin/eisenctl" tap "Start workout"
 if [ -e shade-took ] || [ "$(cat app-took)" != tap ]; then
   echo "The tap went to NotificationShade, or was sent more than once" >&2
+  exit 1
+fi
+# Build 126: "Smoke Milch" went to a keyboard still starting and arrived as "SSmoke M". Each key waits for the keyboard
+# and is sent once, in a command (so with a time) of its own.
+touch keyboard-undrawn
+printf 'busy\nready\nbusy\n' > keyboard-answers
+"$skill/bin/eisenctl" type "Smoke Milch"
+if [ "$(cat typed)" != "Smoke Milch" ] || [ "$(wc -l < text-commands)" -ne 11 ]; then
+  echo "Typed '$(cat typed)' in $(wc -l < text-commands) commands, not 'Smoke Milch' in 11" >&2
   exit 1
 fi
 rm -f disconnected shade ready

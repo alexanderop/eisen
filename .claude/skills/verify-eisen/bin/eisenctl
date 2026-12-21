@@ -114,6 +114,35 @@ clear_of_shade() {
   done
 }
 
+# Waits until the keyboard is up, has drawn, and its main thread answers. The dump of `input_method` runs on that
+# thread, so a keyboard still inflating its views gives none of its own lines. Drawn is asked first: the answer then
+# also covers a first frame the window manager stopped waiting for.
+keyboard_ready() {
+  local window ime ready_by=$((SECONDS + 90))
+  while :; do
+    window="$("$ADB" shell dumpsys window -a InputMethod)"
+    if grep -Fq 'mDrawState=HAS_DRAWN' <<< "$window"; then
+      ime="$("$ADB" shell dumpsys input_method)"
+      if grep -Fq 'mInputViewStarted=true' <<< "$ime" && grep -Fq 'mIsInputViewShown=true' <<< "$ime"; then return 0; fi
+    fi
+    [ "$SECONDS" -lt "$ready_by" ] || die "the keyboard did not get ready for typing"
+  done
+}
+# On the smoke emulator the first letters keyboard takes seconds to start, and every key goes through it. Build 126
+# typed "Smoke Milch" into that and got "SSmoke M": Android gives a key to the app after 2.5 s without an answer from
+# the keyboard, which then typed it as well, and `input text` stamps all its keys with one time, so those still
+# waiting after 10 s were dropped as stale. So each character is sent once, with its own time, to a keyboard that
+# answers. The check before the loop makes it two for the first one: the first frame sets off another slow layout.
+type_when_ready() {
+  local i char
+  keyboard_ready
+  for ((i = 0; i < ${#1}; i++)); do
+    char="${1:i:1}"
+    keyboard_ready
+    "$ADB" shell input text "${char/ /%s}" || die "could not type '$char'"
+  done
+}
+
 source_key() { (cd "$ROOT" && . .githooks/lib.sh && eisen_source_hash); }
 # Launch and cleanup touch the same emulator even when called from different worktrees.
 case "${1:-}" in
@@ -550,7 +579,10 @@ $(echo "$ignored" | cut -c1-160)"
     fi
     echo "journeys: all passed in $((took / 60)):$(printf %02d $((took % 60))) on$avds"
     ;;
-  type) "$ADB" shell input text "$(echo "$2" | sed 's/ /%s/g')"; touched ;;
+  type)
+    if [ "$AVD" = eisen-smoke ]; then type_when_ready "$2"; else "$ADB" shell input text "$(echo "$2" | sed 's/ /%s/g')"; fi
+    touched
+    ;;
   back) "$ADB" shell input keyevent KEYCODE_BACK; touched; sleep 0.6 ;;
   scroll)
     clear_of_shade
