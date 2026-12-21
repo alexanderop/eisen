@@ -491,7 +491,7 @@ echo "$state" | grep -q 'mHaveState=true'
 before="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')" && test -n "$before"
 eisenctl adb shell "run-as io.github.alexanderop.eisen kill -9 $before"
 eisenctl adb shell am start -W -n io.github.alexanderop.eisen/.MainActivity && eisenctl wait "Photo taken on .*"
-eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Calories read from the photo" 20
+eisenctl pick-photo && eisenctl wait "Calories read from the photo" 20
 after="$(eisenctl adb shell pidof io.github.alexanderop.eisen | tr -d '\r')" && test -n "$after" && test "$after" != "$before"
 eisenctl has "New food" "Read from the photo of the label." "Read another photo" "Calories read from the photo" "Protein read from the photo" "calories per 100 g 200 kcal" "protein per 100 g 1.6 g" && eisenctl shot 68-label-read
 grep -q "EisenFood: label photo read" "$(eisenctl log)"
@@ -503,12 +503,12 @@ eisenctl wait "Log 1 food · 100 kcal" && eisenctl tap "Log 1 food · 100 kcal" 
 jq -e '(.foods | map(select(.source == "own" and .name == "Vanille Eis" and .kcal == 200 and .protein == 1.6 and .carbs == 25.5 and .fat == 10.1 and .serving == 50 and .unit == "g")) | length == 1) and (.foodLog | map([.name, .amount, .kcal]) == [["Vanille Eis", 50, 100]])' "$(eisenctl state 72-state)"
 eisenctl adb shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && eisenctl adb push .claude/skills/verify-eisen/fixtures/labels/spaghetti.jpg /sdcard/Pictures/eisen-label-spaghetti.jpg > /dev/null && eisenctl adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
 eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && for i in 1 2 3 4 5; do eisenctl visible "New food" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "New food" && eisenctl wait "Read from a photo" && eisenctl tap "Read from a photo" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1
+eisenctl tap "New food" && eisenctl wait "Read from a photo" && eisenctl tap "Read from a photo" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo
 eisenctl wait "Calories read from the photo, check it" 20 && eisenctl has "Protein read from the photo, check it" "calories per 100 g 368 kcal" "protein per 100 g 12 g" && eisenctl shot 73-label-check
 eisenctl back && eisenctl tap "Close" && eisenctl wait "Search foods"
 eisenctl adb shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && eisenctl adb push .claude/skills/verify-eisen/fixtures/labels/nutella-front.jpg /sdcard/Pictures/eisen-label-nutella-front.jpg > /dev/null && eisenctl adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
 for i in 1 2 3 4 5; do eisenctl visible "Label" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Label" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1
+eisenctl tap "Label" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo
 eisenctl wait "No nutrition table found on this photo.*" 20 && eisenctl visible "Try again" "Type it in" && eisenctl small && eisenctl shot 74-label-nothing
 eisenctl tap "Type it in" && eisenctl wait "Read from a photo" && eisenctl has "calories per 100 g 0 kcal" && eisenctl tap "Close" && eisenctl wait "Search foods"
 jq -e '(.foods | length == 2) and (.foodLog | length == 1)' "$(eisenctl state 75-state-after)"
@@ -549,22 +549,22 @@ eisenctl tap "Back" && eisenctl wait "\+ Add food" && eisenctl tap "\+ Add food"
 for i in 1 2 3 4 5; do eisenctl visible "Quick kcal" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Scan" "Label" "Dish" "Quick kcal" && eisenctl small && eisenctl shot 83-dish-entry
 eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl visible "Photo of a dish" "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 84-dish-choice
-eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Put 3 foods on the plate · 493 kcal" 20
+eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Put 3 foods on the plate · 493 kcal" 20
 eisenctl visible "Rice, white, cooked, 180 g, 234 kcal" "Chicken breast, grilled, 150 g, 227 kcal" "Broccoli, cooked, 90 g, 32 kcal" "NOT ON THIS PHONE" "chicken curry" "Search chicken curry" "Another photo" && eisenctl small && eisenctl shot 85-dish-found
 grep -q "EisenFood: dish photo read" "$(eisenctl log)"
 eisenctl tap "Put 3 foods on the plate · 493 kcal" && eisenctl wait "Log 3 foods · 493 kcal" && eisenctl has "Plate, 3 foods · 493 kcal" && eisenctl shot 86-dish-plate
 for i in 1 2 3 4 5 6 7 8; do eisenctl visible "Dish" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Search chicken curry" 20
+eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Search chicken curry" 20
 eisenctl tap "Another photo" && eisenctl wait "Choose a photo" && eisenctl tap "Close" && eisenctl wait "Log 3 foods · 493 kcal"
 eisenctl tap "Log 3 foods · 493 kcal" && eisenctl wait "Logged 3 foods" && eisenctl has "493 kcal eaten" && eisenctl shot 87-dish-logged
 eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
 for i in 1 2 3 4 5; do eisenctl visible "Dish" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Search chicken curry" 20
+eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Search chicken curry" 20
 eisenctl tap "Search chicken curry" && eisenctl wait "Nothing on this phone matches “chicken curry”\." && eisenctl has "Log 3 foods · 493 kcal" && eisenctl shot 88-dish-search
 eisenctl font 2.0 && eisenctl tap "Back" && eisenctl wait "\+ Add food" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
 for i in 1 2 3 4 5 6 7 8 9 10 11 12; do eisenctl visible "Dish" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Dish" && eisenctl small && eisenctl tap "Dish" && eisenctl wait "Choose a photo" && eisenctl visible "Take a photo" "Choose a photo" "Close" && eisenctl small
-eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Rice, white, cooked, 180 g, 234 kcal" 20 && eisenctl small && eisenctl shot 89-dish-found-2x
+eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Rice, white, cooked, 180 g, 234 kcal" 20 && eisenctl small && eisenctl shot 89-dish-found-2x
 for i in 1 2 3 4 5 6; do eisenctl visible "Another photo" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Search chicken curry" "Put 3 foods on the plate · 493 kcal" "Another photo" && eisenctl small && eisenctl tap "Close" && eisenctl font 1.0
 eisenctl tap "Back" && eisenctl wait "Manage" && eisenctl tap "Manage" && eisenctl tap "Food data" && eisenctl wait "A photo of a dish is shown to Gemini Nano.*" && eisenctl tap "Close"

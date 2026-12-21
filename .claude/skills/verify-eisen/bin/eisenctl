@@ -237,6 +237,21 @@ case "${1:-}" in
     done
     die "'$2' did not appear within ${3:-15}s"
     ;;
+  pick-photo)
+    # Some pickers return immediately. Others keep the selection until Done.
+    self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+    "$self" tap "Photo taken on .*" 1 || exit 1
+    deadline=$(( $(date +%s) + 20 ))
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+      xml="$(fresh)"
+      case "$xml" in
+        *'.photopicker"'*|*'.providers.media.module"'*)
+          if nodes | grep -qE "^(text|content-desc)=Done.*$TAB"; then exec "$self" tap "Done.*"; fi ;;
+        *"package=\"$PKG\""*) exit 0 ;;
+      esac
+    done
+    die "photo picker neither returned to Eisen nor offered Done"
+    ;;
   tab)
     # A tab of the bar: the lowest match of its name (Food's day is called "Today" too).
     self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
@@ -686,7 +701,7 @@ $(echo "$ignored" | cut -c1-160)"
     phone_label() {
       "$ADB" shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && "$ADB" push "$label" /sdcard/Pictures/eisen-label-vanille-eis.jpg > /dev/null \
         && "$ADB" shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null || fail "the label photo did not reach the pictures"
-      go tap "Choose a photo" && go wait "Photo taken on .*" 20 && go tap "Photo taken on .*" 1
+      go tap "Choose a photo" && go wait "Photo taken on .*" 20 && go pick-photo
       go wait "Calories read from the photo" 30 && go back
       go has "Calories read from the photo" "Protein read from the photo" "calories per 100 g 200 kcal" "protein per 100 g 1.6 g" && go shot 08b-label-read && seen
       for _ in 1 2 3; do "$self" visible "Save food" 2> /dev/null && break; "$self" scroll down; done
@@ -778,6 +793,7 @@ eisenctl texts                           what is on screen: text=... and content
 eisenctl has <regex>...                  exit 0 when each regex matches a whole text or description
 eisenctl gone <regex>...                 exit 0 when none of them is on screen (a fresh read; not `! eisenctl has`)
 eisenctl wait <regex> [seconds]          until it appears (default 15)
+eisenctl pick-photo                      choose the first photo and confirm if required
 eisenctl tap <regex> [n]                 tap the n-th match (default the first)
 eisenctl doubletap <regex> [n] [gap-ms]  two finger taps from one dump, gap-ms apart (default 150)
 eisenctl hold <regex> [n]                press it for a second ("Hold to finish")

@@ -272,7 +272,7 @@ eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add foo
 for i in 1 2 3 4 5 6; do eisenctl visible "Label" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Scan" "Label" && eisenctl small && eisenctl shot 64a-label-entry-1.0
 eisenctl tap "Label" && eisenctl wait "Choose a photo" && eisenctl visible "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 64b-label-choice-1.0
-eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Calories read from the photo" 20 && eisenctl back
+eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Calories read from the photo" 20 && eisenctl back
 eisenctl visible "New food" "Close" "Read another photo" "Calories read from the photo" "calories per 100 g 200 kcal" && eisenctl small && eisenctl shot 64c-label-form-1.0
 for i in 1 2 3 4; do eisenctl visible "Fat read from the photo" "fat per 100 g 10.1 g" "Save food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Protein read from the photo|Carbs read from the photo" "Fat read from the photo" "fat per 100 g 10.1 g" "serving 50 g" "Save food" && eisenctl small && eisenctl shot 64d-label-form-below-1.0
@@ -283,7 +283,7 @@ eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add foo
 for i in 1 2 3 4 5 6; do eisenctl visible "Label" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Scan" "Label" && eisenctl small && eisenctl shot 65a-label-entry-1.3
 eisenctl tap "Label" && eisenctl wait "Choose a photo" && eisenctl visible "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 65b-label-choice-1.3
-eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Calories read from the photo" 20 && eisenctl back
+eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Calories read from the photo" 20 && eisenctl back
 eisenctl visible "New food" "Close" "Read another photo" "Calories read from the photo" "calories per 100 g 200 kcal" && eisenctl small && eisenctl shot 65c-label-form-1.3
 for i in 1 2 3 4; do eisenctl visible "Fat read from the photo" "fat per 100 g 10.1 g" "Save food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Protein read from the photo|Carbs read from the photo" "Fat read from the photo" "fat per 100 g 10.1 g" "serving 50 g" "Save food" && eisenctl small && eisenctl shot 65d-label-form-below-1.3
@@ -294,7 +294,7 @@ eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add foo
 for i in 1 2 3 4 5 6; do eisenctl visible "Label" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Scan" "Label" && eisenctl small && eisenctl shot 66a-label-entry-2.0
 eisenctl tap "Label" && eisenctl wait "Choose a photo" && eisenctl visible "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 66b-label-choice-2.0
-eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl tap "Photo taken on .*" 1 && eisenctl wait "Calories read from the photo" 20 && eisenctl back
+eisenctl tap "Choose a photo" && eisenctl wait "Photo taken on .*" && eisenctl pick-photo && eisenctl wait "Calories read from the photo" 20 && eisenctl back
 eisenctl visible "New food" "Close" "Read another photo" "Calories read from the photo" "calories per 100 g 200 kcal" && eisenctl small && eisenctl shot 66c-label-form-2.0
 for i in 1 2 3 4; do eisenctl visible "Fat read from the photo" "fat per 100 g 10.1 g" "Save food" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Protein read from the photo|Carbs read from the photo" "Fat read from the photo" "fat per 100 g 10.1 g" "serving 50 g" "Save food" && eisenctl small && eisenctl shot 66d-label-form-below-2.0

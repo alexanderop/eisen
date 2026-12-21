@@ -33,7 +33,19 @@ case "$*" in
   'emu avd name') echo eisen-smoke ;;
   'shell sha256sum '*) shasum -a 256 eisen.apk ;;
   'shell logcat -v threadtime') echo 'before device loss' ;;
+  'shell input swipe 30 30 32 31 60') touch selected ;;
+  'shell input swipe 70 70 72 71 60') touch confirmed ;;
   'exec-out uiautomator dump /dev/tty')
+    if [ -e picker ]; then
+      if [ ! -e selected ]; then
+        echo '<node package="com.google.android.photopicker" content-desc="Photo taken on Monday" bounds="[10,10][50,50]"/>'
+      elif [ -e needs-confirmation ] && [ ! -e confirmed ]; then
+        echo '<node package="com.google.android.photopicker" text="Done" bounds="[50,50][90,90]"/>'
+      else
+        echo '<node package="io.github.alexanderop.eisen" text="Done" bounds="[50,50][90,90]"/>'
+      fi
+      exit 0
+    fi
     if [ ! -e disconnected ]; then
       echo '<node text="Start workout" bounds="[10,10][50,50]"/>'
       touch disconnected
@@ -42,6 +54,16 @@ case "$*" in
 esac
 ADB
 chmod +x "$ANDROID_HOME/platform-tools/adb" "$ANDROID_HOME/build-tools/37/aapt2"
+# Only the picker may receive a confirmation tap, even if the app also shows Done.
+touch picker
+"$skill/bin/eisenctl" pick-photo
+test -e selected && test ! -e confirmed || exit 1
+rm selected
+touch needs-confirmation
+"$skill/bin/eisenctl" pick-photo
+test -e confirmed
+rm picker
+rm -rf verify/android/.state-eisen-smoke
 if "$skill/bin/eisenctl" release-smoke --apk eisen.apk > result 2>&1; then
   echo 'A lost device must fail the release' >&2
   exit 1
