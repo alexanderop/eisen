@@ -511,7 +511,8 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
     }
     val next = when (msg) {
         is Msg.Nav.ShowTimerPage -> nav
-        is Msg.Nav.SelectTab -> nav.copy(tab = msg.tab)
+        is Msg.Nav.SelectTab -> nav.copy(tab = msg.tab,
+            timerOrigin = if (msg.tab == Tab.TIMER) nav.tab else Tab.WORKOUTS)
         is Msg.Nav.ShowHistory -> nav.copy(history = msg.view)
         Msg.Nav.OpenProgress -> nav.copy(tab = Tab.HISTORY, history = HistoryView.OVERVIEW, progressTop = nav.progressTop + 1)
         is Msg.Nav.ShowTrain -> nav.copy(tab = Tab.WORKOUTS, exerciseLibrary = msg.exerciseLibrary, routine = null, draftRoutine = null)
@@ -545,7 +546,7 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
             // The builder asks before it loses changes; the detail goes back to the list.
             nav.tab == Tab.TIMER && nav.timerPage == TimerPage.WODS && model.wods.draft != null -> return wods(Msg.Wods.Leave, model, env)
             nav.tab == Tab.TIMER && nav.timerPage == TimerPage.WODS && model.wods.detail != null -> return wods(Msg.Wods.Close, model, env)
-            nav.tab == Tab.TIMER -> nav.copy(tab = Tab.WORKOUTS)
+            nav.tab == Tab.TIMER -> nav.copy(tab = nav.timerOrigin, timerOrigin = Tab.WORKOUTS)
             nav.tab != Tab.HOME -> nav.copy(tab = Tab.HOME)
             else -> nav
         }

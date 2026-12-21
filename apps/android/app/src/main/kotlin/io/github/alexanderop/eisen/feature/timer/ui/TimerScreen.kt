@@ -43,6 +43,7 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -147,9 +148,27 @@ fun TimerScreen(model: Model, dispatch: (Msg) -> Unit) {
     val wods = model.nav.timerPage == TimerPage.WODS
     // Out here, so the list is where it was when the lifter comes back from a WOD's detail.
     val wodsList = androidx.compose.foundation.lazy.rememberLazyListState()
+    var confirming by rememberSaveable(setup?.presetId) { mutableStateOf(false) }
+    val changed = setup != null && setupChanged(model, setup)
+    val send: (Msg) -> Unit = { msg ->
+        if (changed && msg == Msg.Timer.CloseSetup) confirming = true else dispatch(msg)
+    }
+    androidx.activity.compose.BackHandler(enabled = changed && setup?.sheet == null && setup?.combo == null) {
+        confirming = true
+    }
+    if (confirming && changed) AlertDialog(
+        onDismissRequest = { confirming = false },
+        title = { Text("Discard preset changes?") },
+        text = { Text("Your saved timer will stay as it was.") },
+        confirmButton = { TextButton(onClick = {
+            confirming = false
+            dispatch(Msg.Timer.CloseSetup)
+        }) { Text("Discard changes") } },
+        dismissButton = { TextButton(onClick = { confirming = false }) { Text("Keep editing") } },
+    )
     when {
-        setup != null && setup.config.mode == TimerMode.BOXING -> BoxingSetupScreen(model, setup, dispatch)
-        setup != null -> TimerSetupScreen(model, setup, dispatch)
+        setup != null && setup.config.mode == TimerMode.BOXING -> BoxingSetupScreen(model, setup, send)
+        setup != null -> TimerSetupScreen(model, setup, send)
         wods && draft != null -> WodBuilder(model, draft, dispatch)
         wods && detail != null -> WodDetail(model, detail, dispatch)
         // The WODs page scrolls its heading away, so a short screen has room for its cards under the search.

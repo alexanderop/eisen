@@ -70,7 +70,7 @@ internal fun food(msg: Msg.Food, model: Model, env: Env): Next {
         if (event != null && food.day != null) {
             val form = (food.sheet as? FoodSheet.Photo)?.form
             val request = PendingPhoto(env.newId(), event.purpose, event.source, food.day, food.followToday,
-                food.add?.query, form?.name, form?.barcode, form?.direct == true, form?.icon, form?.note)
+                food.add?.query, form?.name, form?.barcode, form?.direct == true, form?.icon, form?.note, form?.draft)
             return next.food { it.copy(photo = request) } and cmds
         }
     }
@@ -256,7 +256,7 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         -> dishAfter(msg, model, env)
         // The camera and the photo picker serve the label and the dish: the sheet that is open says which.
         is Msg.Food.ReadLabel, is Msg.Food.ChoosePhoto, Msg.Food.PhotoChosen, Msg.Food.PhotoCancelled, is Msg.Food.LabelRecognized,
-        is Msg.Food.LabelFailed, Msg.Food.RetryPhoto, Msg.Food.TypeItIn,
+        Msg.Food.ApplyLabel, is Msg.Food.LabelFailed, Msg.Food.RetryPhoto, Msg.Food.TypeItIn,
         -> if (model.food.sheet is FoodSheet.Dish) dishAfter(msg, model, env) else labelAfter(msg, model)
         Msg.Food.OpenIcons -> iconAfter(IconEvent.Open, model)
         is Msg.Food.PickIcon -> iconAfter(IconEvent.Pick(msg.icon), model)
@@ -309,7 +309,11 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             if (msg == Msg.Food.ShareDay) model and Cmd.Ui(UiEvent.ShareText(text))
             else model and listOf(Cmd.Ui(UiEvent.CopyText(text)), Cmd.Ui(UiEvent.Snackbar("Copied as Markdown", actionLabel = "Share", onAction = Msg.Food.ShareDay)))
         }
-        Msg.Food.CloseSheet -> if (model.food.sheet == null) model.only() else addAfter(AddEvent.SheetClosed, model.food { it.copy(sheet = null) })
+        Msg.Food.CloseSheet -> {
+            val sheet = model.food.sheet ?: return model.only()
+            if (sheet is FoodSheet.Photo && sheet.form != null) model.food { it.copy(sheet = sheet.form, photo = null) }.only()
+            else addAfter(AddEvent.SheetClosed, model.food { it.copy(sheet = null) })
+        }
         // A bar of the week: that day, never one to come.
         is Msg.Food.OpenDay -> if (!isPastOrToday(msg.day, today)) model.only() else timed.onFoodTab(today).food { it.copy(day = msg.day, followToday = msg.day == today, add = null, sheet = null) }.only()
         is Msg.Food.PlateMeal -> {

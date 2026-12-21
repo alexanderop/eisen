@@ -20,7 +20,8 @@ android {
     defaultConfig {
         applicationId = "io.github.alexanderop.eisen"
         minSdk = 36
-        targetSdk = 36
+        targetSdk = 37
+        if (providers.gradleProperty("performance").isPresent) applicationIdSuffix = ".performance"
         versionCode = (System.getenv("EISEN_VERSION_CODE") ?: "1").toInt()
         versionName = "1.0.0"
         buildConfigField("String", "COMMIT", "\"$commit\"")

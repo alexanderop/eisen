@@ -732,6 +732,8 @@ class FoodScreenTest {
         screen.tap("Read from a photo")
         screen.has("Choose a photo")
         screen.tap("Close")
+        screen.has("Save food")
+        screen.tap("Close")
         screen.has("Search foods")
         screen.tap("Back")
         screen.tap("Manage")

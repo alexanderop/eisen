@@ -5,9 +5,22 @@ import io.github.alexanderop.eisen.feature.shell.ui.SettingsPage
 import io.github.alexanderop.eisen.feature.shell.ui.TodayPage
 import io.github.alexanderop.eisen.feature.workout.ui.LiveTrainingScreen
 import io.github.alexanderop.eisen.feature.workout.ui.ActivitySheet
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.alexanderop.eisen.core.ui.LocalHapticsEnabled
 import android.Manifest
@@ -28,7 +41,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -245,7 +258,25 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     UiEvents(dispatch)
     // First of all back handlers, so the ones further in (a screen's own) come before it.
     // Back closes the workout (it keeps running), then goes home from any other tab.
-    BackHandler(enabled = handlesBack(model)) { dispatch(Msg.Nav.Back) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    PredictiveBackHandler(enabled = handlesBack(model)) { events ->
+        try {
+            events.collect { progress = it.progress }
+            dispatch(Msg.Nav.Back)
+        } finally {
+            progress = 0f
+        }
+    }
+    Box(Modifier.fillMaxSize().graphicsLayer {
+        scaleX = 1f - 0.06f * progress
+        scaleY = scaleX
+    }) {
+        AppContent(model, dispatch, saved)
+    }
+}
+
+@Composable
+private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     // Above both branches: the discard question shows on the workout and on the home screen.
     WorkoutSessionHost(model.session, model.now, dispatch)
 
@@ -305,63 +336,102 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     ActivitySheet(model, dispatch) { WorkoutCaloriesAction(model, CalorieSession.Draft, dispatch) }
     val tab = model.nav.tab
     val screens = rememberSaveableStateHolder()
-    Scaffold(
-        containerColor = EisenColors.Background,
-        // On the Food tab above its Scan and Add, which a snackbar with Undo must not cover.
-        snackbarHost = { SnackbarHost(Eisen.snackbars.host, Modifier.padding(bottom = if (showsFood(model)) 72.dp else 0.dp)) },
-        bottomBar = {
-            val selected = if (tab == Tab.TIMER) Tab.WORKOUTS else tab
-            if (selected in BAR_TABS && (tab != Tab.WORKOUTS || openRoutine(model) == null)) {
-                NavigationBar(containerColor = if (selected == Tab.FOOD) EisenColors.Background else EisenColors.Card) {
-                    for (item in BAR_TABS) {
-                        if (item == Tab.FOOD) QuickActions(model, dispatch)
-                        NavigationBarItem(
-                            selected = selected == item,
-                            onClick = { dispatch(Msg.Nav.SelectTab(item)) },
-                            icon = { Icon(item.icon, contentDescription = null) },
-                            // A large font shrinks the label instead of breaking it mid-word ("Pro / gress").
-                            label = {
-                                Text(
-                                    item.label,
-                                    modifier = Modifier.padding(horizontal = 2.dp),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = if (selected == Tab.FOOD) EisenColors.Primary else EisenColors.OnPrimary,
-                                selectedTextColor = EisenColors.Primary,
-                                indicatorColor = if (selected == Tab.FOOD) EisenColors.Primary.copy(alpha = 0.11f) else EisenColors.Primary,
-                                unselectedIconColor = EisenColors.MutedForeground,
-                                unselectedTextColor = EisenColors.MutedForeground,
-                            ),
-                        )
+    val selected = if (tab == Tab.TIMER) Tab.WORKOUTS else tab
+    val visible = selected in BAR_TABS && (tab != Tab.WORKOUTS || openRoutine(model) == null)
+    val size = LocalWindowInfo.current.containerDpSize
+    val scale = LocalDensity.current.fontScale
+    val rail = visible && size.width >= 840.dp && size.height >= (480 * scale).dp
+    val stacked = size.width < (380 * scale).dp
+    Row(Modifier.fillMaxSize()) {
+        if (rail) {
+            NavigationRail(containerColor = EisenColors.Card) {
+                QuickActions(model, dispatch)
+                for (item in BAR_TABS) {
+                    NavigationRailItem(
+                        selected = selected == item,
+                        onClick = { dispatch(Msg.Nav.SelectTab(item)) },
+                        icon = { Icon(item.icon, null) },
+                        label = { Text(item.label) },
+                    )
+                }
+            }
+        }
+        Scaffold(
+            containerColor = EisenColors.Background,
+            snackbarHost = { SnackbarHost(Eisen.snackbars.host, Modifier.padding(bottom = if (showsFood(model)) 72.dp else 0.dp)) },
+            bottomBar = {
+                if (visible && !rail) DestinationBar(model, selected, stacked, dispatch)
+            },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                // Each tab keeps its scroll position and open sections while another one shows.
+                screens.SaveableStateProvider(tab) {
+                    when (tab) {
+                        Tab.HOME -> if (live != null && model.liveMinimised) {
+                            LiveToday(model, live, dispatch) { TodayBar(model, dispatch) }
+                        } else TodayPage(model, dispatch, selectedExercise)
+                        Tab.WORKOUTS -> WorkoutsScreen(model, dispatch) { Planner(model, dispatch, null) }
+                        Tab.TIMER -> TimerScreen(model, dispatch)
+                        Tab.FOOD -> FoodScreen(model, dispatch)
+                        Tab.HISTORY -> androidx.compose.runtime.key(model.nav.progressTop) {
+                            HistoryScreen(model, dispatch) { WorkoutCaloriesAction(model, it, dispatch) }
+                        }
+                        Tab.SETTINGS -> SettingsPage(if (saved) model else model.copy(dataNotice = null), dispatch, selectedExercise)
+                    }
+                }
+                // The weight is logged from the Food diary, from Progress and from Today.
+                WeightSheet(model, dispatch)
+                // The weight to reach is set from Progress.
+                if (model.weight.target) TargetSheet(model, dispatch)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DestinationBar(model: Model, selected: Tab, stacked: Boolean, dispatch: (Msg) -> Unit) {
+    if (stacked) {
+        Surface(color = EisenColors.Card) {
+            Row(Modifier.fillMaxWidth().navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
+                for (pair in BAR_TABS.chunked(2)) {
+                    if (pair.first() == Tab.FOOD) QuickActions(model, dispatch)
+                    Column(Modifier.weight(1f)) {
+                        for (item in pair) {
+                            val current = selected == item
+                            Row(
+                                Modifier.fillMaxWidth().selectable(current, role = Role.Tab) {
+                                    dispatch(Msg.Nav.SelectTab(item))
+                                }.heightIn(min = 48.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                if (current) Icon(item.icon, null, tint = EisenColors.Primary)
+                                Text(item.label, style = MaterialTheme.typography.labelLarge,
+                                    color = if (current) EisenColors.Primary else EisenColors.Foreground)
+                            }
+                        }
                     }
                 }
             }
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            // Each tab keeps its scroll position and open sections while another one shows.
-            screens.SaveableStateProvider(tab) {
-                when (tab) {
-                    Tab.HOME -> if (live != null && model.liveMinimised) {
-                        LiveToday(model, live, dispatch) { TodayBar(model, dispatch) }
-                    } else TodayPage(model, dispatch, selectedExercise)
-                    Tab.WORKOUTS -> WorkoutsScreen(model, dispatch) { Planner(model, dispatch, null) }
-                    Tab.TIMER -> TimerScreen(model, dispatch)
-                    Tab.FOOD -> FoodScreen(model, dispatch)
-                    Tab.HISTORY -> androidx.compose.runtime.key(model.nav.progressTop) {
-                        HistoryScreen(model, dispatch) { WorkoutCaloriesAction(model, it, dispatch) }
-                    }
-                    Tab.SETTINGS -> SettingsPage(if (saved) model else model.copy(dataNotice = null), dispatch, selectedExercise)
-                }
-            }
-            // The weight is logged from the Food diary, from Progress and from Today.
-            WeightSheet(model, dispatch)
-            // The weight to reach is set from Progress.
-            if (model.weight.target) TargetSheet(model, dispatch)
+        }
+        return
+    }
+    NavigationBar(containerColor = EisenColors.Card) {
+        for (item in BAR_TABS) {
+            if (item == Tab.FOOD) QuickActions(model, dispatch, Modifier.weight(1f))
+            NavigationBarItem(
+                selected = selected == item,
+                onClick = { dispatch(Msg.Nav.SelectTab(item)) },
+                icon = { Icon(item.icon, null) },
+                label = { Text(item.label) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = EisenColors.OnPrimary,
+                    selectedTextColor = EisenColors.Primary,
+                    indicatorColor = EisenColors.Primary,
+                    unselectedIconColor = EisenColors.MutedForeground,
+                    unselectedTextColor = EisenColors.MutedForeground,
+                ),
+            )
         }
     }
 }

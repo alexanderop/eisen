@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.app.elm.NutritionDraft
 import io.github.alexanderop.eisen.app.elm.AmountFor
 import io.github.alexanderop.eisen.app.elm.Cmd
 import io.github.alexanderop.eisen.app.elm.Env
@@ -67,6 +68,25 @@ class LabelFlowTest {
     }
 
     private fun assertNotNullReading(step: Step) = assertTrue((step.sheet as FoodSheet.Own).read != null)
+
+    @Test fun photoReviewKeepsUnscannedValuesAndCanBeCancelled() {
+        val draft = NutritionDraft(250.0, 12.0, 22.0, 6.0, 150.0)
+        val waiting = addScreen().food(Msg.Food.NewOwn("Skyr")).food(Msg.Food.ReadLabel("Skyr", draft))
+            .food(Msg.Food.ChoosePhoto(PhotoSource.PICKER))
+        val restored = stepOf().food(Msg.Food.Open).food(Msg.Food.ResumePhoto(requireNotNull(waiting.model.food.photo)))
+        val original = FoodSheet.Own(name = "Skyr", draft = draft)
+        assertEquals(original, restored.food(Msg.Food.PhotoCancelled).sheet)
+        val reading = waiting.food(Msg.Food.PhotoChosen)
+        assertEquals(original, reading.food(Msg.Food.LabelFailed(PhotoFailure.UNREADABLE)).food(Msg.Food.TypeItIn).sheet)
+        val review = reading.food(Msg.Food.LabelRecognized(ice))
+        assertEquals(original, review.food(Msg.Nav.Back).sheet)
+        val result = (review.photo as LabelStep.Review).result.copy(unit = FoodUnit.G, carbs = null, serving = null)
+        val partial = review.model.copy(food = review.model.food.copy(sheet = FoodSheet.Photo(LabelStep.Review(draft, result), original)))
+        val applied = Step(partial).food(Msg.Food.ApplyLabel).sheet as FoodSheet.Own
+        assertEquals(draft.carbs, applied.draft?.carbs)
+        assertEquals(draft.serving, applied.draft?.serving)
+        assertEquals(result.kcal?.value, applied.draft?.kcal)
+    }
 
     private fun reading() = waiting().food(Msg.Food.PhotoChosen)
 

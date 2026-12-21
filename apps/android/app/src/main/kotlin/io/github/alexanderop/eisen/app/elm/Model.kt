@@ -403,6 +403,7 @@ data class Navigation(
     val pickingFirst: Boolean = false,
     /** The page of the Timer tab. Kept in an Android-only preference, as the PWA keeps it in its storage. */
     val timerPage: TimerPage = TimerPage.WODS,
+    val timerOrigin: Tab = Tab.WORKOUTS,
     /** Counts taps on the Timer tab while it shows, so its page scrolls back to the top. */
     val timerTop: Int = 0,
     /** All progress from Today always opens the current week at the top. */

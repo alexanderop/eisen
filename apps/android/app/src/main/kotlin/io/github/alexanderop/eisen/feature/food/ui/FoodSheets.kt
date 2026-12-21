@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -143,6 +144,7 @@ import io.github.alexanderop.eisen.feature.food.bodyFrom
 import io.github.alexanderop.eisen.feature.food.bodyIn
 import io.github.alexanderop.eisen.feature.food.round1
 import io.github.alexanderop.eisen.app.elm.LabelStep
+import io.github.alexanderop.eisen.app.elm.NutritionDraft
 import io.github.alexanderop.eisen.app.elm.PhotoFailure
 import io.github.alexanderop.eisen.app.elm.PhotoSource
 import io.github.alexanderop.eisen.feature.food.FoodUnit
@@ -433,11 +435,11 @@ internal fun TimeField(minute: Int?, now: Int, onChange: (Int) -> Unit) {
 private fun OwnSheet(sheet: FoodSheet.Own, editing: Food?, dispatch: (Msg) -> Unit, close: () -> Unit) {
     val read = sheet.read
     var name by rememberSaveable(read) { mutableStateOf(editing?.name ?: sheet.name) }
-    var kcal by rememberSaveable(read) { mutableDoubleStateOf(editing?.kcal ?: read?.kcal?.value ?: 0.0) }
-    var protein by rememberSaveable(read) { mutableDoubleStateOf(editing?.protein ?: read?.protein?.value ?: 0.0) }
-    var carbs by rememberSaveable(read) { mutableDoubleStateOf(editing?.carbs ?: read?.carbs?.value ?: 0.0) }
-    var fat by rememberSaveable(read) { mutableDoubleStateOf(editing?.fat ?: read?.fat?.value ?: 0.0) }
-    var serving by rememberSaveable(read) { mutableDoubleStateOf(editing?.serving ?: read?.serving ?: 0.0) }
+    var kcal by rememberSaveable(read) { mutableDoubleStateOf(editing?.kcal ?: sheet.draft?.kcal ?: read?.kcal?.value ?: 0.0) }
+    var protein by rememberSaveable(read) { mutableDoubleStateOf(editing?.protein ?: sheet.draft?.protein ?: read?.protein?.value ?: 0.0) }
+    var carbs by rememberSaveable(read) { mutableDoubleStateOf(editing?.carbs ?: sheet.draft?.carbs ?: read?.carbs?.value ?: 0.0) }
+    var fat by rememberSaveable(read) { mutableDoubleStateOf(editing?.fat ?: sheet.draft?.fat ?: read?.fat?.value ?: 0.0) }
+    var serving by rememberSaveable(read) { mutableDoubleStateOf(editing?.serving ?: sheet.draft?.serving ?: read?.serving ?: 0.0) }
     val unit = editing?.unit ?: read?.unit ?: FoodUnit.G
     // Until a picture is chosen, the one the name typed suggests.
     val icon = sheet.icon ?: guessIcon(name, barcode = editing?.barcode ?: sheet.barcode) ?: FoodIcon.PLATE
@@ -464,7 +466,7 @@ private fun OwnSheet(sheet: FoodSheet.Own, editing: Food?, dispatch: (Msg) -> Un
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
             Eyebrow("Per 100 ${unit.label}")
             if (editing == null) {
-                TextButton(onClick = { dispatch(Msg.Food.ReadLabel(name)) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                TextButton(onClick = { dispatch(Msg.Food.ReadLabel(name, NutritionDraft(kcal, protein, carbs, fat, serving, read))) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(if (read == null) "Read from a photo" else "Read another photo", fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -537,6 +539,26 @@ private fun MarkedField(label: String, mark: LabelMark?, control: @Composable ()
 private fun PhotoSheet(step: LabelStep, dispatch: (Msg) -> Unit, close: () -> Unit) {
     FoodSheet("Photo of the label", close) {
         when (step) {
+            is LabelStep.Review -> {
+                val old = step.draft
+                val result = step.result
+                val unit = old.previous?.unit ?: FoodUnit.G
+                val same = unit == result.unit
+                Text("Check the label · per 100 ${result.unit.label}", style = MaterialTheme.typography.titleLarge)
+                Text(if (same) "Values missing from the photo stay as entered."
+                    else "Units changed from ${unit.label} to ${result.unit.label}. Using the photo replaces all values, including the serving.")
+                fun change(title: String, before: Double, after: Double?, suffix: String): String {
+                    val previous = if (same) "${numberText(before)} → " else ""
+                    return "$title  $previous${after?.let { numberText(it) } ?: "—"} $suffix"
+                }
+                result.kcal?.let { Text(change("Calories", old.kcal, it.value, "kcal")) }
+                result.protein?.let { Text(change("Protein", old.protein, it.value, "g")) }
+                result.carbs?.let { Text(change("Carbs", old.carbs, it.value, "g")) }
+                result.fat?.let { Text(change("Fat", old.fat, it.value, "g")) }
+                result.serving?.let { Text(change("Serving", old.serving, it, result.unit.label)) }
+                PrimaryButton("Use photo values") { dispatch(Msg.Food.ApplyLabel) }
+                SecondaryButton("Keep my entries", close)
+            }
             LabelStep.Choose -> {
                 Text("The nutrition table straight on, close enough that its numbers fill the photo. It is read on this phone and then thrown away.")
                 PrimaryButton("Take a photo") { dispatch(Msg.Food.ChoosePhoto(PhotoSource.CAMERA)) }

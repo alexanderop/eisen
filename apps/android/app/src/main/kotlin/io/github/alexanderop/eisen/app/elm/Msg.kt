@@ -700,7 +700,8 @@ sealed interface Msg {
          * "Photo of the label" on the add screen, or "Read from a photo" in a new food's form with [name] typed so far: the
          * choice of camera or photo.
          */
-        data class ReadLabel(val name: String = "") : Food
+        data class ReadLabel(val name: String = "", val draft: NutritionDraft? = null) : Food
+        data object ApplyLabel : Food
 
         /** "Take a photo" or "Choose a photo": the camera app or the photo picker opens. */
         data class ChoosePhoto(val source: PhotoSource) : Food

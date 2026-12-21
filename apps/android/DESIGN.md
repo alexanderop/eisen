@@ -1,12 +1,12 @@
 # Eisen on Android
 
-The bottom bar stays visible while browsing. It has five destinations.
+Four destinations surround Quick actions while browsing. Train contains Timer. A wide, tall window uses a navigation rail. Narrow windows and large text use two rows instead of shrinking the labels. Keep the same round Quick actions button everywhere, including Food. The local Add food button logs food directly.
 
 | Destination | What belongs here |
 | --- | --- |
 | Today | Start or resume the next workout, preview exercises, see the week, log food and weight. The gear opens Settings. |
 | Train | Manage the routine rotation, start a specific routine, browse exercises and create custom ones. |
-| Timer | Pick a WOD, configure a timer or boxing session, start a saved preset. |
+| Train → Timer | Pick a WOD, configure a timer or boxing session, start a saved preset. |
 | Food | Read a day, log food, manage meals, daily foods and goals. |
 | Progress | Overview shows the Monday–Sunday goal, planned and completed sessions, highlights and the next lift. Strength and Activities share the week picker. Strength also keeps long-term charts and goals. Body shows weigh-ins, trends and nutrition. History filters the editable training log by sport and opens the period summary. Medals and Share recap are in the header. |
 
@@ -152,3 +152,11 @@ Show distinct manual days through yesterday. Only offer a schedule when the time
 recur together. Review opens the existing schedule editor with Ask me selected. Closing
 discards the draft. Only Save schedule can create it. Show paused and active schedules
 instead of offering duplicates. Dismissing the diary prompt leaves Manage available.
+
+### Quick actions and drafts
+
+[Quick actions](app/src/main/kotlin/io/github/alexanderop/eisen/feature/shell/ui/QuickActions.kt) resumes active training first. Otherwise name today's planned visit or the next available routine. Choose timer opens Timers. Back from there returns to the originating tab. Cancelling a predictive gesture leaves the current screen in place.
+
+[Steps](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/StepsSheet.kt) carries a typed total to an empty date. A saved total belongs to its day. Closing without Save steps changes nothing.
+[New food](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/FoodSheets.kt) keeps the entire form when opening the label reader. Close and Back return to that form. Review changes before applying a second reading. Missing fields retain their values only for matching units.
+[Timers](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/TimerScreen.kt) remember mode settings as edited. Named presets change only with Update preset. Leaving an edited preset offers Keep editing or Discard changes.

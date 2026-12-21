@@ -166,7 +166,10 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
             if (setup == null || setup.config.mode != msg.config.mode) return model.only()
             if (setup.config.mode != TimerMode.BOXING) {
                 val config = timerConfig(msg.config)
-                return if (config == setup.config) model.only() else model.timerSetup { it.copy(config = config) }.only()
+                if (config == setup.config) return model.only()
+                val edited = model.timerSetup { it.copy(config = config) }
+                if (setup.presetId != null) return edited.only()
+                return edited.withState { it.copy(timerConfigs = it.timerConfigs + (config.mode to config)) }.only()
             }
             // Fewer rounds keep the ones that fell off the end, so raising the number brings them back.
             val plan = msg.config.boxing ?: setup.config.boxing ?: BoxingPlan(emptyList(), BoxingStyle.NAMES)

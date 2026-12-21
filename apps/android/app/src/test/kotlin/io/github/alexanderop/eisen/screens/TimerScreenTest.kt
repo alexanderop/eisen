@@ -50,6 +50,15 @@ class TimerScreenTest {
         timers()
         tap("Exact")
         has("Total 16:19")
+        tap("Edit work")
+        find("Seconds").performTextReplacement("45")
+        tap("Set duration")
+        back()
+        tap("Keep editing")
+        tap("Back to the timers")
+        tap("Discard changes")
+        tap("Exact")
+        has("Total 16:19")
     }
 
     @Test fun capCanBeTurnedOffAndOutOfRangeInputCannotBeApplied() = with(screen) {

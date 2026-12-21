@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.screens
 
 import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.performTextReplacement
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,8 +25,8 @@ class StepsScreenTest {
         tap("Pick date")
         tap(Regex(".*November 4, 2026.*"))
         tap("OK")
-        tap("Daily steps")
-        type("7250")
+        has("6431")
+        find("Daily steps").performTextReplacement("7250")
         tap("Save steps")
         tap("Quick actions")
         tap("Log weight")

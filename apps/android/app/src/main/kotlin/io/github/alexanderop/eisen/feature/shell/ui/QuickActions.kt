@@ -6,8 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.foundation.shape.RoundedCornerShape
+import io.github.alexanderop.eisen.app.elm.todayView
+import io.github.alexanderop.eisen.app.elm.TodayMoment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -41,15 +41,10 @@ import io.github.alexanderop.eisen.feature.progress.ui.StepEntry
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
+internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-        if (model.nav.tab == Tab.FOOD) {
-            FilledIconButton(onClick = { open = true }, modifier = Modifier.size(48.dp), shape = RoundedCornerShape(16.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground)) {
-                Icon(Icons.Plus, contentDescription = "Quick actions")
-            }
-        } else FilledIconButton(onClick = { open = true }, modifier = Modifier.size(56.dp)) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        FilledIconButton(onClick = { open = true }, modifier = Modifier.size(56.dp)) {
             Icon(Icons.Plus, contentDescription = "Quick actions", modifier = Modifier.size(32.dp))
         }
     }
@@ -67,10 +62,28 @@ internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
                 }
             } else {
                 val active = model.state.active != null
-                val ready = active || nextRoutine(model).slots.any { findExercise(model, it.exerciseId) != null }
-                Action(Icons.Workouts, if (active) "Resume workout" else "Start workout", enabled = ready) {
-                    open = false
-                    dispatch(if (active) Msg.Nav.OpenWorkout else Msg.Workout(WorkoutEvent.Start))
+                val today = todayView(model)
+                val visit = today.visit
+                val option = visit?.option
+                val routine = nextRoutine(model)
+                when {
+                    active -> Action(Icons.Workouts, "Resume workout") {
+                        open = false
+                        dispatch(Msg.Nav.OpenWorkout)
+                    }
+                    visit != null && option != null -> {
+                        val ready = today.moment == TodayMoment.READY
+                        val verb = if (option.target.strength || ready) "Start" else "Open"
+                        Action(Icons.Workouts, "$verb ${option.title}") {
+                            open = false
+                            dispatch(Msg.Planning.Start(visit.occurrence, directly = ready))
+                        }
+                    }
+                    routine.slots.any { findExercise(model, it.exerciseId) != null } ->
+                        Action(Icons.Workouts, "Start ${routine.name}") {
+                            open = false
+                            dispatch(Msg.Workout(WorkoutEvent.Start))
+                        }
                 }
                 if (!active) Action(Icons.Plus, "Start empty workout") {
                     open = false
@@ -84,7 +97,7 @@ internal fun RowScope.QuickActions(model: Model, dispatch: (Msg) -> Unit) {
                     open = false
                     dispatch(Msg.Activities.Open)
                 }
-                Action(Icons.Timer, "Start timer") {
+                Action(Icons.Timer, "Choose timer") {
                     open = false
                     if (model.nav.tab != Tab.TIMER) dispatch(Msg.Nav.SelectTab(Tab.TIMER))
                     dispatch(Msg.Nav.ShowTimerPage(TimerPage.TIMERS))

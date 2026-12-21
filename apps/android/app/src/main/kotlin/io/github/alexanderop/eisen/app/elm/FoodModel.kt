@@ -111,6 +111,7 @@ sealed interface FoodSheet {
         val icon: FoodIcon? = null,
         val picker: IconPicker = IconPicker.Closed,
         val read: LabelReading? = null,
+        val draft: NutritionDraft? = null,
     ) : FoodSheet
 
     data object Goal : FoodSheet
@@ -238,7 +239,16 @@ enum class PhotoFailure { NO_APP, UNREADABLE }
  *   TypeItIn (NothingFound, Failed): the form, as it began. CloseSheet, Back: from each step, closed.
  *   A photo, an answer or a failure that comes when no photo is awaited changes nothing. After a restart the flow is gone.
  */
+@kotlinx.serialization.Serializable
+data class NutritionDraft(
+    val kcal: Double, val protein: Double, val carbs: Double, val fat: Double, val serving: Double,
+    val previous: LabelReading? = null,
+) {
+    val filled get() = previous != null || listOf(kcal, protein, carbs, fat, serving).any { it != 0.0 }
+}
+
 sealed interface LabelStep {
+    data class Review(val draft: NutritionDraft, val result: LabelReading) : LabelStep
     data object Choose : LabelStep
 
     /** The camera app or the photo picker is open. */
@@ -357,9 +367,10 @@ data class PendingPhoto(
     val direct: Boolean,
     val icon: FoodIcon?,
     val note: String?,
+    val draft: NutritionDraft? = null,
 ) {
     fun resume(food: FoodModel): FoodModel {
-        val form = name?.let { FoodSheet.Own(name = it, barcode = barcode, direct = direct, icon = icon, note = note) }
+        val form = name?.let { FoodSheet.Own(name = it, barcode = barcode, direct = direct, icon = icon, note = note, draft = draft, read = draft?.previous) }
         val sheet = when (purpose) {
             PhotoFor.LABEL -> FoodSheet.Photo(LabelStep.Waiting(source), form)
             PhotoFor.DISH -> FoodSheet.Dish(DishStep.Waiting(source))

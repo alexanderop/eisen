@@ -152,12 +152,13 @@ internal fun StepEntry(model: Model, initial: String, dispatch: (Msg) -> Unit, r
     var day by rememberSaveable { mutableStateOf(initial) }
     val manual = model.state.dailySteps[day]
     val imported = model.health.steps.totals[day]
-    var input by rememberSaveable(day) { mutableStateOf(manual?.toString().orEmpty()) }
+    var typed by rememberSaveable { mutableStateOf<String?>(null) }
+    var input by rememberSaveable(day) { mutableStateOf(manual?.toString() ?: typed.orEmpty()) }
     val total = input.toIntOrNull()?.takeIf { it in 0..MAX_DAILY_STEPS }
     CardSheet("Log steps", "Save steps", { dispatch(Msg.Steps.Log(day, total)); close() }, close, enabled = total != null) {
         HistoricalDay(day, now, shortDay(day, now)) { day = it }
         if (manual != null) Text("Logged $manual steps on this day. Save replaces it.")
-        StepField("Daily steps", input, { input = it })
+        StepField("Daily steps", input, { input = it; typed = it })
         Text(if (imported == null) "Enter your total for the day from your phone or watch."
             else "Health Connect recorded $imported. Saving a manual total replaces it for this day.",
             color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)

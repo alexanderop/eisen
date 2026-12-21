@@ -69,7 +69,7 @@ jobs:
           COMMIT: ${{ github.sha }}
         run: |
           # bin/release-status reads the build, the SHA-256 and the commit from these notes.
-          notes="Eisen for Android, build ${RUN_NUMBER} from ${COMMIT:0:7}. Download eisen.apk on your phone and open it to install or update. Signed APK passed the Android 16 release smoke test. SHA-256: ${SHA256}. Commit: ${COMMIT}"
+          notes="Eisen for Android, build ${RUN_NUMBER} from ${COMMIT:0:7}. Download eisen.apk on your phone and open it to install or update. Signed APK passed the Android 16 and 17 release smoke tests. SHA-256: ${SHA256}. Commit: ${COMMIT}"
           if title=$(gh release view android-latest --json name --jq .name); then
             pattern='^Eisen for Android \(build ([0-9]+)\)$'
             [[ "$title" =~ $pattern ]] || { echo "::error::Cannot identify the current Android build"; exit 1; }

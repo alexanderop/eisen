@@ -13,7 +13,7 @@ case "$(uname -m)" in
   x86_64) abi=x86_64 ;;
   *) echo "Unsupported emulator host" >&2; exit 1 ;;
 esac
-image="system-images;android-36;google_apis;$abi"
+image="system-images;android-${EISEN_IMAGE_API:-36};google_apis;$abi"
 if "$adb" devices | grep -q "^${ANDROID_SERIAL}[[:space:]]"; then
   echo "$ANDROID_SERIAL already in use" >&2; exit 1
 fi

@@ -33,14 +33,17 @@ data class LabelLine(val text: String, val box: TextBox, val angle: Double = 0.0
 data class LabelText(val lines: List<LabelLine>)
 
 /** How sure a value from a photo is: it was read and adds up, or it should be looked at before saving. */
+@kotlinx.serialization.Serializable
 enum class LabelMark { READ, CHECK }
 
+@kotlinx.serialization.Serializable
 data class LabelValue(val value: Double, val mark: LabelMark)
 
 /**
  * What a nutrition table says per 100 g or 100 ml ([unit]): each value with its mark, or null where nothing was read.
  * [serving]: the portion the label names ("pro Portion (50 g)"), in the same unit, when it names one.
  */
+@kotlinx.serialization.Serializable
 data class LabelReading(
     val unit: FoodUnit,
     val kcal: LabelValue?,

@@ -72,13 +72,15 @@ class TimerUpdateTest {
     private val Step.timed: TimerRun get() = model.timerRun!!
     private val Step.schedule: Cmd.ScheduleTimer get() = cmds.filterIsInstance<Cmd.ScheduleTimer>().single()
 
-    @Test fun `a mode opens with the config it was last started with`() {
+    @Test fun `a mode saves its last edit before Start and reopens with it`() {
         val open = stepOf().send(Msg.Timer.Open(TimerMode.EMOM))
         assertEquals(TimerSetup(DEFAULT_TIMERS.getValue(TimerMode.EMOM)), open.model.timerSetup)
         assertEquals(Tab.TIMER, open.model.nav.tab)
         val ran = started()
         assertEquals(short, ran.state.timerConfigs[TimerMode.TABATA])
-        assertTrue(Cmd.Save(ran.state) in ran.cmds)
+        val edited = setup()
+        assertTrue(Cmd.Save(edited.state) in edited.cmds)
+        assertEquals(short, edited.send(Msg.Timer.CloseSetup).send(Msg.Timer.Open(TimerMode.TABATA)).model.timerSetup?.config)
         val back = ran.send(Msg.Timer.Discard).send(Msg.Timer.CloseSetup).send(Msg.Timer.Open(TimerMode.TABATA))
         assertEquals(short, back.model.timerSetup?.config)
     }

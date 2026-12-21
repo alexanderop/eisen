@@ -24,6 +24,18 @@ class NavigationScreenTest {
     }
 
 
+    @Config(qualifiers = "w900dp-h820dp-xhdpi")
+    @Test fun wideWindowKeepsDestinationsAndQuickActions() {
+        screen.tab("Food")
+        screen.tap("Quick actions")
+        screen.tap("Choose timer")
+        screen.has("Tabata")
+        screen.back()
+        screen.has("Manage")
+        screen.tab("Progress")
+        screen.has("Overview")
+    }
+
     @Test fun `the bar opens every tab`() {
         screen.tab("Food")
         screen.has("Manage", "2,400 kcal left")
@@ -41,7 +53,7 @@ class NavigationScreenTest {
     @Test fun `quick actions start and resume the same workout from Progress`() {
         screen.tab("Progress")
         screen.tap("Quick actions")
-        screen.tap("Start workout")
+        screen.tap("Start Workout A")
         screen.has("Workout A", "Finish")
         screen.back()
         screen.tab("Progress")
@@ -62,12 +74,17 @@ class NavigationScreenTest {
         screen.has("Add food", "Search foods")
     }
 
-    @Test fun `quick timer bypasses WODs and Back returns to Train`() {
+    @Test fun `quick timer bypasses WODs and Back returns to its origin`() {
         screen.tap("Quick actions")
-        screen.tap("Start timer")
+        screen.tap("Choose timer")
         screen.has("Tabata", "Timers")
         screen.back()
-        screen.has("Routines", "Timer")
+        screen.has("Week planner")
+        screen.tab("Progress")
+        screen.tap("Quick actions")
+        screen.tap("Choose timer")
+        screen.back()
+        screen.has("Overview", "History")
     }
 
     @Test fun `Today previews the routine without starting it`() {
