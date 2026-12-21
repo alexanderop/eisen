@@ -95,6 +95,25 @@ taps() {
   "$ADB" shell "input motionevent DOWN $x $y; sleep 0.04; input motionevent MOVE $((x + 2)) $((y + 1)); input motionevent UP $((x + 2)) $((y + 1)); sleep $pause; input motionevent DOWN $x $y; sleep 0.04; input motionevent MOVE $((x + 1)) $((y + 2)); input motionevent UP $((x + 1)) $((y + 2))"
 }
 
+# Whether `dumpsys input` (stdin) has System UI's shade over the app, where it takes every touch.
+shade_over_app() {
+  grep -F 'NotificationShade' | grep -F 'touchableRegion=' \
+    | grep -Evq 'NOT_VISIBLE|NOT_TOUCHABLE|visible=false|touchableRegion=(<empty>|\[empty\])'
+}
+# On the freshly booted smoke emulator the shade can still come up after the app has focus: System UI, seconds
+# behind, draws it only when it gets to the unlock (build 125 lost "Start workout" to it, 13 s after the start check
+# passed). uiautomator reads the app under it all the same, so this looks at the input windows, right before a touch
+# or a screenshot is sent. The touch is sent once, never again. A developer's emulator may have the shade open on purpose.
+clear_of_shade() {
+  [ "$AVD" = eisen-smoke ] || return 0
+  local windows clear_by=$((SECONDS + 90))
+  while :; do
+    windows="$("$ADB" shell dumpsys input)" && [ -n "$windows" ] || die "cannot read input windows"
+    shade_over_app <<< "$windows" || return 0
+    [ "$SECONDS" -lt "$clear_by" ] || die "the notification shade still covers the app"
+  done
+}
+
 source_key() { (cd "$ROOT" && . .githooks/lib.sh && eisen_source_hash); }
 # Launch and cleanup touch the same emulator even when called from different worktrees.
 case "${1:-}" in
@@ -269,6 +288,7 @@ case "${1:-}" in
     [ -n "$line" ] || die "nothing on screen matches '$2' (see 'eisenctl texts')"
     action="$1"; set -- $(echo "$line" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]$' | grep -oE '[0-9]+')
     x=$(( ($1 + $3) / 2 )); y=$(( ($2 + $4) / 2 ))
+    clear_of_shade
     # A hold is a swipe that does not move: a press of one second ("Hold to finish" fills in 0.7 s).
     # A tap moves two pixels on its way, as a finger does: `input tap` sends a down and an up with
     # nothing between, and a tap that only works without a move does not work on a phone.
@@ -533,6 +553,7 @@ $(echo "$ignored" | cut -c1-160)"
   type) "$ADB" shell input text "$(echo "$2" | sed 's/ /%s/g')"; touched ;;
   back) "$ADB" shell input keyevent KEYCODE_BACK; touched; sleep 0.6 ;;
   scroll)
+    clear_of_shade
     case "${2:-down}" in down) "$ADB" shell input swipe 540 1700 540 800 300;; up) "$ADB" shell input swipe 540 800 540 1700 300;; *) die "scroll down|up";; esac
     touched
     # The list keeps rolling after the swipe, and a tap on a rolling list only stops it.
@@ -540,6 +561,7 @@ $(echo "$ignored" | cut -c1-160)"
     ;;
   shot)
     run="$(run_dir)"; [ -n "${2:-}" ] || die "shot <name>"
+    clear_of_shade
     "$ADB" exec-out screencap -p > "$run/$2.png"
     nodes > "$run/$2.txt"
     echo "$run/$2.png"
@@ -668,7 +690,8 @@ $(echo "$ignored" | cut -c1-160)"
     "$ADB" shell am start -W -n $PKG/.MainActivity > /dev/null || fail "could not start Eisen"
     # On a cold Android 17 boot the accessibility tree can show Today while System UI still
     # receives touches. Build 118 sent Start workout to NotificationShade. Check the input
-    # windows before starting the journey, without ever replaying a tap.
+    # windows before starting the journey, without ever replaying a tap. The shade can also come
+    # later than this: `clear_of_shade` looks again before each touch.
     if [ "$AVD" = eisen-smoke ]; then
       ready_by=$((SECONDS + 90))
       while :; do
@@ -676,8 +699,7 @@ $(echo "$ignored" | cut -c1-160)"
         diagnostic shell dumpsys input > "$run/start-input.txt" || fail "cannot read input windows"
         if grep -F 'mCurrentFocus=' "$run/start-window.txt" | grep -Fq "$PKG/" &&
            grep -Fq "$PKG/" "$run/start-input.txt" &&
-           ! grep -F 'NotificationShade' "$run/start-input.txt" | grep -F 'touchableRegion=' |
-             grep -Evq 'NOT_VISIBLE|NOT_TOUCHABLE|visible=false|touchableRegion=(<empty>|\[empty\])'; then
+           ! shade_over_app < "$run/start-input.txt"; then
           break
         fi
         [ "$SECONDS" -lt "$ready_by" ] || fail "Eisen did not take input after unlocking"

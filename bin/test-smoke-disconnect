@@ -23,6 +23,12 @@ case "$*" in
   'shell dumpsys window') echo 'mCurrentFocus=Window{123 u0 io.github.alexanderop.eisen/.MainActivity}' ;;
   'shell dumpsys input')
     echo "name='123 io.github.alexanderop.eisen/.MainActivity', inputConfig=0"
+    if [ -e late-shade ]; then
+      echo "name=d353d30 NotificationShade, inputConfig=NOT_FOCUSABLE | TRUSTED_OVERLAY, touchableRegion=[0,0][1080,2400]"
+      # System UI puts it away while it is being watched.
+      if [ -e late-shade-seen ]; then rm late-shade; else touch late-shade-seen; fi
+      exit 0
+    fi
     if [ ! -e shade ]; then
       echo "name='cb22d0f NotificationShade', inputConfig=TRUSTED_OVERLAY, touchableRegion=[0,0][1080,2400]"
       touch shade
@@ -33,7 +39,9 @@ case "$*" in
   'emu avd name') echo eisen-smoke ;;
   'shell sha256sum '*) shasum -a 256 eisen.apk ;;
   'shell logcat -v threadtime') echo 'before device loss' ;;
-  'shell input swipe 30 30 32 31 60') touch selected ;;
+  'shell input swipe 30 30 32 31 60')
+    if [ -e late-shade ]; then echo tap >> shade-took; else echo tap >> app-took; fi
+    touch selected ;;
   'shell input swipe 70 70 72 71 60') touch confirmed ;;
   'exec-out uiautomator dump /dev/tty')
     if [ -e picker ]; then
@@ -63,6 +71,16 @@ touch needs-confirmation
 "$skill/bin/eisenctl" pick-photo
 test -e confirmed
 rm picker
+# Build 125: the shade came over the app after the start check, while the accessibility tree still showed the app.
+# The one tap waits for it to go.
+touch late-shade
+rm -f app-took shade-took disconnected
+"$skill/bin/eisenctl" tap "Start workout"
+if [ -e shade-took ] || [ "$(cat app-took)" != tap ]; then
+  echo "The tap went to NotificationShade, or was sent more than once" >&2
+  exit 1
+fi
+rm -f disconnected shade ready
 rm -rf verify/android/.state-eisen-smoke
 if "$skill/bin/eisenctl" release-smoke --apk eisen.apk > result 2>&1; then
   echo 'A lost device must fail the release' >&2
