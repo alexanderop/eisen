@@ -6,12 +6,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
+import io.github.alexanderop.eisen.app.state.StateJson
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.*
+
+private val TargetSaver = Saver<PlanTarget?, String>(
+    save = { target -> target?.let { StateJson.encodeToString(PlanTarget.serializer(), it) } },
+    restore = { StateJson.decodeFromString(PlanTarget.serializer(), it) },
+)
 
 private val intervals = listOf("Once", "Weekly", "Every 2 weeks")
 
@@ -51,14 +60,16 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
     val today = planningToday(model)
     val first = firstOfWeek(model)
     var week by rememberSaveable { mutableIntStateOf(0) }
-    var selected by rememberSaveable(week, first) { mutableLongStateOf(today + week * 7L) }
-    var adding by remember { mutableStateOf<PlanDay?>(null) }
+    val initialEdit = remember { model.undo.plan }
+    val lastEdit = model.undo.plan?.takeIf { it !== initialEdit && it.after == model.state.plan }
+    var adding by rememberSaveable { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<PlannedVisit?>(null) }
     var session by remember { mutableStateOf<SessionEdit?>(null) }
-    var building by remember { mutableStateOf(false) }
+    var building by rememberSaveable { mutableStateOf(false) }
+    var suggested by rememberSaveable(stateSaver = SwapsSaver) { mutableStateOf(emptyMap<Long, PlanTarget>()) }
     val options = remember(model.state) { planOptions(model) }
     val days = remember(model.state, first, week, model.zone) { plannedWeek(model, first + week * 7L) }
-    val day = adding
+    val day = days.find { it.day == adding }
     val visit = editing
     val draft = session
     fun overview() {
@@ -66,31 +77,46 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
         editing = null
         session = null
         building = false
+        suggested = emptyMap()
     }
     androidx.activity.compose.BackHandler(enabled = day != null || visit != null || building || draft != null) { overview() }
-    key(day, visit, week, building, draft) {
+    key(day?.day, visit, if (visit == null) week else 0, building, draft) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             when {
                 draft != null -> PlanSession(model, draft, dispatch, ::overview)
-                building -> PlanBuilder(model, first + week.coerceAtLeast(if (today > first) 1 else 0) * 7L, ::overview) { msg, start ->
+                building -> PlanBuilder(model, first + week.coerceAtLeast(0) * 7L, suggested, ::overview) { msg, start ->
                     dispatch(msg)
                     week = ((start - first) / 7).toInt()
                     overview()
                 }
-                day != null -> Schedule(day, options.map { it.copy(target = it.target.snapshot(model)) }, dispatch, { session = SessionEdit(day.day, it) }, ::overview)
+                day != null -> Schedule(day, today, options.map { it.copy(target = it.target.snapshot(model)) }, dispatch,
+                    { session = SessionEdit(day.day, it) }, ::overview) {
+                    DayActions(model, day, days, { dispatch(it); overview() },
+                        { session = SessionEdit(day.day, it.occurrence.entry.target, it) },
+                        { strength ->
+                            val target = if (strength) PlanTarget(DRAFT_KEY, true, lift = Routine(DRAFT_KEY, "", emptyList()))
+                                else PlanTarget(DRAFT_KEY, false, activity = ActivityRoutine("", emptyList()))
+                            session = SessionEdit(day.day, target)
+                        }, { session = SessionEdit(day.day, it) })
+                }
                 visit != null -> EditVisit(model, visit, options, days, today,
                     model.state.active == null && model.state.liveTraining == null, { week += it }, dispatch,
                     { overview(); close?.invoke() }, { session = SessionEdit(visit.occurrence.entry.day, visit.occurrence.entry.target, visit) }, ::overview)
                 else -> {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                         Text("Week planner", style = MaterialTheme.typography.headlineSmall)
-                        Button(onClick = { building = true }) { Icon(Icons.Plus, null); Text("New plan") }
+                        if (week >= 0) TextButton(onClick = { building = true }) { Text("New plan") }
                     }
                     WeekNavigation(week) { week += it }
-                    WeekStripDates(days, selected) { selected = it }
+                    if (lastEdit != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(lastEdit.label, Modifier.weight(1f), color = EisenColors.Primary)
+                            TextButton(onClick = { dispatch(Msg.Planning.Undo) }) { Text("Undo") }
+                        }
+                    }
                     val visits = days.flatMap { it.visits }
                     val done = trainingTimes(model.state).count { at ->
                         at <= model.now && model.epochDay(at) in days.first().day..days.last().day
@@ -100,8 +126,11 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                     Text("$done done · $pending planned · Goal $goal", color = EisenColors.MutedForeground)
                     ProgressTrack((done.toFloat() / goal).coerceAtMost(1f), EisenColors.Primary)
                     if (week == 0) RecoveryCard(model, dispatch)
-                    val active = days.firstOrNull { it.day == selected }
-                    days.sortedByDescending { it == active }.forEach { date ->
+                    if (week >= 0 && visits.isEmpty()) SuggestedWeek(model, days, { entries ->
+                        suggested = entries.associate { it.day to it.target }
+                        building = true
+                    }, dispatch)
+                    days.forEach { date ->
                         val current = date.day == today
                         val status = when {
                             date.rest -> " · Rest day"
@@ -109,13 +138,13 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                             else -> ""
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { selected = date.day }, modifier = Modifier.weight(1f)) {
-                                Text((if (current) "Today" else date.label) + status, Modifier.fillMaxWidth(),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (date.day == selected) EisenColors.Primary else EisenColors.Foreground)
-                            }
+                            Text((if (current) "Today" else date.label) + status, Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (current) EisenColors.Primary else EisenColors.Foreground)
                             if (date.day >= today) {
-                                TextButton(onClick = { selected = date.day; adding = date }) { Text(if (current) "Plan today" else "Add") }
+                                TextButton(onClick = { adding = date.day }, modifier = Modifier.semantics {
+                                    contentDescription = "Plan ${date.label}"
+                                }) { Text(if (current) "Plan today" else "Add") }
                             }
                         }
                         date.visits.forEach { planned ->
@@ -126,7 +155,7 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                                 date.day < today -> "Missed"
                                 else -> intervals[planned.everyWeeks]
                             }
-                            EisenCard(Modifier.fillMaxWidth(), onClick = { selected = date.day; editing = planned }) {
+                            EisenCard(Modifier.fillMaxWidth(), onClick = { editing = planned }) {
                                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (planned.option != null) PlanTile(model, planned.occurrence.entry.target)
                                     val time = planned.occurrence.entry.minute?.let { " · ${clockLabel(it)}" }.orEmpty()
@@ -134,15 +163,6 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                                     Icon(Icons.ChevronRight, null)
                                 }
                             }
-                        }
-                        if (date == active && date.day >= today) {
-                            DayActions(model, date, days, dispatch,
-                                { session = SessionEdit(date.day, it.occurrence.entry.target, it) },
-                                { strength ->
-                                    val target = if (strength) PlanTarget(DRAFT_KEY, true, lift = Routine(DRAFT_KEY, "", emptyList()))
-                                        else PlanTarget(DRAFT_KEY, false, activity = ActivityRoutine("", emptyList()))
-                                    session = SessionEdit(date.day, target)
-                                }, { session = SessionEdit(date.day, it) })
                         }
                         HorizontalDivider(color = EisenColors.Border)
                     }
@@ -163,20 +183,36 @@ private fun WeekNavigation(week: Int, move: (Int) -> Unit) {
 }
 
 @Composable
-private fun Schedule(day: PlanDay, options: List<PlanOption>, dispatch: (Msg) -> Unit, adjust: (PlanTarget) -> Unit, back: () -> Unit) {
+private fun Schedule(day: PlanDay, today: Long, options: List<PlanOption>, dispatch: (Msg) -> Unit,
+                     adjust: (PlanTarget) -> Unit, back: () -> Unit, more: @Composable () -> Unit) {
     var interval by rememberSaveable { mutableIntStateOf(0) }
     var minute by rememberSaveable { mutableStateOf<Int?>(null) }
-    var selected by remember { mutableStateOf<PlanTarget?>(null) }
+    var selected by rememberSaveable(stateSaver = TargetSaver) { mutableStateOf<PlanTarget?>(null) }
     DetailHeader(day.label, back)
-    Text("Choose a routine", style = MaterialTheme.typography.titleMedium)
-    options.forEach { option ->
+    if (day.day < today) {
+        Text("This date has passed. Go back and choose a new day.", color = EisenColors.Warn)
+        return
+    }
+    val cardio = selected?.cardio
+    if (day.rest) Text("Adding a workout replaces this rest day.", color = EisenColors.Warn)
+    FilterChip(cardio != null, {
+        selected = if (cardio == null) PlanTarget(DRAFT_KEY, false, cardio = CardioPlan()) else null
+    }, label = { Text("Cardio · Choose on the day") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
+    if (cardio != null) CardioSettings(cardio) {
+        selected = selected?.copy(cardio = it.copy(chosen = it.choices.singleOrNull()))
+    }
+    else options.forEach { option ->
         FilterChip(
             selected = selected == option.target, onClick = { selected = option.target },
             label = { Text("${option.title} · ${option.detail}") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         )
     }
-    selected?.let { target ->
+    selected?.takeIf { it.cardio == null }?.let { target ->
         TextButton(onClick = { adjust(target) }) { Text("Adjust as a one-off") }
+    }
+    if (selected == null) {
+        more()
+        return
     }
     VisitTime(minute) { minute = it }
     ChoiceGroup(intervals.indices.toList(), interval, { intervals[it] }, { interval = it })
@@ -185,7 +221,7 @@ private fun Schedule(day: PlanDay, options: List<PlanOption>, dispatch: (Msg) ->
             selected?.let { dispatch(Msg.Planning.Schedule(day.day, it, interval, minute)) }
             back()
         },
-        enabled = selected != null, modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
     ) { Text("Add to plan") }
 }
 
@@ -215,37 +251,68 @@ private fun EditVisit(
     if (visit.everyWeeks > 0) {
         Text(series?.lastDay?.let { "Through ${planDayLabel(it)}" } ?: "Ongoing", color = EisenColors.MutedForeground)
     }
+    var action by rememberSaveable(occurrence.planId, occurrence.originalDay) { mutableStateOf("") }
+    var configuring by rememberSaveable(occurrence.planId, occurrence.originalDay) { mutableStateOf(false) }
+    if (configuring && entry.target.cardio != null) {
+        var draft by rememberSaveable(stateSaver = TargetSaver) { mutableStateOf<PlanTarget?>(entry.target) }
+        val target = draft ?: return
+        CardioSettings(target.cardio ?: return) { settings ->
+            draft = target.copy(cardio = settings.copy(chosen = settings.choices.singleOrNull() ?: settings.chosen?.takeIf { it in settings.options }))
+        }
+        Button(onClick = { change(entry.copy(target = target)) }) { Text("Save this session") }
+        TextButton(onClick = { configuring = false }) { Text("Cancel") }
+        return
+    }
     if (visit.done) {
         Text("Completed", color = EisenColors.Primary)
     } else {
-        if (entry.day == today && !entry.skipped && visit.option != null && canLift) {
+        if (entry.target.cardio != null && !entry.skipped && entry.day >= today) {
+            CardioChoice(occurrence, dispatch, back)
+            TextButton(onClick = { configuring = true }) { Text("Edit cardio options") }
+        }
+        if (entry.day == today && !entry.skipped && visit.option != null && canLift &&
+            (entry.target.cardio == null || entry.target.cardio.chosen != null)) {
             Button(onClick = { close(); dispatch(Msg.Planning.Start(occurrence)) }) {
                 Text(if (entry.target.strength) "Start planned workout" else "Open planned session")
             }
         }
-        if (visit.option != null && !entry.skipped && entry.day >= today) {
+        if (visit.option != null && entry.target.cardio == null && !entry.skipped && entry.day >= today) {
             FilledTonalButton(onClick = adjust) { Text("Adjust this session") }
         }
         VisitTime(entry.minute) { change(entry.copy(minute = it)) }
         FilledTonalButton(onClick = { change(entry.copy(skipped = !entry.skipped)) }) {
             Text(if (entry.skipped) "Restore visit" else "Skip this visit")
         }
-        Text("Move this visit", style = MaterialTheme.typography.titleMedium)
+        Text("Changes affect this date only.", color = EisenColors.MutedForeground)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { moveWeek(-1) }, enabled = days.first().day > today) { Text("Earlier week") }
-            TextButton(onClick = { moveWeek(1) }) { Text("Later week") }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            days.filter { it.day >= today && it.day != entry.day }.forEach { day ->
-                FilledTonalButton(onClick = { change(entry.copy(day = day.day, skipped = false)) }) {
-                    Text("Move to ${day.label}")
-                }
+            listOf("Move workout", "Change workout").forEach { label ->
+                FilterChip(action == label, { action = if (action == label) "" else label }, label = { Text(label) })
             }
         }
-        Text("Replace this visit", style = MaterialTheme.typography.titleMedium)
-        options.filter { it.target.key != entry.target.key || it.target.strength != entry.target.strength }.forEach { option ->
-            FilledTonalButton(onClick = { change(entry.copy(target = option.target.snapshot(model), skipped = false)) }) {
-                Text("Use ${option.title} · ${option.detail}")
+        if (action == "Move workout") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { moveWeek(-1) }, enabled = days.first().day > today) { Text("Earlier week") }
+                TextButton(onClick = { moveWeek(1) }) { Text("Later week") }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                days.filter { it.day >= today && it.day != entry.day }.forEach { day ->
+                    FilledTonalButton(onClick = { change(entry.copy(day = day.day, skipped = false)) }) {
+                        Text("Move to ${day.label}" + when {
+                            day.rest -> " · replaces rest"
+                            day.visits.any { it.pending() } -> " · already planned"
+                            else -> ""
+                        })
+                    }
+                }
+            }
+        } else if (action == "Change workout") {
+            FilledTonalButton(onClick = {
+                change(entry.copy(target = PlanTarget(DRAFT_KEY, false, cardio = CardioPlan()), skipped = false))
+            }) { Text("Any cardio") }
+            options.filter { it.target.key != entry.target.key || it.target.strength != entry.target.strength }.forEach { option ->
+                FilledTonalButton(onClick = { change(entry.copy(target = option.target.snapshot(model), skipped = false)) }) {
+                    Text("Use ${option.title} · ${option.detail}")
+                }
             }
         }
     }

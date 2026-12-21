@@ -18,6 +18,8 @@ data class ActivityBlock(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val seconds: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tabata: SessionTabata? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val fields: Set<SportField>? = null,
+    /** Boxing can be planned as cardio without reclassifying earlier boxing logs. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val cardioBoxing: Boolean = false,
 )
 
 @Serializable

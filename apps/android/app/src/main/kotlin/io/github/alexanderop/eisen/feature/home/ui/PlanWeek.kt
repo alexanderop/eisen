@@ -9,15 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.*
-import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.*
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import java.time.LocalDate
 
 @Composable
 internal fun PlanTile(model: Model, target: PlanTarget) {
@@ -73,32 +66,6 @@ internal fun OpenDayFocus(model: Model, next: PlannedVisit?, dispatch: (Msg) -> 
 }
 
 @Composable
-internal fun WeekStripDates(days: List<PlanDay>, selected: Long, choose: (Long) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        days.forEach { day ->
-            val active = day.day == selected
-            val date = LocalDate.ofEpochDay(day.day)
-            val state = when {
-                day.rest -> "Rest"
-                day.visits.any { it.pending() } -> "Planned"
-                day.visits.any { it.done } -> "Done"
-                else -> "Open"
-            }
-            Column(Modifier.weight(1f)
-                .background(if (active) EisenColors.Primary else EisenColors.Muted, MaterialTheme.shapes.medium)
-                .clickable { choose(day.day) }.semantics { contentDescription = "${day.label}, $state" }
-                .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                val ink = if (active) EisenColors.OnPrimary else EisenColors.Foreground
-                Text(date.dayOfWeek.name.take(if (largeText()) 1 else 2), style = MaterialTheme.typography.labelSmall, color = ink)
-                Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = ink)
-                Text(when (state) { "Done" -> "✓"; "Planned" -> "●"; "Rest" -> "–"; else -> "○" },
-                    style = MaterialTheme.typography.labelMedium, color = if (!active && state == "Done") EisenColors.Primary else ink)
-            }
-        }
-    }
-}
-
-@Composable
 internal fun DayActions(model: Model, date: PlanDay, days: List<PlanDay>, dispatch: (Msg) -> Unit,
                         adjust: (PlannedVisit) -> Unit, create: (Boolean) -> Unit, repeat: (PlanTarget) -> Unit) {
     if (date.rest) {
@@ -108,7 +75,7 @@ internal fun DayActions(model: Model, date: PlanDay, days: List<PlanDay>, dispat
     if (date.visits.none { it.pending() || it.done }) {
         val near = days.filter { it.day > date.day }.flatMap { it.visits }.firstOrNull { it.pending() }
             ?: upcoming(model, date.day)
-        if (near != null) {
+        if (near != null && near.occurrence.entry.target.cardio == null) {
             EisenCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Eyebrow("Planned for ${planDayLabel(near.occurrence.entry.day)}")
@@ -133,6 +100,60 @@ internal fun DayActions(model: Model, date: PlanDay, days: List<PlanDay>, dispat
         Eyebrow("Repeat a recent session")
         recent.forEach { target ->
             TextButton(onClick = { repeat(target) }) { Text("Repeat ${target.option(model)?.title.orEmpty()}") }
+        }
+    }
+}
+
+@Composable
+internal fun SuggestedWeek(model: Model, days: List<PlanDay>, customize: (List<PlanChange>) -> Unit, dispatch: (Msg) -> Unit) {
+    val dates = remember(model.state, days, planningToday(model)) { suggestedDays(model, days) }
+    if (dates.isEmpty()) return
+    var blank by rememberSaveable(days.first().day) { mutableStateOf(false) }
+    if (blank) {
+        TextButton(onClick = { blank = false }) { Text("Show suggested week") }
+        return
+    }
+    val targets = remember(model.state, dates) { suggestedTargets(model, dates.size) }
+    var schedule by rememberSaveable(dates) { mutableStateOf(dates) }
+    var moving by rememberSaveable(schedule) { mutableStateOf<Int?>(null) }
+    val entries = schedule.zip(targets) { day, target -> PlanChange(day, target) }.sortedBy { it.day }
+    if (entries.isEmpty()) return
+    EisenCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                Text("Suggested week", style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = { blank = true }) { Text("Start blank") }
+            }
+            entries.forEach { entry ->
+                val index = schedule.indexOf(entry.day)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PlanTile(model, entry.target)
+                    Column(Modifier.weight(1f)) {
+                        Text(planDayLabel(entry.day), color = EisenColors.MutedForeground)
+                        Text(entry.target.option(model)?.title.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                    }
+                    TextButton(onClick = { moving = if (moving == index) null else index }) {
+                        Text(if (moving == index) "Cancel" else "Move")
+                    }
+                }
+                if (moving == index) {
+                    val open = days.filter { it.day >= planningToday(model) && it.day !in schedule && !it.rest }
+                    if (open.isEmpty()) Text("No open days this week.")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        open.forEach { day ->
+                            FilledTonalButton(onClick = {
+                                schedule = schedule.toMutableList().apply { set(index, day.day) }
+                                moving = null
+                            }) { Text("Move to ${day.label}") }
+                        }
+                    }
+                }
+            }
+            Button(onClick = { dispatch(Msg.Planning.Build(entries, 1)) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Save this week")
+            }
+            TextButton(onClick = { customize(entries) }) { Text("Customize days and repeat") }
         }
     }
 }

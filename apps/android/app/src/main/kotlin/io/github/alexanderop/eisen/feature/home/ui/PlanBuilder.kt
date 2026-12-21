@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
+import io.github.alexanderop.eisen.app.state.StateJson
+import kotlinx.serialization.builtins.ListSerializer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -16,34 +19,52 @@ import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.*
 
+private val PicksSaver = Saver<List<PlanTarget>, String>(
+    save = { StateJson.encodeToString(ListSerializer(PlanTarget.serializer()), it) },
+    restore = { StateJson.decodeFromString(ListSerializer(PlanTarget.serializer()), it) },
+)
+internal val SwapsSaver = Saver<Map<Long, PlanTarget>, String>(
+    save = { swaps -> StateJson.encodeToString(ListSerializer(PlanChange.serializer()), swaps.map { PlanChange(it.key, it.value) }) },
+    restore = { StateJson.decodeFromString(ListSerializer(PlanChange.serializer()), it).associate { change -> change.day to change.target } },
+)
+
 private enum class Focus(val label: String) { MIX("Mixed"), LIFT("Strength"), SPORT("Activities") }
 private enum class Repeat(val label: String) { ONCE("One week"), FIXED("Fixed length"), ALWAYS("Ongoing") }
 
 @Composable
-internal fun PlanBuilder(model: Model, first: Long, back: () -> Unit, save: (Msg.Planning.Build, Long) -> Unit) {
+internal fun PlanBuilder(model: Model, first: Long, initial: Map<Long, PlanTarget>, back: () -> Unit, save: (Msg.Planning.Build, Long) -> Unit) {
     var start by rememberSaveable { mutableLongStateOf(first) }
     val days = remember(model.state, start, model.zone) { plannedWeek(model, start) }
-    var selected by remember(days) { mutableStateOf(suggestedDays(model, days)) }
+    val initialDays = initial.takeIf { first == start }.orEmpty()
+    var selected by rememberSaveable(start) {
+        mutableStateOf(initialDays.keys.sorted().ifEmpty { suggestedDays(model, days) })
+    }
     var focus by rememberSaveable { mutableStateOf(Focus.MIX) }
-    var repeat by rememberSaveable { mutableStateOf(Repeat.ALWAYS) }
+    var repeat by rememberSaveable { mutableStateOf(Repeat.ONCE) }
     var length by rememberSaveable { mutableIntStateOf(8) }
     var minutes by rememberSaveable { mutableStateOf<Int?>(null) }
-    var preview by remember { mutableStateOf(false) }
-    var swapping by remember { mutableStateOf<Long?>(null) }
+    var preview by rememberSaveable { mutableStateOf(false) }
+    var swapping by rememberSaveable { mutableStateOf<Long?>(null) }
     androidx.activity.compose.BackHandler(enabled = preview) {
         if (swapping != null) swapping = null else preview = false
     }
-    var rotate by remember(focus) { mutableStateOf(false) }
-    var picked by remember(focus, rotate) { mutableStateOf(emptyList<PlanTarget>()) }
-    var swaps by remember(focus, rotate, picked, days) { mutableStateOf(emptyMap<Long, PlanTarget>()) }
+    var rotate by rememberSaveable(focus) { mutableStateOf(false) }
+    var picked by rememberSaveable(focus, rotate, stateSaver = PicksSaver) { mutableStateOf(emptyList<PlanTarget>()) }
+    var swaps by rememberSaveable(focus, rotate, picked, start, stateSaver = SwapsSaver) { mutableStateOf(if (focus == Focus.MIX) initialDays else emptyMap()) }
     val weeks = when (repeat) { Repeat.ONCE -> 1; Repeat.FIXED -> length; Repeat.ALWAYS -> null }
     val today = planningToday(model)
-    val options = remember(model.state) { planOptions(model).map { it.target } + sportOptions(model) }
+    val options = remember(model.state) { planOptions(model).map { it.target } +
+        PlanTarget(DRAFT_KEY, false, cardio = CardioPlan()) + sportOptions(model) }
     val span = when (weeks) {
         null -> "Repeat weekly until stopped"
         1 -> "This week only"
         else -> "$weeks weeks · ends ${planDayLabel(start + 7L * weeks - 1)}"
     }
+    val blocked = selected.firstOrNull { date ->
+        date < today || days.none { it.day == date && !it.rest && it.visits.isEmpty() } || repeatingConflict(model, date, weeks)
+    }
+    if (blocked != null) Text("${planDayLabel(blocked)} is no longer available. Change your days or repeat length.",
+        color = EisenColors.Warn)
     if (!preview) {
         DetailHeader("New plan", back)
         Eyebrow("1 of 2 · Choose your days")
@@ -54,7 +75,7 @@ internal fun PlanBuilder(model: Model, first: Long, back: () -> Unit, save: (Msg
         Text("${days.first().label} – ${days.last().label}", style = MaterialTheme.typography.titleLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             days.forEach { day ->
-                val available = day.day >= today && !day.rest && day.visits.isEmpty()
+                val available = day.day in selected || (day.day >= today && !day.rest && day.visits.isEmpty())
                 val chosen = day.day in selected
                 FilterChip(selected = chosen, enabled = available, onClick = {
                     selected = if (chosen) selected - day.day else (selected + day.day).sorted()
@@ -73,9 +94,8 @@ internal fun PlanBuilder(model: Model, first: Long, back: () -> Unit, save: (Msg
         if (repeat == Repeat.FIXED) IntStepper(length, { length = it }, "weeks", min = 2, max = MAX_PLAN_WEEKS,
             format = { "$it weeks" })
         Text(span, color = EisenColors.MutedForeground)
-        val conflict = selected.firstOrNull { repeatingConflict(model, it, weeks) }
-        if (conflict != null) Text("Another recurring workout uses ${planDayLabel(conflict).substringBefore(',')} during this plan. Choose another day or a shorter plan.", color = EisenColors.Warn)
-        Button(onClick = { preview = true }, enabled = selected.isNotEmpty() && conflict == null, modifier = Modifier.fillMaxWidth()) {
+        if (selected.isEmpty()) Text("Choose an open day or try a later week.", color = EisenColors.MutedForeground)
+        Button(onClick = { preview = true }, enabled = selected.isNotEmpty() && blocked == null, modifier = Modifier.fillMaxWidth()) {
             Text(if (focus == Focus.LIFT) "Choose strength workouts" else "Preview my week")
         }
         return
@@ -148,7 +168,7 @@ internal fun PlanBuilder(model: Model, first: Long, back: () -> Unit, save: (Msg
         color = EisenColors.MutedForeground)
     Text("Only the plan changes. Your saved routines stay the same.", color = EisenColors.MutedForeground)
     Button(onClick = { save(Msg.Planning.Build(entries, weeks), start) },
-        enabled = entries.isNotEmpty() && entries.all { it.target.option(model) != null }, modifier = Modifier.fillMaxWidth()) {
+        enabled = blocked == null && entries.isNotEmpty() && entries.all { it.target.option(model) != null }, modifier = Modifier.fillMaxWidth()) {
         Text("Save my plan")
     }
 }

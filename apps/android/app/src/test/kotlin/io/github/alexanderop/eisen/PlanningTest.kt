@@ -109,4 +109,25 @@ class PlanningTest {
         assertEquals(WeeklyGoals(1, 7, 0, MAX_WEEKLY_MINUTES), restored.weeklyGoals)
         assertTrue(restored.plan.isEmpty())
     }
+
+    @Test fun flexibleCardioOnlyCountsTheChosenSession() {
+        val plan = CardioPlan(listOf("Boxing", "Cross trainer"), 45)
+        val target = PlanTarget(DRAFT_KEY, false, cardio = plan)
+        val scheduled = ready.send(Planning.Schedule(today, target, 1))
+        val item = plannedWeek(scheduled.model, today).first().visits.single().occurrence
+        assertIgnored(scheduled, Planning.Start(item))
+        val chosen = item.entry.target.copy(cardio = plan.copy(chosen = "Boxing"))
+        val changed = scheduled.send(Planning.Change(item, item.entry.copy(target = chosen)))
+        assertEquals(scheduled.state, changed.send(Planning.Undo).state)
+        assertEquals(changed.state, decodeState(encodeState(changed.state)))
+        val visit = plannedWeek(changed.model, today).first().visits.single()
+        val logged = changed.send(Planning.Start(visit.occurrence)).send(Msg.Activities.Save())
+        assertEquals(ActivityBlock("Boxing", 45, cardioBoxing = true), logged.state.activitySessions.single().routine.blocks.single())
+        val withGoal = logged.send(Planning.Goals(WeeklyGoals(cardioMinutes = 60)))
+        assertEquals(45L, weekProgress(withGoal.model).single { it.label == "Cardio" }.done)
+        assertTrue(plannedWeek(logged.model, today).first().visits.single().done)
+        assertEquals(plan, plannedWeek(logged.model, today + 7).first().visits.single().occurrence.entry.target.cardio)
+        assertFalse(target.copy(cardio = plan.copy(chosen = "Running")).valid())
+        assertFalse(target.copy(cardio = plan.copy(minutes = -1)).valid())
+    }
 }

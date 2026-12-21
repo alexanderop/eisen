@@ -36,7 +36,7 @@ internal fun GoalEditor(model: Model, onSave: (WeeklyGoals) -> Unit, onClose: ()
             color = EisenColors.MutedForeground,
         )
         GoalNumber("Cardio minutes", goals.cardioMinutes, MAX_WEEKLY_MINUTES, step = 5) { goals = goals.copy(cardioMinutes = it) }
-        Text(cardioSports.joinToString(" · "), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
+        Text(cardioSports.joinToString(" · ") + " · Boxing planned as cardio", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
         goals.sports.forEach { goal ->
             key(goal.sport) {
                 fun replace(new: SportGoal) {

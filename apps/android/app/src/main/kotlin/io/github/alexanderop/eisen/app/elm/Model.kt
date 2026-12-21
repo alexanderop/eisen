@@ -426,6 +426,7 @@ data class RemovedSlot(val routineId: String, val index: Int, val slot: Slot)
 
 /** Only the newest delete of each kind can be undone, like the snackbar that offers it. */
 data class Undo(
+    val plan: PlanEdit? = null,
     val deletedActivity: DeletedActivity? = null,
     val deletedSteps: Pair<String, Int>? = null,
     val deletedWorkout: DeletedWorkout? = null,

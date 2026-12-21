@@ -133,6 +133,7 @@ fun suggestedTargets(model: Model, count: Int): List<PlanTarget> {
 fun PlanTarget.fitMinutes(model: Model, budget: Int?): PlanTarget {
     val base = snapshot(model)
     if (budget == null || budget <= 0) return base
+    base.cardio?.let { return base.copy(cardio = it.copy(minutes = budget)) }
     val lift = base.lift
     if (lift != null) {
         val slots = lift.slots.toMutableList()

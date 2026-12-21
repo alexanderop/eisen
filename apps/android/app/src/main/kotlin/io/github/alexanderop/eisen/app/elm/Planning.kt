@@ -21,9 +21,9 @@ fun PlanTarget.lifting(model: Model): Routine? =
     if (!strength) null else lift ?: model.state.routines.find { it.id == key }
 
 fun PlanTarget.activities(model: Model): ActivityRoutine? =
-    if (strength) null else activity ?: model.state.activityRoutines.find { it.name == key }?.forRepeat()
+    if (strength) null else if (cardio != null) cardio.session() else activity ?: model.state.activityRoutines.find { it.name == key }?.forRepeat()
 
-fun PlanTarget.snapshot(model: Model): PlanTarget = copy(lift = lifting(model), activity = activities(model))
+fun PlanTarget.snapshot(model: Model): PlanTarget = if (cardio != null) this else copy(lift = lifting(model), activity = activities(model))
 
 fun PlanTarget.option(model: Model): PlanOption? {
     if (!valid() || unavailable || rest) return null
@@ -35,6 +35,11 @@ fun PlanTarget.option(model: Model): PlanOption? {
             exercise == null || slot != slotWithin(slot, exercise.timed)
         }) return null
         return PlanOption(this, routine.name, "Strength")
+    }
+    if (cardio != null) {
+        val detail = listOfNotNull(cardio.minutes?.let { "$it min" },
+            if (cardio.chosen == null) "Choose on the day" else "Cardio").joinToString(" · ")
+        return PlanOption(this, cardio.chosen ?: "Cardio", detail)
     }
     val session = activities(model) ?: return null
     return PlanOption(this, session.name, "${session.minutes} min")
@@ -111,9 +116,21 @@ fun repeatingConflict(model: Model, day: Long, weeks: Int?): Boolean {
     }
 }
 
+data class PlanEdit(val before: List<TrainingPlan>, val after: List<TrainingPlan>, val label: String)
+
 internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
     val plans = model.state.plan
-    fun save(items: List<TrainingPlan>): Next = if (items == plans) model.only() else model.withState { it.copy(plan = items) }.only()
+    fun save(items: List<TrainingPlan>): Next {
+        if (items == plans) return model.only()
+        val label = when (msg) {
+            is Msg.Planning.Build -> "Plan saved"
+            is Msg.Planning.Schedule -> "Added to ${planDayLabel(msg.day)}"
+            is Msg.Planning.Change -> if (msg.entry.day != msg.occurrence.entry.day)
+                "Moved to ${planDayLabel(msg.entry.day)}" else "Updated ${planDayLabel(msg.entry.day)}"
+            else -> "Plan updated"
+        }
+        return model.withState { it.copy(plan = items) }.undo { it.copy(plan = PlanEdit(plans, items, label)) }.only()
+    }
     fun known(target: PlanTarget) = target.option(model) != null
     fun occupied(day: Long) = plans.any { plan ->
         occurrences(plan, day..day).any { !it.entry.skipped }
@@ -121,6 +138,11 @@ internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
     fun clearRest(day: Long) = plans.filterNot { it.target.rest && it.firstDay == day }
 
     return when (msg) {
+        Msg.Planning.Undo -> {
+            val edit = model.undo.plan ?: return model.only()
+            if (plans != edit.after) return model.only()
+            model.withState { it.copy(plan = edit.before) }.undo { it.copy(plan = null) }.only()
+        }
         is Msg.Planning.Rest -> {
             if (msg.day < planningToday(model)) return model.only()
             if (!msg.enabled) return save(clearRest(msg.day))
@@ -201,7 +223,7 @@ internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
 
 data class GoalProgress(val label: String, val done: Long, val target: Int, val unit: String = "")
 
-val cardioSports = listOf("Running", "Bike", "Indoor cycling", "Cross trainer", "Rowing", "Swimming", "Walking", "Jump rope", "Battle rope")
+val cardioSports = cardioActivities - "Boxing"
 
 fun dailyProteinGrams(state: AppState): Int? = state.foodGoal.protein?.takeIf { it > 0 }
 
@@ -234,7 +256,12 @@ fun weekProgress(model: Model): List<GoalProgress> {
     }
     state.history.forEach { count(it.startedAt, listOf("Strength" to (durationMinutes(it) ?: 0) * 60)) }
     state.timerSessions.forEach { count(it.startedAt, listOf((it.activity?.label ?: "Intervals") to it.seconds.toLong())) }
+    var cardioBoxingSeconds = 0L
     state.activitySessions.forEach { visit ->
+        if (visit.loggedAt <= model.now && model.epochDay(visit.loggedAt) in days) {
+            cardioBoxingSeconds += visit.routine.blocks.filter { it.sport == "Boxing" && it.cardioBoxing }
+                .sumOf { it.durationSeconds.toLong() }
+        }
         count(visit.loggedAt, visit.routine.blocks.map { it.sport to it.durationSeconds.toLong() })
     }
 
@@ -247,7 +274,7 @@ fun weekProgress(model: Model): List<GoalProgress> {
             else add(GoalProgress(it.sport, sessions[sport] ?: 0, it.target, if (it.target == 1) " session" else " sessions"))
         }
         if (goals.cardioMinutes > 0) {
-            val cardio = cardioSports.sumOf { seconds[it.lowercase()] ?: 0 }
+            val cardio = cardioBoxingSeconds + cardioSports.sumOf { seconds[it.lowercase()] ?: 0 }
             add(GoalProgress("Cardio", cardio / 60, goals.cardioMinutes, " min"))
         }
         if (goals.proteinDays > 0) {

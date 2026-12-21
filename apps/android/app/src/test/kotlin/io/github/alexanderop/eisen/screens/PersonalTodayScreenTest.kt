@@ -112,6 +112,7 @@ class PersonalTodayScreenTest {
         tap("Close planner")
         has("Today is open", "Plan or move a workout", "Start workout")
         tap("Plan or move a workout")
+        tap("Plan today")
         tap("Make it a rest day")
         tap("Close planner")
         has("Rest day.", "Protein today", "Workout B", "Tomorrow · Strength")

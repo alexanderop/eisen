@@ -3,6 +3,26 @@ package io.github.alexanderop.eisen.feature.workout
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
+val cardioActivities = listOf("Cross trainer", "Boxing", "Running", "Bike", "Indoor cycling",
+    "Rowing", "Swimming", "Walking", "Jump rope", "Battle rope")
+
+/** An empty shortlist means any cardio. The choice belongs to an occurrence. */
+@Serializable
+data class CardioPlan(
+    val choices: List<String> = emptyList(),
+    val minutes: Int? = null,
+    val chosen: String? = null,
+) {
+    val options get() = choices.ifEmpty { cardioActivities }
+    fun valid() = (minutes == null || minutes in 1..MAX_ACTIVITY_MINUTES) &&
+        choices.size <= cardioActivities.size && choices.distinct() == choices &&
+        choices.all { it in cardioActivities } && (chosen == null || chosen in options)
+
+    fun session(): ActivityRoutine? = chosen?.let {
+        ActivityRoutine(it, listOf(ActivityBlock(it, minutes ?: 30, cardioBoxing = it == "Boxing")))
+    }
+}
+
 /** Strength routines have stable ids. Activity routines are uniquely named. */
 @Serializable
 data class PlanTarget(
@@ -13,9 +33,11 @@ data class PlanTarget(
     val lift: Routine? = null,
     val activity: ActivityRoutine? = null,
     val rest: Boolean = false,
+    val cardio: CardioPlan? = null,
 ) {
     fun valid(): Boolean = when {
         key.isBlank() -> false
+        cardio != null -> !strength && !rest && lift == null && activity == null && cardio.valid()
         rest -> !strength && lift == null && activity == null
         lift != null -> strength && activity == null && lift.id == key && lift.name.isNotBlank() &&
             lift.slots.isNotEmpty() && lift.slots.distinctBy { it.exerciseId }.size == lift.slots.size &&

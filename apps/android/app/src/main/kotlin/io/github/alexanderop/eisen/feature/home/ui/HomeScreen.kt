@@ -336,6 +336,16 @@ private fun HomeSection(
                 view.visit != null -> VisitFocus(model, view.visit, view.moment == TodayMoment.READY, dispatch)
                 else -> NextCard(model, dispatch)
             }
+            if (view.visit != null && view.recap == null && model.state.plan.size > 1) {
+                val others = remember(model.state, planningToday(model), model.zone, view.visit) {
+                    plannedWeek(model, planningToday(model)).first().visits.filter {
+                        it.pending() && (it.occurrence.entry.target.cardio != null || view.visit.occurrence.entry.target.cardio != null)
+                    }
+                }
+                others.filter { it.occurrence != view.visit.occurrence }.forEach {
+                    VisitFocus(model, it, false, dispatch)
+                }
+            }
         }
         TodaySection.RECOVERY -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

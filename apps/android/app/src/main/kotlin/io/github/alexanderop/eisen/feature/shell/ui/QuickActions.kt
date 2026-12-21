@@ -38,6 +38,7 @@ import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
 import io.github.alexanderop.eisen.core.ui.sportIcon
 import io.github.alexanderop.eisen.app.elm.weighedToday
 import io.github.alexanderop.eisen.feature.progress.ui.StepEntry
+import io.github.alexanderop.eisen.feature.home.ui.CardioChoice
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,8 +72,13 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                         open = false
                         dispatch(Msg.Nav.OpenWorkout)
                     }
+                    visit != null && option?.target?.cardio != null && option.target.cardio.chosen == null -> {
+                        Column(Modifier.padding(horizontal = 20.dp)) {
+                            CardioChoice(visit.occurrence, dispatch) { open = false }
+                        }
+                    }
                     visit != null && option != null -> {
-                        val ready = today.moment == TodayMoment.READY
+                        val ready = today.moment == TodayMoment.READY && option.target.cardio == null
                         val verb = if (option.target.strength || ready) "Start" else "Open"
                         Action(Icons.Workouts, "$verb ${option.title}") {
                             open = false

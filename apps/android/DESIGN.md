@@ -160,3 +160,17 @@ instead of offering duplicates. Dismissing the diary prompt leaves Manage availa
 [Steps](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/StepsSheet.kt) carries a typed total to an empty date. A saved total belongs to its day. Closing without Save steps changes nothing.
 [New food](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/FoodSheets.kt) keeps the entire form when opening the label reader. Close and Back return to that form. Review changes before applying a second reading. Missing fields retain their values only for matching units.
 [Timers](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/TimerScreen.kt) remember mode settings as edited. Named presets change only with Update preset. Leaving an edited preset offers Keep editing or Discard changes.
+
+### Plan a week or a cardio session
+
+[Week planner](app/src/main/kotlin/io/github/alexanderop/eisen/feature/home/ui/Planner.kt) keeps Monday through Sunday in order.
+Save this week creates only the suggested dates. Move changes the draft and Customize carries the dates into the builder.
+New plan starts on the visible week with no repeat. A day’s Add action also works alongside an existing session.
+Move workout and Change workout edit one occurrence. The inline Undo stays inside the planner sheet and restores
+the preceding schedule only while the saved plan still matches the edit.
+
+[Cardio](app/src/main/kotlin/io/github/alexanderop/eisen/feature/home/ui/CardioPlanner.kt) uses wrapping choices
+for any cardio, one fixed activity or a shortlist, and an optional duration. Add to plan saves one visit. Back drops an uncommitted selection.
+Choose activity on Today or in the planner resolves only that date. Decide later reopens the choice.
+An unspecified duration opens the normal editable 30-minute activity draft. Boxing selected as cardio counts
+towards cardio minutes. Ordinary boxing logs keep their original classification.

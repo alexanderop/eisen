@@ -52,7 +52,7 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
     val target = option.target
     val routine = target.activities(model)
     val strength = target.lifting(model)
-    val start = { dispatch(Msg.Planning.Start(occurrence, directly = ready)) }
+    val start = { dispatch(Msg.Planning.Start(occurrence, directly = ready && target.cardio == null)) }
     var change by rememberSaveable(visit.occurrence.planId, visit.occurrence.originalDay) { mutableStateOf(false) }
     if (change) VisitTimeDialog(time, { change = false }) {
         change = false
@@ -112,16 +112,21 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
             }
             if (strength.slots.size > 3) Text("+ ${strength.slots.size - 3} more", color = EisenColors.MutedForeground)
         }
+        if (target.cardio != null) {
+            CardioChoice(occurrence, dispatch)
+            if (target.cardio.chosen == null) return@Column
+        }
         Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp), shape = MaterialTheme.shapes.medium) {
             Text(when {
                 target.strength -> "Start planned workout"
+                target.cardio != null -> "Open planned session"
                 ready -> "Start session"
                 time == null -> "Open planned session"
                 else -> "View plan"
             }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            if (ready && routine != null) TextButton(onClick = { dispatch(Msg.Planning.Start(occurrence)) }) { Text("View plan") }
+            if (ready && routine != null && target.cardio == null) TextButton(onClick = { dispatch(Msg.Planning.Start(occurrence)) }) { Text("View plan") }
             TextButton(onClick = { change = true }) {
                 Text(when {
                     time == null -> "Set a time"
