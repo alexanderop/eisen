@@ -25,7 +25,7 @@ fun proteinStatus(protein: Double, goal: Int?): String {
     val eaten = roundKcal(protein)
     return when {
         goal == null -> "$eaten g protein"
-        eaten >= goal -> "Protein goal met"
+        proteinMet(protein, goal) -> "Protein goal met"
         else -> "${goal - eaten} g protein left"
     }
 }

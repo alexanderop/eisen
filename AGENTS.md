@@ -87,6 +87,9 @@ bin/check     # regression checks, JVM and screen tests, lint, debug build and j
     `features/layout.md`, and the release build (`release-smoke`). `eisenctl launch`, a recipe of the
     feature the change touches, `eisenctl cleanup`. Test muted, always.
 - **A miss becomes a test.** A bug in a flow gets a screen test, not a journey, unless only a phone sees it.
+- **New state joins the walks.** A new kind of `Msg` fails `UpdateTest` until a walk generator sends it or `UNWALKED`
+  says why not. A fact with an owner, or a side effect that must follow a change, gets a rule in `StateRules.kt`.
+  A form that edits something saved joins `SaveUnchangedScreenTest`: saved untouched, it changes nothing.
 - **Review** with `REVIEW.md`: a checklist whose items trigger on the diff. Read it from the last
   commit, not from the working copy.
 - **A miss becomes a test.** A bug gets a test that fails before its fix, at the cheapest layer that

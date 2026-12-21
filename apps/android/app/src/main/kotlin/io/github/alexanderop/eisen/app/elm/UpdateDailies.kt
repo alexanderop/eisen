@@ -140,7 +140,9 @@ internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
                     state.copy(dailies = state.dailies + daily, dailyDone = state.dailyDone + (daily.id to today))
                 }.only()
             } else {
-                val daily = dailyWithin(old.copy(name = msg.name, items = items, minute = sheet.minute, days = sheet.days, auto = sheet.auto)) ?: return model.only()
+                // From now on by itself: the days nobody confirmed stay unlogged, as when a daily is switched on again.
+                val from = if (sheet.auto && !old.auto) maxOf(old.from, firstDay(sheet.minute, env.now, env.zone)) else old.from
+                val daily = dailyWithin(old.copy(name = msg.name, items = items, minute = sheet.minute, days = sheet.days, auto = sheet.auto, from = from)) ?: return model.only()
                 sheet(DailySheet.All).withState { state -> state.copy(dailies = state.dailies.map { if (it.id == daily.id) daily else it }) }.only()
             }
         }

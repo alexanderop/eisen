@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.food.proteinMet
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.feature.food.dayDate
 import io.github.alexanderop.eisen.feature.food.totalsOf
@@ -23,7 +24,7 @@ fun PlanTarget.lifting(model: Model): Routine? =
 fun PlanTarget.activities(model: Model): ActivityRoutine? =
     if (strength) null else if (cardio != null) cardio.session() else activity ?: model.state.activityRoutines.find { it.name == key }?.forRepeat()
 
-fun PlanTarget.snapshot(model: Model): PlanTarget = if (cardio != null) this else copy(lift = lifting(model), activity = activities(model))
+fun PlanTarget.snapshot(model: Model): PlanTarget = if (cardio != null) this else copy(lift = lifting(model)?.withoutLoads(), activity = activities(model))
 
 fun PlanTarget.option(model: Model): PlanOption? {
     if (!valid() || unavailable || rest) return null
@@ -281,7 +282,7 @@ fun weekProgress(model: Model): List<GoalProgress> {
             val protein = dailyProteinGrams(state)
             val dates = days.map { LocalDate.ofEpochDay(it).toString() }.toSet()
             val logged = state.foodLog.filter { it.day in dates }.groupBy { it.day }
-            val achieved = logged.values.count { protein != null && totalsOf(it).protein >= protein }
+            val achieved = logged.values.count { protein != null && proteinMet(totalsOf(it).protein, protein) }
             add(GoalProgress("Protein goal met", achieved.toLong(), goals.proteinDays, if (goals.proteinDays == 1) " day" else " days"))
         }
     }

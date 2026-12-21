@@ -4,6 +4,7 @@ import io.github.alexanderop.eisen.feature.workout.TrainingPlan
 import io.github.alexanderop.eisen.feature.workout.LiftGoal
 import io.github.alexanderop.eisen.feature.workout.WeeklyGoals
 import io.github.alexanderop.eisen.feature.workout.liftGoalsWithin
+import io.github.alexanderop.eisen.feature.workout.withoutLoads
 import io.github.alexanderop.eisen.feature.workout.withinLimits
 import io.github.alexanderop.eisen.feature.workout.LiveTraining
 import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
@@ -339,7 +340,7 @@ private fun inLimits(state: AppState): AppState {
         activitySessions = state.activitySessions.filter { it.valid() }.distinctBy { it.id }
             .map { it.copy(calories = validCalories(it.calories)) },
         activityRoutines = state.activityRoutines.filter { it.valid() }.distinctBy { it.name.lowercase() },
-        plan = state.plan.mapNotNull { it.withinLimits() }.distinctBy { it.id },
+        plan = state.plan.mapNotNull { it.withinLimits()?.withoutLoads() }.distinctBy { it.id },
         weeklyGoals = state.weeklyGoals.withinLimits(),
         liftGoals = liftGoalsWithin(state.liftGoals),
         wods = ownWods(state.wods),

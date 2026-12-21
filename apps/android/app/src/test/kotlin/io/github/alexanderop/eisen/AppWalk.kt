@@ -85,6 +85,8 @@ private fun wasRunningRun(step: Step) = (step.model.timer as? TimerState.Running
  * asserts the counts of its own feature only.
  */
 class Reached {
+    /** The kinds of Msg sent, for the check that no kind is forgotten. */
+    val sent = mutableSetOf<Class<*>>()
     var finished = 0
     var changed = 0
     var held = 0
@@ -157,12 +159,20 @@ class Walker(private val start: AppState, private val reached: Reached) {
 
     fun go(sent: Sent) {
         trail += sent
+        reached.sent += sent.msg.javaClass
         walk = runCatching { checkRules(walk, sent, reached) }.getOrElse { failure ->
             val shortest = shrink(trail) { part -> runCatching { part.fold(Walk(stepOf(start))) { at, next -> checkRules(at, next, Reached()) } }.isFailure }
             throw AssertionError("${failure.message}\nShortest walk that fails, ${shortest.size} of ${trail.size} Msgs:\n${shortest.joinToString("\n") { "  ${it.id} at ${it.now}: ${it.msg}" }}", failure)
         }
     }
 }
+
+/** Every kind of Msg the app has: the classes in [Msg] and its groups that are one themselves. */
+internal fun msgKinds(group: Class<*> = Msg::class.java): List<Class<*>> = group.declaredClasses.filter { Msg::class.java.isAssignableFrom(it) }
+    .flatMap { if (it.isInterface) msgKinds(it) else listOf(it) }
+
+/** "Timer.Start", as it is written after `Msg.`. */
+internal fun kindName(kind: Class<*>): String = kind.name.substringAfter("Msg$").replace('$', '.')
 
 /** One Msg and every rule that must hold after it. Gives back where the walk stands then. */
 fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
@@ -196,6 +206,8 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
                 fun names(exercise: Int, at: Int) = activeBefore.exercises.getOrNull(exercise)?.id == log.id && at == set
                 val named = when {
                     msg is Msg.WorkoutScreen.PickReps -> names(msg.exercise, msg.set)
+                    msg is Msg.WorkoutScreen.LogSet -> log.id == msg.id && msg.set == set
+                    msg is Msg.WorkoutScreen.ClearSet -> log.id == msg.id && msg.set == set
                     msg is Msg.Hold || msg is Msg.App.Foreground -> step.model.hold?.let { names(it.exercise, it.set) } ?: false
                     else -> when (val event = event0) {
                         is WorkoutEvent.TapSet -> names(event.exercise, event.set)
@@ -223,6 +235,7 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
         }
     }
 
+    checkStateRules(step, msg, after, where)
     // Pure: the same Msg on the same model at the same time gives the same answer.
     assertEquals(where, after, step.send(msg, now = now, id = id))
     // The workout belongs to the session.
@@ -443,7 +456,8 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
     setup?.sheet?.let { assertTrue(where, it.index in 0 until setup.config.rounds && setup.config.mode == TimerMode.BOXING) }
     // A run waits for the notification question only while none goes, and a boxing setup's edits are its mode's last config.
     if (after.model.pendingStart != null) assertNull(where, run)
-    if (setup?.config?.mode == TimerMode.BOXING && msg is Msg.Timer && step.model.timerSetup?.config != setup.config && msg !is Msg.Timer.Open && msg !is Msg.Timer.OpenPreset && msg !is Msg.Timer.StartPreset) {
+    // One opened from a saved timer is that timer's until "Update preset", and leaves the mode's own plan alone.
+    if (setup?.config?.mode == TimerMode.BOXING && setup.presetId == null && step.model.timerSetup?.presetId == null && msg is Msg.Timer && step.model.timerSetup?.config != setup.config && msg !is Msg.Timer.Open && msg !is Msg.Timer.OpenPreset && msg !is Msg.Timer.StartPreset) {
         assertEquals(where, setup.config, after.state.timerConfigs[TimerMode.BOXING])
     }
     if (setup?.config?.mode == TimerMode.BOXING && step.model.timerSetup?.config?.boxing != setup.config.boxing && step.model.timerSetup?.config?.mode == TimerMode.BOXING) reached.boxingEdits++
@@ -513,7 +527,10 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
     for (entry in log) {
         val old = step.state.foodLog.firstOrNull { it.id == entry.id } ?: continue
         if (old != entry) {
-            assertTrue("$where changed the entry ${entry.id}", (msg == Msg.Food.ConfirmAmount || msg is Msg.Food.SaveQuick) && edited == entry.id || msg is Msg.Data)
+            // A group's own Msgs name its entries: how they are grouped, or their time, and nothing they were made of.
+            val grouped = (msg is Msg.Food.EditGroup || msg is Msg.Food.Separate || msg == Msg.Food.UndoGroup) && entry.copy(diary = old.diary) == old
+            val moved = msg is Msg.Food.ChangeGroupTime && entry.id in msg.ids && entry.copy(at = old.at) == old
+            assertTrue("$where changed the entry ${entry.id}", grouped || moved || (msg == Msg.Food.ConfirmAmount || msg is Msg.Food.SaveQuick) && edited == entry.id || msg is Msg.Data)
             reached.foodChanged++
         }
     }
@@ -662,8 +679,8 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
     }
     // The calorie target changes only by a tap on Take or by the goal sheet's Save (or a backup, a Reset); the
     // goal pace and the check-in's answer only by those and by Keep.
-    if (after.state.foodGoal != step.state.foodGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Food.FixPlan || msg is Msg.Weight.SetTarget || msg == Msg.Weight.CatchUp || msg is Msg.Data)
-    if (after.state.weightGoal != step.state.weightGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg == Msg.Weight.KeepCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Food.FixPlan || msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg == Msg.Weight.CatchUp || msg == Msg.Weight.MoveDay || msg is Msg.Data)
+    if (after.state.foodGoal != step.state.foodGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Settings.SaveNutrition || msg is Msg.Food.FixPlan || msg is Msg.Weight.SetTarget || msg == Msg.Weight.CatchUp || msg is Msg.Data)
+    if (after.state.weightGoal != step.state.weightGoal) assertTrue(where, msg == Msg.Weight.TakeCheckIn || msg == Msg.Weight.KeepCheckIn || msg is Msg.Food.SaveGoal || msg is Msg.Settings.SaveNutrition || msg is Msg.Food.FixPlan || msg is Msg.Weight.SetTarget || msg == Msg.Weight.ClearTarget || msg == Msg.Weight.CatchUp || msg == Msg.Weight.MoveDay || msg is Msg.Data)
     // The goal of a day is kept from the moment it changes: a change of the calorie goal or its direction leaves
     // a mark of today, so the days before keep the goal they were logged under.
     if (msg !is Msg.Data && (after.state.foodGoal.kcal != step.state.foodGoal.kcal || after.state.weightGoal.direction != step.state.weightGoal.direction)) {

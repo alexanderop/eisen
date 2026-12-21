@@ -76,8 +76,9 @@ private fun weightStep(msg: Msg.Weight, model: Model, env: Env): Next {
         Msg.Weight.Save -> {
             sheet ?: return model.only()
             val entry = WeightEntry(sheet.day, bodyKg(bodyFrom(sheet.value, model.state.settings.unit)), env.now)
-            // The same weight again on the same day changes nothing on disk, and keeps when it was first logged.
-            val kept = weightOf(weights, sheet.day)?.takeIf { it.kg == entry.kg }
+            // The same weight again on the same day changes nothing on disk, and keeps when it was first logged. Compared
+            // as the sheet shows it: a weight logged in kg comes back from pounds a gram off.
+            val kept = weightOf(weights, sheet.day)?.takeIf { shown(model, it.kg) == sheet.value || it.kg == entry.kg }
             opened(null).withState { state -> if (kept != null) state else state.copy(weights = withWeight(state.weights, entry)) }.only()
         }
         Msg.Weight.Delete -> {

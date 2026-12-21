@@ -87,10 +87,11 @@ fun recentPlans(model: Model): List<PlanTarget> {
 
 const val DRAFT_KEY = "@new-session"
 
+/** The target as a plan keeps it: under a key of its own when it is new, and without weights, see [atLoads]. */
 fun PlanTarget.identified(id: String): PlanTarget {
-    if (key != DRAFT_KEY) return this
+    if (key != DRAFT_KEY) return withoutLoads()
     val fresh = "plan:$id"
-    return copy(key = fresh, lift = lift?.copy(id = fresh))
+    return copy(key = fresh, lift = lift?.copy(id = fresh)).withoutLoads()
 }
 
 fun sportOptions(model: Model): List<PlanTarget> {

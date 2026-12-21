@@ -17,6 +17,15 @@ private fun AppState.inSlot(routine: String, id: String, plan: ExerciseProgress)
         })
     })
 
+/**
+ * [routine] as it is lifted now: what to do from [routine], how heavy from the lifter's own routine of that id. A planned
+ * copy keeps its exercises and sets, but never a weight of its own: the weight moves on with every workout.
+ */
+internal fun AppState.atLoads(routine: Routine): Routine {
+    val own = routines.find { it.id == routine.id }
+    return routine.copy(lightNext = own?.lightNext == true, slots = routine.slots.map { it.copy(plan = slot(routine.id, it.exerciseId)?.plan) })
+}
+
 /** Equal schemes keep sharing the existing A/B progression until a lifter customizes one. */
 internal fun AppState.separateGoals(routine: Routine): AppState {
     if (routine !in routines) return this

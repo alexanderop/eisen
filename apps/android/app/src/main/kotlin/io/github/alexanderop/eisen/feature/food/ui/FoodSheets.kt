@@ -610,10 +610,11 @@ internal fun NutritionGoalSheet(model: Model, onSave: (Msg.Food.SaveGoal) -> Uni
     var carbs by rememberSaveable { mutableIntStateOf(goal.carbs ?: 0) }
     var fat by rememberSaveable { mutableIntStateOf(goal.fat ?: 0) }
     var direction by rememberSaveable { mutableStateOf(plan.direction) }
-    // The pace in the unit of the settings, to a tenth.
-    var pace by rememberSaveable { mutableDoubleStateOf(round1(bodyIn(plan.pace, unit)).coerceAtMost(weight.maxPace)) }
+    // The pace in the unit of the settings, to a tenth. Until the stepper changes it the goal keeps its own, which is finer.
+    val shownPace = round1(bodyIn(plan.pace, unit)).coerceAtMost(weight.maxPace)
+    var pace by rememberSaveable { mutableDoubleStateOf(shownPace) }
     var adjust by rememberSaveable { mutableStateOf(plan.adjust) }
-    val chosen = WeightGoal(direction, bodyFrom(pace, unit), adjust)
+    val chosen = WeightGoal(direction, if (pace == shownPace) plan.pace else bodyFrom(pace, unit), adjust)
     FoodSheet("Goal per day", close) {
         Field("Calories") {
             IntStepper(value = kcal, onValueChange = { kcal = it }, label = "calorie goal", step = 50, snap = 1, min = 0, max = MAX_GOAL_KCAL, format = { if (it == 0) "None" else "${kcalText(it)} kcal" })

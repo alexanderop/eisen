@@ -927,6 +927,8 @@ class UpdateTest {
             val looks = java.util.Random(seed * 49_979_687)
             // The dailies' Msgs, from a dice of their own.
             val dailies = java.util.Random(seed * 67_867_967)
+            // The week plan, live sessions, working weights and what no other generator sends, from a dice of their own.
+            val planning = java.util.Random(seed * 122_949_823)
             val start = if (seed % 4 == 0L) withHolds.copy(weights = threeWeeks.weights, foodLog = threeWeeks.foodLog, weightGoal = threeWeeks.weightGoal, foodGoal = threeWeeks.foodGoal) else withHolds
             val walker = Walker(start, reached)
             var now = STARTED_AT
@@ -944,9 +946,22 @@ class UpdateTest {
                 targetMsg(walker.model, targets)?.let { walker.go(Sent(it, now + 101 + targets.nextInt(20), "t$seed-$turn")) }
                 photoMsg(walker.model, photos)?.let { walker.go(Sent(it, now + 41 + photos.nextInt(20), "p$seed-$turn")) }
                 dailyMsg(walker.model, dailies)?.let { walker.go(Sent(it, now + 81 + dailies.nextInt(20), "d$seed-$turn")) }
+                if (planning.nextInt(6) == 0) {
+                    val msg = when (planning.nextInt(4)) {
+                        0 -> planMsg(walker.model, planning)
+                        1 -> liveMsg(walker.model, planning)
+                        2 -> restMsg(walker.model, planning)
+                        else -> loadMsg(walker.model, planning)
+                    }
+                    walker.go(Sent(msg, now + 121 + planning.nextInt(20), "w$seed-$turn"))
+                }
                 if (looks.nextInt(25) == 0) walker.go(Sent(Msg.Settings.SetAccent(Accent.entries[looks.nextInt(Accent.entries.size)]), now + 61, "a$seed-$turn"))
             }
         }
+        val sent = reached.sent.map(::kindName).toSet()
+        val kinds = msgKinds().map(::kindName).toSet()
+        assertEquals("no walk sends these Msgs: add them to a generator, or to UNWALKED with a reason", emptyList<String>(), (kinds - sent - UNWALKED.keys).sorted())
+        assertEquals("UNWALKED lists Msgs that are gone or that a walk sends", emptyList<String>(), UNWALKED.keys.filter { it !in kinds || it in sent })
         assertTrue("only ${reached.finished} workouts finished", reached.finished >= 10)
         assertTrue("only ${reached.changed} Msgs changed the model", reached.changed >= 1_000)
         assertTrue("only ${reached.foodBesideTraining} food Msgs changed the log while a workout or a timer ran", reached.foodBesideTraining >= 100)

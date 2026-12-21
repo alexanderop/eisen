@@ -220,6 +220,14 @@ fun macroText(eaten: Double, goal: Int?): String {
     return if (grams > goal) "$grams / $goal g · ${grams - goal} over" else "$grams / $goal g"
 }
 
+/** The protein goal is met as the lifter reads it, in whole grams: "160 / 160 g" is never one short somewhere else. */
+fun proteinMet(eaten: Double, goal: Int): Boolean = roundKcal(eaten) >= goal
+
+/**
+ * The protein of the entry, or null when nobody said: quick calories without it are saved as 0 g, which is not "none".
+ */
+val FoodEntry.knownProtein: Double? get() = protein.takeIf { it > 0 || foodId != null }
+
 /** [amount] of [food], logged at [at] for [day]: kcal rounded to whole ones, protein, carbs and fat to a tenth. */
 fun entryOf(food: Food, amount: Double, id: String, at: Long, day: String): FoodEntry {
     val eaten = amountWithin(amount) ?: MIN_AMOUNT

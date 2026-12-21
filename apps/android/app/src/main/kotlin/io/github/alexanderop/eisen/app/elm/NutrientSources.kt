@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.food.knownProtein
 import io.github.alexanderop.eisen.core.formatNumber
 import io.github.alexanderop.eisen.feature.food.round1
 import io.github.alexanderop.eisen.feature.food.FoodEntry
@@ -14,7 +15,7 @@ enum class Nutrient(val key: String, val label: String, val title: String, val u
 
     fun value(entry: FoodEntry): Double? = when (this) {
         CALORIES -> entry.kcal.toDouble()
-        PROTEIN -> entry.protein
+        PROTEIN -> entry.knownProtein
         CARBS -> entry.carbs
         FAT -> entry.fat
     }

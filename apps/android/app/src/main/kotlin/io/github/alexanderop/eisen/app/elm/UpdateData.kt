@@ -303,17 +303,20 @@ internal fun settings(msg: Msg.Settings, model: Model, env: Env): Next {
 private fun setUnit(model: Model, msg: Msg.Settings.SetUnit): Next {
     val from = model.state.settings.unit
     if (model.session is Session.WithRun || msg.unit == from) return model.only()
+    fun Slot.converted() = copy(plan = plan?.let { convertProgress(it, model.state.findExercise(exerciseId)?.equipment ?: Equipment.BARBELL, from, msg.unit) })
+    fun Routine.converted() = copy(slots = slots.map { it.converted() })
     return model.withState { state ->
         state.copy(
-            routines = state.routines.map { routine -> routine.copy(slots = routine.slots.map { slot ->
-                slot.copy(plan = slot.plan?.let { convertProgress(it, state.findExercise(slot.exerciseId)?.equipment ?: Equipment.BARBELL, from, msg.unit) })
-            }) },
+            routines = state.routines.map { it.converted() },
             progress = state.progress.mapValues { (id, entry) ->
                 convertProgress(entry, state.findExercise(id)?.equipment ?: Equipment.BARBELL, from, msg.unit)
             },
         ).settings { it.copy(unit = msg.unit, bar = unitDefaults(msg.unit).bar) }
+    // A routine still being made and a removed exercise that can come back have weights too.
+    }.nav { it.copy(draftRoutine = it.draftRoutine?.converted()) }
+    .undo { undo -> undo.copy(removedSlot = undo.removedSlot?.let { it.copy(slot = it.slot.converted()) }) }
     // An open weight sheet shows its number in the new unit.
-    }.weight { weight -> weight.copy(sheet = weight.sheet?.let { it.copy(value = io.github.alexanderop.eisen.feature.food.round1(io.github.alexanderop.eisen.core.convert(it.value, from, msg.unit))) }) }.only()
+    .weight { weight -> weight.copy(sheet = weight.sheet?.let { it.copy(value = io.github.alexanderop.eisen.feature.food.round1(io.github.alexanderop.eisen.core.convert(it.value, from, msg.unit))) }) }.only()
 }
 
 // Backups

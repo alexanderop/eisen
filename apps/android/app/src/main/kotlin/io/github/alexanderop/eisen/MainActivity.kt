@@ -459,17 +459,19 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
     }
     var offerAlerts by rememberSaveable { mutableStateOf(false) }
     if (offerAlerts) {
+        // Every way out answers: a timer waits for it to start.
+        fun answer(ask: Boolean) {
+            offerAlerts = false
+            if (ask) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else dispatch(Msg.Rest.NotificationPermission(false))
+        }
         AlertDialog(
-            onDismissRequest = { offerAlerts = false },
+            onDismissRequest = { answer(ask = false) },
             title = { Text("Show timers on your lock screen?") },
             text = { Text("Allow notifications to follow rest and training timers outside Eisen. Your timer keeps running either way.") },
             confirmButton = {
-                TextButton(onClick = {
-                    offerAlerts = false
-                    notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }) { Text("Continue") }
+                TextButton(onClick = { answer(ask = true) }) { Text("Continue") }
             },
-            dismissButton = { TextButton(onClick = { offerAlerts = false }) { Text("Not now") } },
+            dismissButton = { TextButton(onClick = { answer(ask = false) }) { Text("Not now") } },
         )
     }
     val health = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->

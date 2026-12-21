@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.food.proteinMet
 import io.github.alexanderop.eisen.feature.food.Online
 import io.github.alexanderop.eisen.feature.food.mealItemOf
 import io.github.alexanderop.eisen.feature.food.AgainItem
@@ -251,7 +252,7 @@ fun foodWeek(model: Model): FoodWeek? {
         goalKcal = goal.kcal,
         averageKcal = logged.takeIf { it.isNotEmpty() }?.let { roundKcal(it.sumOf { day -> day.kcal }.toDouble() / it.size) },
         averageProtein = logged.takeIf { it.isNotEmpty() }?.let { roundKcal(it.sumOf { day -> day.protein } / it.size) },
-        proteinDays = goal.protein?.let { target -> logged.count { it.protein >= target } },
+        proteinDays = goal.protein?.let { target -> logged.count { proteinMet(it.protein, target) } },
         loggedDays = logged.size,
     )
 }

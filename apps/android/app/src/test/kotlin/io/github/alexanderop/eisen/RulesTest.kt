@@ -76,6 +76,17 @@ class RulesTest {
         assertEquals("Read timerOutcome(session) instead of session.completed:\n${broken.joinToString("\n")}\n", 0, broken.size)
     }
 
+    /** The protein goal has one judge, `proteinMet`: "160 / 160 g" on one card was a missed day on another. */
+    @Test fun `only proteinMet compares protein with its goal`() {
+        val compares = Regex("""[pP]rotein\)?\s*(>=|<=)\s*[a-z]|[a-z)]\s*(>=|<=)\s*(dailyP|p)rotein""")
+        val broken = root.walk().filter { it.extension == "kt" }.flatMap { file ->
+            file.readLines().mapIndexedNotNull { index, line ->
+                if (compares.containsMatchIn(line) && "fun proteinMet" !in line) "${file.relativeTo(root)}:${index + 1}\n    ${line.trim()}" else null
+            }
+        }.toList()
+        assertEquals("Ask proteinMet(eaten, goal):\n${broken.joinToString("\n")}\n", 0, broken.size)
+    }
+
     private val sources = root.walk().filter { it.extension == "kt" }.toList()
 
     /**

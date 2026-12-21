@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.health.platform
 
+import io.github.alexanderop.eisen.feature.food.knownProtein
 import io.github.alexanderop.eisen.feature.workout.loadRuns
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -215,7 +216,7 @@ fun nutritionFields(entry: FoodEntry, zone: ZoneId): NutritionFields? {
         end = end,
         endOffset = zone.rules.getOffset(end),
         kcal = entry.kcal.toDouble(),
-        protein = entry.protein.takeIf { it > 0 || entry.foodId != null },
+        protein = entry.knownProtein,
         carbs = entry.carbs,
         fat = entry.fat,
         name = entry.name,

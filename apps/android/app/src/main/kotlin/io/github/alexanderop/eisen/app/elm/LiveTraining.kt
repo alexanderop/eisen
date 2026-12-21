@@ -216,7 +216,7 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
             if (live.mode != TrainingMode.STRENGTH || !SportMetrics(sets = msg.sets).valid()) return model.only()
             change(live.copy(sets = msg.sets)).only()
         }
-        Msg.Live.Discard -> model.withState { it.copy(liveTraining = null) } and Cmd.HideTimer
+        Msg.Live.Discard -> model.withState { it.copy(liveTraining = null) }.only()
         Msg.Live.Next, Msg.Live.Skip, Msg.Live.Finish -> {
             if (msg == Msg.Live.Skip && live.sets.isNotEmpty()) return model.only()
             val block = if (msg == Msg.Live.Skip) null else completedBlock(model, live, now)
@@ -227,7 +227,7 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
                 // A backwards clock adjustment must not produce an invalid visit that reload drops.
                 val end = maxOf(now, live.pausedAt ?: live.anchor, live.startedAt + 1)
                 val finished = live.copy(done = done, sets = emptyList(), finishedAt = end)
-                change(finished).copy(activityDraft = finished.review()) and Cmd.HideTimer
+                change(finished).copy(activityDraft = finished.review()).only()
             } else {
                 val latestStart = (now - done.sumOf { it.durationSeconds } * 1000L).coerceAtLeast(0)
                 run(live.copy(

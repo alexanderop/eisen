@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.food.proteinMet
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.feature.food.FoodEntry
@@ -31,7 +32,7 @@ private fun goalFor(state: AppState, nutrient: Nutrient, day: String): Int? = wh
 
 private fun meetsGoal(state: AppState, nutrient: Nutrient, day: String, value: Double, goal: Int): Boolean = when (nutrient) {
     Nutrient.CALORIES -> onPlan(state, day, value.roundToInt())
-    Nutrient.PROTEIN -> value >= goal
+    Nutrient.PROTEIN -> proteinMet(value, goal)
     Nutrient.CARBS, Nutrient.FAT -> abs(value - goal) <= goal * STREAK_TOLERANCE
 }
 

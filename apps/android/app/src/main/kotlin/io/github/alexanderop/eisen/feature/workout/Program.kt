@@ -276,10 +276,10 @@ fun nextReps(current: Int?, target: Int): Int? = when (current) {
     else -> current - 1
 }
 
-/** A max-reps exercise succeeds as soon as any set is logged: it has no target to miss. */
+/** A max-reps exercise succeeds as soon as any set has a rep: it has no target to miss, but nothing done is no success. */
 fun outcome(log: ExerciseLog): Outcome = when {
     log.sets.all { it == null } -> Outcome.SKIPPED
-    log.targetReps == null -> Outcome.SUCCESS
+    log.targetReps == null -> if (log.sets.any { it != null && it > 0 }) Outcome.SUCCESS else Outcome.FAIL
     log.sets.any { it != null && it < log.minimumReps } -> Outcome.FAIL
     null in log.sets -> Outcome.INCOMPLETE
     else -> Outcome.SUCCESS

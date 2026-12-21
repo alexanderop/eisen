@@ -47,6 +47,11 @@ data class PlanTarget(
     }
 }
 
+/** What to do, not how heavy: a weight copied into a plan is stale after the next workout and missed by a unit change. */
+fun Routine.withoutLoads(): Routine = copy(lightNext = false, slots = slots.map { it.copy(plan = null) })
+
+fun PlanTarget.withoutLoads(): PlanTarget = if (lift == null) this else copy(lift = lift.withoutLoads())
+
 /** One exception to a recurring plan, keyed by its original local date. */
 @Serializable
 data class PlanChange(val day: Long, val target: PlanTarget, val skipped: Boolean = false, val minute: Int? = null)
@@ -73,6 +78,10 @@ private val planDays = LocalDate.of(1, 1, 1).toEpochDay()..LocalDate.of(9999, 12
 fun TrainingPlan.due(day: Long): Boolean =
     day in planDays && firstDay in planDays && day >= firstDay && (lastDay == null || day <= lastDay) &&
         (day == firstDay || (everyWeeks in 1..2 && (day - firstDay) % (7 * everyWeeks) == 0L))
+
+/** Plans saved before the weights stayed out of them still carry some. */
+fun TrainingPlan.withoutLoads(): TrainingPlan =
+    copy(target = target.withoutLoads(), changes = changes.mapValues { (_, change) -> change.copy(target = change.target.withoutLoads()) })
 
 fun TrainingPlan.withinLimits(): TrainingPlan? {
     if (id.isBlank() || firstDay !in planDays || !target.valid() || everyWeeks !in 0..2 ||

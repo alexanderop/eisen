@@ -375,14 +375,15 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
             val setup = model.timerSetup ?: return model.only()
             if (model.timer is TimerState.Running) return model.only()
             val name = setup.presetId?.let { id -> model.state.timerPresets.firstOrNull { it.id == id }?.name } ?: setup.config.mode.title
-            startTimer(model, setup.config, name, env)
+            // A saved boxing timer has combinations of its own. The mode's plan keeps the lifter's others.
+            startTimer(model, setup.config, name, env, remember = setup.presetId == null || setup.config.mode != TimerMode.BOXING)
         }
         Msg.Timer.Again -> {
             val finished = model.timer as? TimerState.Finished ?: return model.only()
             // A WOD starts again as it is now, or as it ran when it was deleted meanwhile.
             val wod = finished.wod?.let { findWod(model.state.wods, it.id) ?: it }
             if (wod != null) startWod(model, wod, env)
-            else startTimer(model, timerConfig(finished.session.config), finished.session.name, env)
+            else startTimer(model, timerConfig(finished.session.config), finished.session.name, env, remember = false)
         }
         Msg.Timer.Pause -> {
             val run = running?.run ?: return model.only()
@@ -660,10 +661,11 @@ internal fun sheetAfter(sheet: RoundSheet?, event: SheetEvent): RoundSheet? = wh
 /**
  * [setup] after an edit of the boxing setup. Every edit is kept at once as the mode's last config, so
  * leaving and coming back shows the same plan; the rounds taken off the end are kept while the process lives.
+ * One of a saved timer stays with it until "Update preset": the mode's own plan has combinations of its own to lose.
  */
 private fun boxingEdited(model: Model, setup: TimerSetup): Model {
-    val kept = if (setup.presetId == null) setup.removed else model.boxingRemoved
-    return model.copy(timerSetup = setup, boxingRemoved = kept)
+    if (setup.presetId != null) return model.copy(timerSetup = setup)
+    return model.copy(timerSetup = setup, boxingRemoved = setup.removed)
         .withState { it.copy(timerConfigs = it.timerConfigs + (TimerMode.BOXING to setup.config)) }
 }
 
@@ -696,24 +698,23 @@ fun defaultPresetName(mode: TimerMode, presets: List<TimerPreset>): String {
 /**
  * A new run of [config] from now: a rest that runs ends and whatever lay over the workout goes (the run
  * covers the workout, which stays as it is underneath), and the config becomes the one its mode opens with.
- * A run of a [wod] carries it and leaves that config alone: a WOD is not how the lifter set the mode.
+ * A run of a [wod] carries it and leaves that config alone: a WOD is not how the lifter set the mode. Neither is one
+ * without [remember]: "Again" runs what already ran, with the combinations of that session only.
  */
-private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env, wod: Wod? = null): Next {
+private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env, wod: Wod? = null, remember: Boolean = true): Next {
     if (model.state.liveTraining != null) return model.copy(pendingStart = null, liveMinimised = false).only()
+    val kept = if (wod != null || !remember) model else model.withState { it.copy(timerConfigs = it.timerConfigs + (config.mode to config)) }
     // Asked before the run, not over its lead-in: the run starts with the answer, whatever it is.
     if (!model.notifications.granted && !model.notifications.asked) {
-        return model.notifications { it.copy(asked = true) }.copy(pendingStart = PendingStart(config, name, wod), now = env.now) and
+        return kept.notifications { it.copy(asked = true) }.copy(pendingStart = PendingStart(config, name, wod), now = env.now) and
             listOf(Cmd.MarkNotificationsAsked, Cmd.Ui(UiEvent.RequestNotificationPermission))
     }
     // A boxing run picks its combinations with a seed of its own, so a reload calls the same ones and "Again" others.
     val seed = if (config.mode == TimerMode.BOXING) env.newSeed() else null
     val sessionConfig = model.state.knownCombos.forSession(config)
     val run = TimerRun(id = env.newId(), name = name, config = sessionConfig, calls = model.state.settings.timerCalls, startedAt = env.now, wod = wod, seed = seed, epoch = env.epoch)
-    val (stopped, stopCmds) = stopRest(model)
-    val running = stopped.copy(timer = TimerState.Running(run), now = env.now)
-    // Again receives the previous run's filtered snapshot. Keep the unfiltered setup for the next edit.
-    val repeatingKnown = model.timer is TimerState.Finished && config.mode == TimerMode.BOXING && model.state.knownCombos.enabled
-    val started = if (wod != null || repeatingKnown) running else running.withState { it.copy(timerConfigs = it.timerConfigs + (config.mode to config)) }
+    val (stopped, stopCmds) = stopRest(kept)
+    val started = stopped.copy(timer = TimerState.Running(run), now = env.now)
     return started.copy(pendingStart = null) and stopCmds + listOf(Cmd.SaveTimer(run), schedule(model, run, env.now), Cmd.ShowTimer(timerNotice(run, env.now, model.state)))
 }
 
@@ -721,7 +722,7 @@ private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env
 internal fun startPending(model: Model, env: Env): Next {
     val pending = model.pendingStart ?: return model.only()
     if (model.timer is TimerState.Running) return model.copy(pendingStart = null).only()
-    return startTimer(model.copy(pendingStart = null), pending.config, pending.name, env, pending.wod)
+    return startTimer(model.copy(pendingStart = null), pending.config, pending.name, env, pending.wod, remember = false)
 }
 
 /** A run of [wod] under its name, straight into the lead-in. Nothing happens while another run goes. */

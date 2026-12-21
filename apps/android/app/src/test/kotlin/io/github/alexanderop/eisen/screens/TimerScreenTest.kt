@@ -221,4 +221,17 @@ class TimerScreenTest {
         screen.has(Regex("[A-Z][a-z]{2}, .* · 2 rounds · 25s"))
         screen.gone("What was it?")
     }
+
+    @Test fun `Not now on the notification question starts the timer`() = with(screen) {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        app.restart()
+        timers()
+        tap("Tabata")
+        tap("Start")
+        has("Show timers on your lock screen?")
+        tap("Not now")
+        later(1)
+        gone("Show timers on your lock screen?")
+        has("GET READY")
+    }
 }

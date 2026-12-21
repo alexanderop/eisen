@@ -41,7 +41,7 @@ internal fun liftGoals(msg: Msg.LiftGoals, model: Model, env: Env): Next {
             // A goal is heavier than what is lifted already: anything else has no way to go.
             val asked = liftGoalWithin(LiftGoal(kg, msg.day, today, from))?.takeIf { it.day > today && it.kg > it.from + LIFT_REACHED_KG } ?: return model.only()
             // The same goal again keeps the day and the lift it was chosen at, and with them the progress made since.
-            val goal = goals[exercise.id]?.takeIf { it.kg == asked.kg && it.day == asked.day } ?: asked
+            val goal = goals[exercise.id]?.takeIf { liftIn(it.kg, unit) == liftIn(asked.kg, unit) && it.day == asked.day } ?: asked
             if (goal == goals[exercise.id] || (exercise.id !in goals && goals.size >= MAX_LIFT_GOALS)) return model.only()
             model.copy(now = env.now, zone = env.zone).withState { it.copy(liftGoals = it.liftGoals + (exercise.id to goal)) } and
                 Cmd.Ui(UiEvent.Snackbar("Goal: ${exercise.name} ${liftText(goal.kg, unit)} by ${shortDay(goal.day, today)}"))

@@ -163,12 +163,15 @@ const val SLOT_SNACKBAR = "slot"
 /** How long "Workout discarded" offers Undo. Longer than a plain snackbar: a whole workout is at stake. */
 const val DISCARD_UNDO_MS = 6_000L
 
+private fun Model.liveRuns(): Boolean = state.liveTraining?.reviewing == false
+
 /**
  * What every change brings along, decided once here instead of in each branch: the file is written
  * when the saved state changed, Health Connect follows the history, the widget and the shortcuts
  * follow when what they show changed, the "Workout discarded" snackbar goes once the discard
  * can no longer be undone, the Undo of an unpin goes with the next edit of Today, and what lies over
- * the workout goes once it no longer belongs to it (see [fitting]).
+ * the workout goes once it no longer belongs to it (see [fitting]). The timer service goes with the live session and
+ * shows it once notifications are allowed.
  */
 private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpoch?): Next {
     // The workout belongs to the session. Nothing else may put a different one on disk.
@@ -182,6 +185,15 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpo
     if (live != null && !live.reviewing && live.over(model.now) && !live.over(before.now) &&
         cmds.none { it is Cmd.ShowTimer }) {
         extra += liveNotice(live, model.now)
+    }
+    // However the session ended (finished, thrown away, erased, replaced by a backup), its service, notification and
+    // voice end with it. An interval timer has the same service and keeps it.
+    if (before.liveRuns() && !model.liveRuns() && model.timer == null && Cmd.HideTimer !in cmds) extra += Cmd.HideTimer
+    // Notifications allowed after the start: what runs has none yet.
+    if (model.notifications.granted && !before.notifications.granted && (cmds + extra).none { it is Cmd.ShowTimer }) {
+        val run = model.timerRun
+        if (run != null) extra += Cmd.ShowTimer(timerNotice(run, model.now, model.state))
+        else if (live != null && !live.reviewing) extra += liveNotice(live, model.now)
     }
     // Saving or dismissing the review ends the persisted session in the very same write.
     if (model.state.liveTraining?.reviewing == true && model.activityDraft == null) {

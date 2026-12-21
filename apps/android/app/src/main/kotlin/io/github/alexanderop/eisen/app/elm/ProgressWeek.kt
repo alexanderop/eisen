@@ -72,7 +72,7 @@ class ProgressWeek(
     val scheduled = plans.flatMap { it.visits }.filterNot { it.occurrence.entry.skipped }
     val matched = scheduled.count { it.done }
     val extra = (report.sessions - matched).coerceAtLeast(0)
-    val proteinDays = proteinGoal?.let { goal -> report.days.count { (it.protein ?: 0.0) >= goal } }
+    val proteinDays = proteinGoal?.let { goal -> report.days.count { proteinMet(it.protein ?: 0.0, goal) } }
 }
 
 private fun nextLift(model: Model, lines: List<ResultLine>): NextLift? {
