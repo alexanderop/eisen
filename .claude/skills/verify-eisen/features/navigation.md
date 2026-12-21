@@ -1,23 +1,25 @@
 # Navigation and large text
 
-Use the food fixture with two routines and an empty training log. The gear leads to Settings, the date opens the week planner, the seven-day strip opens History and tapping a routine's Start workout runs that routine. Check that the bar stays visible during scrolling and that a focused editor takes the whole screen.
+Use the food fixture with two routines and an empty training log. The gear leads to Settings, the date opens the week planner, the seven-day strip opens History and choosing a routine on Train puts it in the card at the top, where Start workout runs it. Check that the bar stays visible during scrolling and that a focused editor takes the whole screen.
 
 ```sh
 eisenctl launch --state food
 eisenctl font 1.0 && eisenctl visible "Start workout" "View exercises" "Train" && eisenctl small && eisenctl shot today
 eisenctl tap "Week planner" && eisenctl wait "Plan today" && eisenctl shot today-planner && eisenctl back
-eisenctl tab Train && eisenctl wait Routines && eisenctl shot train
+eisenctl tab Train && eisenctl wait "Train today, plan later" && eisenctl shot train
 eisenctl tap "Quick actions" && eisenctl has "Start Workout A" "Choose timer" "Log weight" "Log food" && eisenctl shot quick-actions
-eisenctl tap "Choose timer" && eisenctl wait Tabata && eisenctl back && eisenctl wait Routines
+eisenctl tap "Choose timer" && eisenctl wait Tabata && eisenctl back && eisenctl wait "Train today, plan later"
 eisenctl tap Exercises && eisenctl wait "Search exercises" && eisenctl shot exercises
-eisenctl tap "Hack Squat" && eisenctl wait Close && eisenctl shot detail && eisenctl tap Close
+eisenctl tap "Hack Squat" && eisenctl wait Close && eisenctl shot detail && eisenctl tap Close && eisenctl back && eisenctl wait "NEXT UP"
 eisenctl tab Food && eisenctl wait "Manage" && eisenctl shot food && eisenctl tap "Manage" && eisenctl has "Saved meals" "Schedules" && eisenctl tap "Close"
 eisenctl tab Progress && eisenctl wait History && eisenctl shot progress
 eisenctl tap Medals && eisenctl tab Today
 for i in 1 2 3 4; do eisenctl visible ".* workouts this week.*" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap ".* workouts this week\. Opens Progress\." && eisenctl wait "Nothing logged yet"
 eisenctl tap "View routines" && eisenctl wait "New routine" && eisenctl tap "New routine" && eisenctl wait "Create routine" && eisenctl gone Progress && eisenctl shot editor && eisenctl back
-eisenctl tap "Start workout" 2 && eisenctl wait Finish && eisenctl has "Workout B" && eisenctl shot workout-b && eisenctl back
+for i in 1 2 3 4; do eisenctl visible "Workout B" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Workout B" && eisenctl wait "INSTEAD OF WORKOUT A" && for i in 1 2 3 4; do eisenctl visible "Start workout" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tap "Start workout" && eisenctl wait Finish && eisenctl has "Workout B" && eisenctl shot workout-b && eisenctl back
 eisenctl wait "Resume workout" && eisenctl tab Today && eisenctl wait "Resume workout"
 eisenctl doctor && eisenctl cleanup
 ```

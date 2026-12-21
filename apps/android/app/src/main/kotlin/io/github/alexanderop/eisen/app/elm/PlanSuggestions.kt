@@ -127,7 +127,13 @@ fun suggestedTargets(model: Model, count: Int): List<PlanTarget> {
         ordered.firstOrNull { it.sports(model).any { sport -> sport in cardioSports } }?.let { result.add(it) }
     }
     val familiar = ordered.filter { it in saved || it in recent }.ifEmpty { ordered }
-    return List(count) { result.getOrNull(it) ?: familiar[it % familiar.size] }
+    val week = List(count) { result.getOrNull(it) ?: familiar[it % familiar.size] }
+    // The rotation decides which saved routine comes next, here as on Today and Train. The history only decides how
+    // many of the days are for one.
+    val lifts = planOptions(model).map { it.target }.filter { it.strength }
+    val next = lifts.indexOfFirst { it.key == nextRoutine(model).id }.coerceAtLeast(0)
+    var turn = next
+    return week.map { if (it in lifts) lifts[turn++ % lifts.size] else it }
 }
 
 /** Keep timed intervals intact. Ordinary blocks split the remaining minutes proportionally. */

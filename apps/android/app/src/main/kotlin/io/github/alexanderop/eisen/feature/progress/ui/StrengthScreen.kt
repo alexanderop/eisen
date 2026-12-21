@@ -125,7 +125,7 @@ internal fun StrengthScreen(
         if (history.isEmpty() || (range == Range.ALL && entries.isEmpty())) {
             Column(Gutter) {
                 EmptyPanel("No lifts yet", "Log sets in a workout to see how each exercise changes over time.") {
-                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(exerciseLibrary = false)) }) { Text("View routines") }
+                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text("View routines") }
                 }
             }
             return@Column

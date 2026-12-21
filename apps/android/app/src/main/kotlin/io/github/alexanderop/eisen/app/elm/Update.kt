@@ -528,10 +528,12 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
     val next = when (msg) {
         is Msg.Nav.ShowTimerPage -> nav
         is Msg.Nav.SelectTab -> nav.copy(tab = msg.tab,
+            // Train tapped again while it shows: from the planner or the library back to the overview.
+            trainPage = if (msg.tab == Tab.WORKOUTS && nav.tab == Tab.WORKOUTS) TrainPage.OVERVIEW else nav.trainPage,
             timerOrigin = if (msg.tab == Tab.TIMER) nav.tab else Tab.WORKOUTS)
         is Msg.Nav.ShowHistory -> nav.copy(history = msg.view)
         Msg.Nav.OpenProgress -> nav.copy(tab = Tab.HISTORY, history = HistoryView.OVERVIEW, progressTop = nav.progressTop + 1)
-        is Msg.Nav.ShowTrain -> nav.copy(tab = Tab.WORKOUTS, exerciseLibrary = msg.exerciseLibrary, routine = null, draftRoutine = null)
+        is Msg.Nav.ShowTrain -> nav.copy(tab = Tab.WORKOUTS, trainPage = msg.page, routine = null, draftRoutine = null)
         Msg.Nav.OpenTrainingLog -> nav.copy(tab = Tab.HISTORY, history = HistoryView.LOG)
         Msg.Nav.OpenMedals -> nav.copy(tab = Tab.HISTORY, history = HistoryView.MEDALS)
         Msg.Nav.OpenWorkout -> nav.copy(workoutOpen = true)
@@ -557,6 +559,7 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
             model.food.sheet != null -> return food(Msg.Food.CloseSheet, model, env)
             model.food.add != null -> return food(Msg.Food.CloseAdd, model, env)
             nav.tab == Tab.WORKOUTS && openRoutine(model) != null -> nav.copy(routine = null, draftRoutine = null)
+            nav.tab == Tab.WORKOUTS && nav.trainPage != TrainPage.OVERVIEW -> nav.copy(trainPage = TrainPage.OVERVIEW)
             nav.tab == Tab.TIMER && model.timerSetup?.sheet != null -> return timer(Msg.Timer.CloseRound, model, env)
             nav.tab == Tab.TIMER && model.timerSetup != null -> return timer(Msg.Timer.CloseSetup, model, env)
             // The builder asks before it loses changes; the detail goes back to the list.
@@ -569,7 +572,7 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
         is Msg.Nav.Restore -> Navigation(
             tab = msg.tab,
             history = msg.history,
-            exerciseLibrary = msg.exerciseLibrary,
+            trainPage = msg.trainPage,
             workoutOpen = msg.workoutOpen,
             draftRoutine = msg.draft?.takeIf { draft ->
                 msg.tab == Tab.WORKOUTS && msg.routine == null && model.state.routines.none { it.id == draft.id }

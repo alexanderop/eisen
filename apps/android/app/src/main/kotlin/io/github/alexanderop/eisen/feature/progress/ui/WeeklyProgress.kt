@@ -131,7 +131,7 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
 @Composable
 private fun EmptyWeek(dispatch: (Msg) -> Unit) {
     EmptyPanel("No sessions yet", "Finish a workout, run a timer or log an activity to see your results.") {
-        TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(exerciseLibrary = false)) }) { Text("View routines") }
+        TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text("View routines") }
         TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text("Open timer") }
     }
 }

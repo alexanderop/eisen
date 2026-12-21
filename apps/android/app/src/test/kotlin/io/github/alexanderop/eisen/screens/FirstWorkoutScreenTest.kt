@@ -87,7 +87,7 @@ class FirstWorkoutScreenTest {
         tap("Start empty workout")
         tap("Search exercises")
         type("bench")
-        tap("Bench Press")
+        tap("Bench Press", 1) // The first is on the sample behind the picker.
         tap("Log 80kg × 8 reps")
         tap("Finish")
         tap("Finish workout")

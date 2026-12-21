@@ -14,7 +14,7 @@ class WeekPlanScreenTest {
 
     @Test fun eightWeeksOfOneRoutineWithAWednesdaySwap() = with(app.screen) {
         tab("Train")
-        tap("Plan")
+        tap("Plan week")
         tap("New plan")
         tap("Later week")
         tap("Strength")

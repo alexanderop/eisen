@@ -339,7 +339,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, c
         if (items.isEmpty()) {
             item(key = "empty") {
                 EmptyPanel("Nothing logged yet", "Workouts, timers and logged activities will appear here.") {
-                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(exerciseLibrary = false)) }) { Text("View routines") }
+                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text("View routines") }
                     TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text("Open timer") }
                 }
             }

@@ -3,11 +3,8 @@ package io.github.alexanderop.eisen.feature.workout.ui
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.EmptyPanel
-import io.github.alexanderop.eisen.core.ui.SectionTabs
 import io.github.alexanderop.eisen.core.ui.ScreenInset
-import io.github.alexanderop.eisen.core.ui.ScreenTitle
 import io.github.alexanderop.eisen.core.ui.DetailHeader
-import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +62,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -82,7 +78,6 @@ import io.github.alexanderop.eisen.feature.workout.MAX_HOLD_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_REPS
 import io.github.alexanderop.eisen.feature.workout.MIN_HOLD_SECONDS
 import io.github.alexanderop.eisen.core.holdText
-import io.github.alexanderop.eisen.feature.workout.targetText
 import io.github.alexanderop.eisen.feature.workout.MAX_SETS
 import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.feature.workout.Slot
@@ -104,7 +99,7 @@ import io.github.alexanderop.eisen.core.ui.ColumnReorderState
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.SwipeHaptics
 import io.github.alexanderop.eisen.core.ui.ExerciseTile
-import io.github.alexanderop.eisen.app.elm.Tab
+import io.github.alexanderop.eisen.app.elm.TrainPage
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.IntStepper
 import io.github.alexanderop.eisen.core.ui.Stepper
@@ -113,11 +108,9 @@ import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.MAX_WEIGHT
 import io.github.alexanderop.eisen.core.typedWeightSnap
 import io.github.alexanderop.eisen.core.stepFor
-import io.github.alexanderop.eisen.feature.workout.defaultRoutines
 import io.github.alexanderop.eisen.core.ui.ReorderableColumnItem
 import io.github.alexanderop.eisen.core.ui.fmtLoad
 import io.github.alexanderop.eisen.core.ui.keyboardPadding
-import io.github.alexanderop.eisen.core.ui.longPressToReorder
 import io.github.alexanderop.eisen.core.ui.pathIcon
 import io.github.alexanderop.eisen.core.ui.rememberColumnReorderState
 import io.github.alexanderop.eisen.core.ui.reorderContainer
@@ -125,13 +118,12 @@ import io.github.alexanderop.eisen.core.ui.reorderHandle
 import io.github.alexanderop.eisen.core.ui.ButtonHeight
 import io.github.alexanderop.eisen.core.ui.ConfirmButton
 import io.github.alexanderop.eisen.core.ui.EisenCard
-import io.github.alexanderop.eisen.core.ui.PillBadge
 
 private val ArrowUp = pathIcon("ArrowUp", "m5 12 7-7 7 7", "M12 19V5")
 private val ArrowDown = pathIcon("ArrowDown", "M12 5v14", "m19 12-7 7-7-7")
 
 // Lucide's grip-vertical: six dots, drawn filled because circles have no path of their own.
-private val Grip = pathIcon(
+internal val Grip = pathIcon(
     "GripVertical",
     "M7 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM13 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0z" +
         "M7 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM13 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0z" +
@@ -142,145 +134,39 @@ private val Grip = pathIcon(
 private val OnDestructive = Color(0xFF2B0A0A)
 
 /**
- * The workouts in the order they rotate in, and an editor for the one in `model.nav.routine`.
- * The back gesture closes the editor through the root (`Msg.Nav.Back`); the Undo of a removed
+ * Train: what to do next, or the planner, the exercise library or the routine in `model.nav.routine` on a page of its own.
+ * The back gesture closes those through the root (`Msg.Nav.Back`); the Undo of a removed
  * exercise comes from `update` and shows in the app's one SnackbarHost.
  */
 @Composable
-fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit, planner: @Composable () -> Unit) {
-    var planning by rememberSaveable { mutableStateOf(false) }
-    val library = model.nav.exerciseLibrary
+fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit, planner: @Composable (back: () -> Unit) -> Unit) {
+    val page = model.nav.trainPage
     var savedId by rememberSaveable { mutableStateOf<String?>(null) }
     val saved = model.state.routines.find { it.id == savedId }
+    // Kept here, so the choice is still there after a look into its editor. The next turn of the rotation ends it.
+    var chosenId by rememberSaveable(nextRoutine(model).id) { mutableStateOf<String?>(null) }
     val editing = openRoutine(model)
+    val overview = { dispatch(Msg.Nav.ShowTrain()) }
     Box(Modifier.fillMaxSize()) {
-        if (editing != null) {
+        when {
             // A fresh scroll position and closed exercises for every workout opened.
-            key(editing.id) {
+            editing != null -> key(editing.id) {
                 RoutineEditor(model, editing, dispatch) {
-                    planning = false
                     savedId = editing.id
                     dispatch(Msg.Routines.Save(editing.id, false))
                 }
             }
-        } else if (saved != null && !library) {
-            RoutineSaved(model, saved, dispatch) { savedId = null }
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = ScreenInset, end = ScreenInset, top = ScreenInset),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ScreenTitle("Train", Modifier.weight(1f))
-                    FilledTonalButton(
-                        onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Icon(Icons.Timer, null, Modifier.size(20.dp))
-                        Text("Timer", Modifier.padding(start = 8.dp))
-                    }
-                }
-                SectionTabs(listOf("Plan", "Routines", "Exercises").map { it to it },
-                    when { library -> "Exercises"; planning -> "Plan"; else -> "Routines" },
-                ) {
-                    planning = it == "Plan"
-                    dispatch(Msg.Nav.ShowTrain(exerciseLibrary = it == "Exercises"))
-                }
-                if (planning && !library) planner()
-                else if (library) {
-                    ExerciseLibrary(
-                        exercises = exercises(model),
-                        onCreate = { name, equipment, timed -> dispatch(Msg.Exercises.AddCustom(name, equipment, timed = timed)) },
-                        onDelete = { dispatch(Msg.Exercises.DeleteCustom(it)) },
-                    )
-                } else RoutineList(model, dispatch)
+            page == TrainPage.PLAN -> planner(overview)
+            page == TrainPage.EXERCISES -> Column(Modifier.fillMaxSize()) {
+                Box(Modifier.padding(horizontal = ScreenInset)) { DetailHeader("Exercises", overview) }
+                ExerciseLibrary(
+                    exercises = exercises(model),
+                    onCreate = { name, equipment, timed -> dispatch(Msg.Exercises.AddCustom(name, equipment, timed = timed)) },
+                    onDelete = { dispatch(Msg.Exercises.DeleteCustom(it)) },
+                )
             }
-        }
-    }
-}
-
-private fun summary(model: Model, routine: Routine): String {
-    val names = routine.slots.mapNotNull { findExercise(model, it.exerciseId)?.name }
-    return if (names.isNotEmpty()) names.joinToString(" · ") else "No exercises yet"
-}
-
-@Composable
-private fun RoutineList(model: Model, dispatch: (Msg) -> Unit) {
-    val nextId = nextRoutine(model).id
-    val routines = model.state.routines
-    val scroll = rememberScrollState()
-    val move = { from: Int, to: Int -> dispatch(Msg.Routines.Move(from, to)) }
-    val reorder = rememberColumnReorderState(
-        keys = routines.map { it.id },
-        onMove = move,
-        scrollState = scroll,
-    )
-    Column(
-        Modifier.fillMaxSize().reorderContainer(reorder).verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = ScreenBottom),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        if (model.state.liveTraining == null && !workoutRunning(model)) {
-            Button(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                LeadingIcon(Icons.Play)
-                Text("Start empty workout")
-            }
-        } else if (model.state.active?.let { w -> routines.none { it.id == w.routineId } } == true) {
-            Button(onClick = { dispatch(Msg.Nav.OpenWorkout) }, Modifier.fillMaxWidth()) { LeadingIcon(Icons.Resume); Text("Resume workout") }
-        }
-        if (workoutRunning(model) || model.state.liveTraining != null) {
-            Text("Finish your current session before starting another.", color = EisenColors.MutedForeground)
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Rotation", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            FilledTonalButton(
-                onClick = { dispatch(Msg.Routines.Begin()) },
-                modifier = Modifier.heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                Icon(Icons.Plus, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("New routine")
-            }
-        }
-        routines.forEachIndexed { index, routine ->
-            key(routine.id) {
-                ReorderableColumnItem(reorder, key = routine.id, shape = MaterialTheme.shapes.large) {
-                    // A hold picks the card up, so a tap still opens it and the page still scrolls.
-                    EisenCard(
-                        Modifier
-                            .fillMaxWidth()
-                            .longPressToReorder(reorder, routine.id, enabled = routines.size > 1)
-                            .semantics { customActions = moveActions(index, routines.size, move) },
-                        onClick = { dispatch(Msg.Nav.OpenRoutine(routine.id)) },
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (routines.size > 1) Icon(Grip, null, Modifier.size(20.dp), tint = EisenColors.MutedForeground)
-                                Text(routine.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                if (routine.id == nextId) PillBadge("Next")
-                                Icon(Icons.Pencil, contentDescription = "Edit ${routine.name}", tint = EisenColors.MutedForeground, modifier = Modifier.size(20.dp))
-                            }
-                            if (routine in defaultRoutines()) Text("Sample routine", color = EisenColors.MutedForeground)
-                            Text(summary(model, routine), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-                            val active = model.state.active
-                            if (routine.slots.isEmpty()) {
-                                TextButton(onClick = { dispatch(Msg.Nav.OpenRoutine(routine.id)) }) { LeadingIcon(Icons.AddExercise); Text("Add exercise") }
-                            }
-                            if (active?.routineId == routine.id || (active == null && model.state.liveTraining == null && routine.slots.isNotEmpty())) {
-                                TextButton(
-                                    onClick = {
-                                        if (active != null) dispatch(Msg.Nav.OpenWorkout)
-                                        else dispatch(Msg.App.LaunchWorkout(routine.id, restored = false, fromHistory = false))
-                                    },
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                    contentPadding = PaddingValues(0.dp),
-                                ) { LeadingIcon(if (active != null) Icons.Resume else Icons.Play); Text(if (active != null) "Resume workout" else "Start workout") }
-                            }
-                        }
-                    }
-                }
-            }
+            saved != null -> RoutineSaved(model, saved, dispatch) { savedId = null }
+            else -> TrainOverview(model, chosenId, { chosenId = it }, dispatch)
         }
     }
 }

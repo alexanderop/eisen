@@ -80,6 +80,7 @@ import io.github.alexanderop.eisen.app.elm.HistoryView
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Tab
+import io.github.alexanderop.eisen.app.elm.TrainPage
 import io.github.alexanderop.eisen.app.elm.openRoutine
 import io.github.alexanderop.eisen.app.elm.BAR_TABS
 import io.github.alexanderop.eisen.app.elm.UiEvent
@@ -136,7 +137,7 @@ private const val SAVED_TAB = "tab"
 private const val SAVED_WORKOUT_OPEN = "workoutOpen"
 private const val SAVED_ROUTINE_DRAFT = "routineDraft"
 private const val SAVED_ROUTINE = "routine"
-private const val SAVED_EXERCISES = "exerciseLibrary"
+private const val SAVED_TRAIN_PAGE = "trainPage"
 private const val SAVED_HISTORY = "history"
 /** Build 24 kept the Food screen over Home under this key; read so such a saved state comes back on the Food tab. */
 private const val SAVED_FOOD = "food"
@@ -160,7 +161,7 @@ class MainActivity : ComponentActivity() {
                 Msg.Nav.Restore(
                     tab, saved.getBoolean(SAVED_WORKOUT_OPEN), saved.getString(SAVED_ROUTINE), history,
                     food = saved.getBoolean(SAVED_FOOD),
-                    exerciseLibrary = saved.getBoolean(SAVED_EXERCISES),
+                    trainPage = saved.getString(SAVED_TRAIN_PAGE)?.let { name -> TrainPage.entries.firstOrNull { it.name == name } } ?: TrainPage.OVERVIEW,
                     draft = saved.getString(SAVED_ROUTINE_DRAFT)?.let {
                         runCatching { StateJson.decodeFromString(Routine.serializer(), it) }.getOrNull()
                     },
@@ -230,7 +231,7 @@ class MainActivity : ComponentActivity() {
         outState.putString(SAVED_ROUTINE, nav.routine)
         nav.draftRoutine?.let { outState.putString(SAVED_ROUTINE_DRAFT, StateJson.encodeToString(Routine.serializer(), it)) }
         outState.putString(SAVED_HISTORY, nav.history.name)
-        outState.putBoolean(SAVED_EXERCISES, nav.exerciseLibrary)
+        outState.putString(SAVED_TRAIN_PAGE, nav.trainPage.name)
     }
 }
 
@@ -378,7 +379,7 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
                         Tab.HOME -> if (live != null && model.liveMinimised) {
                             LiveToday(model, live, dispatch) { TodayBar(model, dispatch) }
                         } else TodayPage(model, dispatch, selectedExercise)
-                        Tab.WORKOUTS -> WorkoutsScreen(model, dispatch) { Planner(model, dispatch, null) }
+                        Tab.WORKOUTS -> WorkoutsScreen(model, dispatch) { back -> Planner(model, dispatch, null, back) }
                         Tab.TIMER -> TimerScreen(model, dispatch)
                         Tab.FOOD -> FoodScreen(model, dispatch)
                         Tab.HISTORY -> androidx.compose.runtime.key(model.nav.progressTop) {

@@ -125,7 +125,7 @@ sealed interface Msg {
         /** The level chip on Today: Progress opens on its medal case. */
         data object OpenMedals : Nav
         data object OpenTrainingLog : Nav
-        data class ShowTrain(val exerciseLibrary: Boolean) : Nav
+        data class ShowTrain(val page: TrainPage = TrainPage.OVERVIEW) : Nav
 
         /** The "WODs" and "Timers" switch at the top of the Timer tab. */
         data class ShowTimerPage(val page: TimerPage) : Nav
@@ -142,7 +142,7 @@ sealed interface Msg {
          * it when food was a screen over Home; it comes back as the Food tab.
          */
         data class Restore(val tab: Tab, val workoutOpen: Boolean, val routine: String?, val history: HistoryView = HistoryView.OVERVIEW, val food: Boolean = false,
-            val exerciseLibrary: Boolean = false, val draft: io.github.alexanderop.eisen.feature.workout.Routine? = null) : Nav
+            val trainPage: TrainPage = TrainPage.OVERVIEW, val draft: io.github.alexanderop.eisen.feature.workout.Routine? = null) : Nav
     }
 
     sealed interface Steps : Msg {

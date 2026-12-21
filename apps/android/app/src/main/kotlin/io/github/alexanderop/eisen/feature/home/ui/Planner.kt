@@ -56,7 +56,7 @@ internal fun PlannerCard(model: Model, dispatch: (Msg) -> Unit) {
 }
 
 @Composable
-internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?) {
+internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?, back: (() -> Unit)? = null) {
     val today = planningToday(model)
     val first = firstOfWeek(model)
     var week by rememberSaveable { mutableIntStateOf(0) }
@@ -106,8 +106,10 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                     model.state.active == null && model.state.liveTraining == null, { week += it }, dispatch,
                     { overview(); close?.invoke() }, { session = SessionEdit(visit.occurrence.entry.day, visit.occurrence.entry.target, visit) }, ::overview)
                 else -> {
+                    // A page of Train has a Back action of its own. The sheets over Today close at the end.
+                    if (back != null) DetailHeader("Week planner", back)
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                        Text("Week planner", style = MaterialTheme.typography.headlineSmall)
+                        if (back == null) Text("Week planner", style = MaterialTheme.typography.headlineSmall)
                         if (week >= 0) TextButton(onClick = { building = true }) { Text("New plan") }
                     }
                     WeekNavigation(week) { week += it }

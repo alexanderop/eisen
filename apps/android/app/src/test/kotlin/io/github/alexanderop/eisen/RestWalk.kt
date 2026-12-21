@@ -33,7 +33,7 @@ internal fun restMsg(model: Model, dice: java.util.Random): Msg {
         Msg.Home.StrengthReference(pick(listOf(null, "gone"))), Msg.Home.Template(pick(listOf("", "Mine")), pick(listOf(null, layout))),
         Msg.Home.SetCards(pick(listOf(emptyList(), listOf("steps", "weight", "@food")))), Msg.Home.SetLayout(pick(listOf(layout, TodayLayout()))),
         Msg.Home.UndoUnpin, Msg.Home.Preferences(pick(listOf("", "Alex", "x".repeat(60))), dice.nextBoolean()),
-        Msg.Nav.OpenMedals, Msg.Nav.OpenProgress, Msg.Nav.ShowTrain(dice.nextBoolean()), Msg.Routines.PickFirst(dice.nextBoolean()), Msg.App.WorkoutTick,
+        Msg.Nav.OpenMedals, Msg.Nav.OpenProgress, Msg.Nav.ShowTrain(pick(TrainPage.entries)), Msg.Routines.PickFirst(dice.nextBoolean()), Msg.App.WorkoutTick,
     )
     val body = listOf(
         Msg.Steps.Log(pick(listOf(today, dayBefore(today), "2999-01-01", "not a day")), pick(listOf(null, 8_000, -1, Int.MAX_VALUE))), Msg.Steps.UndoDelete,

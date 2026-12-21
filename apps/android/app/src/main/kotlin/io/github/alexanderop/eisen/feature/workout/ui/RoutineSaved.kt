@@ -35,7 +35,7 @@ internal fun RoutineSaved(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             }
             return@Column
         }
-        Text("${counted(routine.slots.size, "exercise")} · ${counted(routine.slots.sumOf { it.sets }, "set")} · Train → Routines")
+        Text("${counted(routine.slots.size, "exercise")} · ${counted(routine.slots.sumOf { it.sets }, "set")} · Saved in Train")
         routine.slots.forEach { slot ->
             val exercise = findExercise(model, slot.exerciseId) ?: return@forEach
             val log = model.state.previewLift(routine, slot, exercise)

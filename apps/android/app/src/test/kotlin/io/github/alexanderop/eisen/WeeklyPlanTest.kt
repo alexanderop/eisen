@@ -82,6 +82,16 @@ class WeeklyPlanTest {
         assertTrue(suggestedTargets(changed, 1).single().strength)
     }
 
+    @Test fun theSuggestedWeekFollowsTheRotation() {
+        // B was trained last, which made it the first suggestion although the rotation goes on with A.
+        val done = started(state.copy(nextRoutineId = "B")).workout.copy(routineId = "B", startedAt = now - 86_400_000L, finishedAt = now - 86_000_000L)
+        val model = base.model.copy(state = state.copy(history = listOf(done), nextRoutineId = "A",
+            weeklyGoals = WeeklyGoals(3, sports = listOf(SportGoal("Strength", 3)))))
+        assertEquals(listOf("A", "B", "A"), suggestedTargets(model, 3).map { it.key })
+        val turned = model.copy(state = model.state.copy(nextRoutineId = "B"))
+        assertEquals(listOf("B", "A", "B"), suggestedTargets(turned, 3).map { it.key })
+    }
+
     @Test fun invalidBatchesAndOverlappingSeriesCannotPartiallySave() {
         val entries = listOf(PlanChange(wed, lift), PlanChange(wed + 1, sport))
         val booked = base.send(Planning.Schedule(wed + 8, sport, 1), now, "existing")

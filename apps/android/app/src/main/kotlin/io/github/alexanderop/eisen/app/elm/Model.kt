@@ -408,7 +408,7 @@ data class Navigation(
     val timerTop: Int = 0,
     /** All progress from Today always opens the current week at the top. */
     val progressTop: Int = 0,
-    val exerciseLibrary: Boolean = false,
+    val trainPage: TrainPage = TrainPage.OVERVIEW,
 )
 
 data class DeletedWorkout(val workout: Workout, val index: Int)

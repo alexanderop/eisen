@@ -12,12 +12,13 @@ sealed interface TrainingInsight {
 }
 
 data class MuscleWork(val name: String, val sets: Int, val daysAgo: Long?) {
-    val recency get() = when (daysAgo) {
-        null -> "Never"
-        0L -> "Today"
-        1L -> "Yesterday"
-        else -> "$daysAgo days ago"
-    }
+    val recency get() = daysAgo?.let { daysAgoText(it) } ?: "Never"
+}
+
+internal fun daysAgoText(days: Long): String = when (days) {
+    0L -> "Today"
+    1L -> "Yesterday"
+    else -> "$days days ago"
 }
 
 data class MuscleSets(val groups: List<MuscleWork>, val report: MuscleReport) : TrainingInsight {

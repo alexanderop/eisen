@@ -67,7 +67,7 @@ class NavigationScreenTest {
         screen.tap("Quick actions")
         screen.tap("Log weight")
         screen.tap(Regex("Save .* kg"))
-        screen.has("Routines")
+        screen.has("Exercises", "Plan week")
         screen.tap("Quick actions")
         screen.has("Update weight")
         screen.tap("Log food")
@@ -96,7 +96,7 @@ class NavigationScreenTest {
 
     @Test fun `Train owns routine creation and the exercise library`() {
         screen.tab("Train")
-        screen.has("Routines", "Exercises", "New routine")
+        screen.has("Exercises", "New routine")
         screen.tap("New routine")
         screen.has("Create routine", "Add exercise")
         screen.gone("Progress")
@@ -106,13 +106,15 @@ class NavigationScreenTest {
         screen.tap("Hack Squat")
         screen.has("Close")
         screen.tap("Close")
-        screen.tap("Routines")
+        screen.back()
         screen.has("New routine")
     }
 
     @Test fun `start the second routine directly from Train and resume it`() {
         screen.tab("Train")
-        screen.tap("Start workout", 1)
+        screen.tap("Workout B")
+        screen.has("INSTEAD OF WORKOUT A")
+        screen.tap("Start workout")
         screen.has("Workout B", "Finish")
         screen.back()
         screen.tap("Resume workout")
