@@ -98,9 +98,22 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                 }
             }
             is StrengthProfile -> {
-                Metric(insight.headline)
-                for (lift in insight.lifts.take(3)) RecordRow(lift.exercise.name, lift.estimate)
-                Note("Estimated max · Last 28 days")
+                val changes = insight.topChanges(5)
+                if (changes.isEmpty()) {
+                    Metric(insight.headline)
+                    for (lift in insight.lifts.take(3)) RecordRow(lift.exercise.name, lift.estimate)
+                    Note("Estimated max · Last 28 days")
+                    if (insight.lifts.isNotEmpty()) Note("A lift shows its change once it has sets in this and the previous 28 days.")
+                } else {
+                    Metric("${insight.changing.count { (it.change ?: 0) > 0 }} of ${counted(insight.changing.size, "lift")} up")
+                    Note("Best estimated max · Last 28 days vs the previous 28")
+                    for (lift in changes) Column {
+                        RecordRow(lift.exercise.name, lift.delta, if ((lift.change ?: 0) > 0) Mint else EisenColors.Foreground)
+                        lift.previous?.let { Note("${it.estimatedWeight} → ${lift.recent.estimatedWeight}") }
+                    }
+                    if (insight.lifts.size > changes.size) Note("View all ${insight.lifts.size} lifts")
+                    insight.comparison?.let { Note("Competition · $it") }
+                }
             }
             is MuscleSets -> {
                 val report = insight.report
@@ -109,8 +122,17 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                 report.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
             is LastTrained -> {
-                Note("Longest gaps first")
-                for (group in insight.groups) Reading(group.name, group.recency, if (group.daysAgo == null) EisenColors.MutedForeground else Mint)
+                val report = insight.report
+                if (insight.trained.isEmpty()) Text("Log a working set in a workout to start the map.")
+                else {
+                    MuscleMap(report.heat(MapMode.RECENT), null, null, "Muscles by days since their last set")
+                    HeatLegend("${report.period.days}+ days ago", "Today")
+                    Note("Longest gaps first · Stripes mean never trained")
+                    for (group in insight.trained) {
+                        RecordRow(group.name, listOfNotNull(group.recency, report.date(group.daysAgo)).joinToString(" · "))
+                    }
+                }
+                if (insight.never.isNotEmpty()) Note("Never trained · ${insight.never.joinToString { it.name }}")
             }
             is SetEffort -> {
                 if (insight.rated == 0) Text("Log an effort rating during rest to see it here.")
@@ -160,12 +182,16 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                 val median = insight.median
                 if (median != null) {
                     Metric("${formatNumber(median)} min")
-                    Note("Median · ${insight.range}")
-                    Sparkline(card, Modifier.fillMaxWidth().height(68.dp), grid = true)
+                    Note(listOfNotNull("Median", insight.stats.spread, insight.stats.sample).joinToString(" · "))
+                    if (insight.routineId == null && insight.routines.size > 1) {
+                        RoutineDurations(insight, limit = 3)
+                        insight.comparison?.let { Note(it) }
+                    } else Sparkline(card, Modifier.fillMaxWidth().height(68.dp), grid = true)
                 } else Text(insight.range)
             }
             is ActiveDays -> {
                 Metric(counted(insight.active, "active day"))
+                insight.comparison?.let { Note(it) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                     for (label in "MTWTFSS") Note(label.toString())
                 }
@@ -179,6 +205,9 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                     Note(counted(insight.extra, "extra session"))
                     Note("Last 28 days")
                 }
+                if (insight.fraction != null) Note(insight.comparison?.let { "$it · ${insight.previous.result}" }
+                    ?: "A comparison starts once your plan covers the previous 28 days.")
+                insight.lastMissed?.let { Note("Last missed · ${it.name} · ${it.label}") }
             }
         }
     }
@@ -237,11 +266,11 @@ internal fun InsightMiniature(insight: TrainingInsight) {
 }
 
 @Composable
-private fun RecordRow(label: String, value: String) {
+private fun RecordRow(label: String, value: String, color: Color = Mint) {
     if (largeText()) Column {
         Note(label)
         Text(value, fontWeight = FontWeight.SemiBold)
-    } else Reading(label, value, Mint)
+    } else Reading(label, value, color)
 }
 
 @Composable

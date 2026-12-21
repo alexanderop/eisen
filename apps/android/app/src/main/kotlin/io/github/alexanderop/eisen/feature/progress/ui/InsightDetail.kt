@@ -444,7 +444,12 @@ private fun MilestoneList(fraction: Float, insight: LiftTarget) {
 
 @Composable
 private fun ActiveDaysDetail(insight: ActiveDays) {
-    val days = insight.days
+    var earlier by rememberSaveable { mutableStateOf(false) }
+    if (insight.previous != null) ChoiceGroup(listOf(false, true), earlier, { if (it) "Previous 4" else "Last 4 weeks" }, { earlier = it },
+        description = { if (it) "Previous 4 weeks" else "Last 4 weeks" })
+    val before = insight.previous?.takeIf { earlier }
+    val days = before ?: insight.days
+    val active = days.count { it.sessions > 0 }
     val weeks = days.chunked(7)
     var longest = 0
     var run = 0
@@ -453,17 +458,22 @@ private fun ActiveDaysDetail(insight: ActiveDays) {
         longest = maxOf(longest, run)
     }
     val sessions = days.sumOf { it.sessions }
-    Headline("Last 4 weeks", insight.active.toString(), if (insight.active == 1) "active day" else "active days",
+    Headline("${days.first().label} – ${days.last().label}", active.toString(), if (active == 1) "active day" else "active days",
         badge = if (longest >= 2) "Longest run · $longest days in a row" else null, tint = Sky)
-    MonthGrid(days)
-    Caption("Brighter days have more sessions. Today is outlined.")
-    if (insight.active == 0) {
+    if (before == null) insight.comparison?.let { text ->
+        Text(listOfNotNull(text, insight.before?.let { counted(it, "active day") }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+        if (insight.previous == null) Caption("Your log has to cover both periods first.")
+    }
+    MonthGrid(days, outlineLast = before == null)
+    Caption("Brighter days have more sessions." + if (before == null) " Today is outlined." else " These weeks stop on the same weekday as the last 4.")
+    if (active == 0 && before != null) return
+    if (active == 0) {
         EmptyPanel("No active days yet", "Each day with a workout, a timer or an activity lights up a square.")
         return
     }
-    InsightStats(listOf(
+    InsightStats(listOfNotNull(
         InsightStat("Sessions", sessions.toString(), Sky),
-        InsightStat("This week", weeks.lastOrNull()?.count { it.sessions > 0 }?.let { "$it of 7" } ?: "–"),
+        if (before == null) InsightStat("This week", weeks.lastOrNull()?.count { it.sessions > 0 }?.let { "$it of 7" } ?: "–") else null,
         InsightStat("Longest run", counted(longest, "day")),
     ))
     InsightSection("By week")
@@ -488,7 +498,7 @@ private fun ActiveDaysDetail(insight: ActiveDays) {
 
 /** Four weeks of squares, Monday first, each with its date; they fade in one after another when the sheet opens. */
 @Composable
-private fun MonthGrid(days: List<RecapDay>) {
+private fun MonthGrid(days: List<RecapDay>, outlineLast: Boolean) {
     val grow = grownFraction(1f)
     val said = days.filter { it.sessions > 0 }.joinToString { it.label }.ifEmpty { "No active days" }
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = said }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -508,7 +518,7 @@ private fun MonthGrid(days: List<RecapDay>) {
                         day.sessions == 1 -> Sky.copy(alpha = .6f)
                         else -> Sky
                     }
-                    val today = index == days.lastIndex
+                    val today = outlineLast && index == days.lastIndex
                     Box(
                         Modifier.weight(1f).heightIn(min = 36.dp).aspectRatio(1f, matchHeightConstraintsFirst = false)
                             .clip(RoundedCornerShape(9.dp)).background(color.copy(alpha = color.alpha * shown))
@@ -524,51 +534,6 @@ private fun MonthGrid(days: List<RecapDay>) {
             }
         }
     }
-}
-
-// ——— Plan follow-through ———
-
-@Composable
-private fun FollowThroughDetail(insight: FollowThrough) {
-    if (insight.due == 0) {
-        EmptyPanel("No visits due", "Planned visits from the last 28 days count here once their day has passed or you complete them.")
-        if (insight.extra > 0) Caption(counted(insight.extra, "extra session") + " in the last 28 days")
-        return
-    }
-    val fraction = insight.fraction ?: 0f
-    val percent = "${(fraction * 100).roundToInt()}%"
-    val missed = (insight.due - insight.visits).coerceAtLeast(0)
-    val large = largeText()
-    Box(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "$percent, ${insight.headline}" },
-        contentAlignment = Alignment.Center) {
-        ProgressRing(fraction, Sky, 176.dp, 14.dp) {
-            if (!large) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(percent, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp, style = TabularNumbers)
-                Caption("followed")
-            }
-        }
-    }
-    Headline("Last 28 days", "${insight.visits} of ${insight.due}", "planned visits",
-        badge = if (large) percent else null, tint = Sky)
-    InsightStats(listOf(
-        InsightStat("Completed", insight.visits.toString(), Sky),
-        InsightStat("Missed", missed.toString(), if (missed > 0) EisenColors.Warn else null),
-        InsightStat("Extra", insight.extra.toString(), Mint),
-    ))
-    InsightSection("Visits")
-    FlowRow(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        repeat(insight.due) { i ->
-            val done = i < insight.visits
-            Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp))
-                .background(if (done) Sky else Color.Transparent)
-                .border(1.5.dp, if (done) Sky else EisenColors.Border, RoundedCornerShape(5.dp)))
-        }
-        repeat(insight.extra) {
-            Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(Mint.copy(alpha = .55f)))
-        }
-    }
-    Caption("Filled: completed. Outlined: missed. Green: sessions beyond the plan.")
 }
 
 @Composable

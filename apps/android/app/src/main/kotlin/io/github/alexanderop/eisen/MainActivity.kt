@@ -357,11 +357,18 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
                 }
             }
         }
+        // The next pin may be the last item in the list. Keep it reachable while Undo is showing.
+        val reserveUndo = model.undo.unpinned != null && (tab == Tab.HOME || tab == Tab.HISTORY)
         Scaffold(
             containerColor = EisenColors.Background,
-            snackbarHost = { SnackbarHost(Eisen.snackbars.host, Modifier.padding(bottom = if (showsFood(model)) 72.dp else 0.dp)) },
+            snackbarHost = {
+                if (!reserveUndo) SnackbarHost(Eisen.snackbars.host, Modifier.padding(bottom = if (showsFood(model)) 72.dp else 0.dp))
+            },
             bottomBar = {
-                if (visible && !rail) DestinationBar(model, selected, stacked, dispatch)
+                Column {
+                    if (reserveUndo) SnackbarHost(Eisen.snackbars.host, if (rail) Modifier.navigationBarsPadding() else Modifier)
+                    if (visible && !rail) DestinationBar(model, selected, stacked, dispatch)
+                }
             },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {

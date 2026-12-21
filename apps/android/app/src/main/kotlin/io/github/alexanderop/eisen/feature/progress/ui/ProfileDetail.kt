@@ -22,7 +22,7 @@ internal fun ProfileDetail(model: Model, profile: StrengthProfile, dispatch: (Ms
             Caption("Best estimated one-rep max · Last 28 days vs previous 28. For machines, use the same setup each time.")
             val strongest = profile.changing.firstOrNull { (it.change ?: 0) > 0 && minOf(it.previousCount, it.recentCount) >= 2 }
             if (strongest != null) Badge("${strongest.exercise.name} · ${strongest.delta}", EisenColors.Primary)
-            for ((movement, lifts) in profile.lifts.groupBy { it.movement }) {
+            for ((movement, lifts) in profile.byChange.groupBy { it.movement }) {
                 InsightSection(movement)
                 EisenCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

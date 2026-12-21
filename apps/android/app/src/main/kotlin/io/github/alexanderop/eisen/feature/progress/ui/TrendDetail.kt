@@ -27,6 +27,11 @@ private val Pause = pathIcon("Pause", "M8 5v14M16 5v14")
 @Composable
 internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) {
     val duration = card.insight as? WorkoutDuration
+    val week = card.week
+    if (week != null && week.current.value == null && !week.logged) {
+        EmptyPanel("Nothing logged yet", week.metric.empty)
+        return
+    }
     if (card.points.isEmpty()) {
         EmptyPanel(card.insight?.subject ?: "No entries yet", when {
             duration != null -> "Finish a timed strength workout to see its duration."
@@ -60,6 +65,12 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
     }
     if (lift) {
         LiftHeadline(model, card, point, change)
+    } else if (card.nutrient != null) {
+        NutritionReading(card, point)
+    } else if (card.group == CardGroup.WEIGHT) {
+        WeightHeadline(card, points, point)
+    } else if (week != null) {
+        WeekHeadline(card, week.reading(point.date))
     } else {
         MetricReading(card, point, change, duration)
     }
@@ -73,6 +84,8 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
     }
     when {
         card.streakHistory != null -> StreakGrid(card, points, index, ::select)
+        card.nutrient != null -> NutritionBars(card, points, index, ::select)
+        card.group == CardGroup.WEIGHT -> WeightLines(card, points, index, ::select)
         card.bars -> ReadingBars(card, points, index, ::select)
         else -> ReadingLines(card, points, index, ::select)
     }
@@ -90,9 +103,12 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
         }
         LiftSets(point)
     }
-    if (card.key == "protein" && point.sources.isNotEmpty()) ProteinContributions(point)
-    if (card.weekly && card.streakHistory == null) {
-        val completedWeeks = points.dropLast(1).mapNotNull { it.value }
+    duration?.let { DurationRanges(it) }
+    if (card.nutrient != null) NutritionDetail(card, points, point)
+    card.streakHistory?.let { StreakRuns(it) }
+    if (week != null) WeekBreakdown(card, week, week.reading(point.date))
+    if (week != null) {
+        val completedWeeks = week.fullWeekValues(points)
         if (completedWeeks.isNotEmpty()) {
             val average = formatNumber(roundTo(completedWeeks.average(), .1))
             Text("$average ${card.unit} on average over ${counted(completedWeeks.size, "full week")}",
@@ -113,7 +129,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
             }.semantics { selected = index == i }.heightIn(min = 52.dp).padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(p.label, color = color)
-                Text(card.reading(p.value), color = color, fontWeight = FontWeight.SemiBold)
+                Text(card.amountOn(p), color = color, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -148,12 +164,6 @@ private fun MetricReading(card: ProgressCard, point: CardPoint, change: String?,
         }
         if (goal != null && value != null) {
             ProgressTrack((value / goal).toFloat(), card.tint(), height = 9.dp)
-            if (card.key == "protein" || card.key == "sessions") {
-                Text(if (value >= goal) "Goal reached" else "${card.reading(goal - value)} to go", color = card.tint())
-            }
-        }
-        if (card.group == CardGroup.FOOD && card.points.all { it.value == null }) {
-            Text("Log food in your diary to see daily totals.", color = EisenColors.MutedForeground)
         }
     }
 }
@@ -161,31 +171,8 @@ private fun MetricReading(card: ProgressCard, point: CardPoint, change: String?,
 @Composable
 internal fun ReadingLines(card: ProgressCard, points: List<CardPoint>, index: Int, select: (Int) -> Unit) {
     val readings = points.mapIndexedNotNull { i, p -> p.value?.let { ChartPoint(i.toLong(), it) } }
-    val averages = card.averages.takeLast(points.size)
-    val series = buildList {
-        add(ChartSeries(card.key, card.title, if (averages.isEmpty()) card.tint() else EisenColors.MutedForeground, readings, dots = averages.isNotEmpty()))
-        if (averages.isNotEmpty()) add(ChartSeries("average", "7-day average", card.tint(),
-            averages.mapIndexed { i, v -> ChartPoint(i.toLong(), v) }))
-    }
+    val series = listOf(ChartSeries(card.key, card.title, card.tint(), readings))
     TimeChart(series, index.toLong(), { it?.let { t -> select(t.toInt()) } }, ::formatNumber,
         { points[it.toInt()].label }, "${card.title} history", events = true,
         activeDescription = "${points[index].label}, ${card.reading(points[index].value)}")
-    if (averages.isNotEmpty()) Text("7-day average · ${card.reading(roundTo(averages[index], .1))}",
-        color = card.tint(), style = MaterialTheme.typography.labelLarge)
-}
-
-@Composable
-private fun ProteinContributions(point: CardPoint) {
-    val foods = remember(point) { CardMix(1, point.sources) }
-    if (foods.total == 0.0) return
-    Text("Protein sources · ${point.label}", style = MaterialTheme.typography.titleMedium)
-    for ((i, food) in foods.slices.withIndex()) {
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row {
-                Text(food.label, Modifier.weight(1f))
-                Text("${formatNumber(roundTo(food.value, .1))} g · ${foods.percentages[i]}%")
-            }
-            ProgressTrack((food.value / foods.total).toFloat(), EisenColors.Primary)
-        }
-    }
 }

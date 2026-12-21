@@ -3,7 +3,7 @@ package io.github.alexanderop.eisen.app.elm
 import java.time.LocalDate
 
 /** Monday first. The last row stops today so future days never look missed. */
-data class StreakHistory(val sessions: List<List<Int>>, val best: Int)
+data class StreakHistory(val sessions: List<List<Int>>, val best: Int, val runs: List<WeekRun> = emptyList())
 
 internal fun longestWeekRun(days: List<LocalDate>): Int {
     val mondays = days.map { it.minusDays(it.dayOfWeek.value - 1L) }.toSortedSet()

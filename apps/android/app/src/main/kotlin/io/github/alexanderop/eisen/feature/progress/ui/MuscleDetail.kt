@@ -76,7 +76,12 @@ internal fun MuscleDetail(groups: List<MuscleWork>, report: MuscleReport, lastTr
             val fraction = heat[name]
             PickRow(!broad && selected == name, { broad = false; fromList = true; pick(name) },
                 fraction?.let { heatColor(it) } ?: EisenColors.MutedForeground, name,
-                row.reading(mode), if (mode == MapMode.USUAL) row.baseline else if (mode == MapMode.SETS) row.recency else null,
+                row.reading(mode), when (mode) {
+                    MapMode.USUAL -> row.baseline
+                    MapMode.SETS -> row.recency
+                    MapMode.RECENT -> report.date(row.ago)
+                    MapMode.EFFORT -> null
+                },
                 fraction, hollow = fraction == null)
             if (fromList && selected == name) MuscleStory(row, dispatch)
         }
@@ -88,7 +93,7 @@ internal fun MuscleDetail(groups: List<MuscleWork>, report: MuscleReport, lastTr
             val mapped = group.name in MAPPED_GROUPS
             val name = if (group.name == "Chest" || group.name == "Core") "${group.name} total" else group.name
             PickRow(broad && selected == group.name, { broad = true; fromList = false; pick(group.name) }, EisenColors.Primary, name,
-                counted(group.sets, "set"), if (mapped) group.recency else "Not on the map · ${group.recency}", hollow = !mapped)
+                counted(group.sets, "set"), listOfNotNull(if (mapped) null else "Not on the map", group.recency, report.date(group.daysAgo)).joinToString(" · "), hollow = !mapped)
         }
     }
 }

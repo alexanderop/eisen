@@ -44,7 +44,10 @@ enum class MapMode(val label: String) {
     }?.coerceIn(0f, 1f)
 }
 
-data class MuscleReport(val period: MusclePeriod, val rows: List<MuscleTraining>) {
+data class MuscleReport(val period: MusclePeriod, val rows: List<MuscleTraining>, private val today: Long) {
+    /** "Sun, Nov 22" for a gap in days. Null when the muscle was never trained. */
+    fun date(daysAgo: Long?): String? = daysAgo?.let { planDayLabel(today - it) }
+
     val defaultMode = if (rows.any { it.reference != null }) MapMode.USUAL else MapMode.SETS
     val largest = rows.maxOfOrNull { it.sets } ?: 0.0
     // Longer periods can put every trained muscle past the original six-set scale.
@@ -115,6 +118,6 @@ internal class MuscleHistory(private val today: Long, private val period: Muscle
             MuscleTraining(period, muscle, row.direct, row.assisting, row.rated, row.hard, row.ago,
                 (row.prior / 4).takeIf { oldest >= period.baselineDays.last && it > 0 }, model.state.muscleTargets[muscle.name],
                 row.sources.map { (name, count) -> "$name · ${counted(count, "set")}" }, lifts, next[muscle], observation)
-        })
+        }, today)
     }
 }

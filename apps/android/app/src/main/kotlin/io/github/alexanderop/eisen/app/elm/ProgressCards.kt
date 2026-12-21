@@ -9,8 +9,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 
 enum class CardGroup(val label: String, val period: String) {
     TRAINING("Strength insights", ""), LIFTS("Strength", "sessions"), VOLUME("Training volume", "weeks"),
@@ -24,6 +22,8 @@ data class CardPoint(
     val date: LocalDate, val value: Double?,
     val lift: LiftSession? = null,
     val sources: List<Slice> = emptyList(),
+    val food: NutrientDay? = null,
+    val weight: WeightReading? = null,
 ) {
     val label: String get() = date.format(shortDay)
 }
@@ -56,22 +56,28 @@ data class ProgressCard(
     val mix: CardMix? = null,
     val insight: TrainingInsight? = null,
     val streakHistory: StreakHistory? = null,
-    val averages: List<Double> = emptyList(),
     val sources: NutrientSources? = null,
+    /** Set on a card that charts one nutrient by day. */
+    val nutrient: Nutrient? = null,
+    val week: WeekAnalysis? = null,
 ) {
     val family get() = if (insight?.subject == null) key else key.substringBefore(':')
     val summary get() = when {
         key == "steps" -> if (latest == null) "Log your daily total" else "${reading(latest)} today"
+        week != null && latest == null -> "Nothing logged yet"
+        nutrient != null && points.isNotEmpty() -> "${amountOn(points.last())} today"
+        group == CardGroup.WEIGHT && points.isNotEmpty() -> "${weightSeries.short} ${reading(latest)} · ${points.last().label}"
         else -> insight?.headline ?: (reading(latest) + mix?.let { " · ${it.days} days" }.orEmpty())
     }
-    val caption get() = listOfNotNull(insight?.subject, summary).joinToString(" · ")
+    val caption get() = listOfNotNull(insight?.subject, if (week != null && latest != null) "$summary this week" else summary)
+        .joinToString(" · ")
     val latest get() = mix?.total ?: points.lastOrNull()?.value
     val weekly get() = (group == CardGroup.ACTIVITY && key != "steps" && insight !is WorkoutDuration) || group == CardGroup.VOLUME
     val bars get() = weekly || group == CardGroup.FOOD || key == "steps"
     fun number(value: Double): String = if (value >= 1000 && value % 1.0 == 0.0)
         String.format(Locale.US, "%,d", value.toLong()) else formatNumber(value)
 
-    fun reading(value: Double?): String = if (value == null) "No entry" else when (unit) {
+    fun reading(value: Double?): String = if (value == null) (if (week != null) "No history" else "No entry") else when (unit) {
         "steps" -> if (value == 1.0) "1 step" else "${number(value)} steps"
         "weeks", "sessions", "reps", "sets" -> counted(value.toInt(), unit.dropLast(1))
         else -> "${number(if (mix != null) round1(value) else value)} $unit"
@@ -80,8 +86,9 @@ data class ProgressCard(
     fun change(count: Int) = if (count < 2 || points.size < 2) null
         else change(points[(points.size - count).coerceAtLeast(0)], points.last())
 
+    /** Weeks compare through [week]. The current one is unfinished, so first against last would mislead. */
     fun change(start: CardPoint, end: CardPoint): String? {
-        if (goal != null) return null
+        if (goal != null || weekly) return null
         val delta = (end.value ?: return null) - (start.value ?: return null)
         return when {
             abs(delta) < .005 -> "No change"
@@ -192,6 +199,7 @@ fun progressCards(model: Model): ProgressCards {
     // Start with the unbroken run immediately before the chart. Only a *finished* empty week breaks it.
     val before = start.atStartOfDay(model.zone).toInstant().toEpochMilli()
     val training = trainingTimes(state).filter { it <= model.now }
+    val trained = training.map { LocalDate.ofEpochDay(model.epochDay(it)) }
     val prior = training.filter { it < before }
     val lastMonday = start.minusWeeks(1).atStartOfDay(model.zone).toInstant().toEpochMilli()
     var streak = if (prior.any { it >= lastMonday }) weekStreak(prior, before - 1, model.zone) else 0
@@ -205,9 +213,9 @@ fun progressCards(model: Model): ProgressCards {
     val trainingMix = CardMix(28, trainingDays.flatMap { it.second }, trainingDays)
     val diary = recent.first().date.toString()..today.toString()
     val meals = state.foodLog.filter { it.day in diary }.groupBy { it.day }
-    val protein = recent.map { day ->
-        CardPoint(day.date, day.protein?.roundToInt()?.toDouble(), sources =
-            meals[day.date.toString()].orEmpty().map { Slice(it.name, it.protein) })
+    fun nutrition(key: String, title: String, nutrient: Nutrient, description: String): ProgressCard {
+        val points = nutrientPoints(state, nutrient, recent.map { it.date }, today, meals)
+        return ProgressCard(key, title, CardGroup.FOOD, nutrient.unit, description, points, points.last().food?.goal, nutrient = nutrient)
     }
     val window = SourceWindow(model, today, 7)
     val sourceCards = Nutrient.entries.map { nutrient ->
@@ -216,49 +224,37 @@ fun progressCards(model: Model): ProgressCards {
             "Logged ${nutrient.label.lowercase()} by food over the last 7 days", emptyList(),
             mix = sources.mix, sources = sources)
     }
-    // A diary may have calories but no macro breakdown. Keep missing readings distinct from logged zeroes.
-    fun macro(value: (FoodEntry) -> Double?) = recent.map { day ->
-        val values = meals[day.date.toString()].orEmpty().mapNotNull(value)
-        CardPoint(day.date, if (values.isEmpty()) null else round1(values.sum()))
-    }
-    // Include the six days preceding the visible range when averaging its first reading.
-    val weights = state.weights.filter { it.day <= today.toString() }.takeLast(CARD_HISTORY + 6).map {
-        CardPoint(LocalDate.parse(it.day), bodyValue(bodyIn(it.kg, unit)))
+    val weights = weightPoints(model, CARD_HISTORY)
+    val analyses = weekAnalyses(model, CARD_HISTORY)
+    fun weekCard(key: String, title: String, group: CardGroup, metric: WeekMetric, label: String, description: String, goal: Int? = null): ProgressCard {
+        val week = analyses.getValue(metric)
+        return ProgressCard(key, title, group, label, description, week.weeks.map { CardPoint(it.start, it.value) }, goal, week = week)
     }
     val cards = trainingCards(model, days) + liftCards(model) + listOf(
-        ProgressCard("volume", "Volume lifted", CardGroup.VOLUME, unit.label, "Weight × reps each week",
-            weekly { it.sumOf(RecapDay::volume).roundToLong().toDouble() }),
-        ProgressCard("weekly-sets", "Weekly sets", CardGroup.VOLUME, "sets", "Completed strength sets per week, including logged activities",
-            weekly { it.sumOf(RecapDay::sets).toDouble() }),
+        weekCard("volume", "Volume lifted", CardGroup.VOLUME, WeekMetric.VOLUME, unit.label,
+            "Weight × reps each week. Bodyweight sets and holds add no weight."),
+        weekCard("weekly-sets", "Weekly sets", CardGroup.VOLUME, WeekMetric.SETS, "sets",
+            "Completed strength sets per week, including logged activities. Each set counts once, for its exercise’s main muscle group."),
         stepCard(model),
-        ProgressCard("sessions", "Weekly goal", CardGroup.ACTIVITY, "sessions", "Sessions completed each week",
-            weekly { it.sumOf(RecapDay::sessions).toDouble() }, state.weeklyGoals.workouts),
-        ProgressCard("time", "Training time", CardGroup.ACTIVITY, "min", "Total training time each week",
-            weekly { round1(it.sumOf(RecapDay::seconds) / 60.0) }),
+        weekCard("sessions", "Weekly goal", CardGroup.ACTIVITY, WeekMetric.SESSIONS, "sessions", "Sessions completed each week",
+            state.weeklyGoals.workouts),
+        weekCard("time", "Training time", CardGroup.ACTIVITY, WeekMetric.TIME, "min", "Total training time each week"),
         ProgressCard("training-mix", "Training mix", CardGroup.ACTIVITY, "min", "Training time by sport",
             emptyList(), mix = trainingMix),
         ProgressCard("streak", "Week streak", CardGroup.ACTIVITY, "weeks", "Consecutive weeks with a session",
             streaks, streakHistory = StreakHistory(weeks.map { week -> week.map { it.sessions } },
-                longestWeekRun(training.map { LocalDate.ofEpochDay(model.epochDay(it)) }))),
-        ProgressCard("running", "Running", CardGroup.ACTIVITY, "km", "Logged running distance each week",
-            weekly { it.sumOf(RecapDay::runningMeters) / 1000.0 }),
-        ProgressCard("weight", "Body weight", CardGroup.WEIGHT, unit.label, "Scale readings",
-            weights.takeLast(CARD_HISTORY), averages = rollingWeights(weights).takeLast(CARD_HISTORY)),
+                longestWeekRun(trained), weekRuns(trained, today))),
+        weekCard("running", "Running", CardGroup.ACTIVITY, WeekMetric.RUNNING, "km", "Logged running distance each week"),
+        ProgressCard("weight", "Body weight", CardGroup.WEIGHT, unit.label, "What the scale showed at each weigh-in", weights),
         ProgressCard("weight-trend", "Weight trend", CardGroup.WEIGHT, unit.label, "Smoothed body weight at each weigh-in, using the same trend as the weight diary",
-            trendToday(model).filter { it.weight != null }.takeLast(CARD_HISTORY).map {
-                CardPoint(LocalDate.parse(it.day), bodyValue(bodyIn(it.trend, unit)))
-            }),
-        ProgressCard("carbs", "Carbs", CardGroup.FOOD, "g", "Daily carbohydrates from foods with recorded carbs",
-            macro(FoodEntry::carbs), state.foodGoal.carbs),
-        ProgressCard("fat", "Fat", CardGroup.FOOD, "g", "Daily fat from foods with recorded fat",
-            macro(FoodEntry::fat), state.foodGoal.fat),
-        ProgressCard("protein", "Protein", CardGroup.FOOD, "g", "Daily protein intake",
-            protein, dailyProteinGrams(state)),
+            weights.map { it.copy(value = it.weight?.trend) }),
+        nutrition("carbs", "Carbs", Nutrient.CARBS, "Daily carbohydrates from foods with recorded carbs"),
+        nutrition("fat", "Fat", Nutrient.FAT, "Daily fat from foods with recorded fat"),
+        nutrition("protein", "Protein", Nutrient.PROTEIN, "Daily protein intake"),
         ProgressCard("top-foods", "Top 5 foods", CardGroup.FOOD, "",
             "Most frequently eaten foods by days logged in the last 28 days. Ties favor more recent days. Quick calorie entries are excluded.",
             emptyList(), insight = topFoods(state.foodLog, today)),
-        ProgressCard("energy", "Calories", CardGroup.FOOD, "kcal", "Daily energy intake",
-            recent.map { CardPoint(it.date, it.kcal?.toDouble()) }, goalOfDay(state, today.toString()).first?.takeIf { it > 0 }),
+        nutrition("energy", "Calories", Nutrient.CALORIES, "Daily energy intake"),
     )
     return ProgressCards(cards + sourceCards, state.pinnedToday, state.todayLayout)
 }

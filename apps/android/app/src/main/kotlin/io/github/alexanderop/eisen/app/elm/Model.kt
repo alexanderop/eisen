@@ -446,6 +446,8 @@ data class Undo(
     val deletedWeight: DeletedWeight? = null,
     /** The most recent scheduled food logged or skipped, with its previous completion date. */
     val dailyAction: DailyAction? = null,
+    /** The pins last taken off Today. */
+    val unpinned: Unpinned? = null,
 )
 
 data class DailyAction(val id: String, val day: String, val previous: String?, val entries: Set<String>)

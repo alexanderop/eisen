@@ -170,6 +170,8 @@ sealed interface Msg {
             val layout: io.github.alexanderop.eisen.app.state.TodayLayout,
             val presets: Map<String, io.github.alexanderop.eisen.app.state.TodayLayout>? = null,
         ) : Home
+        /** Undo of a [SetCards] or [SetLayout] that only took pins away: Today as it was, unless it changed since. */
+        data object UndoUnpin : Home
         data class Preferences(val name: String, val weighIn: Boolean) : Home
         data object Refresh : Home
     }

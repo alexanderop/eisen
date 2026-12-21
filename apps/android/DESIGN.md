@@ -53,6 +53,20 @@ Keep the label when two actions could share a picture. Leave headings and explan
 
 Exercise real paths in NavigationScreenTest and the feature screen tests. Run bin/check. Use the navigation recipe under .claude/skills/verify-eisen/features for a screenshot set on the muted emulator. Inspect the selected tab, last reachable action, empty and populated data, and font scales 1.0, 1.3 and 2.0. Use the feature recipes for camera, audio routing and notification behavior.
 
+## Reading a progress card
+
+In Progress → Your stats, tap the row for detail or its pin to change Today.
+Give the result a unit and a period even when large text hides the miniature chart.
+Today uses the number of cards that fit on the row after wrapping. One card shows
+the main result, comparison and supporting detail. Two keep the result and a short
+comparison. Three keep the result and its context. Tapping any size opens the same detail.
+
+For example, on Wednesday compare Volume lifted since Monday with Monday through
+Wednesday of last week. Keep the average of full weeks separate. Label the baseline
+and omit the comparison when history is missing. A recorded zero is still a result.
+Use the result rows as an alternative to dragging on the chart. Selecting a result
+changes the breakdown without changing the log. Close returns to the original page.
+
 ## Muscle map and strength profile
 
 Progress → Strength → Your stats opens both cards. Pin them individually or use the Strength preset.
@@ -72,6 +86,21 @@ windows. It uses the same singles and 2–10 rep Epley estimates as Estimated 1R
 machine, range of motion or technique can invalidate a personal comparison. Competition
 comparisons are opt-in. The selected category is stored locally with the rest of the backup.
 Only bench press, squat and deadlift have competition references. A missing lift has no rank.
+The cards rank personal changes, gains first. A shortened list keeps its last place for the biggest drop.
+
+## Training cards with a baseline
+
+[Plan follow-through](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/FollowThroughDetail.kt) lists every visit
+of the last 28 days by date and name, with the 28 days before behind a switch. Each status has its own shape: a disc for completed,
+a ring for missed, a diamond for extra and a dash for skipped. Skipped visits and visits still to come stay out of the score.
+Rates are compared in points, since two periods rarely plan the same number of visits.
+
+Active days compares four calendar weeks up to today with the same weekdays four weeks earlier. Until the log covers both
+periods it names the date the comparison starts. Days before the first session never count as rest.
+
+[Workout duration](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/DurationRanges.kt) puts the sample size next to
+every median. The typical range is the middle half of up to eight workouts and needs four of them. Last trained shows the
+recency map with dated gaps and keeps groups that were never trained apart from long gaps.
 
 The bundled OpenPowerlifting tables come from the public-domain [OpenIPF CSV](https://openpowerlifting.gitlab.io/opl-csv/bulk-csv.html).
 Run `python3 apps/android/scripts/strength/generate.py /path/to/openipf-latest.zip` from the repository root
@@ -81,6 +110,20 @@ Age and body weight are measured at the meet. The percentile counts half of ties
 squat ranges use the middle 50% of lifters within 5 kg of the bench estimate rounded to 2.5 kg.
 Groups and matched ranges require 100 lifters. The sample represents competitors.
 
+## Weekly cards
+
+Volume lifted, Weekly sets, Training time, Running and Weekly goal share one
+[weekly analysis](app/src/main/kotlin/io/github/alexanderop/eisen/app/elm/WeeklyAnalytics.kt).
+The headline, chart and [detail](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/WeekCards.kt)
+read the same week. This week compares with the same weekdays last week, through the end of today's weekday.
+A finished week compares with the full week before it. Every change names its baseline.
+
+A gap means the week predates the first log of that metric. After that, a week without training is a recorded zero.
+A first log after Monday leaves that week out of baselines and full-week averages. Without a comparable week the card omits the change and gives the date it unlocks. Before the first log it says what to do.
+Full shows the change and its largest contributor, Medium the change, Simple the result and its period.
+The detail opens a selected week by exercise, muscle, sport, day or session, down to the sets.
+Milestones count single runs. They never add runs together.
+
 ## Editing Today
 
 Edit cards opens one draft from the header or Settings. Add a card opens that draft's picker directly. Adding or featuring a metric on the default page retains its adaptive sections. A saved custom grid keeps its rows, including repeated cards. Long-press targets the exact copy.
@@ -88,6 +131,8 @@ Edit cards opens one draft from the header or Settings. Add a card opens that dr
 Tap a card for actions or use its grip for a named destination. Above and Below create a row, Beside inserts after a card and Swap exchanges positions. Row tools reveals insertion, move and width handles. Tapping a width and dragging to it must have the same effect. Preserve reading order when pulling cards up or spilling them below.
 
 Preview shows the dashboard without activating its controls. Save as template immediately stores a named copy independently of the draft. My templates previews and deletes saved copies. Use layout changes the draft. Only Save layout changes Today. Closing a changed draft asks before discarding it. Removing a card keeps its underlying data.
+
+Unpinning from Progress or a card's detail saves at once. In the editor, removals take effect on Save layout. A removal follows [Delete a record](#delete-a-record). Undo restores every copy in its original row and position. Any later change to Today ends the offer.
 
 ## First workout
 

@@ -34,13 +34,16 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 }
             }
             is StrengthProfile -> {
+                val changes = data.topChanges(3)
                 val lift = data.changing.firstOrNull() ?: data.lifts.firstOrNull()
                 if (lift == null) TileNote(data.headline)
-                else {
-                    TileValue(if (lift.change == null) lift.estimate else lift.delta, third)
+                else if (third) {
+                    TileValue(if (lift.change == null) lift.estimate else lift.delta, true)
                     TileNote(lift.exercise.name)
-                    if (!third) TileNote(data.comparison ?: "Estimated max · 28 days")
+                } else for (row in changes.ifEmpty { data.lifts.take(3) }) {
+                    PairRow(row.exercise.name, if (row.change == null) row.estimate else row.delta)
                 }
+                if (lift != null) TileNote(if (changes.isEmpty()) "Est. max · 28 days" else "Est. max vs previous 28 days")
             }
             is BigThree -> {
                 for (lift in data.lifts) {
@@ -90,9 +93,10 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 else if (third) {
                     TileValue(groups.first().name, true)
                     TileNote(groups.first().recency)
+                    TileNote(listOfNotNull("Longest gap", data.report.date(groups.first().daysAgo)).joinToString(" · "))
                 } else {
                     for (group in groups.take(3)) PairRow(group.name, group.recency)
-                    TileNote("Longest gaps")
+                    TileNote(if (data.never.isEmpty()) "Longest gaps" else "Longest gaps · ${data.never.size} never trained")
                 }
             }
             is SetEffort -> {
@@ -129,14 +133,19 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 if (median == null) TileNote(data.range)
                 else {
                     TileValue("${formatNumber(median)} min", third)
-                    MiniTrend(card, third)
-                    TileNote(if (third) "Median" else "Median · ${data.range}")
+                    if (!third && data.routineId == null && data.routines.size > 1) {
+                        for (routine in data.routines.take(2)) {
+                            PairRow(routine.name, "${formatNumber(routine.stats.median ?: 0.0)} min")
+                        }
+                    } else MiniTrend(card, third)
+                    TileNote(listOfNotNull("Median", if (third) null else data.stats.spread, data.stats.sample).joinToString(" · "))
                 }
             }
             is ActiveDays -> {
                 TileValue(counted(data.active, "day"), third)
                 CalendarGrid(data, Modifier.fillMaxWidth().height(if (third) 32.dp else 52.dp))
-                TileNote("4 weeks")
+                if (!third) data.comparison?.let { TileNote(it) }
+                TileNote(if (third) "Active · 4 weeks" else "Last 4 weeks")
             }
             is FollowThrough -> {
                 val fraction = data.fraction
@@ -144,11 +153,19 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 else {
                     TileValue("${data.visits} / ${data.due}", third)
                     ProgressTrack(fraction, tint, animate = false)
-                    if (!third) TileNote(counted(data.extra, "extra session"))
+                    if (!third) {
+                        TileNote(counted(data.extra, "extra session"))
+                        data.previous.fraction?.let { TileNote("Previous 28 days · ${data.previous.completedVisits} / ${data.previous.due}") }
+                    }
                 }
                 TileNote("Last 28 days")
             }
-            null -> if (card.mix != null) CompactMix(card, card.mix, third) else CompactReading(card, third)
+            null -> when {
+                card.mix != null -> CompactMix(card, card.mix, third)
+                card.nutrient != null -> NutritionTile(card, third)
+                card.group == CardGroup.WEIGHT -> WeightTile(card, third)
+                else -> CompactReading(card, third)
+            }
         }
     }
 }
@@ -192,14 +209,16 @@ private fun ColumnScope.CompactMix(card: ProgressCard, mix: CardMix, third: Bool
 
 @Composable
 private fun ColumnScope.CompactReading(card: ProgressCard, third: Boolean) {
+    if (card.week != null) {
+        WeekTile(card, card.week, third)
+        return
+    }
     val value = card.latest
     val goal = card.goal?.takeIf { it > 0 }
     val steps = card.key == "steps"
     if (value == null) {
         TileNote(when {
             steps -> "Log your steps"
-            card.group == CardGroup.FOOD -> "Log a meal in Food"
-            card.group == CardGroup.WEIGHT -> "Log a weigh-in"
             card.group == CardGroup.LIFTS -> "Log your first set"
             else -> "Finish a workout"
         })
@@ -210,36 +229,26 @@ private fun ColumnScope.CompactReading(card: ProgressCard, third: Boolean) {
         }
         return
     }
-    val reading = when {
-        card.key == "sessions" && goal != null -> "${card.number(value)} / $goal"
-        steps -> card.number(value)
-        else -> card.reading(value)
-    }
-    TileValue(reading, third)
+    TileValue(if (steps) card.number(value) else card.reading(value), third)
     if (goal != null) {
-        if (!third) {
-            if (card.key == "sessions") {
-                TileNote(if (value >= goal) "Goal reached" else "${counted(goal - value.toInt(), "session")} to go")
-            } else TileNote("Goal · ${card.reading(goal.toDouble())}")
-        }
+        if (!third) TileNote("Goal · ${card.reading(goal.toDouble())}")
         Spacer(Modifier.weight(1f))
         ProgressTrack((value / goal).toFloat(), card.tint(), animate = false)
         TileNote(when {
-            card.key == "sessions" -> "This week"
-            value >= goal && (steps || card.key == "protein") -> "Goal reached"
+            value >= goal && steps -> "Goal reached"
             steps -> "${card.number(goal - value)} to go"
             else -> "${(value / goal * 100).roundToInt()}% today"
         })
     } else {
         if (!third) {
             val best = card.streakHistory?.best
-            if (best != null) TileNote("Best · ${counted(best, "week")}")
+            if (best != null) TileNote("Best · ${counted(best, "week")}" + if (best > 0 && value.toInt() == best) " · matched now" else "")
             else card.change(8)?.let { TileNote("$it since ${card.points.takeLast(8).first().label}") }
         }
         MiniTrend(card, third)
         TileNote(when {
-            card.weekly -> "This week"
-            steps || card.group == CardGroup.FOOD -> "Today"
+            card.streakHistory != null -> if (third) "Best · ${counted(card.streakHistory.best, "week")}" else "Consecutive weeks"
+            steps -> "Today"
             else -> card.points.last().label
         })
     }

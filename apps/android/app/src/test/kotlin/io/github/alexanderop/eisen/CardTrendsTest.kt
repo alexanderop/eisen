@@ -43,8 +43,8 @@ class CardTrendsTest {
         }
         val card = progressCards(model.copy(state = model.state.copy(weights = weights))).byKey.getValue("weight")
         assertEquals(12, card.points.size)
-        assertEquals(83.0, card.averages.first(), .001)
-        assertEquals(94.0, card.averages.last(), .001)
+        assertEquals(83.0, requireNotNull(card.points.first().weight).average, .001)
+        assertEquals(94.0, requireNotNull(card.points.last().weight).average, .001)
         val sparse = rollingWeights(listOf(CardPoint(day.minusDays(7), 70.0), CardPoint(day, 80.0)))
         assertEquals(listOf(70.0, 80.0), sparse)
     }

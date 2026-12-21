@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -25,8 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.counted
-import io.github.alexanderop.eisen.core.formatNumber
-import io.github.alexanderop.eisen.core.roundTo
 import io.github.alexanderop.eisen.core.ui.*
 
 internal val PinOutline = pathIcon("Pin", "M7 3h10v2l-2 1v5l4 4v1H5v-1l4-4V6L7 5z", "M12 16v6")
@@ -63,6 +62,15 @@ internal fun PinButton(card: ProgressCard, cards: ProgressCards, dispatch: (Msg)
     }
 }
 
+/** A row must still make sense when large type removes its chart. */
+private fun ProgressCard.rowPeriod(): String? = when {
+    insight is TopFoods || insight is FollowThrough || insight is SetEffort -> "Last 28 days"
+    insight is BigThree || insight is RepRecords -> "All time"
+    insight is MaxHistory || group == CardGroup.LIFTS -> points.lastOrNull()?.label
+    streakHistory != null -> "This week"
+    else -> null
+}
+
 @Composable
 internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Unit, groups: List<CardGroup> = CardGroup.entries,
                       showGoal: Boolean = true) {
@@ -97,11 +105,18 @@ internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Uni
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Text(card.caption, color = EisenColors.MutedForeground,
                                         style = MaterialTheme.typography.bodyMedium)
+                                    card.rowPeriod()?.let {
+                                        Text(it, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                                    }
                                     val copies = cards.copies(card.key)
                                     if (copies > 1) Text("$copies on Today", color = EisenColors.Primary,
                                         style = MaterialTheme.typography.bodyMedium)
-                                    if (group == CardGroup.LIFTS) card.change(8)?.let {
+                                    card.week?.let { card.weekChange(it.current) }?.let {
                                         Text(it, color = card.tint(), style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                    if (group == CardGroup.LIFTS) card.change(8)?.let {
+                                        Text("$it since ${card.points.takeLast(8).first().label}",
+                                            color = card.tint(), style = MaterialTheme.typography.bodyMedium)
                                     }
                                 }
                             }
@@ -168,10 +183,10 @@ internal fun CardTitle(card: ProgressCard, small: Boolean = false) {
 }
 
 @Composable
-private fun CardValue(card: ProgressCard) {
+internal fun CardValue(card: ProgressCard) {
     val value = card.latest
     if (value == null) {
-        Text(if (card.group == CardGroup.FOOD) "No entry today" else "No entries yet", color = EisenColors.MutedForeground)
+        Text("No entries yet", color = EisenColors.MutedForeground)
         return
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), itemVerticalAlignment = Alignment.Bottom) {
@@ -186,47 +201,38 @@ private fun CardValue(card: ProgressCard) {
     }
 }
 
-/** Compare complete weeks only. Missing nutrition days must not count as zero intake. */
+/** Weekly cards explain themselves in [WeekCard]. Nutrition and weight do in [NutritionStat] and [WeightStat]. */
 private fun chartContext(card: ProgressCard, recent: List<CardPoint>): String? {
     val last = recent.lastOrNull()
-    val goal = card.goal
-    val current = card.latest
     return when {
         last?.lift != null -> last.lift.caption
         card.group == CardGroup.LIFTS -> "Log a set in a workout to see your progress."
-        card.streakHistory != null -> "Personal best · ${counted(card.streakHistory.best, "week")}"
-        card.key == "sessions" && current != null && goal != null ->
-            if (current >= goal) "Weekly goal reached" else "${counted(goal - current.toInt(), "session")} to go this week"
-        card.weekly -> {
-            val weeks = recent.dropLast(1).mapNotNull { it.value }
-            if (weeks.isEmpty()) null else {
-                val average = formatNumber(roundTo(weeks.average(), .1))
-                "$average ${card.unit} on average · ${counted(weeks.size, "full week")}"
-            }
-        }
-        card.group == CardGroup.FOOD -> {
-            val logged = recent.mapNotNull { it.value }
-            if (logged.isEmpty()) "Log food in your diary to see daily totals."
-            else "${card.reading(roundTo(logged.average(), .1))} avg · ${counted(logged.size, "day")} logged"
-        }
-        card.averages.isNotEmpty() -> "7-day average · ${card.reading(roundTo(card.averages.last(), .1))}"
-        card.key == "weight-trend" && current != null -> {
-            val first = recent.first()
-            "Trend from ${card.reading(first.value)} on ${first.label}"
-        }
-        else -> "Log a weigh-in to see your progress."
+        card.streakHistory != null -> card.streakHistory.context
+        else -> null
     }
 }
 
 @Composable
 internal fun CardChart(card: ProgressCard, count: Int) {
+    if (card.week != null) {
+        WeekCard(card, card.week)
+        return
+    }
+    if (card.nutrient != null) {
+        NutritionStat(card, count)
+        return
+    }
+    if (card.group == CardGroup.WEIGHT) {
+        WeightStat(card, count)
+        return
+    }
     val recent = card.points.takeLast(count)
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CardTitle(card)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
             CardValue(card)
-            val note = card.goal?.let { if (card.key == "sessions") (if (it == 1) "session" else "sessions") else "of $it ${card.unit}" } ?: card.change(count)
+            val note = card.goal?.let { "of $it ${card.unit}" } ?: card.change(count)
             note?.let {
                 Surface(color = card.tint().copy(alpha = .10f), shape = MaterialTheme.shapes.extraSmall) {
                     Text(it, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -251,8 +257,20 @@ internal fun CardChart(card: ProgressCard, count: Int) {
 
 @Composable
 internal fun Sparkline(card: ProgressCard, modifier: Modifier, count: Int = 8, grid: Boolean = false) {
-    val values = card.points.takeLast(count).map { it.value }
-    PlotReadings(values, card.tint(), modifier, grid, card.bars, card.goal)
+    val recent = card.points.takeLast(count)
+    val values = recent.map { it.value }
+    val present = values.filterNotNull()
+    if (present.isEmpty()) return
+    val summary = buildString {
+        append("Chart from ${recent.first().label} to ")
+        append(if (card.weekly) "this week" else recent.last().label)
+        val low = present.min()
+        val high = present.max()
+        if (low == high) append(", ${card.reading(low)}")
+        else append(", low ${card.reading(low)}, high ${card.reading(high)}")
+        if (present.size < recent.size) append(", ${recent.size - present.size} missing")
+    }
+    PlotReadings(values, card.tint(), modifier.semantics { contentDescription = summary }, grid, card.bars, card.goal)
 }
 
 @Composable

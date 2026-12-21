@@ -108,9 +108,13 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
         close()
     }
     val steps = card.key == "steps"
+    val firstWeight = card.group == CardGroup.WEIGHT && card.points.isEmpty()
+    val firstFood = card.nutrient != null && card.points.none { (it.food?.entries ?: 0) > 0 }
     val primary = when {
         steps -> if (today(model) in model.state.dailySteps) "Edit steps" else "Log steps"
         replace -> action
+        firstWeight -> "Log weight"
+        firstFood -> "Log food"
         goal != null -> if (goal.target == null) "Set lift goal" else "Edit lift goal"
         else -> null
     }
@@ -119,6 +123,10 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
         when {
             steps -> entryDay = today(model)
             replace -> pin()
+            firstWeight || firstFood -> {
+                close()
+                dispatch(if (firstWeight) Msg.Weight.Open() else Msg.Food.OpenAdd)
+            }
             goal != null -> editGoal = true
         }
     }, close, card = card, origin = origin, scroll = scroll, headerAction = {

@@ -34,7 +34,7 @@ private fun Modifier.selectablePlot(card: ProgressCard, points: List<CardPoint>,
     val point = points[index]
     return fillMaxWidth().semantics {
         contentDescription = "${card.title} history"
-        stateDescription = "${point.label}, ${card.reading(point.value)}"
+        stateDescription = "${point.label}, ${card.amountOn(point)}"
         customActions = listOfNotNull(
             if (index > 0) CustomAccessibilityAction("Previous result") { move(index - 1); true } else null,
             if (index < points.lastIndex) CustomAccessibilityAction("Next result") { move(index + 1); true } else null,

@@ -1,0 +1,39 @@
+package io.github.alexanderop.eisen.app.elm
+
+import io.github.alexanderop.eisen.feature.food.bodyIn
+import io.github.alexanderop.eisen.feature.food.bodyValue
+import io.github.alexanderop.eisen.feature.food.round1
+import java.time.LocalDate
+
+/** The three numbers a weigh-in day has, in the unit of the settings. Every weight view names the one it shows. */
+data class WeightReading(val scale: Double, val average: Double, val trend: Double)
+
+enum class WeightSeries(val label: String, val short: String) {
+    SCALE("Scale", "Scale"), AVERAGE("7-day average", "7-day avg"), TREND("Smoothed trend", "Trend");
+
+    fun of(reading: WeightReading): Double = when (this) {
+        SCALE -> reading.scale
+        AVERAGE -> reading.average
+        TREND -> reading.trend
+    }
+}
+
+/** The series a weight card is about. The other two are its context. */
+val ProgressCard.weightSeries: WeightSeries get() = if (key == "weight-trend") WeightSeries.TREND else WeightSeries.SCALE
+
+/** The last [count] weigh-in days. Six more are read so the first average has its whole week. */
+internal fun weightPoints(model: Model, count: Int): List<CardPoint> {
+    val unit = model.settings.unit
+    val days = trendToday(model).mapNotNull { day -> day.weight?.let { day to it } }.takeLast(count + 6)
+    val scale = days.map { (day, kg) -> CardPoint(LocalDate.parse(day.day), bodyValue(bodyIn(kg, unit))) }
+    val averages = rollingWeights(scale)
+    return days.mapIndexed { i, (day, kg) ->
+        scale[i].copy(weight = WeightReading(bodyValue(bodyIn(kg, unit)), round1(averages[i]), round1(bodyIn(day.trend, unit))))
+    }.takeLast(count)
+}
+
+/** "Scale · −1.5 kg since Nov 3": one series against itself, never the scale against an average. */
+fun ProgressCard.weightChange(from: CardPoint, to: CardPoint): String? {
+    if (from.date == to.date) return null
+    return change(from, to)?.let { "${weightSeries.short} · $it since ${from.label}" }
+}

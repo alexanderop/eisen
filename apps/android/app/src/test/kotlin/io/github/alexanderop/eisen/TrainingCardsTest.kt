@@ -88,7 +88,10 @@ class TrainingCardsTest {
         assertEquals(1, calendar.days.first().date.dayOfWeek.value)
         assertEquals(2, calendar.days.last().sessions)
         assertEquals(today, calendar.days.last().date.toEpochDay())
-        assertEquals(FollowThrough(1, 2, 2), all.getValue("plan-follow").insight)
+        val follow = all.getValue("plan-follow").insight as FollowThrough
+        assertEquals(1, follow.visits)
+        assertEquals(2, follow.due)
+        assertEquals(2, follow.extra)
         assertNull((cards().getValue("plan-follow").insight as FollowThrough).fraction)
     }
 

@@ -3,6 +3,7 @@ package io.github.alexanderop.eisen.app.elm
 import io.github.alexanderop.eisen.core.*
 import io.github.alexanderop.eisen.feature.workout.*
 import java.time.LocalDate
+import kotlin.math.abs
 
 /** A headline for the picker and a typed breakdown for the actual card. */
 sealed interface TrainingInsight {
@@ -25,6 +26,8 @@ data class MuscleSets(val groups: List<MuscleWork>, val report: MuscleReport) : 
 
 data class LastTrained(val groups: List<MuscleWork>, val report: MuscleReport) : TrainingInsight {
     override val headline = groups.firstOrNull { it.daysAgo != null }?.let { "${it.name} · ${it.recency}" } ?: "No sets logged"
+    val trained = groups.filter { it.daysAgo != null }
+    val never = groups.filter { it.daysAgo == null }
 }
 
 data class SetEffort(val counts: List<Int>, val total: Int) : TrainingInsight {
@@ -49,26 +52,32 @@ data class LiftTarget(val id: String, override val subject: String, val target: 
     override val headline = target?.let { "${it.percent} · ${it.title}" } ?: "Set a goal"
 }
 
-data class WorkoutDuration(override val subject: String, val sessions: List<CardPoint>) : TrainingInsight {
-    private val minutes = sessions.mapNotNull { it.value?.toLong() }.sorted()
-    val median = if (minutes.isEmpty()) null else
-        (minutes[(minutes.size - 1) / 2] + minutes[minutes.size / 2]) / 2.0
-    val range = when {
-        minutes.isEmpty() -> "No timed workouts yet"
-        minutes.first() == minutes.last() -> counted(minutes.size, "workout")
-        else -> "${minutes.first()}–${minutes.last()} min · ${counted(minutes.size, "workout")}"
-    }
-    override val headline = median?.let { "${formatNumber(it)} min median" } ?: range
-}
-
-data class ActiveDays(val days: List<RecapDay>) : TrainingInsight {
+/**
+ * Four calendar weeks up to today. [previous] holds the same weekdays of the four weeks before, or null until the log
+ * covers them, because days before the first session would read as rest. [unlocks] says when it will.
+ */
+data class ActiveDays(val days: List<RecapDay>, val previous: List<RecapDay>? = null, val unlocks: LocalDate? = null) : TrainingInsight {
     val active = days.count { it.sessions > 0 }
+    val before = previous?.count { it.sessions > 0 }
+    val change = before?.let { active - it }
+    val comparison get() = when {
+        change == null -> unlocks?.let { "Comparison starts ${planDayLabel(it.toEpochDay())}" }
+        change == 0 -> "Same as the 4 weeks before"
+        else -> (if (change > 0) "+" else "−") + counted(abs(change), "day") + " vs the 4 weeks before"
+    }
     override val headline = counted(active, "active day") + " · 4 weeks"
 }
 
-data class FollowThrough(val visits: Int, val due: Int, val extra: Int) : TrainingInsight {
-    val fraction = if (due == 0) null else visits.toFloat() / due
-    override val headline = if (due == 0) "No visits due" else "$visits of $due completed"
+private fun activeDays(model: Model, days: List<RecapDay>): ActiveDays {
+    val today = planningToday(model)
+    val start = firstOfWeek(model) - 21
+    fun during(span: LongRange) = days.filter { it.date.toEpochDay() in span }
+    val first = trainingTimes(model.state).filter { it <= model.now }.minOrNull()?.let(model::epochDay)
+    val current = during(start..today)
+    // The current weeks end mid-week, so the earlier ones stop on the same weekday.
+    if (first == null || first <= start - 28) return ActiveDays(current, first?.let { during(start - 28..today - 28) })
+    val monday = first + (8 - LocalDate.ofEpochDay(first).dayOfWeek.value) % 7
+    return ActiveDays(current, unlocks = LocalDate.ofEpochDay(monday + 49))
 }
 
 private data class Work(val id: String, val kg: Double, val reps: List<Int>)
@@ -96,20 +105,6 @@ private fun comparisons(model: Model, history: List<Workout>): Map<String, LoadM
         }
     }
     return matches
-}
-
-private fun followThrough(model: Model, days: List<RecapDay>): FollowThrough {
-    val today = planningToday(model)
-    val minute = localMinute(model)
-    val visits = if (model.state.plan.isEmpty()) emptyList() else (0..3).flatMap { week ->
-        plannedWeek(model, today - 27 + week * 7).flatMap { it.visits }
-    }
-    val due = visits.filter { visit ->
-        val entry = visit.occurrence.entry
-        !entry.skipped && (visit.done || entry.day < today || (entry.minute ?: 1440) <= minute)
-    }
-    val completed = due.count { it.done }
-    return FollowThrough(completed, due.size, (days.takeLast(28).sumOf { it.sessions } - completed).coerceAtLeast(0))
 }
 
 internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCard> {
@@ -175,7 +170,6 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
     val timed = history.filter { it.finishedAt != null && it.finishedAt > it.startedAt && it.finishedAt <= model.now }
     val routines = (model.state.routines.map { it.id to it.name } + history.map { it.routineId to it.name }).distinctBy { it.first }
     val byRoutine = timed.groupBy { it.routineId }
-    val calendarStart = firstOfWeek(model) - 21
     return buildList {
         fun addCard(key: String, title: String, description: String, insight: TrainingInsight, group: CardGroup = CardGroup.TRAINING) {
             val points = (insight as? WorkoutDuration)?.sessions.orEmpty()
@@ -200,16 +194,21 @@ internal fun trainingCards(model: Model, days: List<RecapDay>): List<ProgressCar
                 LiftTarget(exercise.id, exercise.name, liftGoalCard(model, exercise.id),
                     model.state.liftGoals[exercise.id], model.settings.unit))
         }
-        fun duration(key: String, label: String, workouts: List<Workout>) {
-            val points = workouts.takeLast(8).map { CardPoint(LocalDate.ofEpochDay(model.epochDay(it.startedAt)), durationMinutes(it)?.toDouble()) }
-            addCard(key, "Workout duration", "Median time for up to 8 recent completed strength workouts with a recorded duration.",
-                WorkoutDuration(label, points), CardGroup.ACTIVITY)
+        fun recent(workouts: List<Workout>?) = workouts.orEmpty().takeLast(8)
+        val compared = routines.mapNotNull { (id, name) ->
+            val minutes = recent(byRoutine[id]).mapNotNull(::durationMinutes)
+            if (minutes.isEmpty()) null else RoutineDuration(id, name, DurationStats(minutes))
+        }.sortedByDescending { it.stats.median }
+        fun duration(key: String, label: String, id: String?, workouts: List<Workout>?) {
+            val points = recent(workouts).map { CardPoint(LocalDate.ofEpochDay(model.epochDay(it.startedAt)), durationMinutes(it)?.toDouble()) }
+            addCard(key, "Workout duration", "Up to 8 recent completed strength workouts with a recorded duration. The typical range is the middle half of them and needs 4.",
+                WorkoutDuration(label, points, id, compared), CardGroup.ACTIVITY)
         }
-        duration("duration", "All routines", timed)
-        for ((id, name) in routines) duration("duration:$id", name, byRoutine[id].orEmpty())
-        addCard("active-days", "Active days", "Monday to Sunday, including this week. Multiple sessions on a day count once. Today is outlined.",
-            ActiveDays(days.takeLastWhile { it.date.toEpochDay() >= calendarStart }), CardGroup.ACTIVITY)
-        addCard("plan-follow", "Plan follow-through", "Planned visits due in the last 28 days. Flexible visits count at day’s end or on completion. Skipped and future visits are excluded.",
-            followThrough(model, days), CardGroup.ACTIVITY)
+        duration("duration", "All routines", null, timed)
+        for ((id, name) in routines) duration("duration:$id", name, id, byRoutine[id])
+        addCard("active-days", "Active days", "Monday to Sunday, including this week. Multiple sessions on a day count once. The comparison stops on the same weekday four weeks earlier.",
+            activeDays(model, days), CardGroup.ACTIVITY)
+        addCard("plan-follow", "Plan follow-through", "Planned visits due in the last 28 days. Flexible visits count at day’s end or on completion. Skipped and future visits are excluded. Extra sessions never raise the score.",
+            followThrough(model), CardGroup.ACTIVITY)
     }
 }

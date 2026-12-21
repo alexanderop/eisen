@@ -40,6 +40,13 @@ data class StrengthProfile(val lifts: List<LiftTrend>, val sampleSize: Int?, val
             else "${first.exercise.name} ranks higher than ${last.exercise.name}"
     }
     val changing = lifts.filter { it.change != null }.sortedByDescending { it.change }
+    val byChange get() = changing + lifts.filter { it.change == null }
+
+    /** The biggest gains, with the last place kept for the biggest drop so a short list never hides one. */
+    fun topChanges(count: Int): List<LiftTrend> {
+        val worst = changing.lastOrNull()?.takeIf { (it.change ?: 0) < 0 }
+        return if (changing.size <= count || worst == null) changing.take(count) else changing.take(count - 1) + worst
+    }
     override val headline get() = comparison ?: changing.firstOrNull()?.let { "${it.exercise.name} · ${it.delta}" }
         ?: if (lifts.isEmpty()) "Log a weighted set of 1–10 reps" else counted(lifts.size, "recent lift")
 }

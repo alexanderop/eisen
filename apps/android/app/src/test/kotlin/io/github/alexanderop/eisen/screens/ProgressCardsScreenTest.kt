@@ -25,6 +25,25 @@ class ProgressCardsScreenTest {
         has("Pin Weight trend to Today", "Pin Carbs to Today", "Pin Fat to Today")
     }
 
+    @Test fun emptyCardsOpenTheUsualEditorsWithoutSavingOnCancel() = with(app.screen) {
+        tab("Progress")
+        tap("Pin Weight trend to Today")
+        tap("Pin Protein to Today")
+        tab("Today")
+        tap("Weight trend")
+        tap("Log weight")
+        has("Save 80 kg")
+        back()
+        tap("Weight trend")
+        has("Log weight")
+        tap("Close")
+        tap("Protein")
+        tap("Log food")
+        has("Add food", "Search foods")
+        back()
+        assertEquals(listOf("weight-trend", "protein"), persistedState().todayCards)
+    }
+
     @Test fun addReorderCancelAndRemoveEveryCard() = with(app.screen) {
         inView("Add a card", "Start workout")
         gone("At a glance", "Customize")
@@ -201,6 +220,8 @@ class ProgressCardsScreenTest {
         tap("Unpin Weekly goal from Today")
         tap("Body")
         tap("Pin Calories to Today")
+        has("Unpin Calories from Today")
+        gone("Undo")
         tab("Today")
         tap("Calories")
         has("Daily energy intake", "No entry today")

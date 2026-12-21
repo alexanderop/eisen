@@ -94,20 +94,21 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
                 if (msg.key == null || io.github.alexanderop.eisen.feature.progress.competitionSample(msg.key) != null)
                     it.copy(strengthReference = msg.key) else it
             }.only()
-            is Msg.Home.SetCards -> model.withState {
+            is Msg.Home.SetCards -> editToday(model) {
                 if (it.todayLayout == null) it.copy(todayCards = cleanTodayCards(msg.keys)) else it
-            }.only()
+            }
             is Msg.Home.Template -> model.withState { state ->
                 val name = msg.name.trim().take(32)
                 if (name.isEmpty() || (msg.layout != null && TodayPreset.entries.any { it.label.equals(name, true) })) state
                 else state.copy(todayPresets = if (msg.layout == null) state.todayPresets - name
                     else state.todayPresets + (name to msg.layout.cleaned()))
             }.only()
-            is Msg.Home.SetLayout -> model.withState {
+            is Msg.Home.SetLayout -> editToday(model) {
                 val layout = msg.layout.cleaned()
                 it.copy(todayLayout = layout, todayCards = null, morningWeighIn = layout.hasWeighIn,
                     todayPresets = msg.presets?.cleanLayouts() ?: it.todayPresets)
-            }.only()
+            }
+            Msg.Home.UndoUnpin -> undoUnpin(model)
             is Msg.Home.Preferences -> model.withState {
                 val layout = it.todayLayout?.withWeighIn(msg.weighIn)
                 it.copy(greetingName = msg.name.trim().take(24), morningWeighIn = msg.weighIn, todayLayout = layout)
@@ -166,8 +167,8 @@ const val DISCARD_UNDO_MS = 6_000L
  * What every change brings along, decided once here instead of in each branch: the file is written
  * when the saved state changed, Health Connect follows the history, the widget and the shortcuts
  * follow when what they show changed, the "Workout discarded" snackbar goes once the discard
- * can no longer be undone, and what lies over the workout goes once it no longer belongs to it
- * (see [fitting]).
+ * can no longer be undone, the Undo of an unpin goes with the next edit of Today, and what lies over
+ * the workout goes once it no longer belongs to it (see [fitting]).
  */
 private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpoch?): Next {
     // The workout belongs to the session. Nothing else may put a different one on disk.
@@ -213,6 +214,9 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpo
     if (before.session is Session.Discarded && model.session !is Session.Discarded) {
         extra += Cmd.Ui(UiEvent.DismissSnackbar(DISCARD_SNACKBAR))
     }
+    // Today changed since the unpin (or a backup replaced it): the old page must not come back over it.
+    if (model.undo.unpinned?.after?.let { it != model.state.todayPins() } == true) model = model.undo { it.copy(unpinned = null) }
+    if (before.undo.unpinned != null && model.undo.unpinned == null) extra += Cmd.Ui(UiEvent.DismissSnackbar(TODAY_SNACKBAR))
     if (model.state.pendingNutrition.isNotEmpty() && (model.state.foodLog !== before.state.foodLog || !model.health.enabled)) {
         val ids = if (model.health.enabled) model.state.foodLog.mapTo(mutableSetOf()) { it.id } else emptySet()
         model = model.withState { it.copy(pendingNutrition = it.pendingNutrition.intersect(ids)) }
