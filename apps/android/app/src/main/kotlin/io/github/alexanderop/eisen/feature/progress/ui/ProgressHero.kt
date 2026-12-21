@@ -107,7 +107,7 @@ internal fun ProgressHero(model: Model, week: ProgressWeek, show: (String) -> Un
                             .background(if (num > 0) EisenColors.Primary else Color(0x24ffffff), CircleShape),
                             contentAlignment = Alignment.Center) {
                             if (num > 0) Icon(Icons.Check, null, Modifier.size(17.dp), tint = EisenColors.OnPrimary)
-                            else Text(day.dayOfMonth.toString(), fontSize = if (largeText()) 10.sp else 13.sp,
+                            else Text(day.dayOfMonth.toString(), fontSize = if (largeText()) 10.sp else 13.sp, lineHeight = if (largeText()) 12.sp else 16.sp,
                                 maxLines = 1, color = if (planned) color else EisenColors.Foreground)
                         }
                     }

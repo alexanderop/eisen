@@ -194,7 +194,7 @@ enum class DishFailure { NO_APP, UNREADABLE, MODEL }
  *               │                                                              │ DishFailed(why),     the plate, closed
  *               └──── RetryPhoto (Found, NothingFound, Failed) ◀── Failed(why) ┘ also from Waiting    SearchDish(name): the
  *                                                                                                     same, and the search
- *   CloseSheet, Back: from each step, closed. An answer that comes when none is awaited changes nothing.   holds that name
+ *   CloseSheet and Back restore the originating form or close the reader. An answer that comes when none is awaited changes nothing.   holds that name
  */
 sealed interface DishStep {
     data object Choose : DishStep
@@ -221,6 +221,14 @@ enum class PhotoSource { CAMERA, PICKER }
 /** Why a photo gave nothing to read: no camera app on the phone, or a photo that could not be opened or read. */
 enum class PhotoFailure { NO_APP, UNREADABLE }
 
+@kotlinx.serialization.Serializable
+data class NutritionDraft(
+    val kcal: Double, val protein: Double, val carbs: Double, val fat: Double, val serving: Double,
+    val previous: LabelReading? = null,
+) {
+    val filled get() = previous != null || listOf(kcal, protein, carbs, fat, serving).any { it != 0.0 }
+}
+
 /**
  * A photo of a nutrition table, read on the phone and thrown away. Nothing is kept or sent, and nothing is saved or
  * logged until the lifter saves the form it fills. [labelAfter] (UpdateLabel.kt) is the one place it changes.
@@ -236,17 +244,9 @@ enum class PhotoFailure { NO_APP, UNREADABLE }
  *                 │ RetryPhoto       ┌─────────────┐ ◀────────────────────────────────────┘
  *                 └───────────────── │ Failed(why) │
  *                                    └─────────────┘
- *   TypeItIn (NothingFound, Failed): the form, as it began. CloseSheet, Back: from each step, closed.
- *   A photo, an answer or a failure that comes when no photo is awaited changes nothing. After a restart the flow is gone.
+ *   TypeItIn (NothingFound, Failed): the form, as it began. CloseSheet and Back restore the originating form or close the reader.
+ *   A photo, an answer or a failure that comes when no photo is awaited changes nothing. PendingPhoto retains the draft while the picker is open.
  */
-@kotlinx.serialization.Serializable
-data class NutritionDraft(
-    val kcal: Double, val protein: Double, val carbs: Double, val fat: Double, val serving: Double,
-    val previous: LabelReading? = null,
-) {
-    val filled get() = previous != null || listOf(kcal, protein, carbs, fat, serving).any { it != 0.0 }
-}
-
 sealed interface LabelStep {
     data class Review(val draft: NutritionDraft, val result: LabelReading) : LabelStep
     data object Choose : LabelStep

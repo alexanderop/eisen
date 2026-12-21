@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -405,8 +406,8 @@ private fun DestinationBar(model: Model, selected: Tab, stacked: Boolean, dispat
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center,
                             ) {
-                                if (current) Icon(item.icon, null, tint = EisenColors.Primary)
                                 Text(item.label, style = MaterialTheme.typography.labelLarge,
+                                    textDecoration = if (current) TextDecoration.Underline else null,
                                     color = if (current) EisenColors.Primary else EisenColors.Foreground)
                             }
                         }

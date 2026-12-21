@@ -175,7 +175,7 @@ private fun FinishWeek(model: Model, next: PlannedVisit?) {
                 Box(Modifier.size(32.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
                     if (day in days) Icon(Icons.Check, "${date.dayOfWeek} trained", Modifier.size(17.dp),
                         tint = if (day == today) EisenColors.OnPrimary else EisenColors.Primary)
-                    else Text(date.dayOfMonth.toString(), fontSize = if (largeText()) 9.sp else 13.sp,
+                    else Text(date.dayOfMonth.toString(), fontSize = if (largeText()) 9.sp else 13.sp, lineHeight = if (largeText()) 12.sp else 16.sp,
                         color = if (day == today) EisenColors.OnPrimary else EisenColors.Foreground)
                 }
                 Text(date.dayOfWeek.name.take(1), fontSize = 12.sp, fontWeight = FontWeight.Bold,
