@@ -650,7 +650,25 @@ $(echo "$ignored" | cut -c1-160)"
       logger_pid=$!
       trap 'kill "$logger_pid" 2>/dev/null || true; wait "$logger_pid" 2>/dev/null || true' EXIT
     fi
-    "$ADB" shell am start -n $PKG/.MainActivity > /dev/null
+    "$ADB" shell am start -W -n $PKG/.MainActivity > /dev/null || fail "could not start Eisen"
+    # On a cold Android 17 boot the accessibility tree can show Today while System UI still
+    # receives touches. Build 118 sent Start workout to NotificationShade. Check the input
+    # windows before starting the journey, without ever replaying a tap.
+    if [ "$AVD" = eisen-smoke ]; then
+      ready_by=$((SECONDS + 90))
+      while :; do
+        diagnostic shell dumpsys window > "$run/start-window.txt" || fail "cannot read window focus"
+        diagnostic shell dumpsys input > "$run/start-input.txt" || fail "cannot read input windows"
+        if grep -F 'mCurrentFocus=' "$run/start-window.txt" | grep -Fq "$PKG/" &&
+           grep -Fq "$PKG/" "$run/start-input.txt" &&
+           ! grep -F 'NotificationShade' "$run/start-input.txt" | grep -F 'touchableRegion=' |
+             grep -Evq 'NOT_VISIBLE|NOT_TOUCHABLE|visible=false|touchableRegion=(<empty>|\[empty\])'; then
+          break
+        fi
+        [ "$SECONDS" -lt "$ready_by" ] || fail "Eisen did not take input after unlocking"
+        sleep 1
+      done
+    fi
     # Every step reads the screen itself: this run also sends input the kept read does not know of.
     go() { touched; "$self" "$@" || fail "$*"; }
     pids=""

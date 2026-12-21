@@ -20,6 +20,16 @@ case "$*" in
     echo 'List of devices attached'
     if [ ! -e disconnected ]; then echo 'emulator-5558 device'; fi ;;
   'shell getprop sys.boot_completed') echo 1 ;;
+  'shell dumpsys window') echo 'mCurrentFocus=Window{123 u0 io.github.alexanderop.eisen/.MainActivity}' ;;
+  'shell dumpsys input')
+    echo "name='123 io.github.alexanderop.eisen/.MainActivity', inputConfig=0"
+    if [ ! -e shade ]; then
+      echo "name='cb22d0f NotificationShade', inputConfig=TRUSTED_OVERLAY, touchableRegion=[0,0][1080,2400]"
+      touch shade
+    else
+      echo "name='cb22d0f NotificationShade', inputConfig=NOT_VISIBLE | NOT_TOUCHABLE"
+      touch ready
+    fi ;;
   'emu avd name') echo eisen-smoke ;;
   'shell sha256sum '*) shasum -a 256 eisen.apk ;;
   'shell logcat -v threadtime') echo 'before device loss' ;;
@@ -41,6 +51,7 @@ if ! grep -q 'release-smoke: FAILED' result || ! grep -q 'disconnected during th
   exit 1
 fi
 test -e disconnected
+test -e ready || { echo "The journey began while NotificationShade could still intercept input" >&2; exit 1; }
 test ! -e waited-for-missing-device
 grep -q 'before device loss' verify/android/*-release-eisen-smoke/logcat-live.txt
 test ! -d verify/android/.state-eisen-smoke
