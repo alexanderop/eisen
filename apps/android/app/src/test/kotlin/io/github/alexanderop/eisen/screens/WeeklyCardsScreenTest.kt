@@ -48,6 +48,10 @@ class WeeklyCardsScreenTest {
         gone(change)
         tap("Volume lifted")
         has("This week so far", change, "15,063 kg then · The same weekdays are compared.")
+        tap(Regex("Show all [0-9]+ changes"))
+        has("Show fewer changes")
+        tap("Show fewer changes")
+        gone("Show fewer changes")
     }
 
     @Test fun aWeekOpensItsLiftsSetsAndSessionsAndReturnsToTheCard() = with(app.screen) {

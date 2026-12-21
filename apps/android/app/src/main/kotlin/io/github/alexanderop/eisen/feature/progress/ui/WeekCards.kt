@@ -159,11 +159,17 @@ internal fun WeekHeadline(card: ProgressCard, week: WeekReading) {
 internal fun WeekBreakdown(card: ProgressCard, analysis: WeekAnalysis, week: WeekReading) {
     if (week.value == null) return
     val metric = analysis.metric
-    val drivers = remember(analysis, week) { analysis.drivers(week).take(TOP_DRIVERS) }
+    val drivers = remember(analysis, week) { analysis.drivers(week) }
     if (drivers.isNotEmpty()) {
         WeekSection("What changed")
         Muted("Compared with ${week.comparison?.label}")
-        for (driver in drivers) PairLine(driver.label, "${card.reading(driver.before)} → ${card.reading(driver.now)}", card.signed(driver.delta))
+        var showAll by rememberSaveable(week.start) { mutableStateOf(false) }
+        for (driver in if (showAll) drivers else drivers.take(TOP_DRIVERS)) {
+            PairLine(driver.label, "${card.reading(driver.before)} → ${card.reading(driver.now)}", card.signed(driver.delta))
+        }
+        if (drivers.size > TOP_DRIVERS) TextButton(onClick = { showAll = !showAll }) {
+            Text(if (showAll) "Show fewer changes" else "Show all ${drivers.size} changes")
+        }
     }
     WeekSection(if (metric == WeekMetric.RUNNING) "Runs" else "What counted")
     var split by rememberSaveable { mutableStateOf(metric.splits.first()) }
