@@ -32,6 +32,32 @@ with tempfile.TemporaryDirectory(prefix="Android SDK ") as sdk:
             raise SystemExit(f"Android APK workflow no longer installs {package}")
 
 
+# Exercise the Linux launch arguments without booting an emulator.
+with tempfile.TemporaryDirectory() as directory:
+    work = Path(directory)
+    for name, body in {
+        "bin/uname": 'case "$1" in -m) echo x86_64 ;; *) echo Linux ;; esac',
+        "platform-tools/adb": 'case "$*" in *sys.boot_completed*) echo 1 ;; *abilist*) echo arm64-v8a ;; esac',
+        "cmdline-tools/latest/bin/avdmanager": "exit 0",
+        "emulator/emulator": 'echo "$@" > "$ANDROID_HOME/launch"',
+        ".claude/skills/verify-eisen/bin/eisenctl": 'for i in {1..100}; do test -s "$ANDROID_HOME/launch" && exit 0; sleep .01; done; exit 1',
+    }.items():
+        tool = work / name
+        tool.parent.mkdir(parents=True, exist_ok=True)
+        tool.write_text("#!/bin/bash\n" + body + "\n")
+        tool.chmod(0o755)
+    runner = work / "bin/smoke-apk"
+    runner.write_bytes((root / "bin/smoke-apk").read_bytes())
+    for api, backend in [("36", "lavapipe"), ("37.2", "swiftshader")]:
+        env = dict(os.environ, PATH=f"{work}/bin:{os.environ['PATH']}", ANDROID_HOME=str(work), EISEN_IMAGE_API=api)
+        subprocess.run(["bash", runner, "bin/smoke-apk"], env=env, check=True, stdout=subprocess.DEVNULL)
+        launch = work / "launch"
+        args = shlex.split(launch.read_text())
+        launch.unlink()
+        if args[args.index("-gpu") + 1] != backend:
+            raise SystemExit(f"Expected {backend} for Linux API {api}")
+
+
 def shell(yaml, step):
     body = yaml.split(f"      - name: {step}\n", 1)[1].split("\n      - name:", 1)[0]
     return textwrap.dedent(body.split("        run: |\n", 1)[1])
