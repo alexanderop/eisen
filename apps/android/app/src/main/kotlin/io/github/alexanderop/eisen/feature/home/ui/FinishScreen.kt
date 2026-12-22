@@ -53,6 +53,8 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 18.dp)) {
+                val activity = recap.calorieSession as? CalorieSession.Activity
+                HeartChart(recap.workout?.heart ?: activity?.let { owner -> model.state.activitySessions.find { it.id == owner.id }?.heart })
                 EisenCard(Modifier.fillMaxWidth(), onClick = { panel = Panel.DETAILS }) {
                     Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {

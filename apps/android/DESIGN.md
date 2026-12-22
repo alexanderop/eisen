@@ -303,3 +303,16 @@ for any cardio, one fixed activity or a shortlist, and an optional duration. Add
 Choose activity on Today or in the planner resolves only that date. Decide later reopens the choice.
 An unspecified duration opens the normal editable 30-minute activity draft. Boxing selected as cardio counts
 towards cardio minutes. Ordinary boxing logs keep their original classification.
+
+### Record workout heart rate
+
+In Settings → Training → Heart rate monitor, Find monitor requests Nearby devices only on demand.
+Choose a broadcasting device by name and address suffix. Selection is immediate and local to the phone.
+Back stops discovery. Forget monitor stops collection without deleting saved sessions. Training works
+without permission, and a lost signal replaces the reading while the connection retries.
+
+The live header keeps the main clock visible. In the result or History, tap the heart rate summary to
+inspect readings by elapsed second. The slider follows time so missing readings remain selectable gaps.
+Rest is grey and named in the readout. Zones use the maximum selected when recording began.
+Today keeps its existing resume and recap actions. A separate pulse card would repeat a reading without
+its work or rest context.

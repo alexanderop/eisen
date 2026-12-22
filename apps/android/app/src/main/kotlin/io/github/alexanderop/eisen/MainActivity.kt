@@ -7,6 +7,9 @@ import io.github.alexanderop.eisen.feature.shell.ui.TodayPage
 import io.github.alexanderop.eisen.feature.workout.ui.LiveTrainingScreen
 import io.github.alexanderop.eisen.feature.workout.ui.ActivitySheet
 import androidx.compose.foundation.layout.Row
+import io.github.alexanderop.eisen.app.elm.timerRun
+import io.github.alexanderop.eisen.core.ui.HeartTrend
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -294,21 +297,21 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     val timer = model.timer
     if (timer != null) {
         ShowOverLockScreen()
-        TimerOverlay(timer, model.state, model.now, dispatch)
+        WithHeart(model, timer is io.github.alexanderop.eisen.app.elm.TimerState.Running) { TimerOverlay(timer, model.state, model.now, dispatch) }
         return
     }
 
     val live = model.state.liveTraining
     if (live != null && !live.reviewing && !model.liveMinimised) {
         ShowOverLockScreen()
-        LiveTrainingScreen(model, live, dispatch)
+        WithHeart(model) { LiveTrainingScreen(model, live, dispatch) }
         return
     }
 
     if (showsWorkout(model)) {
         ShowOverLockScreen()
         Box(Modifier.fillMaxSize()) {
-            WorkoutScreen(model, dispatch, selectedExercise) { selectedExercise = it }
+            WithHeart(model) { WorkoutScreen(model, dispatch, selectedExercise) { selectedExercise = it } }
             SnackbarHost(Eisen.snackbars.host, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
         }
         return
@@ -617,5 +620,27 @@ private fun ShowOverLockScreen() {
     DisposableEffect(activity) {
         activity.setShowWhenLocked(true)
         onDispose { activity.setShowWhenLocked(false) }
+    }
+}
+
+@Composable
+private fun WithHeart(model: Model, running: Boolean = true, content: @Composable () -> Unit) {
+    val heart = model.heart
+    if (!running || heart.monitor == null) return content()
+    Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val bpm = heart.bpm
+        val label = if (bpm == null) heart.status ?: "Connecting…"
+            else "$bpm bpm" + (heart.maximum?.let { " · Zone ${io.github.alexanderop.eisen.core.zone(bpm, it)}" } ?: "")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            androidx.compose.material3.Text("♥ $label", style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                color = io.github.alexanderop.eisen.core.ui.EisenColors.Primary, modifier = Modifier.weight(1f, fill = false))
+            val trace = when {
+                model.timerRun != null -> model.timerRun?.heart
+                model.state.liveTraining != null -> heart.activity ?: model.state.liveTraining?.heart
+                else -> heart.lift ?: model.state.active?.heart
+            }
+            if (bpm != null && trace != null) HeartTrend(trace)
+        }
+        Box(Modifier.weight(1f)) { content() }
     }
 }

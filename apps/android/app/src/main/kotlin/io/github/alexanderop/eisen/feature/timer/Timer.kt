@@ -428,6 +428,7 @@ data class TimerSession(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val combos: Int? = null,
     /** What the lifter did to the timer: jump rope, cross trainer, ... Left out of the file when not said. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) @Serializable(with = ActivityOrNone::class) val activity: Activity? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
 )
 
 /**
@@ -520,6 +521,7 @@ data class TimerRun(
     /** Picks the combinations of a boxing run, so a reload calls the same ones. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val seed: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val epoch: TimerEpoch? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
 )
 
 /** Shift both ends of a pause together. Small sampling jitter must not cause a write on every tick. */
@@ -575,6 +577,7 @@ fun timerSession(run: TimerRun, now: Long, finished: Boolean): TimerSession? {
     val seconds = if (cap != null && view.elapsed < cap * SECOND) minOf(rounded, cap - 1) else rounded
     return TimerSession(
         id = run.id,
+        heart = run.heart,
         name = run.name,
         config = run.config,
         startedAt = run.startedAt,

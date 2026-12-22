@@ -356,6 +356,7 @@ internal fun data(msg: Msg.Data, model: Model, env: Env): Next = when (msg) {
     Msg.Data.Reset -> {
         val (stopped, cmds) = stopRest(model)
         stopped.nav { it.copy(workoutOpen = false, routine = null, draftRoutine = null, pickingFirst = false) }.copy(
+            heart = Heart(),
             state = freshState(model.state.settings.unit),
             session = Session.Idle,
             lastChanges = null,

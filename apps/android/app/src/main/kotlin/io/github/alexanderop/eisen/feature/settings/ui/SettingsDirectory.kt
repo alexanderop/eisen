@@ -44,6 +44,7 @@ internal enum class Entry(val title: String, private val group: Group, terms: St
         "After missed reps" to "miss",
         "Full-screen rest timer" to "full screen",
         "Sound when rest ends" to "audio alert"),
+    HEART("Heart rate monitor", Group.TRAINING, "bluetooth strap sensor pulse garmin polar bpm zones"),
     VOICE("Timer voice", Group.TRAINING, "intervals audio sound announcements countdown",
         "Time left, every" to "minutes",
         "Halfway" to "half",

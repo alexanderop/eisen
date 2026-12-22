@@ -38,6 +38,7 @@ data class ActivitySession(
     /** Explicit provenance. A matching display name by itself does not complete a planned routine. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val routineSource: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val calories: WorkoutCalories? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
 )
 
 fun validActivityName(name: String): Boolean =

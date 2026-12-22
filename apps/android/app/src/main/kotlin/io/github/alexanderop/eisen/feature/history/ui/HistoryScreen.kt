@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
+import io.github.alexanderop.eisen.core.ui.HeartChart
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.RecordMark
 import io.github.alexanderop.eisen.feature.workout.withSetWeight
@@ -383,6 +384,7 @@ private fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, c
                             block.metrics.sets.forEach { Text(it.summary(model.state.settings.unit), color = EisenColors.MutedForeground) }
                             if (block.metrics.notes.isNotBlank()) Text(block.metrics.notes, color = EisenColors.MutedForeground)
                         }
+                        HeartChart(session.heart)
                         calories(CalorieSession.Activity(session.id))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { dispatch(Msg.Activities.Repeat(session.id)) }) { Text("Repeat") }
@@ -530,6 +532,7 @@ private fun TimerRowContent(session: TimerSession, record: Boolean, onDelete: ()
             }
             val line = listOfNotNull(activityNote(session), formatDate(session.startedAt), sessionLine(session)).joinToString(" · ")
             Text(line, fontSize = 13.sp, color = EisenColors.MutedForeground)
+            HeartChart(session.heart)
             val outcome = timerOutcome(session)
             if (outcome != TimerOutcome.COMPLETED) {
                 Text(OUTCOME_LABELS.getValue(outcome), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EisenColors.Warn)
@@ -580,6 +583,7 @@ private fun WorkoutCard(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     HistoryCard {
+        HeartChart(workout.heart)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(workout.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })

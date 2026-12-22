@@ -20,6 +20,12 @@ import org.junit.Assert.assertTrue
  * Each one stands for a kind of bug the app had, not for one case of it.
  */
 val STATE_RULES: Map<String, (Step, Msg, Step) -> Unit> = mapOf(
+    "a heart reading belongs to active training" to { _, _, after ->
+        val model = after.model
+        if (!model.recordHeart || model.heart.monitor == null) assertEquals(null, model.heart.bpm)
+        if (model.state.active == null) assertEquals(null, model.heart.lift)
+        if (model.state.liveTraining == null) assertEquals(null, model.heart.activity)
+    },
     // A lift's next weight is what its routine or the shared progress says. A copy in a plan went stale: a planned
     // workout started at the same weight every week.
     "a workout starts at the weight the lifter is at" to { before, msg, after ->

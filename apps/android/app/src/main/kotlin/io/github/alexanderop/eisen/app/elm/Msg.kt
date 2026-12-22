@@ -32,6 +32,15 @@ import io.github.alexanderop.eisen.feature.workout.Workout as FinishedWorkout
  * A Msg that makes no sense in the current model (an index that is gone, a second Undo) changes nothing.
  */
 sealed interface Msg {
+    sealed interface HeartRate : Msg {
+        data object Scan : HeartRate
+        data class Found(val device: Monitor) : HeartRate
+        data class Select(val device: Monitor?) : HeartRate
+        data class Status(val text: String?) : HeartRate
+        data class Maximum(val value: Int?) : HeartRate
+        data class Reading(val bpm: Int) : HeartRate
+    }
+
     sealed interface Live : Msg {
         data object Minimise : Live
         data object Return : Live

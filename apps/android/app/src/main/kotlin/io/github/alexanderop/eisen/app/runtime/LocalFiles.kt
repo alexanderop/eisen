@@ -76,6 +76,7 @@ internal class LocalFiles(private val directory: File) {
     }
 
     fun timer() = file(RUN).readIfPresent()?.let { StateJson.decodeFromString(TimerRun.serializer(), it) }
+        ?.let { run -> run.copy(heart = run.heart?.takeIf { it.points.isNotEmpty() && it.valid() }) }
     fun drafts() = file(DRAFT).readIfPresent()?.let(::decodeDrafts).orEmpty()
     fun plate() = file(PLATE).readIfPresent()?.let(::decodePlate).orEmpty()
 

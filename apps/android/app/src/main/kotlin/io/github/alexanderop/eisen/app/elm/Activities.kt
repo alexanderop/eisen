@@ -112,6 +112,7 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
             val session = ActivitySession(
                 env.newId(), draft.startedAt ?: env.now, routine,
                 startedAt = draft.startedAt, finishedAt = draft.finishedAt, routineSource = draft.routineSource ?: name,
+                heart = live?.heart,
                 calories = draft.calories?.copy(day = localDay(env.now, env.zone)),
             )
             if (state.activitySessions.any { it.id == session.id }) return model.only()

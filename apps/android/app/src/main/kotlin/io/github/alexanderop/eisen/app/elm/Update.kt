@@ -41,7 +41,12 @@ private fun Model.alignTimer(env: Env): Model {
 fun update(msg: Msg, model: Model, env: Env): Next {
     val training = model.alignTraining(env.epoch, env.now)
     val aligned = training.alignTimer(env)
-    val (next, commands) = reduce(msg, aligned, env)
+    val ready = when (msg) {
+        is Msg.Workout, is Msg.Activities, is Msg.Data -> aligned.flushHeart()
+        is Msg.Live -> if (msg == Msg.Live.Tick) aligned else aligned.flushHeart()
+        else -> aligned
+    }
+    val (next, commands) = reduce(msg, ready, env)
     if (aligned === model) return follow(model, next, commands, env.epoch)
 
     // Audio is already relative. Update retained deadlines and notices unless the action replaced them.
@@ -66,6 +71,7 @@ fun update(msg: Msg, model: Model, env: Env): Next {
 
 private fun reduce(msg: Msg, model: Model, env: Env): Next {
     val (next, cmds) = when (msg) {
+        is Msg.HeartRate -> model.heartUpdate(msg, env.now)
         is Msg.Live -> liveUpdate(msg, model, env)
         is Msg.Activities -> activities(msg, model, env)
         is Msg.Planning -> planning(msg, model, env)
@@ -233,6 +239,7 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpo
         val ids = if (model.health.enabled) model.state.foodLog.mapTo(mutableSetOf()) { it.id } else emptySet()
         model = model.withState { it.copy(pendingNutrition = it.pendingNutrition.intersect(ids)) }
     }
+    if (before.recordHeart && !model.recordHeart) model = model.copy(heart = model.heart.copy(bpm = null, status = null))
     val timed = model.state.withTrainingClock(epoch)
     if (timed !== model.state) model = model.copy(state = timed)
     if (model.state !== before.state && model.state != before.state) {
@@ -463,7 +470,8 @@ private fun clearSet(msg: Msg.WorkoutScreen.ClearSet, model: Model, env: Env): N
 
 private fun restoreSet(msg: Msg.WorkoutScreen.RestoreSet, model: Model, env: Env): Next {
     val run = (model.session as? Session.Running)?.run ?: return model.only()
-    if (run.workout !== msg.cleared) return model.only()
+    // A heart checkpoint copies the workout but preserves the exact exercise revision.
+    if (run.workout.id != msg.cleared.id || run.workout.exercises !== msg.cleared.exercises) return model.only()
     val logs = run.workout.exercises.map { if (it.id == msg.original.id) msg.original else it }
     val restored = model.copy(session = Session.Running(run.workout { it.copy(exercises = logs) }))
     val rest = msg.rest ?: return restored.only()

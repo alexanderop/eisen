@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
+import io.github.alexanderop.eisen.core.ui.HeartChart
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.ChipChoice
 import io.github.alexanderop.eisen.feature.timer.ACTIVITIES
@@ -1030,6 +1031,10 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                     )
+                    HeartChart(session.heart, sessions.firstOrNull {
+                        it.id != session.id && it.config == session.config && it.wodId == session.wodId &&
+                            it.activity == session.activity && it.seconds == session.seconds && it.heart != null
+                    }?.heart)
                     // The timer described once: "Tabata · 3 × 5s / 5s", a WOD by its format: "21-15-9 · For Time".
                     val summary = timerSummary(session.config)
                     Text(

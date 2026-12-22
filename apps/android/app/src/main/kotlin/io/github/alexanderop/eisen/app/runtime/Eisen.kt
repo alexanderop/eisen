@@ -86,6 +86,7 @@ object Eisen {
     /** The same function every time, so a composable that takes it is skipped when nothing else changed. */
     val dispatch: (Msg) -> Unit = { msg -> dispatch(msg) }
 
+    private lateinit var radio: HeartRadio
     private lateinit var health: HealthSync
 
     /** The Open Food Facts jobs. The search job ends with its answer, the next search, or [syncSources]. */
@@ -105,6 +106,7 @@ object Eisen {
         RestSystem.init(app)
         TimerSystem.init(app)
         answer = sessionDispatch()
+        radio = HeartRadio(app, answer)
         health = HealthSync(app, answer)
         foodRequests = OpenFoodFactsClient.requests(app)
         open()
@@ -138,7 +140,7 @@ object Eisen {
         storage.opened(result)
         val initial = result.getOrNull()
         if (initial != null) {
-            model = initial.first
+            model = initial.first.copy(heart = radio.saved())
             runCommands(initial.second)
             syncSources()
             drainQueue()
@@ -164,6 +166,7 @@ object Eisen {
             sources.clear()
             main.removeCallbacksAndMessages(null)
             TimerSystem.hide()
+            radio.close()
             health.close()
             foodRequests.close()
             snackbars.close()
@@ -177,6 +180,7 @@ object Eisen {
         RestSystem.init(app)
         TimerSystem.init(app)
         answer = sessionDispatch()
+        radio = HeartRadio(app, answer)
         health = HealthSync(app, answer)
         foodRequests = OpenFoodFactsClient.requests(app)
         open()
@@ -293,6 +297,7 @@ object Eisen {
         // The one search job lives while the model waits for its request: a new query, a closed add screen or an
         // answer cancels it (see FoodRequests).
         foodRequests.keep((model.food.add?.online as? Online.Searching)?.request)
+        radio.sync(model)
         val wanted = subscriptions(model)
         val gone = sources.keys - wanted
         for (sub in gone) sources.remove(sub)?.invoke()

@@ -225,6 +225,7 @@ data class Workout(
     val finishedAt: Long?,
     val exercises: List<ExerciseLog>,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val calories: WorkoutCalories? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
 )
 
 enum class Outcome { SUCCESS, FAIL, SKIPPED, INCOMPLETE }

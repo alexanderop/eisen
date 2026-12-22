@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -28,6 +29,7 @@ fun resolvedMode(block: ActivityBlock): TrainingMode = when {
  * New activities can be inserted after the current activity. Actual time and observations are separate. [anchor] is
  * shifted by each pause so a process restart or a sleeping screen never loses elapsed time.
  */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 data class LiveTraining(
     val plan: List<ActivityBlock>,
@@ -42,6 +44,7 @@ data class LiveTraining(
     val finishedAt: Long? = null,
     val routineSource: String? = null,
     val voice: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
 ) {
     val reviewing: Boolean get() = finishedAt != null
     val current: ActivityBlock get() = plan[index]

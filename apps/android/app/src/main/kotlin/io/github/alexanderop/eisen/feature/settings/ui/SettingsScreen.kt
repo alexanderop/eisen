@@ -329,6 +329,7 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                     onClick = { editing = Editing.Accent },
                 )
                 Entry.HAPTICS -> SwitchRow(VibrateIcon, entry.title, settings.haptics, ::toggleHaptics)
+                Entry.HEART -> SettingRow(entry.title, HeartIcon, description = model.heart.monitor?.name ?: "Bluetooth strap or watch", onClick = open)
                 Entry.HEALTH -> SettingRow(
                     entry.title, HeartIcon,
                     description = when (model.health.availability) {
@@ -399,6 +400,7 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                 SwitchRow(icon = VolumeIcon, label = "Sound when rest ends", checked = settings.sound, onToggle = ::toggleSound)
             }
             Entry.VOICE -> Section { TimerCallsControls(settings.timerCalls, dispatch) }
+            Entry.HEART -> HeartSettings(model.heart, dispatch)
             Entry.HEALTH -> Section { HealthConnectRows(model.health, dispatch) }
             Entry.BACKUPS -> {
                 Section("Backups") {

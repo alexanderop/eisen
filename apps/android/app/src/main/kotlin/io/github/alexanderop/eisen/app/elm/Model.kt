@@ -94,6 +94,7 @@ data class Model(
     val firstLaunch: Boolean = false,
     /** True while the activity is on screen. Decides which [subscriptions] run. */
     val visible: Boolean = false,
+    val heart: Heart = Heart(),
     /**
      * The clock as of the start, the last [Msg.Rest.Tick], [Msg.Hold.Tick] or [Msg.Timer], [Msg.App.Foreground],
      * change of screen ([Msg.Nav], a workout that starts, asks to discard or ends). Ticks keep it fresh every

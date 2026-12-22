@@ -337,15 +337,16 @@ fun decodeState(json: String): AppState? = (loadState(json) as? Loaded.Ok)?.stat
 
 /** What a file holds that has limits of its own: the WODs, boxing plans with one round per round, the foods, what was eaten, the goal and the meals, and the weights with their goal. */
 private fun inLimits(state: AppState): AppState {
+    fun clean(trace: io.github.alexanderop.eisen.core.HeartTrace?) = trace?.takeIf { it.points.isNotEmpty() && it.valid() }
     fun validCalories(value: WorkoutCalories?) = value?.takeIf { it.kcal in 1..MAX_WORKOUT_KCAL && it.day.length == 10 && weekdayOf(it.day) != null }
     fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING) timerConfig(config) else config
     return state.copy(
         greetingName = state.greetingName.trim().take(24),
-        liveTraining = state.liveTraining?.takeIf { it.valid() },
-        active = state.active?.copy(calories = null),
-        history = state.history.map { it.copy(calories = validCalories(it.calories)) },
+        liveTraining = state.liveTraining?.takeIf { it.valid() }?.let { it.copy(heart = clean(it.heart)) },
+        active = state.active?.copy(calories = null, heart = clean(state.active.heart)),
+        history = state.history.map { it.copy(calories = validCalories(it.calories), heart = clean(it.heart)) },
         activitySessions = state.activitySessions.filter { it.valid() }.distinctBy { it.id }
-            .map { it.copy(calories = validCalories(it.calories)) },
+            .map { it.copy(calories = validCalories(it.calories), heart = clean(it.heart)) },
         activityRoutines = state.activityRoutines.filter { it.valid() }.distinctBy { it.name.lowercase() },
         plan = state.plan.mapNotNull { it.withinLimits()?.withoutLoads() }.distinctBy { it.id },
         weeklyGoals = state.weeklyGoals.withinLimits(),
@@ -362,7 +363,7 @@ private fun inLimits(state: AppState): AppState {
         knownCombos = state.knownCombos.validated(),
         timerConfigs = state.timerConfigs.mapValues { (_, config) -> boxing(config) },
         timerPresets = state.timerPresets.map { it.copy(config = boxing(it.config)) },
-        timerSessions = state.timerSessions.map { it.copy(config = boxing(it.config)) },
+        timerSessions = state.timerSessions.map { it.copy(config = boxing(it.config), heart = clean(it.heart)) },
         foods = state.foods.map(::foodWithin).distinctBy { it.id },
         plainIcons = state.plainIcons.filter { (id, icon) -> id.isNotBlank() && foodIconNamed(icon) != null }.mapValues { (_, icon) -> icon.trim() },
         foodLog = state.foodLog.map(::entryWithin).distinctBy { it.id },

@@ -27,7 +27,10 @@ internal fun restMsg(model: Model, dice: java.util.Random): Msg {
     val foodId = pick(state.foodLog.mapNotNull { it.foodId } + "gone")
     val layout = pick(TodayPreset.entries).layout()
     val step = model.health.steps
+    val monitor = Monitor("AA:BB:CC:DD:EE:FF", "Strap")
     val home = listOf(
+        Msg.HeartRate.Scan, Msg.HeartRate.Found(monitor), Msg.HeartRate.Status("Signal lost"),
+        Msg.HeartRate.Select(monitor), Msg.HeartRate.Maximum(190), Msg.HeartRate.Reading(143),
         Msg.Home.OpenSummary, Msg.Home.LogFinishMeal(entries, 1 + dice.nextInt(4)), Msg.Home.UndoFinishMeal, Msg.Home.Refresh,
         Msg.Home.SelectMusclePeriod(pick(MusclePeriod.entries)), Msg.Home.MuscleTarget(pick(Muscle.entries), pick(listOf(null, 10, -4, 9_999))),
         Msg.Home.StrengthReference(pick(listOf(null, "gone"))), Msg.Home.Template(pick(listOf("", "Mine")), pick(listOf(null, layout))),
