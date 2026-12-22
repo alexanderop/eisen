@@ -50,6 +50,7 @@ class IconLabelsScreenTest {
     @Test fun aRecordLeavesTheNameOfTheLiftWhole() = with(app.screen) {
         tab("Progress")
         tap("History")
+        tap("Workout B")
         find("Overhead Press")
         has("Record")
         val words = lines("Overhead Press").flatMap { it.split(' ') }.toSet()

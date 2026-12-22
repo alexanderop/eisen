@@ -145,7 +145,7 @@ eisenctl doctor && eisenctl cleanup
 **What was it?** (`timer-activity`). The result of `Quick Tabata` shows `What was it?` and the chips
 `Boxing`, `Jump rope`, `Battle rope`, `Cross trainer`, `Rowing`, `Bike`, `Running`, none lit: the
 session has no `activity`. `Jump rope` saves `"activity": "jumpRope"` at once. In History the row
-reads `Jump rope · <day> · 2 rounds · 25s`, and the lit day of the Progress calendar says
+reads `Jump rope · 2 rounds · 25s`, and the lit day of the Progress calendar says
 `Quick Tabata (Jump rope), 25s`. A tap on the row opens the sheet (`Quick Tabata`, `What was it?`, the
 chips, `Done`): `Battle rope` changes it, `Battle rope` again clears it (the key leaves the file), and
 Back closes the sheet onto the log, whose row no longer names an activity.
@@ -159,7 +159,7 @@ jq -e '.timerSessions[0] | .name == "Quick Tabata" and (has("activity") | not)' 
 sleep 1 && eisenctl tap "Jump rope" && eisenctl shot 33-jump-rope
 jq -e '.timerSessions[0] | .name == "Quick Tabata" and .activity == "jumpRope"' "$(eisenctl state 34-jump-rope)"
 eisenctl tap "Done" && eisenctl wait "Saved timers"
-eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl has "Jump rope · .* · 2 rounds · 25s" && eisenctl shot 35-history-row
+eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl has "Jump rope · 2 rounds · 25s" && eisenctl shot 35-history-row
 eisenctl tap "Summary" && eisenctl wait "Weekly goals"
 for i in 1 2 3; do eisenctl visible ".*: Quick Tabata \(Jump rope\), 25s" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap ".*: Quick Tabata \(Jump rope\), 25s" && eisenctl wait "Quick Tabata \(Jump rope\), 25s" && eisenctl shot 36-calendar-day
@@ -168,7 +168,7 @@ eisenctl tap "Battle rope" && eisenctl shot 38-battle-rope
 jq -e '.timerSessions[0].activity == "battleRope"' "$(eisenctl state 39-battle-rope)"
 eisenctl tap "Battle rope" && eisenctl shot 40-cleared
 jq -e '.timerSessions[0] | has("activity") | not' "$(eisenctl state 41-cleared)"
-eisenctl back && eisenctl wait "History" && eisenctl has "[A-Z][a-z]{2}, .* · 2 rounds · 25s" && eisenctl shot 42-log-after
+eisenctl back && eisenctl wait "History" && eisenctl has "2 rounds · 25s" && eisenctl shot 42-log-after
 ! eisenctl texts | grep -q "What was it?"
 eisenctl doctor && eisenctl cleanup
 ```

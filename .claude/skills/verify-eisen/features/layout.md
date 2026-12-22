@@ -322,7 +322,7 @@ eisenctl font 2.0 && eisenctl visible "75 min" "15 min" "Save session" && eisenc
 eisenctl font 1.0 && eisenctl tap "Save session" && eisenctl wait "Repeat · 75 min"
 eisenctl visible "Start workout" "Repeat · 75 min" && eisenctl shot activity-today
 eisenctl tap "Repeat · 75 min" && eisenctl tap "15 min" && eisenctl tap "10 min" && eisenctl wait "70 min" && eisenctl tap "Save session"
-eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "Jump rope · 10 min" && eisenctl visible "Jump rope · 15 min" && eisenctl shot activity-history
+eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "Mixed session" && eisenctl shot activity-history && eisenctl tap "Mixed session" && eisenctl wait "Jump rope · 10 min" && eisenctl shot activity-detail && eisenctl tap "Close"
 eisenctl tap "Summary" && eisenctl wait "Weekly goals"
 for i in 1 2 3 4; do eisenctl visible "145 min" "25 min" "60 min" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "145 min" "25 min" "60 min" && eisenctl shot activity-time

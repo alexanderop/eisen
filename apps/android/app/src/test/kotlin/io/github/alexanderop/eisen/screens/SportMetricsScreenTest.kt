@@ -35,10 +35,10 @@ class SportMetricsScreenTest {
         has("Recent results", "Log another result to see a trend.")
         tap("Close")
         tap("History")
+        tap("Running")
         has("5 km · 6:00 / km · Effort 7/10", "Along the river")
         tap("Repeat")
         has("Start training", "Details · Stopwatch")
-        // The previous entry is still visible behind the sheet. Inspect the newly saved visit.
         tap("Save session")
         assertEquals(json("null"), saved("activitySessions.0.routine.blocks.0.metrics"))
         assertEquals(json("5000"), saved("activitySessions.1.routine.blocks.0.metrics.distanceMeters"))
@@ -69,6 +69,7 @@ class SportMetricsScreenTest {
         has("Recent results")
         tap("Close")
         tap("History")
+        tap("Strength", 1)
         has("Squat · 8 × 82.5kg")
         assertEquals(original, saved("progress"))
     }

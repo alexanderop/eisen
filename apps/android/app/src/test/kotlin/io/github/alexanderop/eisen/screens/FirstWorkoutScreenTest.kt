@@ -92,7 +92,7 @@ class FirstWorkoutScreenTest {
         tap("Finish")
         tap("Finish workout")
         tap("View history")
-        has("My workout")
+        tap("My workout")
         tap("More options for My workout")
         tap("Save as routine")
         has("Create routine", "Bench Press")

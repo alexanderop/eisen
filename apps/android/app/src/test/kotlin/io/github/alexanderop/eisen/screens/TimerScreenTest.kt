@@ -204,7 +204,7 @@ class TimerScreenTest {
         screen.tab("Progress")
         screen.tap("History")
         screen.has("History")
-        screen.has(Regex("Jump rope · .* · 2 rounds · 25s"))
+        screen.has("Jump rope · 2 rounds · 25s")
         screen.tap("Summary")
         screen.has("Consistency")
         screen.tap(Regex(".*: Quick Tabata \\(Jump rope\\), 25s"))
@@ -218,7 +218,7 @@ class TimerScreenTest {
         assertTrue(saved("timerSessions.0").toString(), "activity" !in saved("timerSessions.0").toString())
         screen.back()
         screen.has("History")
-        screen.has(Regex("[A-Z][a-z]{2}, .* · 2 rounds · 25s"))
+        screen.has("2 rounds · 25s")
         screen.gone("What was it?")
     }
 

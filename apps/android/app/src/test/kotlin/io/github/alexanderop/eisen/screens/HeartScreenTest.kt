@@ -50,6 +50,7 @@ class HeartScreenTest {
         app.restart()
         tab("Progress")
         tap("History")
+        tap("Quick Tabata")
         tap("Heart rate · 158 avg · 168 peak bpm")
         has("Hide heart rate")
         val trace = persistedState().timerSessions.single().heart

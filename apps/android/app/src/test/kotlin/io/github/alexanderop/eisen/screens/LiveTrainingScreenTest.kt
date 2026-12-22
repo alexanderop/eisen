@@ -71,6 +71,7 @@ class LiveTrainingScreenTest {
         app.restart()
         tab("Progress")
         tap("History")
+        tap("Mixed session")
         has("Squat · 8 × bodyweight")
     }
 
@@ -91,6 +92,7 @@ class LiveTrainingScreenTest {
         app.restart()
         tab("Progress")
         tap("History")
+        tap("Strength", 1)
         has("Squat · 8 × bodyweight")
     }
 }

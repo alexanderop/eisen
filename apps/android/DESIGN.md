@@ -41,7 +41,7 @@ on destinations and tabs, and on Eisen's own actions (Finish, Do later, Add set,
 | --- | --- | --- |
 | Hide workout | Down chevron | The name of the workout |
 | Edit cards | Pencil | One header row on Today at every text size |
-| Record pill on a lift in History | Trophy | The name of the lift. The live New record badge keeps its words. |
+| Record pill on a lift in a History session | Trophy | The name of the lift. The live New record badge keeps its words. |
 
 - `UiConsistencyTest` rejects a raw icon button outside core/ui. Turn the tooltip off only for a handle that is dragged.
 
@@ -62,7 +62,7 @@ on destinations and tabs, and on Eisen's own actions (Finish, Do later, Add set,
 | Add a set, add an exercise, defer | Circled plus, dumbbell with plus, clock with arrow | Focus workout |
 | Plan, log activity, choose timer | Calendar with plus, pulse, stopwatch | [Quick actions](app/src/main/kotlin/io/github/alexanderop/eisen/feature/shell/ui/QuickActions.kt). Reserve the bare plus for the launcher here. |
 | Undo a step, skip rest | Curved arrow, skip forward | [Running timer](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/TimerRunScreen.kt). Undo corrects a tap. Back leaves a screen. |
-| First lift, previous result, record | Sparkle, history clock, trophy with text. The trophy stands alone in a History row. | Focus workout and [History](app/src/main/kotlin/io/github/alexanderop/eisen/feature/history/ui/HistoryScreen.kt) |
+| First lift, previous result, record | Sparkle, history clock, trophy with text. In History the trophy stands alone beside a lift, and with a count on a session. | Focus workout and [History](app/src/main/kotlin/io/github/alexanderop/eisen/feature/history/ui/HistoryScreen.kt) |
 | Weekly goal reached, streak | Checked target, flame | [Progress](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/ProgressHero.kt) |
 | Volume, sets, time, sport | Dumbbell, layers, stopwatch, sport symbol | [Weekly progress](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/WeeklyProgress.kt) |
 | More load or reps | Rising line or up arrow beside the signed change | Only show a weekly increase for a comparable result. Leave gaps, mixed loads and missed targets unmarked. |
@@ -202,11 +202,18 @@ for Start empty workout, New routine and Plan week.
 
 [Exercise cards](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/WorkoutsScreen.kt) use the shared steppers for sets, reps or hold time, and weight. A weight edit belongs to this routine. More options exposes progression, max effort, movement and removal. Discarding the draft keeps existing weights intact.
 
+### Look back at a session
+
+[History](app/src/main/kotlin/io/github/alexanderop/eisen/feature/history/ui/HistoryLog.kt) lists one row per session under a heading per week
+with its session count and time. The row carries the date, the name, one line of what it was and the number of records. It has no buttons.
+A tap opens the session in a sheet with its sets, heart rate, calories, Share, Edit and Delete. Editing returns to that sheet with the correction applied.
+Close and Back return to the same place in the list. Sets are in the foreground color and only a missed one is colored. The accent stays with actions.
+
 ### Delete a record
 
 Use [recordDeleted](app/src/main/kotlin/io/github/alexanderop/eisen/app/elm/Update.kt) for a recoverable deletion.
-[History](app/src/main/kotlin/io/github/alexanderop/eisen/feature/history/ui/HistoryScreen.kt) sends the same delete message from the menu and the swipe.
-Timers have a visible trash button. Activities and manual step totals have a visible text action.
+[History](app/src/main/kotlin/io/github/alexanderop/eisen/feature/history/ui/HistoryScreen.kt) sends the same delete message from the session's sheet and the swipe on its row.
+Timers and activities have a trash button in their sheet, workouts have Delete under More options. Manual step totals have a visible text action.
 Food entries and weigh-ins follow the same rule. Save immediately and offer **Undo** for eight seconds,
 extended by [Android accessibility settings](app/src/main/kotlin/io/github/alexanderop/eisen/app/runtime/Snackbars.kt).
 Close covering sheets. Restore the original item once at its saved position with its timestamp.

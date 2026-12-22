@@ -28,9 +28,11 @@ class HistoryScreenTest {
         tab("Progress")
         tap("History")
         val before = persistedState()
+        tap("Workout B")
         tap("More options for Workout B")
         tap("Delete")
         has("Workout deleted")
+        gone("More options for Workout B")
         tap("Undo")
         assertEquals(before.history, persistedState().history)
         fun swipeCard(name: String) {
@@ -43,7 +45,9 @@ class HistoryScreenTest {
         swipeCard("Workout B")
         tap("Undo")
         assertEquals(before.history, persistedState().history)
+        tap("Cindy")
         tap("Delete Cindy")
+        gone("Done")
         tap("Undo")
         assertEquals(before.timerSessions, persistedState().timerSessions)
         swipeCard("Cindy")
@@ -83,12 +87,38 @@ class HistoryScreenTest {
     @Test fun `the log lists the sessions and workouts, newest first`() {
         screen.tab("Progress")
         screen.tap("History")
-        screen.has("History", "Cindy", "AMRAP", "Stopped early", "Workout B", "Sets: 5, 5, 5, 5, 5")
-        screen.has(Regex(".* · 14 rounds · 20:00"))
+        screen.has("History", "Last week", "Sun, Nov 22", "Cindy", "14 rounds · 20:00", "AMRAP", "Stopped early", "Workout B", "4 lifts · 47 min", "4 records", "Nov 9 – 15")
+        // The sets wait behind a tap, so the log stays a list of sessions.
+        screen.gone("Sets: 5, 5, 5, 5, 5")
         assertEquals(json("""["Cindy", 14, 1200]"""), json(listOf("name", "rounds", "seconds").map { saved("timerSessions.0.$it") }.toString()))
         assertEquals(json("""["AMRAP", false]"""), json(listOf("name", "completed").map { saved("timerSessions.1.$it") }.toString()))
         assertEquals(12, saved("history").let { it as kotlinx.serialization.json.JsonArray }.size)
         assertEquals(json("\"Workout B\""), saved("history.0.name"))
+    }
+
+    @Test fun `a row opens the whole session, and a correction returns to it`() = with(screen) {
+        tab("Progress")
+        tap("History")
+        tap("Workout B")
+        has("Fri, Nov 20 · 47 min", "Hack Squat", "140kg", "Sets: 5, 5, 5, 5, 5", "Log calories burned", "Share Workout B")
+        tap("Edit Workout B")
+        tap("Hack Squat set 1: 5 reps")
+        tap("Cancel")
+        gone("Save changes", "Sets: 4, 5, 5, 5, 5")
+        tap("Edit Workout B")
+        tap("Hack Squat set 1: 5 reps")
+        tap("Save changes")
+        has("Sets: 4, 5, 5, 5, 5")
+        assertEquals(json("4"), saved("history.0.exercises.0.sets.0"))
+        tap("Close")
+        gone("Sets: 4, 5, 5, 5, 5")
+        // A WOD is what it was: its sheet does not ask.
+        tap("Cindy")
+        has("Sun, Nov 22 · 14 rounds · 20:00", "Delete Cindy", "Done")
+        gone("What was it?")
+        tap("Done")
+        gone("Delete Cindy")
+        has("Workout B")
     }
 
     @Test fun `Progress shows the training calendar and the charts`() {

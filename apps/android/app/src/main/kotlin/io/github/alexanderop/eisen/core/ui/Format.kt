@@ -26,6 +26,12 @@ private fun format(pattern: String, timestamp: Long): String =
 /** "Thu, Nov 19" */
 fun formatDate(timestamp: Long): String = format("EEE, MMM d", timestamp)
 
+/** "Thu" */
+fun formatWeekday(timestamp: Long): String = format("EEE", timestamp)
+
+/** "19" */
+fun formatDayOfMonth(timestamp: Long): String = format("d", timestamp)
+
 /** "Nov 19" */
 fun formatShortDate(timestamp: Long): String = format("MMM d", timestamp)
 

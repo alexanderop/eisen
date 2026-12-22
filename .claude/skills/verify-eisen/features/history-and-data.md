@@ -11,7 +11,7 @@ and leave Health Connect records alone. A second restore or an erase also cancel
 
 ## Sub-features
 
-- `history-log` lists what was done, with a row per workout and per timer session.
+- `history-log` lists what was done by week, one row per session. A tap opens the sets, the details and the actions in a sheet.
 - `history-progress` shows the training calendar under History → Summary.
 - `Strength` compares the first and latest completed lifts, total reps or longest holds. Tap an exercise for its chart.
 - A strength goal: an exercise with a weight on it takes a weight to lift by a day (`Set a goal` under its chart: `Bench
@@ -46,15 +46,18 @@ whose app already has data (see there). The whole file takes about 45 seconds.
 eisenctl launch --state lifter
 ```
 
-**Log** (`history-log`). Newest first: `Cindy` with `<day> · 14 rounds · 20:00`, `AMRAP` with
-`<day> · 2 rounds · 5:02` and `Stopped early`, then `Workout B` with its exercises, weights, sets
-(described `Sets: 5, 5, 5, 5, 5`), `Record` tags and its `RIR` line. The rows are the saved
+**Log** (`history-log`). Newest first, under a heading per week with its sessions and time: `Cindy` with
+`14 rounds · 20:00`, `AMRAP` with `2 rounds · 5:02` and `Stopped early`, then `Workout B` with
+`4 lifts · 47 min` and `4 records`. A tap on `Workout B` opens its exercises, weights, sets
+(described `Sets: 5, 5, 5, 5, 5`), `Record` tags and `RIR` line. The rows are the saved
 sessions and workouts.
 
 ```sh
 eisenctl tab Progress && eisenctl wait "Overview" && eisenctl shot 00-overview
 eisenctl tap "History" && eisenctl wait "Training log"
-eisenctl has "Cindy" ".* · 14 rounds · 20:00" "AMRAP" "Stopped early" "Workout B" "Sets: 5, 5, 5, 5, 5" && eisenctl shot 01-history
+eisenctl has "Cindy" "14 rounds · 20:00" "AMRAP" "Stopped early" "Workout B" "4 lifts · 47 min" && eisenctl small && eisenctl shot 01-history
+eisenctl tap "Workout B" && eisenctl wait "Hack Squat" && eisenctl has "Sets: 5, 5, 5, 5, 5" "Share Workout B" "Edit Workout B" "More options for Workout B" && eisenctl shot 01b-workout
+eisenctl tap "Close" && eisenctl wait "Cindy"
 jq -e '(.timerSessions[0] | .name == "Cindy" and .rounds == 14 and .seconds == 1200) and (.timerSessions[1] | .name == "AMRAP" and (.completed | not)) and (.history | length == 12) and .history[0].name == "Workout B"' "$(eisenctl state 02-state)"
 ```
 
