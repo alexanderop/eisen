@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ChipRow
 import io.github.alexanderop.eisen.core.ui.ExerciseBanner
 import androidx.compose.foundation.background
@@ -32,13 +33,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -169,13 +167,13 @@ fun ExercisePickerSheet(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
-                FilledTonalIconButton(
+                ActionIcon(
+                    Icons.Close,
+                    "Close",
                     onClick = { close(onDismiss) },
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.MutedForeground),
-                ) {
-                    Icon(Icons.Close, contentDescription = "Close")
-                }
+                    tint = EisenColors.MutedForeground,
+                    container = EisenColors.Muted,
+                )
             }
             if (creating) {
                 CreateForm(
@@ -333,7 +331,7 @@ private fun ColumnScope.PickList(
         placeholder = { Text("Search exercises") },
         leadingIcon = { Icon(Icons.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {
-            { IconButton(onClick = { onQuery("") }) { Icon(Icons.Close, contentDescription = "Clear search") } }
+            { ActionIcon(Icons.Close, "Clear search", onClick = { onQuery("") }) }
         } else {
             null
         },

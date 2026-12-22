@@ -68,14 +68,14 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
     }
     val (home, groups) = remember(cards, query, shelf, family) { cards.catalog(query, shelf, true, family) }
     Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = ::goBack) { Icon(Icons.Back, if (family == null) "Back to layout" else "Back to cards") }
+        ActionIcon(Icons.Back, if (family == null) "Back to layout" else "Back to cards", onClick = ::goBack)
         Text(family?.title ?: "Add a card", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold)
     }
     OutlinedTextField(query, ::updateQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
         label = { Text("Search cards and exercises") },
         leadingIcon = { Icon(Icons.Search, null) },
-        trailingIcon = if (query.isEmpty()) null else ({ IconButton(onClick = { updateQuery("") }) { Icon(Icons.Close, "Clear search") } }))
+        trailingIcon = if (query.isEmpty()) null else ({ ActionIcon(Icons.Close, "Clear search", onClick = { updateQuery("") }) }))
     if (family == null) {
         val shelves = CardShelf.entries
         ChipRow(selected = shelves.indexOf(shelf)) {

@@ -23,12 +23,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -93,6 +91,7 @@ import io.github.alexanderop.eisen.app.elm.foodEntry
 import io.github.alexanderop.eisen.app.elm.foodResults
 import io.github.alexanderop.eisen.app.elm.onlineResults
 import io.github.alexanderop.eisen.app.elm.plateItemOfFood
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ConfirmButton
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Eyebrow
@@ -200,12 +199,13 @@ internal fun FoodSheet(title: String, onDismiss: () -> Unit, actions: @Composabl
         ) {
             Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             actions()
-            FilledTonalIconButton(
+            ActionIcon(
+                Icons.Close,
+                "Close",
                 onClick = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.MutedForeground),
-            ) {
-                Icon(Icons.Close, contentDescription = "Close")
-            }
+                tint = EisenColors.MutedForeground,
+                container = EisenColors.Muted,
+            )
         }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),

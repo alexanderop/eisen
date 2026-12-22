@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
-import io.github.alexanderop.eisen.core.ui.RecordBadge
+import io.github.alexanderop.eisen.core.ui.ActionIcon
+import io.github.alexanderop.eisen.core.ui.RecordMark
 import io.github.alexanderop.eisen.feature.workout.withSetWeight
 import io.github.alexanderop.eisen.feature.workout.weightAt
 import io.github.alexanderop.eisen.feature.workout.loadRows
@@ -45,7 +46,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -195,13 +195,9 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             offset = 0
         })
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { shift(-1) }) {
-                Icon(PreviousIcon, "Previous ${period.label.lowercase()}")
-            }
+            ActionIcon(PreviousIcon, "Previous ${period.label.lowercase()}", onClick = { shift(-1) })
             Text(report.range.title, Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
-            IconButton(onClick = { shift(1) }, enabled = selectedOffset < 0) {
-                Icon(Icons.ChevronRight, "Next ${period.label.lowercase()}")
-            }
+            ActionIcon(Icons.ChevronRight, "Next ${period.label.lowercase()}", onClick = { shift(1) }, enabled = selectedOffset < 0)
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -210,13 +206,20 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ScreenTitle("Progress", Modifier.weight(1f))
-            IconButton(onClick = { dispatch(Msg.Nav.OpenMedals) }) {
-                Icon(MedalIcon, "Medals", tint = if (model.nav.history == HistoryView.MEDALS) EisenColors.Primary else EisenColors.Foreground)
-            }
-            IconButton(onClick = {
-                if (weekly) period = RecapPeriod.WEEK
-                sharing = true
-            }) { Icon(ShareIcon, "Share recap") }
+            ActionIcon(
+                MedalIcon,
+                "Medals",
+                onClick = { dispatch(Msg.Nav.OpenMedals) },
+                tint = if (model.nav.history == HistoryView.MEDALS) EisenColors.Primary else EisenColors.Foreground,
+            )
+            ActionIcon(
+                ShareIcon,
+                "Share recap",
+                onClick = {
+                    if (weekly) period = RecapPeriod.WEEK
+                    sharing = true
+                },
+            )
         }
         ViewSwitch(model.nav.history) { dispatch(Msg.Nav.ShowHistory(it)) }
         when (model.nav.history) {
@@ -522,7 +525,7 @@ private fun TimerRowContent(session: TimerSession, record: Boolean, onDelete: ()
                 Text(session.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
                 if (record) {
                     Spacer(Modifier.width(6.dp))
-                    RecordBadge("Record")
+                    RecordMark()
                 }
             }
             val line = listOfNotNull(activityNote(session), formatDate(session.startedAt), sessionLine(session)).joinToString(" · ")
@@ -532,7 +535,7 @@ private fun TimerRowContent(session: TimerSession, record: Boolean, onDelete: ()
                 Text(OUTCOME_LABELS.getValue(outcome), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EisenColors.Warn)
             }
         }
-        IconButton(onClick = onDelete) { Icon(Icons.Trash, "Delete ${session.name}") }
+        ActionIcon(Icons.Trash, "Delete ${session.name}", onClick = onDelete)
     }
 }
 
@@ -551,7 +554,7 @@ private fun ActivitySheet(session: TimerSession, dispatch: (Msg) -> Unit) {
                 Text(session.name, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
                 Text("${formatDate(session.startedAt)} · ${sessionLine(session)}", fontSize = 13.sp, color = EisenColors.MutedForeground)
             }
-            IconButton(onClick = { close() }) { Icon(Icons.Close, contentDescription = "Close") }
+            ActionIcon(Icons.Close, "Close", onClick = { close() })
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 20.dp),
@@ -582,10 +585,10 @@ private fun WorkoutCard(
                 Text(workout.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                 Text("${formatDate(workout.startedAt)} · ${duration(workout)}", fontSize = 13.sp, color = EisenColors.MutedForeground)
             }
-            IconButton(onClick = onShare) { Icon(ShareIcon, contentDescription = "Share ${workout.name}") }
-            IconButton(onClick = onEdit) { Icon(Icons.Pencil, contentDescription = "Edit ${workout.name}") }
+            ActionIcon(ShareIcon, "Share ${workout.name}", onClick = onShare)
+            ActionIcon(Icons.Pencil, "Edit ${workout.name}", onClick = onEdit)
             Box {
-                IconButton(onClick = { menuOpen = true }) { Icon(MoreIcon, contentDescription = "More options for ${workout.name}") }
+                ActionIcon(MoreIcon, "More options for ${workout.name}", onClick = { menuOpen = true })
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text("Save as routine") },
@@ -628,7 +631,7 @@ private fun LogLine(log: ExerciseLog, workout: Workout, record: Boolean) {
             Text(log.name, fontSize = 15.sp, modifier = Modifier.weight(1f, fill = false))
             if (record) {
                 Spacer(Modifier.width(6.dp))
-                RecordBadge("Record")
+                RecordMark()
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -689,7 +692,7 @@ private fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () ->
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            IconButton(onClick = { closeThen(onClose) }) { Icon(Icons.Close, contentDescription = "Close") }
+            ActionIcon(Icons.Close, "Close", onClick = { closeThen(onClose) })
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp),

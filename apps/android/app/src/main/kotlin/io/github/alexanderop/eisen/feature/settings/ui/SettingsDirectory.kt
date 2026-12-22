@@ -114,7 +114,7 @@ internal fun SettingsDirectory(
                 placeholder = { Text("Search settings") },
                 leadingIcon = { Icon(Icons.Search, null) },
                 trailingIcon = if (query.isEmpty()) null else {
-                    { IconButton(onClick = { query = "" }) { Icon(Icons.Close, "Clear search") } }
+                    { ActionIcon(Icons.Close, "Clear search", onClick = { query = "" }) }
                 },
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import io.github.alexanderop.eisen.app.elm.todayView
 import io.github.alexanderop.eisen.app.elm.TodayMoment
 import androidx.compose.material3.Icon
@@ -32,6 +31,7 @@ import io.github.alexanderop.eisen.app.elm.WorkoutEvent
 import io.github.alexanderop.eisen.app.elm.findExercise
 import io.github.alexanderop.eisen.app.elm.nextRoutine
 import io.github.alexanderop.eisen.app.elm.today
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
@@ -45,9 +45,15 @@ import io.github.alexanderop.eisen.feature.home.ui.CardioChoice
 internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box(modifier, contentAlignment = Alignment.Center) {
-        FilledIconButton(onClick = { open = true }, modifier = Modifier.size(56.dp)) {
-            Icon(Icons.Plus, contentDescription = "Quick actions", modifier = Modifier.size(32.dp))
-        }
+        ActionIcon(
+            Icons.Plus,
+            "Quick actions",
+            onClick = { open = true },
+            button = Modifier.size(56.dp),
+            glyph = Modifier.size(32.dp),
+            tint = EisenColors.OnPrimary,
+            container = EisenColors.Primary,
+        )
     }
     var logSteps by rememberSaveable { mutableStateOf(false) }
     if (logSteps) StepEntry(model, today(model), dispatch) { logSteps = false }

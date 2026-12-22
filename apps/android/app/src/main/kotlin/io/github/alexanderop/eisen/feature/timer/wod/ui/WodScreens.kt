@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.wod.ui
 
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.ChipRow
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
@@ -47,14 +48,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -360,11 +358,15 @@ private fun WodSearchField(query: String, onQuery: (String) -> Unit, onFocus: (B
         leadingIcon = { Icon(Icons.Search, contentDescription = null) },
         trailingIcon = if (text.isNotEmpty()) {
             {
-                IconButton(onClick = {
-                    text = ""
-                    sent = ""
-                    onQuery("")
-                }) { Icon(Icons.Close, contentDescription = "Clear search") }
+                ActionIcon(
+                    Icons.Close,
+                    "Clear search",
+                    onClick = {
+                        text = ""
+                        sent = ""
+                        onQuery("")
+                    },
+                )
             }
         } else {
             null
@@ -595,11 +597,15 @@ internal fun WodCard(wod: Wod, find: FindExercise, unit: WeightUnit, best: Timer
             if (onStart != null) {
                 Spacer(Modifier.width(8.dp))
                 // Straight into the lead-in; the rest of the card opens the detail.
-                FilledIconButton(
+                ActionIcon(
+                    Icons.Play,
+                    "Start ${wodName(wod)}",
                     onClick = onStart,
-                    modifier = Modifier.size(48.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary),
-                ) { Icon(Icons.Play, contentDescription = "Start ${wodName(wod)}", modifier = Modifier.size(20.dp)) }
+                    button = Modifier.size(48.dp),
+                    glyph = Modifier.size(20.dp),
+                    tint = EisenColors.OnPrimary,
+                    container = EisenColors.Primary,
+                )
             }
         }
     }
@@ -636,7 +642,7 @@ internal fun WodDetail(model: Model, wod: Wod, dispatch: (Msg) -> Unit) {
     val rows = wodRows(wod, find, unit)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { dispatch(Msg.Wods.Close) }) { Icon(Icons.Back, contentDescription = "Back to the WODs") }
+            ActionIcon(Icons.Back, "Back to the WODs", onClick = { dispatch(Msg.Wods.Close) })
             Text(
                 wodName(wod),
                 Modifier.weight(1f).semantics { heading() },
@@ -804,7 +810,7 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
 
     Column(Modifier.fillMaxSize().keyboardPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { dispatch(Msg.Wods.Leave) }) { Icon(Icons.Back, contentDescription = "Leave the builder") }
+            ActionIcon(Icons.Back, "Leave the builder", onClick = { dispatch(Msg.Wods.Leave) })
             Text(
                 if (draftEditsOwn(model, draft)) "Edit WOD" else "New WOD",
                 Modifier.weight(1f).semantics { heading() },

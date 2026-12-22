@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -50,6 +49,7 @@ import io.github.alexanderop.eisen.feature.food.iconOf
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ChoiceGroup
 import io.github.alexanderop.eisen.core.ui.ConfirmButton
 import io.github.alexanderop.eisen.core.ui.EisenColors
@@ -184,7 +184,7 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
                                 Text("${kcalText(item.kcal)} kcal · ${gramsText(item.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)
                             }
                             if (sheet.rows.size > 1) {
-                                IconButton(onClick = { dispatch(Msg.Food.RemoveDailyItem(index)) }) { Icon(Icons.Trash, contentDescription = "Remove ${item.name}") }
+                                ActionIcon(Icons.Trash, "Remove ${item.name}", onClick = { dispatch(Msg.Food.RemoveDailyItem(index)) })
                             }
                         }
                         val amount = row.amount

@@ -11,8 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -37,6 +35,7 @@ import io.github.alexanderop.eisen.app.elm.forSharing
 import io.github.alexanderop.eisen.app.elm.recapMarkdown
 import io.github.alexanderop.eisen.app.elm.recapTime
 import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.LocalAccent
@@ -71,7 +70,7 @@ fun ShareRecapSheet(source: Recap, picker: @Composable () -> Unit, onDismiss: ()
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Share recap", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                IconButton(onClick = onDismiss) { Icon(Icons.Close, "Close") }
+                ActionIcon(Icons.Close, "Close", onClick = onDismiss)
             }
             Column(Modifier.padding(horizontal = 16.dp)) { picker() }
             val inset = Modifier.padding(horizontal = 16.dp)

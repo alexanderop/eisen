@@ -17,7 +17,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.feature.timer.MINUTE_CALLS
 import io.github.alexanderop.eisen.feature.timer.TimerCalls
 import io.github.alexanderop.eisen.app.elm.Msg
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ChoiceGroup
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Icons
@@ -130,9 +130,7 @@ internal fun VoiceSheet(calls: TimerCalls, dispatch: (Msg) -> Unit, onClose: () 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState, containerColor = EisenColors.Card) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Voice", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).semantics { heading() })
-            IconButton(onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() } }) {
-                Icon(Icons.Close, contentDescription = "Close")
-            }
+            ActionIcon(Icons.Close, "Close", onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() } })
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             TimerCallsControls(calls, dispatch, boxing = boxing)

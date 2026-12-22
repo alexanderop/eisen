@@ -51,15 +51,17 @@ internal fun PinButton(card: ProgressCard, cards: ProgressCards, dispatch: (Msg)
     val copies = cards.copies(card.key)
     val on = copies > 0
     val name = card.insight?.subject?.let { "${card.title} for $it" } ?: card.title
-    IconButton(onClick = { dispatch(cards.toggle(card.key)) }) {
-        Icon(if (on) PinFilled else PinOutline,
-            when {
-                copies > 1 -> "Unpin all $copies copies of $name from Today"
-                on -> "Unpin $name from Today"
-                else -> "Pin $name to Today"
-            },
-            modifier = Modifier.size(20.dp).rotate(32f), tint = if (on) EisenColors.Primary else EisenColors.MutedForeground)
-    }
+    ActionIcon(
+        if (on) PinFilled else PinOutline,
+        when {
+            copies > 1 -> "Unpin all $copies copies of $name from Today"
+            on -> "Unpin $name from Today"
+            else -> "Pin $name to Today"
+        },
+        onClick = { dispatch(cards.toggle(card.key)) },
+        glyph = Modifier.size(20.dp).rotate(32f),
+        tint = if (on) EisenColors.Primary else EisenColors.MutedForeground,
+    )
 }
 
 /** A row must still make sense when large type removes its chart. */

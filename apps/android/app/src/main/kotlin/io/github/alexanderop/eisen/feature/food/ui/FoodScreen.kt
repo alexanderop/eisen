@@ -6,6 +6,7 @@ import io.github.alexanderop.eisen.app.elm.proteinStatus
 import io.github.alexanderop.eisen.feature.food.mealItemOf
 import io.github.alexanderop.eisen.feature.food.MEAL_ICON
 import androidx.compose.foundation.layout.widthIn
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ChipLabelMax
 import io.github.alexanderop.eisen.core.ui.scrollFade
 import io.github.alexanderop.eisen.core.ui.largeText
@@ -79,7 +80,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.SwipeToDismissBox
@@ -205,7 +205,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     val review = checkIn(model) as? CheckIn.Shown
     Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (calendar) IconButton(onClick = { dispatch(Msg.Food.PreviousWeek) }) { Icon(ChevronLeft, "Previous week") }
+            if (calendar) ActionIcon(ChevronLeft, "Previous week", onClick = { dispatch(Msg.Food.PreviousWeek) })
             Row(
                 Modifier.weight(1f).heightIn(min = 48.dp)
                     .clickable(role = Role.Button) { calendar = !calendar }
@@ -216,9 +216,12 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Icon(if (calendar) Icons.ChevronUp else Icons.ChevronDown, null, tint = EisenColors.Primary)
             }
-            if (strip != null) IconButton(onClick = { dispatch(Msg.Food.NextWeek) }, enabled = strip.canGoForward) {
-                Icon(Icons.ChevronRight, "Next week")
-            }
+            if (strip != null) ActionIcon(
+                Icons.ChevronRight,
+                "Next week",
+                onClick = { dispatch(Msg.Food.NextWeek) },
+                enabled = strip.canGoForward,
+            )
             TextButton(onClick = { manage = true }, contentPadding = PaddingValues(4.dp)) {
                 Icon(Icons.Settings, null, Modifier.size(19.dp), tint = EisenColors.Foreground)
                 Text("Manage", Modifier.padding(start = 5.dp), color = EisenColors.Foreground, fontSize = 14.sp)
@@ -558,7 +561,7 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
     var picture by rememberSaveable { mutableStateOf(choice?.picture) }
     FoodSheet(action?.label ?: look.title, close, actions = {
         if (action == null && ids.size > 1) Box {
-            IconButton(onClick = { menu = true }) { Icon(More, "Manage meal") }
+            ActionIcon(More, "Manage meal", onClick = { menu = true })
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 for (option in GroupAction.entries) DropdownMenuItem(text = { Text(option.label) }, onClick = {
                     menu = false
@@ -703,9 +706,7 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: B
 
 @Composable
 private fun DiaryClock(label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(ClockIcon, "Change time for $label", tint = EisenColors.Primary)
-    }
+    ActionIcon(ClockIcon, "Change time for $label", onClick = onClick, tint = EisenColors.Primary)
 }
 
 @Composable
@@ -740,7 +741,7 @@ private fun PickBar(chosen: List<FoodEntry>, canSave: Boolean, onClear: () -> Un
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(onClick = onClear, modifier = Modifier.size(48.dp)) { Icon(Icons.Close, contentDescription = "Stop picking") }
+        ActionIcon(Icons.Close, "Stop picking", onClick = onClear, button = Modifier.size(48.dp))
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
             Text("${chosen.size} picked", fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
             Text("${kcalText(totals.kcal)} kcal · ${gramsText(totals.protein)} protein", color = EisenColors.MutedForeground, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

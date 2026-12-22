@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
 import androidx.compose.animation.AnimatedVisibility
@@ -35,7 +36,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -229,9 +229,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                         Text("Finish", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(MoreVertical, contentDescription = "More options", modifier = Modifier.size(20.dp))
-                        }
+                        ActionIcon(MoreVertical, "More options", onClick = { menuOpen = true }, glyph = Modifier.size(20.dp))
                         DropdownMenu(
                             expanded = menuOpen,
                             onDismissRequest = { menuOpen = false },

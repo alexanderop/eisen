@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Surface
@@ -104,11 +102,14 @@ internal fun TodayTile(
         if (title.isNotEmpty()) {
             val grip = Grab(slot, Handle.CARD)
             DisposableEffect(drag, grip) { onDispose { drag.handles.remove(grip) } }
-            IconButton(onClick = { editing.move(slot) },
-                modifier = Modifier.align(Alignment.TopStart).onGloballyPositioned { drag.handles[grip] = it }) {
-                Icon(CardGrip, "Move $title in row ${slot.row + 1}, position ${slot.column + 1}",
-                    tint = EisenColors.MutedForeground)
-            }
+            ActionIcon(
+                CardGrip,
+                "Move $title in row ${slot.row + 1}, position ${slot.column + 1}",
+                onClick = { editing.move(slot) },
+                modifier = Modifier.align(Alignment.TopStart).onGloballyPositioned { drag.handles[grip] = it },
+                tint = EisenColors.MutedForeground,
+                tooltip = false,
+            )
         }
     }
 }

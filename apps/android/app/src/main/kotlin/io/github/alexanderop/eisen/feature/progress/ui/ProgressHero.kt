@@ -44,14 +44,14 @@ internal fun WeekPicker(week: ProgressWeek, offset: Int, change: (Int) -> Unit, 
         else -> "$dates, ${sunday.year}"
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { change(offset - 1) }) { Icon(Left, "Previous week") }
+        ActionIcon(Left, "Previous week", onClick = { change(offset - 1) })
         Row(Modifier.weight(1f).clickable(onClick = choose).heightIn(min = 48.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             LeadingIcon(Icons.Calendar, EisenColors.MutedForeground)
             Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
             Icon(Icons.ChevronDown, "Choose week", Modifier.size(19.dp))
         }
-        IconButton(onClick = { change(offset + 1) }, enabled = offset < 0) { Icon(Icons.ChevronRight, "Next week") }
+        ActionIcon(Icons.ChevronRight, "Next week", onClick = { change(offset + 1) }, enabled = offset < 0)
     }
 }
 

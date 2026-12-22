@@ -133,7 +133,7 @@ internal fun PlanRow(block: ActivityBlock, details: () -> Unit, duration: () -> 
             Text(block.metricSummary().ifEmpty { block.tabata?.summary() ?: "Details · ${resolvedMode(block).label}" },
                 style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
         }
-        if (timer != null) IconButton(onClick = timer) { Icon(Icons.Timer, "Timer for ${block.sport}", tint = EisenColors.Primary) }
+        if (timer != null) ActionIcon(Icons.Timer, "Timer for ${block.sport}", onClick = timer, tint = EisenColors.Primary)
         FilledTonalButton(onClick = duration) { Text(activityDuration(block.durationSeconds)) }
     }
 }

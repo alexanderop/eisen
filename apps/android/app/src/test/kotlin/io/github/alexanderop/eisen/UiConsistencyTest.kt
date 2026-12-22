@@ -21,11 +21,14 @@ class UiConsistencyTest {
                 add("$path:$line $reason. Use $replacement (apps/android/DESIGN.md#$section)")
             }
         }
+        if (!path.startsWith("core/ui/"))
+            check("""\b\w*Icon(?:Toggle)?Button\s*\(""",
+                "Raw icon button without a long-press name", "ActionIcon", "icons-and-labels")
         if (path == "feature/shell/ui/QuickActions.kt")
             check("""\bAction\s*\(\s*Icons\.Plus\b""",
                 "Generic plus inside Quick actions", "an icon for the destination or action", "icons-and-labels")
         if (path == "feature/food/ui/AddScreen.kt")
-            check("""\bIcon\s*\(\s*(?:DishIcon|ScanIcon|LabelIcon)\b""",
+            check("""\b(?:Action)?Icon\s*\(\s*(?:DishIcon|ScanIcon|LabelIcon)\b""",
                 "Unlabelled capture shortcut", "Capture with a visible label", "choose-a-food-source")
         if (path != "core/ui/Reorder.kt") {
             Regex("""\bCustomAccessibilityAction\s*\(\s*"Move (up|down|earlier|later)" """.trim()).findAll(source).forEach {
@@ -80,6 +83,14 @@ class UiConsistencyTest {
         val food = "feature/food/ui/AddScreen.kt"
         assertTrue(violations(food, "Capture(LabelIcon, title, action)").isEmpty())
         assertTrue("visible label" in violations(food, "Icon(LabelIcon, description)").single())
+    }
+
+    @Test fun everyBareIconCanShowItsName() {
+        val path = "feature/Sample.kt"
+        for (raw in listOf("IconButton(close) {}", "FilledTonalIconButton(onClick = close) {}", "IconToggleButton(on, set) {}"))
+            assertTrue(raw, "ActionIcon" in violations(path, raw).single())
+        assertTrue(violations(path, "ActionIcon(Icons.Close, name, onClick = close)").isEmpty())
+        assertTrue(violations("core/ui/ActionIcon.kt", "IconButton(close) {}").isEmpty())
     }
 
     @Test fun clockRulesStayWithThePicker() {

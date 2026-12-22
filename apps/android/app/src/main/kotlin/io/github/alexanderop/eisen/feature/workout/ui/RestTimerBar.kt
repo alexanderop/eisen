@@ -24,10 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -54,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.EXTEND_SECONDS
 import io.github.alexanderop.eisen.app.elm.RestState
 import io.github.alexanderop.eisen.app.elm.restSecondsLeft
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.rememberReducedMotion
 import io.github.alexanderop.eisen.core.ui.ClockBar
@@ -176,16 +174,14 @@ private fun RestBand(rest: RestState, now: Long, onExtend: () -> Unit, onDismiss
                             Text("+${EXTEND_SECONDS}s", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
-                    FilledTonalIconButton(
+                    ActionIcon(
+                        Icons.Close,
+                        "Dismiss timer",
                         onClick = onDismiss,
+                        tint = EisenColors.MutedForeground,
+                        container = EisenColors.Card,
                         shape = RoundedCornerShape(12.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = EisenColors.Card,
-                            contentColor = EisenColors.MutedForeground,
-                        ),
-                    ) {
-                        Icon(Icons.Close, contentDescription = "Dismiss timer")
-                    }
+                    )
                 }
             }
             ClockBar(

@@ -111,6 +111,7 @@ import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.EisenTheme
 import io.github.alexanderop.eisen.core.ui.Haptic
 import io.github.alexanderop.eisen.core.ui.Icons
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.feature.history.ui.HistoryScreen
 import io.github.alexanderop.eisen.feature.home.ui.TodayBar
 import io.github.alexanderop.eisen.feature.workout.ui.LiveToday
@@ -347,7 +348,7 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     val size = LocalWindowInfo.current.containerDpSize
     val scale = LocalDensity.current.fontScale
     val rail = visible && size.width >= 840.dp && size.height >= (480 * scale).dp
-    val stacked = size.width < (380 * scale).dp
+    val stacked = size.width < (360 * scale).dp
     Row(Modifier.fillMaxSize()) {
         if (rail) {
             NavigationRail(containerColor = EisenColors.Card) {
@@ -418,6 +419,7 @@ private fun DestinationBar(model: Model, selected: Tab, stacked: Boolean, dispat
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center,
                             ) {
+                                LeadingIcon(item.icon, if (current) EisenColors.Primary else EisenColors.MutedForeground)
                                 Text(item.label, style = MaterialTheme.typography.labelLarge,
                                     textDecoration = if (current) TextDecoration.Underline else null,
                                     color = if (current) EisenColors.Primary else EisenColors.Foreground)

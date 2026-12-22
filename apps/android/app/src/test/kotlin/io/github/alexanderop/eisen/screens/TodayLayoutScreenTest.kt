@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class TodayLayoutScreenTest {
-    @get:Rule val app = EisenApp("food")
+    @get:Rule val app = EisenApp("food", touch = true)
 
     @Config(qualifiers = "w360dp-h710dp-xhdpi")
     @Test fun customRowsPreviewSaveAndSurviveRestart() = with(app.screen) {

@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,6 +55,7 @@ import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.openFoodDay
 import io.github.alexanderop.eisen.app.elm.suggestedMealName
 import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ConfirmButton
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Eyebrow
@@ -200,7 +200,7 @@ private fun PickRow(entry: FoodEntry, icon: FoodIcon, glyph: ImageVector, action
             Text(entry.name, fontWeight = FontWeight.SemiBold, color = if (dim) EisenColors.MutedForeground else EisenColors.Foreground)
             Text(listOfNotNull(entry.amount?.let { amountText(it, entry.unit) }, "${kcalText(entry.kcal)} kcal").joinToString(" · "), color = EisenColors.MutedForeground, fontSize = 13.sp)
         }
-        IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) { Icon(glyph, contentDescription = action, tint = tint) }
+        ActionIcon(glyph, action, onClick = onClick, button = Modifier.size(48.dp), tint = tint)
     }
 }
 
@@ -267,9 +267,7 @@ private fun EditMealSheet(model: Model, meal: Meal, sheet: MealSheet.Edit, dispa
                         Text(item.name, fontWeight = FontWeight.SemiBold)
                         Text("${kcalText(item.kcal)} kcal · ${gramsText(item.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)
                     }
-                    IconButton(onClick = { dispatch(Msg.Food.RemoveMealItem(index)) }) {
-                        Icon(Icons.Trash, contentDescription = "Remove ${item.name}")
-                    }
+                    ActionIcon(Icons.Trash, "Remove ${item.name}", onClick = { dispatch(Msg.Food.RemoveMealItem(index)) })
                 }
                 val amount = row.amount
                 if (amount != null) {

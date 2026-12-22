@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.alexanderop.eisen.MainActivity
 import io.github.alexanderop.eisen.app.runtime.Eisen
 import io.github.alexanderop.eisen.app.state.Loaded
@@ -89,9 +90,10 @@ typealias Screen = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, Ma
 
 /**
  * The app as a new process finds it: the saved state of the fixture [state] (none: a fresh install), read before the
- * activity starts, at [NOW]. Use it as `@get:Rule val app = EisenApp("food")` and the screen as `app.screen`.
+ * activity starts, at [NOW]. [touch]: in touch mode, as a finger leaves the phone. Without it the first icon of a sheet
+ * takes the keyboard's focus and shows its tooltip, a window over the sheet. Use it as `@get:Rule val app = EisenApp("food")` and the screen as `app.screen`.
  */
-class EisenApp(private val state: String? = null) : TestRule {
+class EisenApp(private val state: String? = null, private val touch: Boolean = false) : TestRule {
     val screen: Screen = createAndroidComposeRule<MainActivity>()
 
     private val context get() = RuntimeEnvironment.getApplication()
@@ -103,6 +105,7 @@ class EisenApp(private val state: String? = null) : TestRule {
 
     private val install = object : ExternalResource() {
         override fun before() {
+            InstrumentationRegistry.getInstrumentation().setInTouchMode(touch)
             zone = TimeZone.getDefault()
             TimeZone.setDefault(TimeZone.getTimeZone(BERLIN))
             android.provider.Settings.System.putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "24")

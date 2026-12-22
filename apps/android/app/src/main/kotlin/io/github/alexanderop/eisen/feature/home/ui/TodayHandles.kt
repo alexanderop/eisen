@@ -3,8 +3,6 @@ package io.github.alexanderop.eisen.feature.home.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
@@ -25,19 +23,29 @@ internal fun RowHandles(editor: TodayEditing, row: Int) {
     @Composable fun handle(kind: Handle, label: String) {
         val key = Grab(slot, kind)
         DisposableEffect(drag, key) { onDispose { drag.handles.remove(key) } }
-        IconButton(onClick = { editor.rowTools(row) }, modifier = Modifier.background(EisenColors.Background).onGloballyPositioned { drag.handles[key] = it }) {
-            Icon(if (kind == Handle.ROW) grip else resize, label, Modifier.size(20.dp), tint = EisenColors.MutedForeground)
-        }
+        ActionIcon(
+            if (kind == Handle.ROW) grip else resize,
+            label,
+            onClick = { editor.rowTools(row) },
+            modifier = Modifier.background(EisenColors.Background).onGloballyPositioned { drag.handles[key] = it },
+            glyph = Modifier.size(20.dp),
+            tint = EisenColors.MutedForeground,
+            tooltip = false,
+        )
     }
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(EisenColors.Border))
         // Inset the grips so a thumb can drag right through both width steps.
         Row(Modifier.fillMaxWidth(.7f), horizontalArrangement = Arrangement.SpaceBetween) {
             handle(Handle.ROW, "Move row ${row + 1}")
-            IconButton(onClick = { editor.insert(TodayDrop.NewRow(row)) },
-                modifier = Modifier.background(EisenColors.Background)) {
-                Icon(Icons.Plus, "Insert row before row ${row + 1}", Modifier.size(18.dp), tint = EisenColors.Primary)
-            }
+            ActionIcon(
+                Icons.Plus,
+                "Insert row before row ${row + 1}",
+                onClick = { editor.insert(TodayDrop.NewRow(row)) },
+                modifier = Modifier.background(EisenColors.Background),
+                glyph = Modifier.size(18.dp),
+                tint = EisenColors.Primary,
+            )
             handle(Handle.WIDTH, "Resize row ${row + 1}")
         }
     }
@@ -49,9 +57,12 @@ internal fun BoxScope.BesideHandle(editor: TodayEditing, slots: List<TodaySlot>)
     val cards = editor.drag.layout.rows.getOrNull(row) ?: return
     if (cards.size >= 3 || cards.size != slots.size || "" in cards) return
     val gap = TodaySlot(row, 1)
-    IconButton(onClick = { editor.insert(TodayDrop.Beside(gap)) },
-        modifier = Modifier.align(if (cards.size == 1) Alignment.CenterEnd else Alignment.Center)) {
-        Icon(Icons.Plus, if (cards.size == 1) "Add beside row ${row + 1}" else "Insert between cards in row ${row + 1}",
-            Modifier.size(24.dp).background(EisenColors.Muted, CircleShape).padding(3.dp), tint = EisenColors.Primary)
-    }
+    ActionIcon(
+        Icons.Plus,
+        if (cards.size == 1) "Add beside row ${row + 1}" else "Insert between cards in row ${row + 1}",
+        onClick = { editor.insert(TodayDrop.Beside(gap)) },
+        modifier = Modifier.align(if (cards.size == 1) Alignment.CenterEnd else Alignment.Center),
+        glyph = Modifier.size(24.dp).background(EisenColors.Muted, CircleShape).padding(3.dp),
+        tint = EisenColors.Primary,
+    )
 }

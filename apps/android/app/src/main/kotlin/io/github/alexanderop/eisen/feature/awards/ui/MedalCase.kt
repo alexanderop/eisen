@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.awards.ui
 
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -21,9 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.alexanderop.eisen.core.ui.Icons
 import kotlinx.coroutines.launch
@@ -169,12 +167,13 @@ private fun MedalSheet(medal: Medal, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = EisenColors.Card) {
         Box(Modifier.fillMaxWidth().padding(end = 16.dp), contentAlignment = Alignment.CenterEnd) {
-            FilledTonalIconButton(
+            ActionIcon(
+                Icons.Close,
+                "Close",
                 onClick = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.MutedForeground),
-            ) {
-                Icon(Icons.Close, contentDescription = "Close")
-            }
+                tint = EisenColors.MutedForeground,
+                container = EisenColors.Muted,
+            )
         }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 28.dp),

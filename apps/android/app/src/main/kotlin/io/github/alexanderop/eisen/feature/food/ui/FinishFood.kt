@@ -62,9 +62,9 @@ internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Un
                 Text("${item.name} · ${item.amount?.let { amountText(it, item.unit) }.orEmpty()}", color = EisenColors.MutedForeground)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                IconButton(onClick = { halves-- }, enabled = finishPortion(usual, halves - 1) != null) { Icon(Icons.Minus, "Smaller portion") }
+                ActionIcon(Icons.Minus, "Smaller portion", onClick = { halves-- }, enabled = finishPortion(usual, halves - 1) != null)
                 Text("${formatNumber(halves / 2.0)} × usual", fontWeight = FontWeight.Bold)
-                IconButton(onClick = { halves++ }, enabled = finishPortion(usual, halves + 1) != null) { Icon(Icons.Plus, "Larger portion") }
+                ActionIcon(Icons.Plus, "Larger portion", onClick = { halves++ }, enabled = finishPortion(usual, halves + 1) != null)
             }
             Text("${kcalText(totals.kcal)} kcal · ${gramsText(totals.protein)} protein")
             Text(afterMeal(foodToday(model), totals), color = EisenColors.MutedForeground)

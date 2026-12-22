@@ -236,19 +236,24 @@ internal fun TodayEditor(
                 return@Column
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = ::goBack) { Icon(Icons.Close, "Cancel editing") }
+                ActionIcon(Icons.Close, "Cancel editing", onClick = ::goBack)
                 Text("Edit cards", Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                IconButton(enabled = undo.isNotEmpty(), onClick = ::undoChange) { Icon(Icons.Undo, "Undo layout change") }
-                IconButton(enabled = redo.isNotEmpty(), onClick = {
-                    undo = undo + page
-                    page = redo.last()
-                    redo = redo.dropLast(1)
-                    moving = null
-                    selected = null
-                    notice = "Change redone"
-                }) { Icon(RedoIcon, "Redo layout change") }
-                IconButton(onClick = { appearance = !appearance }) { Icon(Icons.Gear, "Appearance and reset") }
+                ActionIcon(Icons.Undo, "Undo layout change", onClick = ::undoChange, enabled = undo.isNotEmpty())
+                ActionIcon(
+                    RedoIcon,
+                    "Redo layout change",
+                    onClick = {
+                        undo = undo + page
+                        page = redo.last()
+                        redo = redo.dropLast(1)
+                        moving = null
+                        selected = null
+                        notice = "Change redone"
+                    },
+                    enabled = redo.isNotEmpty(),
+                )
+                ActionIcon(Icons.Gear, "Appearance and reset", onClick = { appearance = !appearance })
             }
             if (appearance) {
                 FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -393,9 +398,9 @@ private fun RowTools(index: Int, size: Int, count: Int, resize: (Int) -> Unit, m
             }
         }
         Row {
-            IconButton(onClick = { move(index - 1) }, enabled = index > 0) { Icon(Icons.ChevronUp, "Move row $n up") }
-            IconButton(onClick = { move(index + 1) }, enabled = index + 1 < count) { Icon(Icons.ChevronDown, "Move row $n down") }
-            IconButton(onClick = remove) { Icon(Icons.Trash, "Remove row $n") }
+            ActionIcon(Icons.ChevronUp, "Move row $n up", onClick = { move(index - 1) }, enabled = index > 0)
+            ActionIcon(Icons.ChevronDown, "Move row $n down", onClick = { move(index + 1) }, enabled = index + 1 < count)
+            ActionIcon(Icons.Trash, "Remove row $n", onClick = remove)
         }
     }
 }

@@ -90,11 +90,8 @@ internal fun FocusWorkout(
         .then(if (panel != null) Modifier.clearAndSetSemantics { } else Modifier)) {
         val large = largeText()
         Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { dispatch(Msg.Nav.CloseWorkout) }, modifier = if (large) Modifier.weight(1f) else Modifier) {
-                LeadingIcon(Icons.ChevronDown)
-                Text("Hide workout", maxLines = 1, autoSize = TextAutoSize.StepBased(12.sp, 15.sp))
-            }
-            if (!large) {
+            ActionIcon(Icons.ChevronDown, "Hide workout", onClick = { dispatch(Msg.Nav.CloseWorkout) }, tint = EisenColors.Primary)
+            if (large) Spacer(Modifier.weight(1f)) else {
                 Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Elapsed(model.now, workout.startedAt)
             }

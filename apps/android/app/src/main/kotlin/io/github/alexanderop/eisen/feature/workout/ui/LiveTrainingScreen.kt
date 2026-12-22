@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.SessionArt
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -74,7 +75,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconButton(onClick = { dispatch(Msg.Live.Minimise) }) { Icon(Icons.ChevronDown, "Return to Today") }
+            ActionIcon(Icons.ChevronDown, "Return to Today", onClick = { dispatch(Msg.Live.Minimise) })
             Text("Activity ${live.index + 1} of ${live.plan.size}", Modifier.weight(1f), color = EisenColors.MutedForeground)
             Text(formatClock(total), fontWeight = FontWeight.Bold)
             TextButton(onClick = { discard = true }) { Text("End training") }

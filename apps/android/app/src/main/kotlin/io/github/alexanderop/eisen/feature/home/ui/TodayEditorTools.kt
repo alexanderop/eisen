@@ -109,7 +109,7 @@ internal fun Layouts(presets: Map<String, TodayLayout>, back: () -> Unit, save: 
     val choices = presets.toList() + TodayPreset.entries.map { it.label to it.layout() }
     Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back) { Icon(Icons.Back, "Back to layout") }
+            ActionIcon(Icons.Back, "Back to layout", onClick = back)
             Text("My templates", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         }
         TextButton(onClick = save) { Text("Save as template") }
@@ -125,7 +125,7 @@ internal fun Layouts(presets: Map<String, TodayLayout>, back: () -> Unit, save: 
                                 color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                         }
                         if (name in presets) {
-                            IconButton(onClick = { delete(name) }) { Icon(Icons.Trash, "Delete template $name") }
+                            ActionIcon(Icons.Trash, "Delete template $name", onClick = { delete(name) })
                         }
                         Icon(Icons.ChevronRight, "Preview $name", tint = EisenColors.Primary)
                     }

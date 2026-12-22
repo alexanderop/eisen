@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
@@ -57,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.LocalAccent
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.feature.workout.recordIds
@@ -204,7 +204,7 @@ fun ShareWorkoutSheet(workout: Workout, history: List<Workout>, onDismiss: () ->
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            IconButton(onClick = close) { Icon(Icons.Close, contentDescription = "Close") }
+            ActionIcon(Icons.Close, "Close", onClick = close)
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp),

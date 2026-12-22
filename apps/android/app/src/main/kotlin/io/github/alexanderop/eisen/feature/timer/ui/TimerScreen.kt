@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.largeText
 import androidx.compose.material3.MaterialTheme
 import io.github.alexanderop.eisen.core.ui.ScreenInset
@@ -36,7 +37,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxState
@@ -92,8 +92,6 @@ import io.github.alexanderop.eisen.app.elm.defaultPresetName
 import io.github.alexanderop.eisen.app.elm.presetOf
 import io.github.alexanderop.eisen.app.elm.setupChanged
 import io.github.alexanderop.eisen.app.elm.setupSaved
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButtonDefaults
 import io.github.alexanderop.eisen.app.elm.lastTimerConfig
 import io.github.alexanderop.eisen.app.elm.timerCapSeconds
 import io.github.alexanderop.eisen.app.elm.timerWheelSeconds
@@ -298,11 +296,15 @@ private fun PresetRow(preset: TimerPreset, onOpen: () -> Unit, onStart: () -> Un
             }
             Spacer(Modifier.width(8.dp))
             // Straight into the lead-in; the rest of the row opens the setup.
-            FilledIconButton(
+            ActionIcon(
+                Icons.Play,
+                "Start ${preset.name}",
                 onClick = onStart,
-                modifier = Modifier.size(48.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = EisenColors.Primary, contentColor = EisenColors.OnPrimary),
-            ) { Icon(Icons.Play, contentDescription = "Start ${preset.name}", modifier = Modifier.size(20.dp)) }
+                button = Modifier.size(48.dp),
+                glyph = Modifier.size(20.dp),
+                tint = EisenColors.OnPrimary,
+                container = EisenColors.Primary,
+            )
         }
     }
 }
@@ -423,7 +425,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
 @Composable
 internal fun SetupHeader(mode: TimerMode, dispatch: (Msg) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { dispatch(Msg.Timer.CloseSetup) }) { Icon(Icons.Back, contentDescription = "Back to the timers") }
+        ActionIcon(Icons.Back, "Back to the timers", onClick = { dispatch(Msg.Timer.CloseSetup) })
         Column(Modifier.weight(1f)) {
             Text(mode.title, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp, modifier = Modifier.semantics { heading() })
             Text(modeLine(mode), fontSize = 14.sp, color = EisenColors.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -30,9 +30,8 @@ import java.util.Locale
 @Composable
 internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit, level: Boolean = true, edit: (() -> Unit)? = null) {
     var planner by rememberSaveable { mutableStateOf(false) }
-    val separate = edit != null && (largeText() || gridColumnLimit() < 3)
     val day = LocalDate.ofEpochDay(planningToday(model))
-    val format = if (edit == null || separate && !largeText()) "EEEE, MMM d" else "MMM d"
+    val format = if (edit == null) "EEEE, MMM d" else "MMM d"
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
@@ -43,28 +42,15 @@ internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit, level: Boolean = tr
                 }
             }
             if (level) LevelChip(model, dispatch)
-            if (edit != null && !separate) EditCardsButton(edit)
-            IconButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }) {
-                Icon(Icons.Gear, "Settings", tint = Color.White)
-            }
+            if (edit != null) ActionIcon(Icons.Pencil, "Edit cards", onClick = edit, tint = Color.White)
+            ActionIcon(Icons.Gear, "Settings", onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }, tint = Color.White)
         }
-        if (edit != null && separate) Box(Modifier.align(Alignment.End)) { EditCardsButton(edit) }
     }
     if (planner) {
         val close = { planner = false }
         ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
             Planner(model, dispatch, close)
         }
-    }
-}
-
-@Composable
-private fun EditCardsButton(edit: () -> Unit) {
-    FilledTonalButton(onClick = edit, modifier = Modifier.heightIn(min = 48.dp),
-        colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Card.copy(alpha = .85f),
-            contentColor = Color.White), contentPadding = PaddingValues(horizontal = 10.dp)) {
-        Icon(Icons.Pencil, null, Modifier.size(16.dp))
-        Text("Edit cards", Modifier.padding(start = 5.dp))
     }
 }
 
@@ -111,7 +97,6 @@ internal fun TodayHeader(
             if (top) TodayBar(model, dispatch, level, edit)
             Spacer(Modifier.height(when {
                 !artwork -> 8.dp
-                top && edit != null && (largeText() || gridColumnLimit() < 3) -> 20.dp
                 compact -> 48.dp
                 else -> 68.dp
             }))

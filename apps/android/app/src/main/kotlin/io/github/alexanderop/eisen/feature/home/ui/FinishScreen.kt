@@ -49,7 +49,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Check, null, Modifier.size(19.dp).background(EisenColors.Primary, CircleShape).padding(3.dp), tint = EisenColors.OnPrimary)
                     Text("Workout saved", Modifier.weight(1f).padding(start = 8.dp).semantics { heading() }, fontWeight = FontWeight.Bold)
-                    IconButton(onClick = { panel = Panel.SHARE }) { Icon(shareIcon, "Preview share card") }
+                    ActionIcon(shareIcon, "Preview share card", onClick = { panel = Panel.SHARE })
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 18.dp)) {
@@ -120,7 +120,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                     else -> recap.title
                 }
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                IconButton(onClick = close) { Icon(Icons.Close, "Close") }
+                ActionIcon(Icons.Close, "Close", onClick = close)
             }
             when (open) {
                 Panel.DETAILS -> {

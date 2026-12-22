@@ -28,7 +28,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -65,6 +64,7 @@ import io.github.alexanderop.eisen.feature.timer.boxing.MIN_OWN_MOVES
 import io.github.alexanderop.eisen.feature.timer.boxing.OwnCombo
 import io.github.alexanderop.eisen.feature.timer.boxing.boxingMove
 import io.github.alexanderop.eisen.feature.timer.boxing.ownCombo
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Haptic
 import io.github.alexanderop.eisen.core.ui.Icons
@@ -115,9 +115,13 @@ internal fun OwnCombos(plan: BoxingPlan, onPlay: (String) -> Unit, onEdit: (Stri
                     Text(shown(combo, plan.style), fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(shown(combo, other(plan.style)), fontSize = 13.sp, color = EisenColors.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = { onPlay(own.id) }) {
-                    Icon(Icons.Play, contentDescription = "Hear ${combo.names}", tint = EisenColors.Foreground, modifier = Modifier.size(18.dp))
-                }
+                ActionIcon(
+                    Icons.Play,
+                    "Hear ${combo.names}",
+                    onClick = { onPlay(own.id) },
+                    glyph = Modifier.size(18.dp),
+                    tint = EisenColors.Foreground,
+                )
             }
         }
         val full = plan.own.size >= MAX_OWN_COMBOS
@@ -174,7 +178,7 @@ internal fun ComboBuilder(
                 TextButton(onClick = { set(emptyList()) }, enabled = moves.isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Clear", fontWeight = FontWeight.Bold)
                 }
-                IconButton(onClick = onClose) { Icon(Icons.Close, contentDescription = "Close") }
+                ActionIcon(Icons.Close, "Close", onClick = onClose)
             }
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),

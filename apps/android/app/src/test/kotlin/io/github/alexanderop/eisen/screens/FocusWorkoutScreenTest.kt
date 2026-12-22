@@ -205,7 +205,7 @@ class FocusWorkoutScreenTest {
     @Config(qualifiers = "w360dp-h710dp-xhdpi", fontScale = 2f)
     @Test fun largeTypeKeepsTheWorkoutActionsReadableWithoutBreakingWords() = with(app.screen) {
         tap("Start workout")
-        for (label in listOf("Hide workout", "Finish", "All exercises", "Add set", "Do later")) {
+        for (label in listOf("Finish", "All exercises", "Add set", "Do later")) {
             val result = mutableListOf<TextLayoutResult>()
             find(label).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(result) }
             assertEquals(label, 1, result.single().lineCount)

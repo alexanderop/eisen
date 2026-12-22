@@ -18,9 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +36,7 @@ import io.github.alexanderop.eisen.app.state.Settings
 import io.github.alexanderop.eisen.core.incrementStep
 import io.github.alexanderop.eisen.core.isPlateLoaded
 import io.github.alexanderop.eisen.core.stepFor
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ADDED_WEIGHT_HINT
 import io.github.alexanderop.eisen.core.ui.AddedWeightStepper
 import io.github.alexanderop.eisen.core.ui.EisenColors
@@ -68,12 +66,7 @@ internal fun WorkoutSheet(title: String, onDismiss: () -> Unit, content: @Compos
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            FilledTonalIconButton(
-                onClick = close,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.MutedForeground),
-            ) {
-                Icon(Icons.Close, contentDescription = "Close")
-            }
+            ActionIcon(Icons.Close, "Close", onClick = close, tint = EisenColors.MutedForeground, container = EisenColors.Muted)
         }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),

@@ -43,7 +43,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +97,7 @@ import io.github.alexanderop.eisen.feature.workout.repsChoices
 import io.github.alexanderop.eisen.feature.workout.rirOf
 import io.github.alexanderop.eisen.feature.workout.rirText
 import io.github.alexanderop.eisen.feature.workout.weightChoices
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.ClockBar
 import androidx.compose.material3.MaterialTheme
@@ -274,9 +274,12 @@ private class RestParts(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            IconButton(onClick = { dispatch(Msg.Rest.Minimise) }) {
-                Icon(Icons.ChevronDown, contentDescription = if (rest == null) "Close" else "Minimise rest timer", tint = EisenColors.MutedForeground)
-            }
+            ActionIcon(
+                Icons.ChevronDown,
+                if (rest == null) "Close" else "Minimise rest timer",
+                onClick = { dispatch(Msg.Rest.Minimise) },
+                tint = EisenColors.MutedForeground,
+            )
         }
     }
 

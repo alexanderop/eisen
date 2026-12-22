@@ -43,7 +43,7 @@ internal fun WeekDetail(
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
         Row(Modifier.fillMaxWidth().padding(start = ScreenInset, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            IconButton(onClick = close) { Icon(Icons.Close, "Close") }
+            ActionIcon(Icons.Close, "Close", onClick = close)
         }
         key(key) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = ScreenInset)

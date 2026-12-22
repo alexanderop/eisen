@@ -95,7 +95,7 @@ private fun UsualOptions(usual: UsualMeal, dispatch: (Msg) -> Unit) {
         dispatch(Msg.Food.Usual(pref.ids, action))
     }
     Box {
-        IconButton(onClick = { menu = true }) { Icon(More, "Options for ${usual.meal.name}", tint = EisenColors.MutedForeground) }
+        ActionIcon(More, "Options for ${usual.meal.name}", onClick = { menu = true }, tint = EisenColors.MutedForeground)
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text("Why this meal?") }, onClick = { menu = false; why = true })
             DropdownMenuItem(text = { Text(if (pref.preferred) "Remove priority" else "I eat this regularly") }, onClick = { act(UsualAction.PREFER) })

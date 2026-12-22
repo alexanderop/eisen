@@ -3,6 +3,7 @@ package io.github.alexanderop.eisen.feature.settings.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import io.github.alexanderop.eisen.app.elm.HealthAvailability
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.largeText
 import io.github.alexanderop.eisen.feature.workout.MAX_REST_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_BAR
@@ -41,7 +42,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
@@ -675,7 +675,7 @@ private fun Sheet(title: String, onClose: () -> Unit, content: @Composable Colum
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).semantics { heading() })
-            IconButton(onClick = close) { Icon(Icons.Close, contentDescription = "Close") }
+            ActionIcon(Icons.Close, "Close", onClick = close)
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp),

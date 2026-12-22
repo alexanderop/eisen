@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.boxing.ui
 
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.scrollFade
 import io.github.alexanderop.eisen.core.counted
@@ -39,7 +40,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -598,16 +598,17 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
     ModalBottomSheet(onDismissRequest = { dispatch(Msg.Timer.CloseRound) }, sheetState = sheetState, containerColor = EisenColors.Card) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { dispatch(Msg.Timer.OpenRound(index - 1)) }, enabled = index > 0) {
-                    Icon(ChevronLeft, contentDescription = "Previous round")
-                }
+                ActionIcon(ChevronLeft, "Previous round", onClick = { dispatch(Msg.Timer.OpenRound(index - 1)) }, enabled = index > 0)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Round ${index + 1}", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
                     Text("of ${config.rounds}", fontSize = 13.sp, color = EisenColors.MutedForeground)
                 }
-                IconButton(onClick = { dispatch(Msg.Timer.OpenRound(index + 1)) }, enabled = index < config.rounds - 1) {
-                    Icon(Icons.ChevronRight, contentDescription = "Next round")
-                }
+                ActionIcon(
+                    Icons.ChevronRight,
+                    "Next round",
+                    onClick = { dispatch(Msg.Timer.OpenRound(index + 1)) },
+                    enabled = index < config.rounds - 1,
+                )
             }
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp),
@@ -1030,9 +1031,13 @@ private fun ComboRows(
                     Text(shown(combo, style), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(shown(combo, if (style == BoxingStyle.NUMBERS) BoxingStyle.NAMES else BoxingStyle.NUMBERS), fontSize = 13.sp, color = EisenColors.MutedForeground)
                 }
-                IconButton(onClick = { play(combo) }) {
-                    Icon(Icons.Play, contentDescription = "Hear ${combo.names}", tint = EisenColors.Foreground, modifier = Modifier.size(18.dp))
-                }
+                ActionIcon(
+                    Icons.Play,
+                    "Hear ${combo.names}",
+                    onClick = { play(combo) },
+                    glyph = Modifier.size(18.dp),
+                    tint = EisenColors.Foreground,
+                )
             }
         }
     }

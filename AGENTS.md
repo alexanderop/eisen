@@ -27,6 +27,11 @@ Before adding or changing an interaction, look up the task in the
 Reuse or extend the shared control and its save and cancel behavior. If the task genuinely
 needs a different pattern, explain why, document it in the catalogue with a working example
 and cover both the main path and an alternative or recovery path in a screen test.
+
+**Icons before words.** Always follow [Icons and labels](apps/android/DESIGN.md#icons-and-labels): a familiar action
+beside its object is a bare `ActionIcon`, and the space goes to the content. Keep the word on the main button, on data,
+on confirmations, on tabs and on actions only Eisen has. Check every new or changed control against the four conditions there.
+
 Label proposals as planned until implemented. Add an actionable rule in `UiConsistencyTest`
 when bypasses can be identified reliably. Keep the existing checks.
 

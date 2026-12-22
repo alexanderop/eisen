@@ -61,7 +61,7 @@ internal fun CardSheet(
                 if (card != null) Icon(cardIcon(card), null, Modifier.padding(end = 8.dp), tint = card.tint())
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 headerAction()
-                IconButton(onClick = close) { Icon(Icons.Close, "Close") }
+                ActionIcon(Icons.Close, "Close", onClick = close)
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
@@ -130,10 +130,13 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
             goal != null -> editGoal = true
         }
     }, close, card = card, origin = origin, scroll = scroll, headerAction = {
-        if (!replace) IconButton(onClick = pin) {
-            Icon(if (copies > 0) PinFilled else PinOutline, action, Modifier.size(21.dp).rotate(32f),
-                tint = if (copies > 0) EisenColors.Primary else EisenColors.MutedForeground)
-        }
+        if (!replace) ActionIcon(
+            if (copies > 0) PinFilled else PinOutline,
+            action,
+            onClick = pin,
+            glyph = Modifier.size(21.dp).rotate(32f),
+            tint = if (copies > 0) EisenColors.Primary else EisenColors.MutedForeground,
+        )
     }) {
         if (variants.size > 1) {
             ChipRow(selected = variants.indexOf(card), contentPadding = PaddingValues(0.dp)) {

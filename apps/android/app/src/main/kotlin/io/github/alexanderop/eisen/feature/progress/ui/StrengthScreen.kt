@@ -21,8 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -64,6 +62,7 @@ import io.github.alexanderop.eisen.app.elm.liftGoalNote
 import io.github.alexanderop.eisen.app.elm.liftGoalSheetView
 import io.github.alexanderop.eisen.app.elm.longDay
 import io.github.alexanderop.eisen.app.elm.today
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.DayPickerDialog
 import io.github.alexanderop.eisen.core.ui.Stepper
 import io.github.alexanderop.eisen.core.Equipment
@@ -173,7 +172,7 @@ internal fun StrengthScreen(
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(selected.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                IconButton(onClick = { picked = null }) { Icon(Icons.Close, "Close") }
+                ActionIcon(Icons.Close, "Close", onClick = { picked = null })
             }
             ExerciseCard(history, unit, selected, byExercise.getValue(selected.id), range, progressOf(model, selected.id).weight)
             if (liftGoalSheetView(model, selected.id) != null) LiftGoal(model, selected.id) { goalFor = selected.id }
@@ -217,7 +216,7 @@ internal fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, cl
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("${view.name} goal", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                IconButton(onClick = close) { Icon(Icons.Close, "Close goal") }
+                ActionIcon(Icons.Close, "Close goal", onClick = close)
             }
             Text("Weight to lift", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             Stepper(

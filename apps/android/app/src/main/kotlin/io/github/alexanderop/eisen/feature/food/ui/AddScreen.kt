@@ -35,15 +35,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
 import io.github.alexanderop.eisen.feature.food.gramsText
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -82,6 +78,7 @@ import io.github.alexanderop.eisen.feature.food.MEAL_ICON
 import io.github.alexanderop.eisen.feature.food.iconOfHit
 import io.github.alexanderop.eisen.feature.food.iconOf
 import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.pathIcon
@@ -119,7 +116,7 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
         CenterAlignedTopAppBar(
             title = { Text("Add food", fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }) },
             navigationIcon = {
-                IconButton(onClick = { dispatch(Msg.Food.CloseAdd) }) { Icon(Icons.Back, "Back") }
+                ActionIcon(Icons.Back, "Back", onClick = { dispatch(Msg.Food.CloseAdd) })
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = EisenColors.Background),
         )
@@ -191,9 +188,7 @@ private fun SearchRow(query: String, dispatch: (Msg) -> Unit) {
             singleLine = true,
             leadingIcon = { Icon(Icons.Search, contentDescription = null) },
             trailingIcon = if (query.isEmpty()) null else ({
-                androidx.compose.material3.IconButton(onClick = { dispatch(Msg.Food.Search("")) }) {
-                    Icon(Icons.Close, contentDescription = "Clear search")
-                }
+                ActionIcon(Icons.Close, "Clear search", onClick = { dispatch(Msg.Food.Search("")) })
             }),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { dispatch(Msg.Food.SubmitSearch) }),
@@ -349,19 +344,23 @@ private fun FoodRow(name: String, icon: FoodIcon, meal: MealLook? = null, detail
                 color = EisenColors.Primary, fontSize = 13.sp)
         }
         if (onPlate != null) {
-            FilledIconButton(
+            ActionIcon(
+                Icons.Check,
+                "Take $name off the plate",
                 onClick = { dispatch(Msg.Food.RemovePlateItem(onPlate.entry.id)) },
-                modifier = Modifier.size(48.dp).semantics { stateDescription = "On the plate" },
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = EisenColors.Primary.copy(alpha = 0.12f), contentColor = EisenColors.Primary),
-            ) { Icon(Icons.Check, contentDescription = "Take $name off the plate") }
+                button = Modifier.size(48.dp).semantics { stateDescription = "On the plate" },
+                tint = EisenColors.Primary,
+                container = EisenColors.Primary.copy(alpha = 0.12f),
+            )
         } else {
-            FilledTonalIconButton(
+            ActionIcon(
+                Icons.Plus,
+                "Put $name on the plate",
                 onClick = onPlus,
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-            ) { Icon(Icons.Plus, contentDescription = "Put $name on the plate") }
+                button = Modifier.size(48.dp),
+                tint = EisenColors.Foreground,
+                container = EisenColors.Muted,
+            )
         }
     }
 }
@@ -398,9 +397,7 @@ private fun PlateBar(model: Model, plate: List<PlateItem>, compact: Boolean, dis
                     Text(entry.name, fontWeight = FontWeight.SemiBold)
                     Text(listOfNotNull(amount, "${kcalText(entry.kcal)} kcal").joinToString(" · "), color = EisenColors.MutedForeground, fontSize = 13.sp)
                 }
-                IconButton(onClick = { dispatch(Msg.Food.RemovePlateItem(entry.id)) }) {
-                    Icon(Icons.Close, contentDescription = "Take ${entry.name} off the plate")
-                }
+                ActionIcon(Icons.Close, "Take ${entry.name} off the plate", onClick = { dispatch(Msg.Food.RemovePlateItem(entry.id)) })
             }
         }
         if (day != null) Text(afterMeal(day, totals), fontWeight = FontWeight.SemiBold)
