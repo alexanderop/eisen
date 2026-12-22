@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.feature.food.ui.LocalFoodPictures
 import io.github.alexanderop.eisen.feature.shell.ui.QuickActions
 import io.github.alexanderop.eisen.feature.shell.ui.SettingsPage
 import io.github.alexanderop.eisen.feature.shell.ui.TodayPage
@@ -176,7 +177,10 @@ class MainActivity : ComponentActivity() {
         WorkoutLaunch.message(intent, restored = savedInstanceState != null)?.let(Eisen.dispatch)
         setContent {
             EisenTheme(Eisen.model.state.settings.accent) {
-                CompositionLocalProvider(LocalHapticsEnabled provides Eisen.model.state.settings.haptics) {
+                CompositionLocalProvider(
+                    LocalHapticsEnabled provides Eisen.model.state.settings.haptics,
+                    LocalFoodPictures provides Eisen.model.state.settings.foodPictures,
+                ) {
                     val status = Eisen.storageStatus
                     if (status != StorageStatus.LOADING && status !is StorageStatus.ReadFailed) {
                         App(Eisen.model, Eisen.dispatch, status == StorageStatus.SAVED)

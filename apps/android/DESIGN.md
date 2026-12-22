@@ -49,6 +49,14 @@ Keep the label when two actions could share a picture. Leave headings and explan
 | Volume, sets, time, sport | Dumbbell, layers, stopwatch, sport symbol | [Weekly progress](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/WeeklyProgress.kt) |
 | More load or reps | Rising line or up arrow beside the signed change | Only show a weekly increase for a comparable result. Leave gaps, mixed loads and missed targets unmarked. |
 
+## Food pictures
+
+Packaged foods have two styles, picked in Settings → Food picture style. **Plain packs** is the default: one flat colour
+for the flavour, no text or logo, and the food always visible. Do not copy the colour or shape a brand is known for.
+**Original packs** shows the real packages. Build for Google Play with `-Pplay`, which leaves those pictures and the
+setting out. A new packaged food gets a plain picture first (`scripts/food-icons/unbranded.py`). Its label names the
+food, never the brand. The picker still finds it by brand.
+
 ## Checking a change
 
 Exercise real paths in NavigationScreenTest and the feature screen tests. Run bin/check. Use the navigation recipe under .claude/skills/verify-eisen/features for a screenshot set on the muted emulator. Inspect the selected tab, last reachable action, empty and populated data, and font scales 1.0, 1.3 and 2.0. Use the feature recipes for camera, audio routing and notification behavior.

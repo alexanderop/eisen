@@ -48,6 +48,11 @@ when bypasses can be identified reliably. Keep the existing checks.
   - **Simple (three per row)** shows one key result with enough context to understand it.
   Specify what tapping the card opens and what appears before any data is logged. Check narrow
   screens and large text. Choose the size from the cards actually sharing the row after wrapping.
+- For now, packaged foods keep both picture sets: the realistic original packs and our generic plain
+  packs. Users switch in Settings → Food picture style, and plain is the default. Do not remove either
+  set. A new packaged food always gets a plain picture. A realistic one is optional, goes in
+  `apps/android/app/src/classic` and never ships in a Google Play build (`-Pplay`). See
+  [Food pictures](apps/android/DESIGN.md#food-pictures).
 - A push needs a clear destination. If dictation makes it ambiguous, use the agreed destination
   from this conversation or clarify before publishing.
 

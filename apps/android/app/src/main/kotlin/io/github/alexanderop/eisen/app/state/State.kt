@@ -72,6 +72,7 @@ import io.github.alexanderop.eisen.feature.food.MealPreference
 import io.github.alexanderop.eisen.feature.food.mealPreferencesWithin
 import io.github.alexanderop.eisen.feature.food.mealWithin
 import io.github.alexanderop.eisen.feature.food.WeightEntry
+import io.github.alexanderop.eisen.core.FoodPictures
 import io.github.alexanderop.eisen.feature.food.GoalMark
 import io.github.alexanderop.eisen.feature.food.WeightGoal
 import io.github.alexanderop.eisen.feature.food.goalMarksWithin
@@ -100,6 +101,8 @@ data class Settings(
     val accent: Accent = Accent.LIME,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val groupFoods: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val recognizeMeals: Boolean = true,
+    /** How packaged foods are drawn. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val foodPictures: FoodPictures = FoodPictures.PLAIN,
 )
 
 /** The same shape the PWA stores and exports, so a backup moves between the two apps. */

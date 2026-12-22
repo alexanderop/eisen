@@ -76,7 +76,7 @@ internal fun drawableOf(art: MealArt): Int = when (art) {
 @Composable
 internal fun MealPicture(look: MealLook, size: Dp? = rowIconSize()) {
     if (size == null) return
-    val resource = look.art?.let { drawableOf(it) } ?: drawableOf(look.fallback)
+    val resource = look.art?.let { drawableOf(it) } ?: drawableOf(look.fallback, LocalFoodPictures.current)
     Image(painterResource(resource), null, Modifier.size(size))
 }
 

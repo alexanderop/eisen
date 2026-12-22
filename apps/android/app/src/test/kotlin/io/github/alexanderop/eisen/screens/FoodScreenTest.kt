@@ -655,12 +655,12 @@ class FoodScreenTest {
         tap("New food")
         tap("Name")
         type("Skyr käse")
-        tap("Picture: Skyr Käse")
+        tap("Picture: Skyr cheese")
         tap("Find a picture")
         type("Bergader")
-        has("Bergader Protein Käse", "Bergader Protein Käse Mild")
-        tap("Bergader Protein Käse Mild")
-        has("Picture: Bergader Protein Käse Mild")
+        has("Soft protein cheese", "Mild protein cheese")
+        tap("Mild protein cheese")
+        has("Picture: Mild protein cheese")
     }
 
     @Test fun `pictures - a category's, a name's, and one chosen that stays after a restart`() {

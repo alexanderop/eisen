@@ -16,6 +16,12 @@ New pushes supersede verification on the same branch or PR. Manual runs and reru
 groups. Publication waits for all checks, runs under a separate lock and leaves a newer published
 build alone. A push can cancel verification without interrupting an upload already in progress.
 
+## Building for Google Play
+
+Add `-Pplay` to `assembleRelease` or `bundleRelease`. It leaves out the original food pictures in `app/src/classic`, which
+show real packages, and hides Settings → Food picture style. The APK published on GitHub keeps both styles.
+`bin/verify-apk` checks that the APK has all original pictures, or none with `--play`.
+
 ## Investigating a failed run
 
 Start with the failed job's summary. Download `android-reports-*` for test and lint reports and the

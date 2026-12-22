@@ -14,6 +14,7 @@ import io.github.alexanderop.eisen.feature.food.PictureOrigin
 import io.github.alexanderop.eisen.feature.food.ProductAnswer
 import io.github.alexanderop.eisen.feature.food.SearchAnswer
 import io.github.alexanderop.eisen.feature.food.fileName
+import io.github.alexanderop.eisen.feature.food.matchingPictures
 import io.github.alexanderop.eisen.feature.food.guessIcon
 import io.github.alexanderop.eisen.feature.food.iconOf
 import io.github.alexanderop.eisen.feature.food.iconOfCategories
@@ -582,5 +583,26 @@ class FoodIconTest {
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)
+    }
+
+    @Test fun `every original pack has a plain picture of its own, and no label names its brand`() {
+        val original = File("src/classic/res/drawable-nodpi").listFiles().orEmpty().map { it.name.removePrefix("classic_").removeSuffix(".webp") }.toSet()
+        val script = File("../scripts/food-icons/unbranded.py").readText().substringAfter("SHEETS = [").substringBefore("\n]")
+        val drawn = Regex("""\n        "(\w+)":""").findAll(script).map { it.groupValues[1] }.filterNot { it.startsWith("spare_") }.toSet()
+        assertTrue(original.size >= 63)
+        assertEquals("an original pack without a plain picture", emptySet<String>(), original - drawn)
+        for (key in original) {
+            val plain = File("src/main/res/drawable-nodpi/food_$key.webp").readBytes()
+            assertFalse(key, plain.contentEquals(File("src/classic/res/drawable-nodpi/classic_$key.webp").readBytes()))
+        }
+        val brands = Regex("andechser|ehrmann|rühl|bergader|kölln|weihenstephan|edeka|rapunzel|rewe|oetker|golden toast|gustavo|staud|alnatura|" +
+            "zillertal|salakis|esn|krone|koro|yfood|milka|toffifee|powerx|sportness|oreo|handl|snickers|zwergenwiese|body attack|" +
+            "ben & jerry|augustiner|ironmaxx|ofenfrische|enerbio|berchtesgadener|maxmilk", RegexOption.IGNORE_CASE)
+        assertEquals(emptyList<String>(), FoodIcon.entries.map { it.label }.filter { brands.containsMatchIn(it) })
+    }
+
+    @Test fun `the picture picker still finds a product by its brand`() {
+        assertTrue(FoodIcon.MILKA_OREO in matchingPictures("Milka"))
+        assertTrue(FoodIcon.RUEHL_SNICKERDOODLES in matchingPictures("Protein powder"))
     }
 }

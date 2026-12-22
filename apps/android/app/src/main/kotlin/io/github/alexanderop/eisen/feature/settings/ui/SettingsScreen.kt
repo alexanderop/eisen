@@ -340,6 +340,9 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                 )
                 Entry.BACKUPS -> SettingRow(entry.title, DownloadIcon, description = match ?: "Save, send or restore a backup", onClick = open)
                 Entry.PICTURES -> SettingRow(entry.title, Icons.Food, description = "Review matches and copy picture requests", onClick = { edit(SettingsEditor.PICTURES) })
+                Entry.PICTURE_STYLE -> SettingRow(
+                    entry.title, PaletteIcon, value = settings.foodPictures.label, onClick = { edit(SettingsEditor.PICTURE_STYLE) },
+                )
                 Entry.ABOUT -> SettingRow(entry.title, TagIcon, description = "Version ${BuildConfig.VERSION_NAME} · Check for updates", onClick = open)
             }
         },
@@ -444,7 +447,7 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                 SettingRow(icon = CommitIcon, label = "Build", value = BuildConfig.COMMIT, trailing = Trailing.NONE)
             }
             // These controls are edited directly in the directory.
-            Entry.PERSONAL, Entry.LAYOUT, Entry.ACCENT, Entry.HAPTICS, Entry.PICTURES -> Unit
+            Entry.PERSONAL, Entry.LAYOUT, Entry.ACCENT, Entry.HAPTICS, Entry.PICTURES, Entry.PICTURE_STYLE -> Unit
         }
     }
 

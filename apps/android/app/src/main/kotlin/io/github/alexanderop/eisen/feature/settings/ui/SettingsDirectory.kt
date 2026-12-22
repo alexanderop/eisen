@@ -15,11 +15,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import io.github.alexanderop.eisen.BuildConfig
 import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.Exercise
 import io.github.alexanderop.eisen.core.ui.*
 
-internal enum class SettingsEditor { LAYOUT, STEPS, WEEKLY, NUTRITION, PICTURES }
+internal enum class SettingsEditor { LAYOUT, STEPS, WEEKLY, NUTRITION, PICTURES, PICTURE_STYLE }
 
 private enum class Group(val title: String) {
     TODAY("Today and goals"), TRAINING("Training"), APP("App preferences"), DATA("Your data"),
@@ -53,6 +54,7 @@ internal enum class Entry(val title: String, private val group: Group, terms: St
     ACCENT("Accent colour", Group.APP, "color theme appearance " + Accent.entries.joinToString(" ") { it.label }),
     HAPTICS("Vibrate on taps", Group.APP, "vibration haptics feedback"),
     PICTURES("Food pictures", Group.APP, "icons missing general request copy food bilder lebensmittel symbole"),
+    PICTURE_STYLE("Food picture style", Group.APP, "icons packs plain original classic old new brand bilder symbole"),
     ABOUT("About Eisen", Group.APP, "version build check for updates github releases"),
     HEALTH("Health Connect", Group.DATA, "sync past workouts import food weight permissions google fit samsung health"),
     BACKUPS("Backups and reset", Group.DATA, "file back up",
@@ -72,7 +74,7 @@ internal enum class Entry(val title: String, private val group: Group, terms: St
 
     companion object {
         fun results(words: List<String>): Map<String, List<Entry>> =
-            entries.filter { entry -> words.all { it in entry.keywords } || entry.match(words) != null }
+            entries.filter { entry -> (entry != PICTURE_STYLE || BuildConfig.ORIGINAL_PACKS) && (words.all { it in entry.keywords } || entry.match(words) != null) }
                 .groupBy { it.group.title }
     }
 }

@@ -476,6 +476,8 @@ internal fun matchingPictures(query: String): List<FoodIcon> {
     val best = guessIcon(term)
     return listOfNotNull(best) + FoodIcon.entries.filter {
         it != best && (it in matches || it.family in matches || normalName(it.label).contains(term) ||
+            normalName(it.key.replace('_', ' ')).contains(term) || // Finds a product by its brand, which the label leaves out.
+           
             normalName(it.family?.label.orEmpty()).contains(term))
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -41,16 +42,25 @@ import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.R
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.feature.food.FoodIcon
+import io.github.alexanderop.eisen.core.FoodPictures
 import io.github.alexanderop.eisen.feature.food.MAX_FOOD_NAME
 import io.github.alexanderop.eisen.feature.food.matchingPictures
 
 /*
  * The pictures of the foods: the drawable of each [FoodIcon], and how a picture sits next to a name. Every value has its
- * picture in the `when` of [drawableOf]: a new value without one does not compile.
+ * picture in the `when` of [plainDrawableOf]: a new value without one does not compile.
  */
 
+/** The style picked in Settings. */
+val LocalFoodPictures = staticCompositionLocalOf { FoodPictures.PLAIN }
+
+/** The picture of [icon] in the style [pictures]. A build without the original packs draws the plain ones. */
 @DrawableRes
-fun drawableOf(icon: FoodIcon): Int = when (icon) {
+fun drawableOf(icon: FoodIcon, pictures: FoodPictures): Int =
+    (if (pictures == FoodPictures.ORIGINAL) classicDrawableOf(icon) else null) ?: plainDrawableOf(icon)
+
+@DrawableRes
+private fun plainDrawableOf(icon: FoodIcon): Int = when (icon) {
     FoodIcon.MILK -> R.drawable.food_milk
     FoodIcon.EGG -> R.drawable.food_egg
     FoodIcon.POULTRY -> R.drawable.food_poultry
@@ -275,7 +285,7 @@ val HeaderIconSize = 64.dp
 /** [icon] as decoration next to a name: no description, the row already reads the name. */
 @Composable
 fun FoodIconImage(icon: FoodIcon, modifier: Modifier = Modifier, size: Dp = RowIconSize) {
-    Image(painterResource(drawableOf(icon)), contentDescription = null, modifier = modifier.size(size))
+    Image(painterResource(drawableOf(icon, LocalFoodPictures.current)), contentDescription = null, modifier = modifier.size(size))
 }
 
 /**
@@ -327,7 +337,7 @@ internal fun IconPickerSheet(selected: FoodIcon, onPick: (FoodIcon) -> Unit, onC
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 pictures.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { icon -> PictureCell(icon.label, drawableOf(icon), icon == selected, Modifier.weight(1f)) { onPick(icon) } }
+                        row.forEach { icon -> PictureCell(icon.label, drawableOf(icon, LocalFoodPictures.current), icon == selected, Modifier.weight(1f)) { onPick(icon) } }
                         repeat(columns - row.size) { Box(Modifier.weight(1f)) }
                     }
                 }

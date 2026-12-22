@@ -87,7 +87,7 @@ type "Smoke Milch"
 hide-keyboard
 wait "Picture: Milk"
 tap "Picture: Milk"
-wait "Milchreis Zimt"
+wait "Cinnamon rice pudding"
 shot 07b-pictures
 reach "Oats and muesli"
 tap "Oats and muesli"

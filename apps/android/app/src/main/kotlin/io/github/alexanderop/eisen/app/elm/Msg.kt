@@ -273,6 +273,7 @@ sealed interface Msg {
         data class SetRestFullScreen(val on: Boolean) : Settings
         data class SetTrackRir(val on: Boolean) : Settings
         data class SetAccent(val accent: Accent) : Settings
+        data class SetFoodPictures(val pictures: io.github.alexanderop.eisen.core.FoodPictures) : Settings
 
         /** Discarding a workout puts an increment changed during it back. */
         data class LightRoutine(val routine: String, val on: Boolean) : Settings

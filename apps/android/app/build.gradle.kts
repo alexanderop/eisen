@@ -11,6 +11,9 @@ val commit: String = providers.exec { commandLine("git", "rev-parse", "--short",
 /** Set in CI. Without them a release build is signed with the debug key. */
 val keystorePath: String? = System.getenv("EISEN_KEYSTORE")
 
+/** A build for Google Play (`-Pplay`) leaves out the original food pictures, which show real packages. */
+val originalPacks: Boolean = !providers.gradleProperty("play").isPresent
+
 android {
     namespace = "io.github.alexanderop.eisen"
     compileSdk {
@@ -25,6 +28,7 @@ android {
         versionCode = (System.getenv("EISEN_VERSION_CODE") ?: "1").toInt()
         versionName = "1.0.0"
         buildConfigField("String", "COMMIT", "\"$commit\"")
+        buildConfigField("boolean", "ORIGINAL_PACKS", "$originalPacks")
         // ML Kit's text recognition brings an 11 MB native library for each processor family; with all four the APK weighs
         // 53 MB instead of 23. Phones that run Android 16 (minSdk 36) are 64-bit ARM, and so is the emulator this is tested
         // on; an x86 Chromebook or emulator would need a build of its own.
@@ -66,6 +70,8 @@ android {
 
     // The exercise pictures and the spoken cues are the PWA's files: one copy for both apps.
     sourceSets["main"].assets.srcDir("../../web/src/assets")
+    if (originalPacks) sourceSets["main"].res.srcDir("src/classic/res")
+    sourceSets["main"].kotlin.srcDir(if (originalPacks) "src/classic/kotlin" else "src/play/kotlin")
 }
 
 dependencies {

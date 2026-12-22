@@ -103,9 +103,9 @@ is added from a photo of its nutrition table, read on the phone. The food story 
   Nothing is saved or logged until `Save food`.
 - `food-icons` a picture of what each food is, left of its name: in the day's entries, the add screen's rows, the plate,
   the "Again" chips, and 64 dp on top of the add sheet. A scanned product normally uses its Open Food Facts category.
-  "High Protein Pudding Schoko" gets the red Protein pudding cup even under dairy desserts.
+  "High Protein Pudding Schoko" gets the plum Protein pudding tub even under dairy desserts.
   "High Protein Milchreis Zimt" gets the brown rice pudding cup, also by barcode. Ehrmann puddings use
-  the flavour on the cup. Andechser Skyr matches by barcode or brand and name. Pizzas match by barcode or topping
+  the flavour next to the cup. Andechser Skyr matches by barcode or brand and name. Pizzas match by barcode or topping
   across brands, e.g. "Pizza Diavolo" shows Pizza Diavola and "Thunfischpizza" shows Pizza Tonno.
   "Andechs Skyr" means the plain cup. A plain food has its own
   picture. Otherwise the app guesses from the English or German name and falls back to a plate. Tap the picture on
@@ -114,6 +114,8 @@ is added from a photo of its nutrition table, read on the phone. The food story 
 
 - Open a named diary entry and tap "Why this picture?" to review the reason. A saved picture with no
   recorded origin stays a saved picture. Choose a picture, undo the change, or preview a request.
+- Settings → Food picture style switches packaged foods between "Plain packs" (the default, no brands) and "Original
+  packs". The sheet shows both with the same four foods. A `-Pplay` build has no original packs and no such setting.
 - Settings → Food pictures lists distinct logged foods, newest first. "Copy all requests" always previews
   only general and missing pictures, including when "Show all logged foods" is on. Check that the barcode
   switch updates the text. Cancel leaves the clipboard unchanged. Copy includes no times, amounts or nutrition.
@@ -443,7 +445,7 @@ eisenctl type 4056489000006 && eisenctl tap "Look up" && eisenctl wait "Skyr Nat
 eisenctl tap "Plate, 2 foods · 910 kcal" && eisenctl wait "Milch, 1000 ml, 640 kcal" && eisenctl shot 58-plate-pictures
 eisenctl tap "Milch, 1000 ml, 640 kcal" && eisenctl wait "Update selection" && eisenctl visible "Picture: Milk" "Update selection" && eisenctl shot 59-milk-sheet && eisenctl tap "Close"
 eisenctl wait "Skyr Natur, 450 g, 270 kcal" && eisenctl tap "Skyr Natur, 450 g, 270 kcal" && eisenctl wait "Update selection" && eisenctl has "Picture: Skyr"
-eisenctl tap "Picture: Skyr" && eisenctl wait "Picture" && eisenctl visible "Picture" "Close" && eisenctl has "Milk" "Yogurt" "Milchreis Zimt" && eisenctl small && eisenctl shot 60-picker
+eisenctl tap "Picture: Skyr" && eisenctl wait "Picture" && eisenctl visible "Picture" "Close" && eisenctl has "Milk" "Yogurt" "Cinnamon rice pudding" && eisenctl small && eisenctl shot 60-picker
 eisenctl back && eisenctl wait "Update selection" && eisenctl has "Picture: Skyr" && eisenctl tap "Picture: Skyr" && eisenctl wait "Picture"
 for i in 1 2 3 4; do eisenctl visible "Ice cream" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Ice cream" && eisenctl has "Cookie" && eisenctl tap "Ice cream"

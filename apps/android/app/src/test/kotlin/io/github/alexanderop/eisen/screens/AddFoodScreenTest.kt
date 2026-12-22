@@ -115,12 +115,12 @@ class AddFoodScreenTest {
         tap("New food")
         tap("Name")
         type("Dr. Oetker High Protein Milchreis Zimt")
-        tap("Picture: Milchreis Zimt")
-        has("Milchreis Zimt", "Protein pudding")
+        tap("Picture: Cinnamon rice pudding")
+        has("Cinnamon rice pudding", "Protein pudding")
         tap("Protein pudding")
         tap("Picture: Protein pudding")
-        tap("Milchreis Zimt")
-        has("Picture: Milchreis Zimt")
+        tap("Cinnamon rice pudding")
+        has("Picture: Cinnamon rice pudding")
     }
 
     @Test fun `Ehrmann pudding has its own flavour pictures in the picker and diary`() {
@@ -129,9 +129,9 @@ class AddFoodScreenTest {
         screen.tap("New food")
         screen.tap("Name")
         screen.type(name)
-        screen.tap("Picture: Ehrmann Chocolate")
-        screen.has("Ehrmann Chocolate", "Ehrmann Vanilla", "Ehrmann Caramel",
-            "Ehrmann Hazelnut", "Ehrmann Pistachio", "Ehrmann White Choc")
+        screen.tap("Picture: Chocolate protein pudding")
+        screen.has("Chocolate protein pudding", "Vanilla protein pudding", "Caramel protein pudding",
+            "Hazelnut protein pudding", "Pistachio protein pudding", "White chocolate pudding")
         screen.back()
         screen.tap("calories per 100 g 0 kcal")
         screen.type("76")
@@ -139,13 +139,13 @@ class AddFoodScreenTest {
         screen.tap("Add 76 kcal to the plate")
         screen.tap("Log 1 food · 76 kcal")
         screen.tap("$name, 100 g, 76 kcal")
-        screen.tap("Picture: Ehrmann Chocolate")
-        screen.tap("Ehrmann White Choc")
+        screen.tap("Picture: Chocolate protein pudding")
+        screen.tap("White chocolate pudding")
         screen.tap("Close")
         app.restart()
         screen.tab("Food")
         screen.tap("$name, 100 g, 76 kcal")
-        screen.has("Picture: Ehrmann White Choc")
+        screen.has("Picture: White chocolate pudding")
     }
 
     @Test fun `Andechs Skyr and Pizza Tonno keep their pictures in a shared meal`() = with(screen) {
@@ -160,17 +160,17 @@ class AddFoodScreenTest {
             tap("Add $kcal kcal to the plate")
         }
         tap("+ Add food")
-        add("Andechs Skyr", "Andechser Skyr", 60)
+        add("Andechs Skyr", "Skyr tub", 60)
         add("Pizza mit Thunfisch", "Pizza Tonno", 250)
         tap("Log 2 foods · 310 kcal")
         tap("10:00, 2 foods, 310 kcal")
         tap("Andechs Skyr, 100 g, 60 kcal")
-        has("Picture: Andechser Skyr")
+        has("Picture: Skyr tub")
         tap("Close")
         tap("10:00, 2 foods, 310 kcal")
         tap("Pizza mit Thunfisch, 100 g, 250 kcal")
         tap("Picture: Pizza Tonno")
-        has("Andechser Skyr jar", "Andechser Vanilla", "Pizza Veggie")
+        has("Skyr in a jar", "Vanilla skyr", "Pizza Veggie")
         tap("Pizza Diavola")
         has("Picture: Pizza Diavola")
     }

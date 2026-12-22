@@ -1,7 +1,11 @@
 package io.github.alexanderop.eisen.screens
 
 import io.github.alexanderop.eisen.app.runtime.Eisen
+import io.github.alexanderop.eisen.R
 import io.github.alexanderop.eisen.core.Accent
+import io.github.alexanderop.eisen.core.FoodPictures
+import io.github.alexanderop.eisen.feature.food.FoodIcon
+import io.github.alexanderop.eisen.feature.food.ui.drawableOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -35,6 +39,26 @@ class SettingsScreenTest {
 
         app.restart()
         assertEquals(Accent.VIOLET, Eisen.model.state.settings.accent)
+    }
+
+    @Test @Fixture("food-history") fun `foods show plain packs until the lifter picks the original ones, and back`() {
+        screen.tap("Settings")
+        screen.has("Food picture style", "Plain packs")
+        screen.tap("Food picture style")
+        screen.has("Simple colours, no brand names", "The package pictures from before")
+        screen.tap("Original packs")
+        assertEquals(FoodPictures.ORIGINAL, persistedState().settings.foodPictures)
+        assertEquals(R.drawable.classic_milka_oreo, drawableOf(FoodIcon.MILKA_OREO, FoodPictures.ORIGINAL))
+        assertEquals(R.drawable.food_banana, drawableOf(FoodIcon.BANANA, FoodPictures.ORIGINAL))
+        screen.tap("Close")
+        screen.has("Original packs")
+
+        app.restart()
+        screen.tap("Settings")
+        screen.tap("Food picture style")
+        screen.tap("Plain packs")
+        assertEquals(FoodPictures.PLAIN, persistedState().settings.foodPictures)
+        assertEquals(R.drawable.food_milka_oreo, drawableOf(FoodIcon.MILKA_OREO, FoodPictures.PLAIN))
     }
 
     @Test fun pictureRequestsStartEmptyAndAreSearchable() = with(screen) {

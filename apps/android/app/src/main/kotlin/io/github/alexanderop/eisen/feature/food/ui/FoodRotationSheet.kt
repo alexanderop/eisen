@@ -39,8 +39,9 @@ internal fun FoodRotationSheet(model: Model, close: () -> Unit) {
         var busy by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
         val title = headline.trim().ifEmpty { DefaultHeadline }
+        val pictures = LocalFoodPictures.current
         val icons = foods.map { food ->
-            drawableOf(knownFood(model, food.id)?.let(::iconOf) ?: guessIcon(food.name) ?: FoodIcon.PLATE)
+            drawableOf(knownFood(model, food.id)?.let(::iconOf) ?: guessIcon(food.name) ?: FoodIcon.PLATE, pictures)
         }
         val date = LocalDate.ofEpochDay(day)
         var picture by remember(icons, date, color) { mutableStateOf<Picture?>(null) }

@@ -25,7 +25,7 @@ def inspect(tool, *args):
     return subprocess.check_output([TOOLS / tool, *args], text=True)
 
 
-def verify(apk, version):
+def verify(apk, version, play=False):
     signatures = inspect("apksigner", "verify", "--print-certs", apk)
     digests = re.findall(r"certificate SHA-256 digest: (\S+)", signatures)
     require(set(digests) == {CERTIFICATE}, f"unexpected signing certificate(s): {digests}")
@@ -42,6 +42,11 @@ def verify(apk, version):
     main = ROOT / "apps/android/app/src/main"
     expected = {p.stem for p in (main / "res/drawable-nodpi").glob("food_*.webp")}
     require(expected and pictures == expected, f"food pictures differ: {sorted(pictures ^ expected)}")
+
+    # The original packs show real packages: an APK for GitHub has them all, one for Google Play none.
+    original = set(re.findall(r"resource \S+ drawable/(classic_\w+)", resources))
+    packs = {p.stem for p in (ROOT / "apps/android/app/src/classic/res/drawable-nodpi").glob("classic_*.webp")}
+    require(packs and original == (set() if play else packs), f"original food pictures: {len(original)} of {len(packs)}, play={play}")
 
     with zipfile.ZipFile(apk) as archive:
         for folder in ("exercises", "motions", "voice"):
@@ -60,8 +65,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     parser.add_argument("version_code", type=int)
+    parser.add_argument("--play", action="store_true", help="a -Pplay build: no picture of a real package")
     args = parser.parse_args()
     try:
-        print(verify(args.apk, args.version_code))
+        print(verify(args.apk, args.version_code, args.play))
     except (OSError, KeyError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         sys.exit(f"verify-apk: {error}")

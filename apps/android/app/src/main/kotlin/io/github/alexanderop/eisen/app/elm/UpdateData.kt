@@ -287,6 +287,7 @@ internal fun settings(msg: Msg.Settings, model: Model, env: Env): Next {
         is Msg.Settings.SetRestFullScreen -> edit { it.copy(restFullScreen = msg.on) }.only()
         is Msg.Settings.SetTrackRir -> edit { it.copy(trackRir = msg.on) }.only()
         is Msg.Settings.SetAccent -> edit { it.copy(accent = msg.accent) }.only()
+        is Msg.Settings.SetFoodPictures -> edit { it.copy(foodPictures = msg.pictures) }.only()
         is Msg.Settings.LightRoutine -> if (model.state.active != null) model.only() else model.withState { state ->
             state.copy(routines = state.routines.map { if (it.id == msg.routine) it.copy(lightNext = msg.on) else it })
         }.only()

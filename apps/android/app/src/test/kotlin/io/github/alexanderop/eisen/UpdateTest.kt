@@ -66,6 +66,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import io.github.alexanderop.eisen.core.Accent
+import io.github.alexanderop.eisen.core.FoodPictures
 import io.github.alexanderop.eisen.app.elm.restCountdown
 import io.github.alexanderop.eisen.app.elm.WodDraft
 import io.github.alexanderop.eisen.app.elm.pending
@@ -925,6 +926,7 @@ class UpdateTest {
             val photos = java.util.Random(seed * 32_452_843)
             // A new accent now and then, mid-workout or not, from a dice of its own too.
             val looks = java.util.Random(seed * 49_979_687)
+            val packs = java.util.Random(seed * 141_650_939)
             // The dailies' Msgs, from a dice of their own.
             val dailies = java.util.Random(seed * 67_867_967)
             // The week plan, live sessions, working weights and what no other generator sends, from a dice of their own.
@@ -955,6 +957,7 @@ class UpdateTest {
                     }
                     walker.go(Sent(msg, now + 121 + planning.nextInt(20), "w$seed-$turn"))
                 }
+                if (packs.nextInt(25) == 0) walker.go(Sent(Msg.Settings.SetFoodPictures(FoodPictures.entries[packs.nextInt(FoodPictures.entries.size)]), now + 62, "k$seed-$turn"))
                 if (looks.nextInt(25) == 0) walker.go(Sent(Msg.Settings.SetAccent(Accent.entries[looks.nextInt(Accent.entries.size)]), now + 61, "a$seed-$turn"))
             }
         }
