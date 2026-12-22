@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eisen first run, before and after</title>
+<style>
+.wrap{font:15px/1.45 var(--font-sans,system-ui);color:var(--foreground,#ddd);max-width:760px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.bar button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--border,#555);background:transparent;color:inherit;cursor:pointer}
+.bar button[aria-pressed=true]{border-width:2px;border-color:var(--foreground,#fff);font-weight:700}
+.goal{margin:0 0 14px}
+.phone{width:100%;max-width:380px;height:720px;margin:auto;background:#0B0C0E;color:#F4F5F7;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;border:1px solid #333;position:relative}
+.scr{flex:1;overflow:auto;padding:20px 16px;display:flex;flex-direction:column;gap:12px}
+.phone h2{font-size:28px;line-height:1.1;margin:8px 0;font-weight:800}.phone h3{font-size:17px;margin:0}.phone p{margin:0;color:#A4ABB7;font-size:14px}
+.phone button,.phone input{font:inherit}
+.b{min-height:50px;border:0;border-radius:25px;font-weight:700!important;cursor:pointer;padding:0 16px;width:100%}
+.p{background:#C8F031;color:#11140A}.t{background:#2B3312;color:#E3F78F}.l{background:none;color:#C8F031}.b:disabled{background:#1F2228;color:#A4ABB7;cursor:default}
+.card{background:#15171B;border:1px solid #2A2E36;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.eye{font-size:11px;letter-spacing:.08em;color:#A4ABB7;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.seg{display:flex;background:#1F2228;border-radius:24px}.seg button{flex:1;min-height:48px;border:0;border-radius:24px;background:none;color:#F4F5F7;cursor:pointer;font-weight:600}.seg button[aria-pressed=true]{background:#C8F031;color:#11140A}
+.pick{display:flex;justify-content:space-between;align-items:center;min-height:54px;border:0;border-bottom:1px solid #2A2E36;background:none;color:#F4F5F7;text-align:left;cursor:pointer;width:100%}
+.step{display:flex;align-items:center;gap:8px}.step button{width:48px;height:48px;border-radius:50%;border:0;background:#2B3312;color:#E3F78F;font-size:22px;cursor:pointer}
+.step input{width:84px;height:48px;text-align:center;background:#1F2228;border:1px solid #6b7280;border-radius:12px;color:#fff;font-size:20px;font-weight:700}
+.nav{display:flex;justify-content:space-around;background:#15171B;padding:10px 0 14px;font-size:12px;color:#A4ABB7}.nav b{color:#C8F031}
+.snack{position:absolute;left:12px;right:12px;bottom:60px;background:#F4F5F7;color:#111;border-radius:12px;padding:4px 14px;display:flex;justify-content:space-between;align-items:center}.snack button{min-height:48px;border:0;background:none;font-weight:700;cursor:pointer;color:#111}
+.phone :focus-visible{outline:3px solid #5BC8FF;outline-offset:2px}
+</style></head><body><div class="wrap">
+<div class="bar" id="modes"></div><p class="goal" id="goal"></p>
+<div class="phone"><div class="scr" id="s"></div><div class="nav"><b>Today</b><span>Train</span><span>+</span><span>Food</span><span>Progress</span></div><div id="k" aria-live="polite"></div></div>
+<p style="margin-top:12px;opacity:.8">Simulation only. Nothing is saved after a reload. Switching units before the first set relabels the empty field; the real app must convert saved weights.</p></div>
+<script>
+const $=q=>document.querySelector(q);let m,v,u,w,r,lift,sets,undo;
+const modes={now:'Current Today',next:'Proposed: first visit',back:'Proposed: second visit'};
+function reset(x){m=x;v='home';u='kg';w='';r=8;lift='';undo=null;sets=x=='back'?[['Bench Press',30,8],['Bench Press',30,8]]:[];draw()}
+const B=(c,t,f,d)=>`<button class="b ${c}" ${d?'disabled':''} data-f="${f}">${t}</button>`;
+function home(){
+ if(m=='now')return `<h2>Good morning.</h2>${B('p','Build my own workout','dead')}<p>Choose exercises, sets and weights. Save for later or start now.</p>${B('t','Start empty workout','dead')}<p>Pick your first exercise to start the clock.</p>${B('l','Try a sample workout','dead')}
+ <div class="eye">NEXT UP</div><p>Sample routine · Choose your own weights</p><div class="row"><h3>Workout A</h3><span>${B('p','Start workout','sample')}</span></div>${B('t','Plan a workout','dead')}
+ <div class="card"><div class="eye">THIS WEEK · MON–SUN</div><div class="row"><h3>Workouts</h3>0 / 3</div></div><div class="card"><div class="eye">THIS WEEK</div>Goal · 3 workouts</div>`;
+ if(sets.length)return `<h2>Good morning.</h2><div class="card"><div class="eye">LAST WORKOUT</div><h3>${sets[0][0]}</h3><p>${sets.map(s=>s[1]+' '+u+' × '+s[2]).join(' · ')}</p>${B('p','Repeat workout','repeat')}${B('l','Start something else','pick')}</div><div class="card"><div class="eye">THIS WEEK</div><h3>1 workout</h3>${B('l','Set a weekly goal','dead')}</div>`;
+ return `<h2>Welcome to Eisen.</h2><p>No account. Your log stays on this phone unless you share or back it up.</p><div class="card"><h3>I lift in</h3><div class="seg"><button data-f="kg" aria-pressed="${u=='kg'}">Kilograms</button><button data-f="lb" aria-pressed="${u=='lb'}">Pounds</button></div></div>
+ ${B('p','Start a workout','pick')}<p>Pick an exercise and enter what you lift.</p>${B('t','Follow a sample routine','samples')}${B('l','Build my own routine','dead')}`}
+function log(){let ok=+w>0;return `<div class="row"><h3>My workout</h3>${sets.length?`<span>${B('l','Finish','fin')}</span>`:`<span>${B('l','Back','home')}</span>`}</div><h2>${lift}</h2>${sets.map((s,i)=>`<div class="card row" style="flex-direction:row"><span>Set ${i+1} ✓</span><b>${s[1]} ${u} × ${s[2]}</b></div>`).join('')}
+ <div class="card"><div class="eye">SET ${sets.length+1}</div><div class="row"><label for="w">Weight (${u})</label><div class="step"><button data-f="w-" aria-label="Decrease weight">−</button><input id="w" inputmode="decimal" placeholder="–" value="${w}"><button data-f="w+" aria-label="Increase weight">+</button></div></div><div class="row"><span>Reps</span><div class="step"><button data-f="r-" aria-label="Decrease reps">−</button><input id="r" inputmode="numeric" aria-label="Reps" value="${r}"><button data-f="r+" aria-label="Increase reps">+</button></div></div></div>${B('p',ok?`Log ${w} ${u} × ${r}`:'Enter your weight to log','log',!ok)}`}
+function draw(){
+ $('#modes').innerHTML=Object.entries(modes).map(([k,t])=>`<button data-m="${k}" aria-pressed="${k==m}">${t}</button>`).join('')+'<button data-m="reset">Reset</button>';
+ $('#goal').innerHTML='<b>Your goal:</b> '+(m=='back'?'do the same workout as last time.':'you just did 8 bench presses. Record that set.');
+ $('#s').innerHTML=v=='home'?home():v=='log'?log():v=='sample'?`<h2>Hack Squat</h2><div class="card"><div class="row"><span>Set 1</span><b>80 kg × 5</b></div></div><p>This is what one tap on Start workout gives a newcomer today: a weight nobody entered.</p>${B('l','Back','home')}`:`<h2>${v=='samples'?'Sample routines':'Pick an exercise'}</h2>${v=='samples'?'<p>You enter your own weight on the first set.</p>':''}${(v=='samples'?['Hack Squat','Bench Press','Barbell Row']:['Bench Press','Squat','Deadlift','Overhead Press']).map(x=>`<button class="pick" data-l="${x}">${x}<span>›</span></button>`).join('')}${B('l','Back','home')}`;
+ $('#k').innerHTML=undo?`<div class="snack"><span>${undo}</span><button data-f="undo">Undo</button></div>`:'';
+ for(const id of ['w','r']){let e=$('#'+id);if(e)e.oninput=()=>{if(id=='w')w=e.value.replace(',','.').replace(/[^0-9.]/g,'');else r=Math.max(1,parseInt(e.value)||1);let b=$('[data-f=log]'),ok=+w>0;b.disabled=!ok;b.textContent=ok?`Log ${w} ${u} × ${r}`:'Enter your weight to log'}}}
+document.onclick=e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset;
+ if(d.m)return reset(d.m=='reset'?m:d.m);if(d.l){lift=d.l;v='log';return draw()}
+ let f=d.f;if(!f||f=='dead')return;let st=u=='kg'?2.5:5;
+ if(f=='kg'||f=='lb')u=f;else if(f=='w+')w=(+w||0)+st;else if(f=='w-')w=Math.max(0,(+w||0)-st)||'';else if(f=='r+')r++;else if(f=='r-')r=Math.max(1,r-1);
+ else if(f=='log'){sets.push([lift,+w,r]);undo='Set logged'}else if(f=='undo'){sets.pop();undo=null}
+ else if(f=='repeat'){lift=sets[0][0];w=sets[0][1];r=sets[0][2];sets=[];v='log'}
+ else if(f=='pick'){v='pick';if(sets.length){sets=[];w=''}}else if(f=='fin'){v='home';undo=null}else v=f;draw()};
+reset('next');
+</script></body></html>
