@@ -315,7 +315,7 @@ sealed interface MealSheet {
  */
 data class MealRow(val saved: MealItem, val amount: Double?)
 
-enum class UsualAction { LOG, ADJUST, PREFER, HIDE, PLATE }
+enum class UsualAction { LOG, ADJUST, PREFER, HIDE, PLATE, PORTIONS }
 
 /**
  * Looking up a barcode. A food the phone knows by its barcode (found before, or the lifter's own) needs no

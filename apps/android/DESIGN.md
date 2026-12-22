@@ -265,6 +265,14 @@ A plus on a result selects a portion for review. In the [diary](app/src/main/kot
 show the portion or meal calories before a one-tap repeat. Use Log or Log meal for immediate writes and keep Undo available.
 Retain the food picture for recognition. The separate clock edits time.
 
+### Repeat a usual meal
+
+[Usually around now](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/UsualMeals.kt) offers up to three meals
+the diary supports. A tap on Log meal gets no extra credit: the entry already counts, and a bonus would keep the first
+place first. A meal seen on screen steps back by a fifth each time its time passes and another meal was eaten. Eating it
+again starts over. A coffee, a small snack, a day without the app and a meal listed below the eaten one do not count.
+Why this meal? names the skips. After the same new portion twice, one button makes it the usual one. Nothing changes without it.
+
 ### Review a recurring food
 
 Food → Manage → Food patterns and the dismissible diary suggestion open the same

@@ -48,6 +48,11 @@ val STATE_RULES: Map<String, (Step, Msg, Step) -> Unit> = mapOf(
             }
         }
     },
+    // Whether a usual meal was eaten or passed over is read from the diary. A log, an undo or an edit that also wrote it
+    // here would be a second owner.
+    "only seeing a usual meal notes it" to { before, msg, after ->
+        if (msg !is Msg.Food.UsualSeen && msg !is Msg.Data) assertEquals(before.state.mealOffers, after.state.mealOffers)
+    },
     // Light ones round up to the smallest plate, which is 2.5 in both units, and the heaviest stop at the limit.
     // Read from the JSON, so a new place that keeps a weight is found without being listed here.
     "a unit change reaches every weight to lift" to { before, msg, after ->

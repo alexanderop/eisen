@@ -37,21 +37,26 @@ fun hasTime(entry: FoodEntry, zone: ZoneId): Boolean = localDay(entry.at, zone) 
 
 /**
  * The foods logged within [USUAL_WINDOW_MINUTES] of the time of day of [now], over the last [USUAL_DAYS] days, ranked
- * by distinct days with more weight on recent ones, each at its usual amount (the one the add sheet starts at).
+ * by distinct days with more weight on recent ones, on the same weekday or part of the week, and on foods that followed a
+ * workout when one has just ended ([trainingEnds]; then their time of day does not matter). Each at its usual amount (the one the add sheet starts at).
  * Only entries with a time of their own count, and only foods the phone still knows ([find]).
  */
-fun usualAt(log: List<FoodEntry>, find: (String) -> Food?, now: Long, zone: ZoneId): List<AgainItem> {
+fun usualAt(log: List<FoodEntry>, find: (String) -> Food?, now: Long, zone: ZoneId, trainingEnds: List<Long> = emptyList()): List<AgainItem> {
+    val weekday = weekdayOf(localDay(now, zone)) ?: return emptyList()
+    val trained = afterSession(now, trainingEnds)
     val minute = minuteOfDay(now, zone)
     val near = log.filter { entry ->
         entry.foodId != null && entry.amount != null && now - entry.at in 0 until USUAL_DAYS * DAY_MILLIS &&
-            hasTime(entry, zone) && minutesApart(minuteOfDay(entry.at, zone), minute) <= USUAL_WINDOW_MINUTES
+            hasTime(entry, zone) && (minutesApart(minuteOfDay(entry.at, zone), minute) <= USUAL_WINDOW_MINUTES ||
+                trained && afterSession(entry.at, trainingEnds))
     }
     return near.groupBy { it.foodId }
         .mapNotNull { (id, entries) ->
             val food = id?.let(find) ?: return@mapNotNull null
-            val score = entries.groupBy { it.day }.values.sumOf { day ->
+            val score = entries.groupBy { it.day }.entries.sumOf { (date, day) ->
                 val age = (now - day.maxOf { it.at }).toDouble() / DAY_MILLIS
-                1.0 / (1.0 + age / 10)
+                val training = trained && day.any { afterSession(it.at, trainingEnds) }
+                (if (training) 3.0 else 1.0) * dayWeight(weekdayOf(date) ?: weekday, weekday, age)
             }
             Triple(food, score, entries.maxOf { it.at })
         }

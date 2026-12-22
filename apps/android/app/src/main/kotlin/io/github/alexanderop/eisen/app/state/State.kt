@@ -68,7 +68,9 @@ import io.github.alexanderop.eisen.feature.food.foodWithin
 import io.github.alexanderop.eisen.feature.food.goalWithin
 import io.github.alexanderop.eisen.feature.food.MAX_MEALS
 import io.github.alexanderop.eisen.feature.food.Meal
+import io.github.alexanderop.eisen.feature.food.MealOffer
 import io.github.alexanderop.eisen.feature.food.MealPreference
+import io.github.alexanderop.eisen.feature.food.mealOffersWithin
 import io.github.alexanderop.eisen.feature.food.mealPreferencesWithin
 import io.github.alexanderop.eisen.feature.food.mealWithin
 import io.github.alexanderop.eisen.feature.food.WeightEntry
@@ -152,6 +154,8 @@ data class AppState(
      */
     val meals: List<Meal> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val mealPreferences: List<MealPreference> = emptyList(),
+    /** The usual meals shown in the last four weeks, see [MealOffer]. Missing in older files, ignored by older builds: no migration. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val mealOffers: List<MealOffer> = emptyList(),
     /**
      * What the lifter eats every day, logged by itself or ticked, see [Daily]. Older files have no such field and older
      * builds ignore it: no migration. Left out of the file while empty, so a file without dailies saves as it was.
@@ -364,6 +368,7 @@ private fun inLimits(state: AppState): AppState {
         foodLog = state.foodLog.map(::entryWithin).distinctBy { it.id },
         foodGoal = goalWithin(state.foodGoal),
         mealPreferences = mealPreferencesWithin(state.mealPreferences),
+        mealOffers = mealOffersWithin(state.mealOffers),
         meals = state.meals.mapNotNull(::mealWithin).distinctBy { it.id }.take(MAX_MEALS),
         dailies = state.dailies.mapNotNull(::dailyWithin).distinctBy { it.id }.take(MAX_DAILIES),
         dailyDone = state.dailyDone.filter { (id, day) -> state.dailies.any { it.id == id } && weekdayOf(day) != null },

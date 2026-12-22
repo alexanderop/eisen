@@ -8,6 +8,7 @@ import io.github.alexanderop.eisen.feature.food.MIN_AMOUNT
 import io.github.alexanderop.eisen.feature.food.Meal
 import io.github.alexanderop.eisen.feature.food.MealPreference
 import io.github.alexanderop.eisen.feature.food.mealPreferencesWithin
+import io.github.alexanderop.eisen.feature.food.offered
 import io.github.alexanderop.eisen.feature.food.entryIds
 import io.github.alexanderop.eisen.feature.food.plateItemOfMeal
 import io.github.alexanderop.eisen.feature.food.copiedEntries
@@ -43,6 +44,13 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
         Msg.Food.RestoreSuggestions -> model.withState { state ->
             state.copy(mealPreferences = state.mealPreferences.map { it.copy(hidden = false) })
         }.only()
+        is Msg.Food.UsualSeen -> {
+            val meals = suggestedMeals(model)
+            val rank = meals.indexOfFirst { it.preference.ids == msg.ids }
+            val usual = meals.getOrNull(rank) ?: return model.only()
+            val offers = offered(model.state.mealOffers, usual, rank, model.now, model.zone)
+            if (offers == model.state.mealOffers) model.only() else model.withState { it.copy(mealOffers = offers) }.only()
+        }
         is Msg.Food.Usual -> {
             if (model.food.sheet != null || (model.food.add != null) != (msg.action == UsualAction.PLATE)) return model.only()
             val usual = suggestedMeals(model).firstOrNull { it.preference.ids == msg.ids } ?: return model.only()
@@ -54,6 +62,8 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
                 UsualAction.PREFER -> rememberPreference(pref.copy(preferred = !pref.preferred),
                     if (pref.preferred) "Usual ranking restored" else "Prioritized around this time")
                 UsualAction.HIDE -> rememberPreference(pref.copy(hidden = true), "Suggestion hidden. Restore it in Manage.")
+                UsualAction.PORTIONS -> if (usual.changed.isEmpty()) model.only()
+                    else rememberPreference(pref.copy(amounts = pref.amounts + usual.changed), "Usual portions updated")
                 UsualAction.PLATE -> {
                     val items = meal.items.filter { item -> model.food.plate.none { it.entry.foodId == item.foodId } }
                     if (items.isEmpty()) return model.only()

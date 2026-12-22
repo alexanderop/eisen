@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +23,7 @@ import io.github.alexanderop.eisen.app.elm.UsualAction
 import io.github.alexanderop.eisen.app.elm.mealLook
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.food.*
+import kotlinx.coroutines.delay
 
 @Composable
 private fun explanation(usual: UsualMeal): String {
@@ -34,6 +36,30 @@ private fun explanation(usual: UsualMeal): String {
     return "${usual.days} $days $timing"
 }
 
+/** Notes the usual meal of [ids] once most of it has been on screen for a moment, and again on a new [day]. */
+@Composable
+internal fun Modifier.noteSeen(ids: List<String>, day: String?, dispatch: (Msg) -> Unit): Modifier {
+    var visible by remember(ids) { mutableStateOf(false) }
+    val send by rememberUpdatedState(dispatch)
+    LaunchedEffect(ids, day, visible) {
+        if (!visible) return@LaunchedEffect
+        delay(500)
+        send(Msg.Food.UsualSeen(ids))
+    }
+    return onVisibilityChanged(minFractionVisible = 0.6f) { visible = it }
+}
+
+private fun skipsText(skips: Int): String = when (skips) {
+    0 -> ""
+    1 -> " It moved down because you ate something else the last time it was offered."
+    else -> " It moved down because you ate something else the last $skips times it was offered."
+}
+
+private fun portionsLabel(usual: UsualMeal): String {
+    val item = usual.meal.items.singleOrNull { it.foodId in usual.changed } ?: return "Use your latest portions next time"
+    return "Use ${amountText(usual.changed.getValue(item.foodId.orEmpty()), item.unit)} ${item.name} next time"
+}
+
 @Composable
 internal fun UsualMeals(model: Model, meals: List<UsualMeal>, dispatch: (Msg) -> Unit) {
     val first = meals.firstOrNull() ?: return
@@ -44,12 +70,12 @@ internal fun UsualMeals(model: Model, meals: List<UsualMeal>, dispatch: (Msg) ->
             Eyebrow(if (first.afterTraining) "After training" else "Usually around now", Modifier.weight(1f))
             UsualOptions(first, dispatch)
         }
-        for (usual in meals) {
+        for (usual in meals) key(usual.preference.ids) {
             val meal = usual.meal
             val totals = mealTotals(meal)
             val ids = usual.preference.ids
             if (usual != first) HorizontalDivider(color = EisenColors.Border)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.fillMaxWidth().noteSeen(ids, model.food.day, dispatch), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Adjust") {
                     dispatch(Msg.Food.Usual(ids, UsualAction.ADJUST))
@@ -79,6 +105,8 @@ internal fun UsualMeals(model: Model, meals: List<UsualMeal>, dispatch: (Msg) ->
                     UsualOptions(usual, dispatch)
                 }
             }
+            if (usual.changed.isNotEmpty()) TextButton(onClick = { dispatch(Msg.Food.Usual(ids, UsualAction.PORTIONS)) },
+                modifier = Modifier.heightIn(min = 48.dp)) { Text(portionsLabel(usual)) }
             if (usual == first && largeText()) SecondaryButton("Log meal") { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) }
         }
         Spacer(Modifier.height(6.dp))
@@ -106,7 +134,7 @@ private fun UsualOptions(usual: UsualMeal, dispatch: (Msg) -> Unit) {
     if (why) AlertDialog(
         onDismissRequest = { why = false },
         title = { Text("Why this meal?") },
-        text = { Text("You logged this or a similar meal on ${explanation(usual)} in the past four weeks. Recent meals and your training times help decide what comes first. This stays on your phone.") },
+        text = { Text("You logged this or a similar meal on ${explanation(usual)} in the past four weeks. Recent meals and your training times help decide what comes first.${skipsText(usual.skips)} This stays on your phone.") },
         confirmButton = { TextButton(onClick = { why = false }) { Text("Got it") } },
     )
 }

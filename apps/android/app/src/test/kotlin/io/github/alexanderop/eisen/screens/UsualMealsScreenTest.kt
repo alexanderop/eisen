@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.screens
 
+import android.os.SystemClock
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -103,5 +104,43 @@ class UsualMealsScreenTest {
         tap("Manage")
         has("Saved meals", "1 saved")
         assertEquals(json("\"Skyr bowl\""), saved("meals.0.name"))
+    }
+
+    @Test fun eatingSomethingElseIsNoticedAndExplained() = with(app.screen) {
+        tab("Food")
+        has("USUALLY AROUND NOW")
+        find("Log meal")
+        waitUntil(5_000) { persistedState().mealOffers.size == 1 }
+        tap("+ Add food")
+        tap("Quick kcal")
+        type("800")
+        done()
+        tap(Regex("Add.*800.*|Put on the plate|Add to plate"))
+        tap(Regex("Log 1 food.*"))
+        SystemClock.setCurrentTimeMillis(NOW + 86_400_000L)
+        app.restart()
+        tab("Food")
+        tap("Options for Skyr bowl")
+        tap("Why this meal?")
+        has(Regex(".*It moved down because you ate something else the last time it was offered.*"))
+    }
+
+    @Test fun theSamePortionTwiceCanBecomeTheUsualOne() = with(app.screen) {
+        for (day in 0..1) {
+            tab("Food")
+            gone("Use 200 g Skyr Natur next time")
+            tap("Adjust")
+            tap("amount of Skyr Natur 450 g")
+            type("200")
+            done()
+            tap("Log 225 kcal")
+            SystemClock.setCurrentTimeMillis(NOW + (day + 1) * 86_400_000L)
+            app.restart()
+        }
+        tab("Food")
+        has("450 g Skyr Natur · 118 g Banana")
+        tap("Use 200 g Skyr Natur next time")
+        has("200 g Skyr Natur · 118 g Banana", "2,400 kcal left")
+        gone("Use 200 g Skyr Natur next time")
     }
 }

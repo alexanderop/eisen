@@ -844,6 +844,9 @@ sealed interface Msg {
 
         /** Only act on a combination still offered on the day shown. */
         data class Usual(val ids: List<String>, val action: UsualAction) : Food
+
+        /** The usual meal of [ids] is on screen: noted once a day, so passing it over can count, see [io.github.alexanderop.eisen.feature.food.MealOffer]. */
+        data class UsualSeen(val ids: List<String>) : Food
         data object RestoreSuggestions : Food
         data object LogAdjusted : Food
         data object RememberPortions : Food

@@ -228,9 +228,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.suggestions(model: Mo
         val missing = routine.meal.items.filter { it.foodId !in plateIds }
         item(key = "usual-meal") {
             Eyebrow(if (plateIds.isEmpty()) "Usually around now" else "Usually together", Modifier.padding(vertical = 6.dp))
-            SecondaryButton("Add " + missing.joinToString(" + ") { it.name.substringBefore(',') }) {
+            val seen = if (plateIds.isEmpty()) Modifier.noteSeen(routine.preference.ids, model.food.day, dispatch) else Modifier
+            Box(seen) { SecondaryButton("Add " + missing.joinToString(" + ") { it.name.substringBefore(',') }) {
                 dispatch(Msg.Food.Usual(routine.preference.ids, UsualAction.PLATE))
-            }
+            } }
         }
     }
     section("Usual at this time", suggested.usual)

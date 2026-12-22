@@ -39,7 +39,7 @@ class UsualTest {
 
     @Test fun `foods logged within two hours of now in the last weeks come first, the most often logged first`() {
         val log = listOf(
-            eaten(oats, "2026-11-20", "07:30"), eaten(oats, "2026-11-21", "07:45"), eaten(oats, "2026-11-23", "08:00"),
+            eaten(oats, "2026-11-20", "07:30"), eaten(oats, "2026-11-19", "07:45"), eaten(oats, "2026-11-23", "08:00"),
             eaten(skyr, "2026-11-23", "07:30"), eaten(skyr, "2026-11-24", "09:15"),
             eaten(rice, "2026-11-24", "12:45"), eaten(rice, "2026-11-25", "13:00"), eaten(rice, "2026-11-25", "19:00"),
             eaten(banana, "2026-11-25", "16:00"),

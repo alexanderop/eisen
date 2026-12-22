@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.feature.food.proteinMet
 import io.github.alexanderop.eisen.feature.food.Online
 import io.github.alexanderop.eisen.feature.food.mealItemOf
@@ -93,7 +94,7 @@ data class AddSuggestions(val usual: List<AgainItem>, val recent: List<AgainItem
 fun addSuggestions(model: Model): AddSuggestions {
     val history = model.state.foodLog
     val usual = if (model.food.day != null && model.food.day != today(model)) emptyList()
-        else usualAt(history, { knownFood(model, it) }, model.now, model.zone)
+        else usualFoods(model)
     val ids = usual.map { it.food.id }.toSet()
     val recent = history.asSequence()
         .filter { it.foodId != null && it.foodId !in ids && it.amount != null && model.now - it.at in 0 until AGAIN_DAYS * 86_400_000L }
@@ -106,6 +107,12 @@ fun addSuggestions(model: Model): AddSuggestions {
     return AddSuggestions(usual, recent, common)
 }
 
+private fun trainingEnds(state: AppState): List<Long> =
+    state.history.mapNotNull { it.finishedAt } + state.activitySessions.mapNotNull { it.finishedAt } + state.timerSessions.map { it.finishedAt }
+
+private fun usualFoods(model: Model): List<AgainItem> =
+    usualAt(model.state.foodLog, { knownFood(model, it) }, model.now, model.zone, trainingEnds(model.state))
+
 /** Never forecast for a day being filled in later. Use actual finishes from all three training flows. */
 fun suggestedMeals(model: Model): List<UsualMeal> {
     if (model.food.day != today(model)) return emptyList()
@@ -114,10 +121,8 @@ fun suggestedMeals(model: Model): List<UsualMeal> {
 
 internal fun usualMealsToday(model: Model): List<UsualMeal> {
     val state = model.state
-    val ends = state.history.mapNotNull { it.finishedAt } + state.activitySessions.mapNotNull { it.finishedAt } +
-        state.timerSessions.map { it.finishedAt }
-    return usualMeals(state.foodLog, model.now, model.zone, { knownFood(model, it) }, ends,
-        state.mealPreferences, state.meals, plannedToday(model), foodToday(model).goal).map { usual ->
+    return usualMeals(state.foodLog, model.now, model.zone, { knownFood(model, it) }, trainingEnds(state),
+        state.mealPreferences, state.meals, plannedToday(model), foodToday(model).goal, state.mealOffers).map { usual ->
         val look = mealLook(model, usual.meal.items)
         if (look.art == null) usual else usual.copy(meal = usual.meal.copy(name = look.title))
     }
@@ -127,7 +132,7 @@ internal fun usualMealsToday(model: Model): List<UsualMeal> {
 fun foodResults(model: Model): List<Food> {
     val add = model.food.add ?: return emptyList()
     val usual = if (model.food.day == today(model)) {
-        usualAt(model.state.foodLog, { knownFood(model, it) }, model.now, model.zone).map { it.food.id }.toSet()
+        usualFoods(model).map { it.food.id }.toSet()
     } else emptySet()
     return searchFoods(knownFoods(model), add.query, model.state.foodLog, usual = usual)
 }
