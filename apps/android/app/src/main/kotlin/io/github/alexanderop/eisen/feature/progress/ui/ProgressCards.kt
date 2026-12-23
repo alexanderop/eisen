@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.feature.food.ui.tint
 import io.github.alexanderop.eisen.core.ui.*
 
 internal val PinOutline = pathIcon("Pin", "M7 3h10v2l-2 1v5l4 4v1H5v-1l4-4V6L7 5z", "M12 16v6")
@@ -43,7 +44,7 @@ internal fun ProgressCard.tint() = when (group) {
     CardGroup.TRAINING, CardGroup.LIFTS, CardGroup.VOLUME -> EisenColors.Primary
     CardGroup.ACTIVITY -> Color(0xff81c7ff)
     CardGroup.WEIGHT -> Color(0xffc7a6ff)
-    CardGroup.FOOD -> Color(0xffffb780)
+    CardGroup.FOOD -> nutrient?.takeUnless { it == Nutrient.CALORIES }?.tint() ?: Color(0xffffb780)
 }
 
 @Composable

@@ -46,6 +46,11 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
     var cursor by rememberSaveable(count) { mutableIntStateOf(points.lastIndex) }
     val index = cursor.coerceIn(points.indices)
     val point = points[index]
+    val sources = card.nutrient?.takeUnless { it == Nutrient.CALORIES }?.let { nutrient ->
+        remember(point.date, nutrient, model.state.foodLog, model.state.foods, model.state.plainIcons, model.plainFoods) {
+            SourceWindow(model, point.date, 1).sources(nutrient)
+        }
+    }
     val lift = card.group == CardGroup.LIFTS
     var playing by remember(count, points) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -66,7 +71,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
     if (lift) {
         LiftHeadline(model, card, point, change)
     } else if (card.nutrient != null) {
-        NutritionReading(card, point)
+        NutritionReading(card, point, sources)
     } else if (card.group == CardGroup.WEIGHT) {
         WeightHeadline(card, points, point)
     } else if (week != null) {
@@ -104,7 +109,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
         LiftSets(point)
     }
     duration?.let { DurationRanges(it) }
-    if (card.nutrient != null) NutritionDetail(card, points, point)
+    if (card.nutrient != null) NutritionDetail(card, points, point, sources)
     card.streakHistory?.let { StreakRuns(it) }
     if (week != null) WeekBreakdown(card, week, week.reading(point.date))
     if (week != null) {

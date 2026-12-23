@@ -64,6 +64,22 @@ class NutritionWeightCardsScreenTest {
         gone("Cottage cheese, 2% fat")
     }
 
+    @Test @Fixture("food-history")
+    @Config(qualifiers = "w320dp-h740dp-xhdpi", fontScale = 2f)
+    fun eachMacroFollowsTheSelectedDayAtLargeText() = with(app.screen) {
+        for (name in listOf("Fat", "Protein", "Carbs")) {
+            row(name.lowercase())
+            tap(name)
+            pickRow("Nov 18")
+            val summary = Regex(".+ supplied .+ of your logged ${name.lowercase()}\\.")
+            has(summary)
+            pickRow("Nov 25")
+            has("No entry today")
+            check(texts().none(summary::matches))
+            tap("Close")
+        }
+    }
+
     @Test fun nutritionKeepsItsGoalAtEverySize() = with(app.screen) {
         row("protein", "steps")
         has("Log a meal in Food", "Goal · 160 g", "Goal reached 0 of 5 logged days")
