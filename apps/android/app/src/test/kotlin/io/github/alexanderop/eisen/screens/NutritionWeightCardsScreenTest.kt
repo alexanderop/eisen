@@ -32,6 +32,7 @@ class NutritionWeightCardsScreenTest {
         has("Goal consistency")
         pickRow("Nov 22")
         has("Calorie sources · Nov 22", "850 kcal · 37%", "On goal · 100 kcal under")
+        has("Lunch supplied 37% of your logged calories.")
         pickRow("Nov 21")
         has("Calorie sources · Nov 21", "300 kcal over goal")
         gone("Calorie sources · Nov 22")
@@ -66,9 +67,9 @@ class NutritionWeightCardsScreenTest {
 
     @Test @Fixture("food-history")
     @Config(qualifiers = "w320dp-h740dp-xhdpi", fontScale = 2f)
-    fun eachMacroFollowsTheSelectedDayAtLargeText() = with(app.screen) {
-        for (name in listOf("Fat", "Protein", "Carbs")) {
-            row(name.lowercase())
+    fun eachNutrientFollowsTheSelectedDayAtLargeText() = with(app.screen) {
+        for (name in listOf("Calories", "Fat", "Protein", "Carbs")) {
+            row(if (name == "Calories") "energy" else name.lowercase())
             tap(name)
             pickRow("Nov 18")
             val summary = Regex(".+ supplied .+ of your logged ${name.lowercase()}\\.")

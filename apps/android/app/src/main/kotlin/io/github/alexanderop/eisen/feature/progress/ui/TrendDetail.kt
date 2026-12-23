@@ -46,7 +46,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
     var cursor by rememberSaveable(count) { mutableIntStateOf(points.lastIndex) }
     val index = cursor.coerceIn(points.indices)
     val point = points[index]
-    val sources = card.nutrient?.takeUnless { it == Nutrient.CALORIES }?.let { nutrient ->
+    val sources = card.nutrient?.let { nutrient ->
         remember(point.date, nutrient, model.state.foodLog, model.state.foods, model.state.plainIcons, model.plainFoods) {
             SourceWindow(model, point.date, 1).sources(nutrient)
         }
@@ -70,7 +70,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
     }
     if (lift) {
         LiftHeadline(model, card, point, change)
-    } else if (card.nutrient != null) {
+    } else if (sources != null) {
         NutritionReading(card, point, sources)
     } else if (card.group == CardGroup.WEIGHT) {
         WeightHeadline(card, points, point)
@@ -89,7 +89,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
     }
     when {
         card.streakHistory != null -> StreakGrid(card, points, index, ::select)
-        card.nutrient != null -> NutritionBars(card, points, index, ::select)
+        sources != null -> NutritionBars(card, points, index, ::select)
         card.group == CardGroup.WEIGHT -> WeightLines(card, points, index, ::select)
         card.bars -> ReadingBars(card, points, index, ::select)
         else -> ReadingLines(card, points, index, ::select)
@@ -109,7 +109,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
         LiftSets(point)
     }
     duration?.let { DurationRanges(it) }
-    if (card.nutrient != null) NutritionDetail(card, points, point, sources)
+    if (sources != null) NutritionDetail(card, points, point, sources)
     card.streakHistory?.let { StreakRuns(it) }
     if (week != null) WeekBreakdown(card, week, week.reading(point.date))
     if (week != null) {

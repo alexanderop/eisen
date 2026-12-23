@@ -109,9 +109,9 @@ private fun FoodPlate(sources: NutrientSources) {
 
 /** The selected day in the sheet: its amount, the goal of that day, and where the two stand. */
 @Composable
-internal fun NutritionReading(card: ProgressCard, point: CardPoint, sources: NutrientSources?) {
+internal fun NutritionReading(card: ProgressCard, point: CardPoint, sources: NutrientSources) {
     val day = point.food
-    val top = sources?.mix?.parts?.firstOrNull()
+    val top = sources.mix.parts.firstOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -151,25 +151,15 @@ internal fun NutritionBars(card: ProgressCard, points: List<CardPoint>, index: I
 
 /** Which foods made the selected day, then how the days of the range did against the goal. */
 @Composable
-internal fun NutritionDetail(card: ProgressCard, points: List<CardPoint>, point: CardPoint, sources: NutrientSources?) {
-    val nutrient = card.nutrient ?: return
-    val foods = sources?.mix ?: remember(point) { CardMix(1, point.sources) }
-    if (foods.total > 0) {
+internal fun NutritionDetail(card: ProgressCard, points: List<CardPoint>, point: CardPoint, sources: NutrientSources) {
+    val foods = sources.mix.parts
+    if (foods.isNotEmpty()) {
         var all by rememberSaveable(point.date.toString()) { mutableStateOf(false) }
-        val shares = sources?.percentages ?: foods.percentagesFor(foods.parts)
-        Text("${nutrient.title} · ${point.label}", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        for ((i, food) in foods.parts.withIndex().take(if (all) foods.parts.size else SHOWN_FOODS)) {
-            if (sources != null) SourceRow(sources, i)
-            else Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(food.label)
-                    Text("${nutrient.amount(food.value)} · ${if (shares[i] == 0) "<1" else shares[i]}%", color = EisenColors.MutedForeground)
-                }
-                ProgressTrack((food.value / foods.total).toFloat(), card.tint())
-            }
-        }
-        if (foods.parts.size > SHOWN_FOODS) TextButton(onClick = { all = !all }) {
-            Text(if (all) "Show fewer foods" else "Show all ${foods.parts.size} foods")
+        Text("${sources.nutrient.title} · ${point.label}", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        val visible = if (all) foods.size else minOf(foods.size, SHOWN_FOODS)
+        for (i in 0 until visible) SourceRow(sources, i)
+        if (foods.size > SHOWN_FOODS) TextButton(onClick = { all = !all }) {
+            Text(if (all) "Show fewer foods" else "Show all ${foods.size} foods")
         }
         if (point.food?.partial == true) Caption("Shares use known amounts only.")
     }

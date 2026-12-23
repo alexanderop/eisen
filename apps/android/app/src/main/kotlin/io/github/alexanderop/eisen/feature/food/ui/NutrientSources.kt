@@ -24,7 +24,7 @@ private val shortDate = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 
 @Composable
 internal fun Nutrient.tint(): Color = when (this) {
-    Nutrient.CALORIES -> EisenColors.Primary
+    Nutrient.CALORIES -> Color(0xFF76DCC0)
     Nutrient.PROTEIN -> Color(0xFF84CAFF)
     Nutrient.CARBS -> Color(0xFFFFC171)
     Nutrient.FAT -> Color(0xFFEDA4CA)

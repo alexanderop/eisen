@@ -44,7 +44,7 @@ internal fun ProgressCard.tint() = when (group) {
     CardGroup.TRAINING, CardGroup.LIFTS, CardGroup.VOLUME -> EisenColors.Primary
     CardGroup.ACTIVITY -> Color(0xff81c7ff)
     CardGroup.WEIGHT -> Color(0xffc7a6ff)
-    CardGroup.FOOD -> nutrient?.takeUnless { it == Nutrient.CALORIES }?.tint() ?: Color(0xffffb780)
+    CardGroup.FOOD -> nutrient?.tint() ?: Color(0xffffb780)
 }
 
 @Composable
