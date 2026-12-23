@@ -20,7 +20,28 @@ A shortcut opens the information it names. For instance, the week on Today goes 
 - Use the shared Compose kit in core/ui. ScreenTitle names a destination, SectionTabs switches between related pages, and ChoiceGroup changes a value. DetailHeader gives a child screen a named Back action. Keep the system gesture and that action consistent.
 - Use the theme's headlineLarge for screen titles, titleLarge for sections, titleMedium for card names, bodyMedium for supporting text and labelLarge for controls. Keep the specialized tabular metrics and workout clocks legible at a distance.
 - Use ScreenInset for outer gutters, ScreenBottom for list endings, 8 dp between related controls and 16 dp between groups. Reserve the tinted HeroCard for the current or next workout. Use EisenCard for one related group, plain rows for settings and EmptyPanel to explain the next step.
-- Use the selected accent for actions and selection. Pair color with a label or icon. Keep touch targets at least 48 dp, include an accessible alternative to drag and swipe, and allow rows to reflow at large text sizes.
+- Reserve the selected accent for primary actions. Follow [Color and emphasis](#color-and-emphasis). Pair color with a label or icon. Keep touch targets at least 48 dp, include an accessible alternative to drag and swipe, and allow rows to reflow at large text sizes.
+
+## Color and emphasis
+
+Reserve the user's accent for the action you want someone to find first. Start in neutral tones.
+Use spacing, type weight, outlines and contrast to establish the reading order. An action can
+be easy to spot without being bright. This follows the emphasis on hierarchy and reduced
+visual noise in [Linear’s interface redesign](https://linear.app/changelog/2024-03-20-new-linear-ui).
+
+| Role | Treatment | Workout example |
+| --- | --- | --- |
+| Primary action | Filled accent with contrasting text. Keep one filled primary action visible per surface. | Log, End rest, Next, Use weight |
+| Important terminal action | Accent text and a familiar icon when a separate review follows | Finish with a flag |
+| Secondary action | Neutral label, icon, outline or tonal surface | All exercises, View sets, Plates, Edit, ±15 seconds |
+| Selection | High-contrast neutral fill, outline or checkmark. Expose the selected state to accessibility services. | Selected face, active exercise, current set |
+| Information and progress | Neutral text and shapes. Make the most important number larger. | Rest clock, completed sets, All sets logged |
+
+Keep meaningful colors for actual warnings, destructive actions and data where the color
+identifies something, such as a plate denomination inside the plate guide. Always pair those
+colors with text or a symbol. Never use the accent to decorate a heading, progress bar or
+success message. Check in grayscale and with another accent. The primary action should
+still be obvious and every status should still be distinguishable.
 
 ## Icons and labels
 
@@ -176,9 +197,18 @@ Start with the task. Each link points to a working example. Mark proposed contro
 
 [Focus](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/FocusWorkout.kt) uses the shared numeric steppers
 [inline](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/SetInputs.kt) so the Log button can show the actual result
-before the lifter commits. Reps can exceed the target up to 100. Zero records an attempt. The weight checkbox starts
+before the lifter commits. Reps can exceed the target up to 100. Zero records an attempt. When weight changes and more sets remain, the checkbox starts
 on for the first set, off for later sets. The next-set preview shows the effect on this lift. Log commits once.
 Hide workout, the down chevron, leaves the session running. Unlogged inputs are drafts. Timed holds keep their timer.
+
+The full-width All exercises picker shows the next lift and includes Do later. View sets
+opens the detailed table and Add set. Each completed set has a checkmark. The final unlogged
+set has an outline until it is logged. Plates opens the animated guide with the working draft.
+Use applies the preview to the draft only. Cancel and Back leave the draft alone.
+
+During rest and after the last set, each optional effort face and its number form one target.
+Tap once to rate, tap another to change, or tap the selection again to clear. Keep the
+countdown running throughout. The number and spoken description carry the exact RIR value.
 
 Edit on a recorded row opens the set sheet. Save changes affects that row only. Cancel and Back discard edits.
 Clear set offers Undo through the app snackbar while the workout remains unchanged. Undo restores effort, load

@@ -5,9 +5,11 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.*
@@ -28,37 +30,33 @@ internal class SetDraft(reps: Int, weight: Double, remaining: Boolean) {
 }
 
 @Composable
-internal fun SetInputs(log: ExerciseLog, next: Int, draft: SetDraft, model: Model, compact: Boolean) {
+internal fun SetInputs(log: ExerciseLog, draft: SetDraft, model: Model, plates: () -> Unit) {
     val unit = model.settings.unit
     val step = stepFor(log.equipment, unit)
     val added = log.equipment == Equipment.BODYWEIGHT
     val target = log.targetReps?.let { if (log.repFloor == null) counted(it, "rep") else "${log.repFloor}–${counted(it, "rep")}" } ?: "max reps"
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Eyebrow("Set ${next + 1} of ${log.sets.size}", color = EisenColors.Primary)
-        Text("Target · ${fmtLoad(log.equipment, log.weight, unit)} × $target",
-            color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
-    }
-    InputRow("Reps") {
-        IntStepper(draft.reps, { draft.reps = it }, "reps", max = MAX_LOGGED_REPS)
-    }
-    Spacer(Modifier.height(4.dp))
-    InputRow((if (added) "Added" else "Weight") + " (${unit.label})") {
-        Stepper(draft.weight, { draft.weight = it }, step, "weight", min = if (added) 0.0 else step,
-            max = MAX_WEIGHT, snap = typedWeightSnap(log.equipment, unit))
-    }
-    if (isPlateLoaded(log.equipment)) {
-        if (!compact && log.equipment == Equipment.BARBELL && draft.weight >= model.settings.bar) {
-            BarbellPlates(loadFor(draft.weight, log.equipment, model.settings).plates, unit, Modifier.height(48.dp))
+    val wide = !largeText()
+    val weightLabel = (if (added) "Added" else "Weight") + " (${unit.label})"
+    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(weightLabel, Modifier.weight(1f))
+        if (isPlateLoaded(log.equipment)) {
+            TextButton(onClick = plates, colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Foreground)) {
+                LeadingIcon(Icons.Workouts)
+                Text("Plates")
+            }
         }
-        Text(platesText(draft.weight, log.equipment, model.settings), style = MaterialTheme.typography.bodySmall)
-        plateChange(log.weight, draft.weight, log.equipment, model.settings)?.let { Hint(it) }
     }
-    if (log.sets.count { it == null } > 1) {
+    Stepper(draft.weight, { draft.weight = it }, step, "weight", min = if (added) 0.0 else step,
+        max = MAX_WEIGHT, snap = typedWeightSnap(log.equipment, unit), large = wide)
+    Text("Reps", Modifier.fillMaxWidth().padding(vertical = 8.dp))
+    IntStepper(draft.reps, { draft.reps = it }, "reps", max = MAX_LOGGED_REPS, large = wide)
+    if (draft.weight != log.weight && log.sets.count { it == null } > 1) {
         val load = if (draft.remaining) draft.weight else log.weight
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .toggleable(draft.remaining, role = Role.Checkbox, onValueChange = { draft.remaining = it }),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Checkbox(draft.remaining, onCheckedChange = null)
+            Checkbox(draft.remaining, onCheckedChange = null, colors = CheckboxDefaults.colors(
+                checkedColor = EisenColors.Foreground, checkmarkColor = EisenColors.Background))
             Column(Modifier.padding(start = 10.dp)) {
                 Text("Use weight for remaining sets", style = MaterialTheme.typography.bodyMedium)
                 Text("Next set · ${fmtLoad(log.equipment, load, unit)} × $target",
@@ -69,12 +67,35 @@ internal fun SetInputs(log: ExerciseLog, next: Int, draft: SetDraft, model: Mode
 }
 
 @Composable
-private fun InputRow(label: String, input: @Composable () -> Unit) {
-    if (largeText()) {
-        Text(label)
-        input()
-    } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-        input()
+internal fun PlateGuide(log: ExerciseLog, draft: SetDraft, model: Model, close: () -> Unit) {
+    val settings = model.settings
+    val unit = settings.unit
+    val step = stepFor(log.equipment, unit)
+    var weight by rememberSaveable { mutableDoubleStateOf(draft.weight) }
+    val last = log.sets.indexOfLast { it != null }
+    val baseline = if (last < 0) log.weight else log.weightAt(last)
+    WorkoutSheet("Check plates", close) {
+        Text(if (log.equipment == Equipment.BARBELL) "${log.name} · ${fmt(settings.bar, unit)} bar" else log.name)
+        Text(if (log.equipment == Equipment.BARBELL) "Total weight (${unit.label})" else "Plates only (${unit.label})")
+        Stepper(weight, { weight = it }, step, "weight", min = step, max = MAX_WEIGHT,
+            snap = typedWeightSnap(log.equipment, unit), large = true)
+        PlateBreakdown(log, model, baseline, weight)
+        PrimaryButton(if (weight == draft.weight) "Done" else "Use ${fmt(weight, unit)}") {
+            draft.weight = weight
+            close()
+        }
+        SecondaryButton("Cancel", onClick = close)
+    }
+}
+
+@Composable
+internal fun PlateBreakdown(log: ExerciseLog, model: Model, original: Double, weight: Double) {
+    val settings = model.settings
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        if (weight >= emptyWeightFor(log.equipment, settings)) {
+            BarbellPlates(loadFor(weight, log.equipment, settings).plates, settings.unit)
+        }
+        Text(platesText(weight, log.equipment, settings), fontWeight = FontWeight.Bold)
+        plateChange(original, weight, log.equipment, settings)?.let { Hint(it) }
     }
 }

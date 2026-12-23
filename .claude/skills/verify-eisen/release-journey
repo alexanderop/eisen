@@ -20,7 +20,7 @@ shot 01-home
 reach "Start workout"
 tap "Start workout"
 wait "All exercises"
-has "Hide workout" "Add set" "Do later" "Log 80kg × 5 reps"
+has "Hide workout" "View sets" "Log 80kg × 5 reps"
 tap "Increase reps"
 wait "Log 80kg × 6 reps"
 tap "Decrease reps"

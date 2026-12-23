@@ -36,6 +36,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -209,10 +210,15 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 if (restScreen != null && restScreen !is RestScreen.Minimised) dispatch(Msg.Rest.Minimise)
             }
             Box(if (holding != null) Modifier.clearAndSetSemantics { } else Modifier) {
-                FocusWorkout(
-                    model, run, records, dispatch, focusedId, onSelect = select,
-                    onAdd = { picking = true }, onReplace = { replacing = it; picking = true }, onOverview = { mode = Mode.WORKOUT }, onWarmup = { mode = Mode.WARMUP },
-                )
+                // Keep tonal stepper controls neutral alongside the primary workout action.
+                MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(
+                    secondaryContainer = EisenColors.Muted, onSecondaryContainer = EisenColors.Foreground,
+                )) {
+                    FocusWorkout(
+                        model, run, records, dispatch, focusedId, onSelect = select,
+                        onAdd = { picking = true }, onReplace = { replacing = it; picking = true }, onOverview = { mode = Mode.WORKOUT }, onWarmup = { mode = Mode.WARMUP },
+                    )
+                }
             }
         } else Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
             CenterAlignedTopAppBar(

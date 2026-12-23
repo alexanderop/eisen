@@ -25,7 +25,7 @@ import io.github.alexanderop.eisen.feature.workout.*
 internal fun ExerciseList(
     workout: Workout, current: Int, model: Model, select: (String) -> Unit, close: () -> Unit,
     overview: () -> Unit, warmup: () -> Unit, add: () -> Unit, addSet: () -> Unit,
-    replace: () -> Unit, move: (Int, Int) -> Unit,
+    defer: (() -> Unit)?, replace: () -> Unit, move: (Int, Int) -> Unit,
 ) {
     WorkoutSheet(workout.name, close) {
         Text("Exercise ${current + 1} of ${workout.exercises.size}", fontWeight = FontWeight.Bold)
@@ -43,9 +43,9 @@ internal fun ExerciseList(
                     onClick = { select(log.id) },
                     modifier = Modifier.fillMaxWidth().semantics { selected = active },
                     shape = MaterialTheme.shapes.medium,
-                    color = if (active) EisenColors.Primary.copy(alpha = .12f) else EisenColors.Card,
-                    contentColor = if (active) EisenColors.Primary else EisenColors.Foreground,
-                    border = if (active) BorderStroke(1.dp, EisenColors.Primary) else null,
+                    color = if (active) EisenColors.Muted else EisenColors.Card,
+                    contentColor = EisenColors.Foreground,
+                    border = if (active) BorderStroke(1.dp, EisenColors.Foreground) else null,
                 ) {
                     Row(
                         Modifier.heightIn(min = 60.dp).padding(horizontal = 10.dp, vertical = 6.dp),
@@ -72,6 +72,7 @@ internal fun ExerciseList(
                 }
             }
         }
+        if (defer != null) SecondaryButton("Do later", onClick = defer)
         if (!isStarted(workout.exercises[current])) {
             SecondaryButton("Replace ${workout.exercises[current].name}", onClick = replace)
         }
@@ -152,13 +153,7 @@ internal fun FocusEditor(
         Stepper(kg, { kg = it }, step, "weight", min = if (added) 0.0 else step, max = MAX_WEIGHT,
             snap = typedWeightSnap(log.equipment, unit), large = true)
         if (isPlateLoaded(log.equipment)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                if (kg >= emptyWeightFor(log.equipment, model.settings)) {
-                    BarbellPlates(loadFor(kg, log.equipment, model.settings).plates, unit)
-                }
-                Text(platesText(kg, log.equipment, model.settings), fontWeight = FontWeight.Bold)
-                plateChange(original, kg, log.equipment, model.settings)?.let { Hint(it) }
-            }
+            PlateBreakdown(log, model, original, kg)
         }
         if (set != null && !log.timed && log.targetReps != null && model.settings.trackRir) {
             Text("Reps in reserve · Optional", fontWeight = FontWeight.Bold)
@@ -185,6 +180,30 @@ internal fun FocusEditor(
     }
 }
 
+private val effortFaces = listOf(
+    "M7 9l3 2-3 1m10-3-3 2 3 1 M8 17q4-5 8 0",
+    "M7 9l3 1m4 0 3-1 M9 16q3-2 6 0",
+    "M8 9v1m8-1v1 M9 15h6",
+    "M8 9v1m8-1v1 M8 15q4 4 8 0",
+    "M7 10q1.5-3 3 0m4 0q1.5-3 3 0 M7 14q5 7 10 0",
+).mapIndexed { index, face -> pathIcon("Effort$index", "M12 1.5a10.5 10.5 0 1 1 0 21a10.5 10.5 0 1 1 0-21Z", face) }
+
+@Composable
+internal fun EffortPrompt(set: Int, rating: Int?, onRate: (Int?) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val answer = when (rating) {
+            null -> "Optional"
+            0 -> "None left"
+            MAX_RIR -> "$MAX_RIR+ reps left"
+            else -> "${counted(rating, "rep")} left"
+        }
+        Text("Set ${set + 1} · Reps in reserve · $answer", color = EisenColors.MutedForeground,
+            style = MaterialTheme.typography.bodyMedium)
+        Text("How many reps did you have left?", fontWeight = FontWeight.Bold)
+        EffortChoices(rating, onRate)
+    }
+}
+
 @Composable
 internal fun EffortChoices(rating: Int?, onRate: (Int?) -> Unit) {
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -195,10 +214,13 @@ internal fun EffortChoices(rating: Int?, onRate: (Int?) -> Unit) {
                     .semantics { contentDescription = rirDescription(value) },
                 shape = MaterialTheme.shapes.medium,
                 border = if (chosen) null else BorderStroke(1.dp, EisenColors.MutedForeground.copy(alpha = .35f)),
-                color = if (chosen) EisenColors.Primary else EisenColors.Muted,
+                color = if (chosen) EisenColors.Foreground else EisenColors.Muted,
+                contentColor = if (chosen) EisenColors.Background else EisenColors.Foreground,
             ) {
-                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    Text(rirText(value), fontWeight = FontWeight.Bold, color = if (chosen) EisenColors.OnPrimary else EisenColors.Foreground)
+                Column(Modifier.padding(vertical = 6.dp).heightIn(min = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(effortFaces[value], null, Modifier.size(24.dp))
+                    Text(rirText(value), fontWeight = FontWeight.Bold)
                 }
             }
         }

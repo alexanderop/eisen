@@ -6,7 +6,10 @@ workout are saved to `eisen.json` as they happen.
 
 ## Focus (default)
 
-Tap All exercises to see the list. Add set and Do later act on the current exercise. The highlighted row is the current exercise.
+All exercises opens the list with Do later. View sets opens the table with Add set.
+Completed sets have checkmarks and the current set has an outline. During rest, tap a face
+to rate the set and tap it again to clear. Check that the countdown continues.
+Only the main button and Finish use the accent. Plates shows the colored barbell on demand.
 Opening and closing the list keeps rest running. Choosing another exercise ends it.
 Choose Warmup for warmup sets or Workout overview for the full list and its full-screen rest preference.
 The overview tests below use that path.
@@ -24,6 +27,9 @@ eisenctl tap "Close" && eisenctl wait "End rest"
 eisenctl tap "Edit set 1" && eisenctl tap "Decrease weight" && eisenctl tap "Save changes"
 eisenctl tap "End rest" && eisenctl wait "SET 2 OF 5"
 eisenctl tap "All exercises" && eisenctl tap "Bench Press" && eisenctl wait "SET 1 OF 5"
+eisenctl tap "Plates" && eisenctl wait "Check plates" && eisenctl tap "Increase weight" && eisenctl shot focus-plates
+eisenctl tap "Cancel" && eisenctl wait "Log 80kg × 5 reps"
+eisenctl tap "View sets" && eisenctl wait "Add set" && eisenctl tap "Close"
 eisenctl tap "Finish" && eisenctl wait "1 of 18 sets logged" && eisenctl tap "Keep training"
 eisenctl doctor && eisenctl cleanup
 ```
