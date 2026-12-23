@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.app.elm.upcoming
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -51,7 +52,7 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
     val time = occurrence.entry.minute
     val target = option.target
     val routine = target.activities(model)
-    val strength = target.lifting(model)
+    val strength = target.lifting(model)?.let(model.state::upcoming)
     val start = { dispatch(Msg.Planning.Start(occurrence, directly = ready && target.cardio == null)) }
     var change by rememberSaveable(visit.occurrence.planId, visit.occurrence.originalDay) { mutableStateOf(false) }
     if (change) VisitTimeDialog(time, { change = false }) {

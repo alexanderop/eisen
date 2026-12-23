@@ -182,6 +182,9 @@ private fun Model.liveRuns(): Boolean = state.liveTraining?.reviewing == false
 private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpoch?): Next {
     // The workout belongs to the session. Nothing else may put a different one on disk.
     var model = if (after.state.active == after.session.active) after else after.withState { it.copy(active = after.session.active) }
+    if (model.state.routines !== before.state.routines || model.state.nextEdits !== before.state.nextEdits) {
+        model = model.cleanLiftEdits()
+    }
     if (model.food.photo != null && !model.food.waitingForPhoto() && !model.food.readingPhoto()) {
         model = model.food { it.copy(photo = null) }
     }
@@ -356,7 +359,9 @@ internal fun workout(event: WorkoutEvent, model: Model, env: Env, planned: io.gi
                 }
             }
             // A new workout forgets the last summary and the ticked warmups, and shows itself.
-            is Effect.Started -> next = next.nav { it.copy(workoutOpen = true) }.copy(lastChanges = null, lastAwards = null, warmupDone = emptySet())
+            is Effect.Started -> next = next.undo { it.copy(liftEdits = it.liftEdits - effect.workout.routineId) }
+                .nav { it.copy(workoutOpen = true) }
+                .copy(lastChanges = null, lastAwards = null, warmupDone = emptySet())
             // The XP the workout brought and the medals not seen before, which count as seen once the card shows them.
             is Effect.Saved -> {
                 val brought = savedAwards(model.state, next.state, env.now, env.zone)

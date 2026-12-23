@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,7 @@ import io.github.alexanderop.eisen.core.ui.Stepper
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.formatNumber
+import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.holdText
 import io.github.alexanderop.eisen.core.ui.ChoiceGroup
 import io.github.alexanderop.eisen.core.ui.EisenColors
@@ -78,7 +80,7 @@ import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.ui.formatDate
 import io.github.alexanderop.eisen.core.ui.formatShortDate
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
-import io.github.alexanderop.eisen.feature.workout.weightAt
+import io.github.alexanderop.eisen.feature.workout.*
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.feature.workout.recordOf
 import io.github.alexanderop.eisen.feature.workout.setText
@@ -105,6 +107,9 @@ internal fun StrengthScreen(
     val unit = state.settings.unit
     val now = remember(state.history, today(model), model.zone) { model.now }
     val history = remember(state.history, now) { state.history.filter { it.startedAt <= now } }
+    var weeks by rememberSaveable { mutableIntStateOf(4) }
+    var recent by rememberSaveable { mutableStateOf(false) }
+    val reviews = remember(state.routines, history, unit, now, weeks) { liftReviews(state.routines, history, unit, now, weeks) }
     var range by rememberSaveable { mutableStateOf(Range.THREE_MONTHS) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     // The exercise whose goal sheet is open, over its detail.
@@ -119,6 +124,7 @@ internal fun StrengthScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        ActiveLifts(model, reviews, weeks, { weeks = it }) { recent = true; picked = it }
         header()
         if (history.isEmpty() && hasWeeklyLifts) return@Column
         if (history.isEmpty() || (range == Range.ALL && entries.isEmpty())) {
@@ -146,7 +152,7 @@ internal fun StrengthScreen(
                 val logs = byExercise.getValue(option.id)
                 val change = remember(logs, unit) { liftChange(logs, unit) }
                 Row(
-                    Modifier.fillMaxWidth().clickable(onClickLabel = "View ${option.name} progress") { picked = option.id }
+                    Modifier.fillMaxWidth().clickable(onClickLabel = "View ${option.name} progress") { recent = false; picked = option.id }
                         .heightIn(min = 64.dp).padding(vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -174,7 +180,11 @@ internal fun StrengthScreen(
                 Text(selected.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 ActionIcon(Icons.Close, "Close", onClick = { picked = null })
             }
-            ExerciseCard(history, unit, selected, byExercise.getValue(selected.id), range, progressOf(model, selected.id).weight)
+            val detail = byExercise.getValue(selected.id)
+            val shown = if (recent) detail.filter { it.time >= now - weeks * 7 * 86_400_000L }.ifEmpty { detail } else detail
+            LiftCoach(model, selected.id, reviews.find { it.id == selected.id }, dispatch)
+            ExerciseCard(history, unit, selected, shown, range, progressOf(model, selected.id).weight,
+                if (recent) "$weeks weeks" else range.label)
             if (liftGoalSheetView(model, selected.id) != null) LiftGoal(model, selected.id) { goalFor = selected.id }
         }
     }
@@ -327,6 +337,7 @@ private fun ExerciseCard(
     entries: List<Entry>,
     range: Range,
     workingWeight: Double,
+    rangeLabel: String,
 ) {
     val bodyweight = selected.equipment == Equipment.BODYWEIGHT
     // A timed bodyweight exercise charts its longest hold, in seconds.
@@ -346,7 +357,7 @@ private fun ExerciseCard(
         bodyweight -> "Total reps"
         else -> "Completed lifts"
     }
-    Text("$metric · ${range.label}", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+    Text("$metric · $rangeLabel", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
     Text(listOfNotNull(change.readings, change.difference).joinToString("  ·  "),
         style = MaterialTheme.typography.titleLarge, color = EisenColors.Primary, modifier = Modifier.padding(vertical = 8.dp))
 
@@ -359,7 +370,12 @@ private fun ExerciseCard(
             listOf(formatDate(shown.time)) + listOfNotNull(
                 if (shown.best) "Best ever" else if (shown.record) "Record that day" else null,
                 if (shown.missed) (if (shown.log.timed) "Hold cut short" else "Missed reps") else null,
-                if (shown.deload) "Lower load" else null,
+                when {
+                    shown.log.light -> "Planned light day"
+                    shown.deload -> "Lower load"
+                    else -> null
+                },
+                if (shown.log.resetAccepted) "Reset accepted" else null,
             )
             ).joinToString(" · "),
     )
@@ -370,34 +386,47 @@ private fun ExerciseCard(
         Text("Top set ${fmt(loads.max(), original)} · " + loads.joinToString(" / ") { fmt(it, original) },
             style = MaterialTheme.typography.bodyMedium)
     }
-    val primary = EisenColors.Primary
-    val series = remember(selected, points, primary) {
-        listOf(
-            ChartSeries(
-                id = selected.id,
-                name = selected.name,
-                color = primary,
-                points = points.map { ChartPoint(it.time, it.value, it.missed, it.deload, record = it.best) },
-            ),
-        )
+    if (!selected.timed) {
+        Text(rirLine(shown.log)?.let { "$it · reps in reserve" } ?: "Reps in reserve not rated",
+            style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
     }
+    val position = points.indexOf(shown)
+    if (points.size > 1) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton(onClick = { pointAt = points[position - 1].time }, enabled = position > 0) { Text("Previous session") }
+        TextButton(onClick = { pointAt = points[position + 1].time }, enabled = position < points.lastIndex) { Text("Next session") }
+    }
+    var graph by rememberSaveable(selected.id) { mutableStateOf("Weight") }
+    val metrics = listOfNotNull("Weight", "Total reps", "Last RIR".takeIf { points.any { rirOf(it.log, it.log.sets.lastIndex) != null } })
+    val activeMetric = graph.takeIf { it in metrics && !selected.timed && !bodyweight } ?: "Weight"
+    if (!bodyweight && !selected.timed) ChoiceGroup(metrics, activeMetric, { it }, { graph = it })
+    val line = points.mapNotNull { point ->
+        when (activeMetric) {
+            "Total reps" -> ChartPoint(point.time, totalReps(point.log).toDouble())
+            "Last RIR" -> rirOf(point.log, point.log.sets.lastIndex)?.let { ChartPoint(point.time, it.toDouble()) }
+            else -> ChartPoint(point.time, point.value, point.missed, point.deload, record = point.best)
+        }
+    }
+    if (activeMetric == "Last RIR") Text("Last set only · unrated sessions omitted", style = MaterialTheme.typography.bodySmall)
+    if (activeMetric == "Total reps") Text(counted(totalReps(shown.log), "rep"), style = MaterialTheme.typography.titleMedium)
     TimeChart(
-        series = series,
-        active = pointAt,
+        series = listOf(ChartSeries(selected.id, selected.name, EisenColors.Primary, line, dots = activeMetric == "Last RIR")),
+        active = pointAt?.takeIf { time -> line.any { it.time == time } },
         onActiveChange = { pointAt = it },
         format = {
             when {
+                activeMetric == "Last RIR" -> rirText(it.roundToInt())
+                activeMetric == "Total reps" -> formatNumber(it)
                 holds -> holdText(it.roundToInt())
                 bodyweight -> formatNumber(it)
                 else -> fmt(it, unit)
             }
         },
         formatTime = ::formatShortDate,
-        label = "${selected.name} over time",
-        events = true,
+        label = if (activeMetric == "Weight") "${selected.name} over time" else "${selected.name} · $activeMetric",
+        events = activeMetric == "Weight",
     )
 
-    Marks(bodyweight, holds)
+    if (activeMetric == "Weight") Marks(bodyweight, holds)
 
     // The best fully completed workout of the exercise ever, and the day it happened.
     val record = remember(history, selected.id) { recordOf(history, selected.id) }

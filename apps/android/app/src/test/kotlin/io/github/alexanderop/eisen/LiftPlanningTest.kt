@@ -27,6 +27,7 @@ class LiftPlanningTest {
         assertEquals(80.0, change.to, 0.0)
         val taken = finished.send(Msg.Settings.NextLoad("w1", "bench", change.offer))
         assertEquals(bench.copy(weight = 72.5), taken.state.progress["bench"])
+        assertTrue(taken.state.history.first().exercises[1].resetAccepted)
         val undone = taken.send(Msg.Settings.NextLoad("w1", "bench", null))
         assertEquals(finished.state, undone.state)
     }

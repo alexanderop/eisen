@@ -326,7 +326,7 @@ private fun running(run: Run, state: AppState, event: WorkoutEvent, env: Env): T
             }
             Transition(
                 Session.Running(run.copy(workout = workout.editLog(event.exercise) { it.withWorkingWeight(weight, event.keepLogged) })),
-                if (log.light || state.slot(workout.routineId, log.id)?.plan != null) state
+                if (log.trial || log.light || state.slot(workout.routineId, log.id)?.plan != null) state
                 else state.editProgress(log.id) { if (it.weight == weight) it else it.copy(weight = weight, fails = 0, wins = 0) },
             )
         }
@@ -433,12 +433,20 @@ internal const val FREE_WORKOUT = "@free"
 
 private fun start(state: AppState, env: Env, planned: Routine? = null): Transition? {
     val routine = planned ?: state.routines.firstOrNull { it.id == state.nextRoutineId } ?: state.routines.firstOrNull() ?: return null
-    val ready = routine.slots.fold(state) { current, slot -> current.ensureProgress(slot.exerciseId) }
-        .let { state -> state.separateGoals(state.routines.firstOrNull { it.id == routine.id } ?: routine) }
-    val workout = createWorkout(ready.atLoads(routine), ready::findExercise, ready.progress, ready.settings.unit, env.now, env.newId(), ready.settings.bar)
+    val prepared = state.separateGoals(state.routines.firstOrNull { it.id == routine.id } ?: routine)
+    val original = prepared.atLoads(routine)
+    val adjusted = prepared.upcoming(original)
+    val edit = prepared.nextEdits[routine.id]?.takeIf { adjusted != original }
+    val ready = adjusted.slots.fold(prepared) { current, slot -> current.ensureProgress(slot.exerciseId) }
+    val created = createWorkout(adjusted, ready::findExercise, ready.progress, ready.settings.unit, env.now, env.newId(), ready.settings.bar)
+    // A one-time replacement must not move its shared weight in other routines.
+    val workout = if (edit?.replacement == null) created else created.copy(exercises = created.exercises.map { log ->
+        if (log.id == edit.replacement) log.copy(trial = true) else log
+    })
+    val updated = if (edit == null) ready else ready.copy(nextEdits = ready.nextEdits - routine.id)
     // A routine whose exercises were all deleted has nothing to do.
     if (workout.exercises.isEmpty()) return null
-    return Transition(Session.Running(Run(workout, baseline = ready.progress)), ready, listOf(Effect.Started(workout)))
+    return Transition(Session.Running(Run(workout, baseline = ready.progress)), updated, listOf(Effect.Started(workout)))
 }
 
 private fun tapSet(run: Run, state: AppState, event: WorkoutEvent.TapSet, env: Env): Transition? {
@@ -644,7 +652,7 @@ private fun setWorkingWeight(session: Session, state: AppState, event: WorkoutEv
     // The sets still to do follow, where the workout uses this weight: not a routine's own, and not a lighter session.
     fun follow(run: Run) = run.workout { workout ->
         val shared = state.slot(workout.routineId, event.id)?.plan == null
-        workout.copy(exercises = workout.exercises.map { if (it.id == event.id && shared && !it.light) it.withWorkingWeight(weight, keepLogged = true) else it })
+        workout.copy(exercises = workout.exercises.map { if (it.id == event.id && shared && !it.light && !it.trial) it.withWorkingWeight(weight, keepLogged = true) else it })
     }
     val following = session.mapActiveRun(::follow)
     return Transition(following, next)

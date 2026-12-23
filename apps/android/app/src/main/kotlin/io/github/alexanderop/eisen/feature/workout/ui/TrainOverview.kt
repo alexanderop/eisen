@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.app.elm.upcoming
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -103,7 +104,7 @@ internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) ->
     val usual = visit?.option?.target?.key ?: next.id
     val chosen = routines.find { it.id == chosenId && (it.id != usual || !free) }
     // While a workout runs, resuming it is what comes next.
-    val shown = chosen ?: if (!free) null else if (visit != null) null else next
+    val shown = chosen?.let(model.state::upcoming) ?: if (!free) null else if (visit != null) null else next
     val covered = shown?.id ?: visit?.option?.target?.key
     val others = routines.filter { it.id != covered }
 
@@ -230,7 +231,7 @@ private fun RoutineRow(model: Model, routine: Routine, seen: Set<String>, movabl
 private fun VisitCard(model: Model, visit: PlannedVisit, dispatch: (Msg) -> Unit) {
     val option = visit.option ?: return
     val start = { dispatch(Msg.Planning.Start(visit.occurrence)) }
-    val lift = option.target.lifting(model)
+    val lift = option.target.lifting(model)?.let(model.state::upcoming)
     if (lift != null) {
         // A one-off session belongs to its date and is changed in the planner, not in the routine it came from.
         val saved = option.target.lift == null

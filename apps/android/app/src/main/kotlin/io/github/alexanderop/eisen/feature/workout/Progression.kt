@@ -62,7 +62,7 @@ fun applyProgression(progress: Progress, workout: Workout, bar: Double, trackRir
     for (log in workout.exercises) {
         val entry = progress[log.id] ?: continue
         val target = log.targetReps ?: continue
-        if (log.equipment == Equipment.BODYWEIGHT || log.sets.all { it == null }) continue
+        if (log.trial || log.equipment == Equipment.BODYWEIGHT || log.sets.all { it == null }) continue
         val rules = entry.rules
         val base = if (entry.weight == log.weight) entry else entry.copy(weight = log.weight, wins = 0, fails = 0)
         fun record(reason: PlanReason, result: ExerciseProgress = base, offer: Double? = null) {

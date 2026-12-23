@@ -433,6 +433,7 @@ data class Undo(
     val deletedActivity: DeletedActivity? = null,
     val deletedSteps: Pair<String, Int>? = null,
     val deletedWorkout: DeletedWorkout? = null,
+    val liftEdits: Map<String, AppliedLiftEdit> = emptyMap(),
     val removedSlot: RemovedSlot? = null,
     val deletedPreset: DeletedPreset? = null,
     val deletedTimer: DeletedTimerSession? = null,

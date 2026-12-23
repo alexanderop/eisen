@@ -12,6 +12,9 @@ import io.github.alexanderop.eisen.feature.timer.boxing.BoxingStance
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingStyle
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingTheme
 import io.github.alexanderop.eisen.core.Equipment
+import io.github.alexanderop.eisen.feature.workout.Adjustment
+import io.github.alexanderop.eisen.feature.workout.LiftEdit
+import io.github.alexanderop.eisen.feature.workout.withoutLoads
 import io.github.alexanderop.eisen.feature.workout.MAX_RIR
 import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.feature.workout.Slot
@@ -227,6 +230,10 @@ internal fun randomMsg(model: Model, random: java.util.Random): Msg {
         { Msg.Routines.Remove(routineId) },
         { Msg.Routines.AddSlot(routineId, exerciseId) },
         { Msg.Routines.UpdateSlot(routineId, slotIndex, slot.copy(sets = 1 + random.nextInt(6))) },
+        { Msg.Routines.Adjust(routine, LiftEdit(slot.exerciseId, pick(listOf(Adjustment.FIRST, Adjustment.RANGE)),
+            routine.withoutLoads().slots), random.nextBoolean()) },
+        { Msg.Routines.UndoAdjustment(routineId, state.nextEdits[routineId] ?: model.undo.liftEdits[routineId]?.edit
+            ?: LiftEdit(slot.exerciseId, Adjustment.FIRST, routine.withoutLoads().slots)) },
         { Msg.Routines.MoveSlot(routineId, index(routine.slots.size), index(routine.slots.size)) },
         { Msg.Routines.RemoveSlot(routineId, slot.exerciseId, random.nextBoolean()) },
         { Msg.Routines.InsertSlot(routineId, index(routine.slots.size), Slot(exerciseId, 3, 5)) },

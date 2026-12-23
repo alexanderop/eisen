@@ -95,6 +95,8 @@ private fun startEmpty(model: Model, id: String, env: Env): Next {
 // Routines
 
 internal fun routines(msg: Msg.Routines, model: Model, env: Env): Next = when (msg) {
+    is Msg.Routines.Adjust -> adjustLift(model, msg)
+    is Msg.Routines.UndoAdjustment -> undoLift(model, msg)
     is Msg.Routines.Begin -> beginRoutine(model, msg.workoutId, env)
     is Msg.Routines.Save -> saveRoutine(model, msg, env)
     is Msg.Routines.PickFirst -> model.nav { it.copy(pickingFirst = msg.open) }.only()

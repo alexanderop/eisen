@@ -69,7 +69,7 @@ internal fun saveRules(model: Model, msg: Msg.Settings.LiftPlan): Next {
     return model.withState { it.inSlot(msg.routine, msg.id, profile) }.only()
 }
 
-/** Only the current receipt may change the next load. History is immutable here. */
+/** Only the current receipt may change the next load. Only the reset decision is attached to the log. Logged sets stay unchanged. */
 internal fun chooseLoad(model: Model, msg: Msg.Settings.NextLoad): Next {
     val workout = model.finish?.recap?.workout ?: return model.only()
     val changes = model.lastChanges ?: return model.only()
@@ -89,7 +89,15 @@ internal fun chooseLoad(model: Model, msg: Msg.Settings.NextLoad): Next {
     }
     val edited = change.copy(to = plan.weight, kind = kind, reason = PlanReason.EDITED, offer = null,
         undo = old.takeIf { value != null && plan.weight != old.weight })
-    return model.withState { it.storePlan(workout.routineId, msg.id, plan) }
+    val accepted = change.reason == PlanReason.RESET && value != null && value == change.offer
+    return model.withState { state ->
+        val updated = state.storePlan(workout.routineId, msg.id, plan)
+        if (!accepted && change.reason != PlanReason.EDITED) updated else updated.copy(history = updated.history.map { row ->
+            if (row.id != workout.id) row else row.copy(exercises = row.exercises.map { log ->
+                if (log.id == msg.id) log.copy(resetAccepted = accepted) else log
+            })
+        })
+    }
         .copy(lastChanges = changes.map { if (it.id == msg.id) edited else it }).only()
 }
 

@@ -59,7 +59,7 @@ private fun contentOf(state: AppState): WidgetContent {
         )
     }
     // nextRoutine assumes at least one workout. A broken import must not take the widget down with it.
-    val next = state.routines.firstOrNull { it.id == state.nextRoutineId } ?: state.routines.firstOrNull()
+    val next = (state.routines.firstOrNull { it.id == state.nextRoutineId } ?: state.routines.firstOrNull())?.let(state::upcoming)
         ?: return WidgetContent(running = false, routineId = null, name = "Eisen", rows = emptyList(), logged = 0, total = 0)
     val rows = next.slots.mapNotNull { slot ->
         val exercise = state.findExercise(slot.exerciseId) ?: return@mapNotNull null

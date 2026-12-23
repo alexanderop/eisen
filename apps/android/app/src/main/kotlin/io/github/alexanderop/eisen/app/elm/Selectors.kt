@@ -71,7 +71,7 @@ fun progressOf(state: AppState, id: String): ExerciseProgress {
  * a backup without any is refused, and the last one cannot be removed.
  */
 fun nextRoutine(model: Model): Routine =
-    model.state.routines.firstOrNull { it.id == model.state.nextRoutineId } ?: model.state.routines[0]
+    model.state.upcoming(model.state.routines.firstOrNull { it.id == model.state.nextRoutineId } ?: model.state.routines[0])
 
 /** The workout screen shows instead of the tabs. A hold timer is drawn on it, so it only exists while this is true. */
 fun showsWorkout(model: Model): Boolean = model.nav.workoutOpen && model.state.active != null

@@ -206,6 +206,8 @@ data class ExerciseLog(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val setWeights: List<Double?> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val repFloor: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val light: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val resetAccepted: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val trial: Boolean = false,
 )
 
 /** The local diary date stays fixed when the lifter travels or edits a session later. */

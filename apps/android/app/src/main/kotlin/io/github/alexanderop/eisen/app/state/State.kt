@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.app.state
 
 import io.github.alexanderop.eisen.feature.workout.TrainingPlan
+import io.github.alexanderop.eisen.feature.workout.LiftEdit
 import io.github.alexanderop.eisen.feature.workout.LiftGoal
 import io.github.alexanderop.eisen.feature.workout.WeeklyGoals
 import io.github.alexanderop.eisen.feature.workout.liftGoalsWithin
@@ -215,6 +216,7 @@ data class AppState(
      * such field and older builds ignore it: no migration. Not written while empty, so a file without medals stays as it was.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val seenMedals: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val nextEdits: Map<String, LiftEdit> = emptyMap(),
 ) {
     /** Derived once per snapshot. Streaks and medals can look up many days in one pass. */
     val workoutBonuses: Map<String, Int> by lazy {
@@ -351,6 +353,11 @@ private fun inLimits(state: AppState): AppState {
         plan = state.plan.mapNotNull { it.withinLimits()?.withoutLoads() }.distinctBy { it.id },
         weeklyGoals = state.weeklyGoals.withinLimits(),
         liftGoals = liftGoalsWithin(state.liftGoals),
+        nextEdits = state.nextEdits.filter { (id, edit) ->
+            state.routines.any { it.id == id && it.withoutLoads().slots == edit.expected } &&
+                edit.expected.any { it.exerciseId == edit.source } &&
+                (edit.weight == null || edit.weight in 0.0..io.github.alexanderop.eisen.core.MAX_WEIGHT)
+        },
         wods = ownWods(state.wods),
         dailySteps = state.dailySteps.filter { (day, value) -> validStepDay(day) && value in 0..MAX_DAILY_STEPS },
         stepGoal = state.stepGoal?.takeIf { it in 1..MAX_DAILY_STEPS },

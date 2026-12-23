@@ -76,7 +76,8 @@ eisenctl wait "Weekly goals"
 # This week's card grows when the shifted fixture includes workouts this week. Keep the calendar in view.
 for i in 1 2 3 4 5; do eisenctl visible "Weeks in a row" 2> /dev/null && break; eisenctl adb shell input swipe 540 1700 540 1250 650; done
 eisenctl has "Last 12 weeks" ".*: Fran, 7:42" ".*: Boxing, 23:00" ".*: Workout A, 47 min" "Weeks in a row" && eisenctl shot 03-progress
-eisenctl tap "Strength" && eisenctl wait "Exercises" && eisenctl visible "Bench Press" "80 kg → 90 kg" && eisenctl shot 03-strength
+eisenctl tap "Strength" && eisenctl wait "Active lifts" && eisenctl visible "4 weeks" "8 weeks" && eisenctl shot 03-active
+eisenctl tap "Hide lifts" && eisenctl wait "Exercises" && eisenctl visible "Bench Press" "80 kg → 90 kg" && eisenctl shot 03-strength
 eisenctl tap "Bench Press" && eisenctl wait "Bench Press over time" && eisenctl has "80 kg → 90 kg  ·  \+10 kg" "5 5 5 5 5" "Best ever" && eisenctl shot 03-bench
 eisenctl tap "Close" && eisenctl wait "Exercises"
 eisenctl font 2.0 && eisenctl visible "History" "Strength" "Body" "Medals" "Bench Press" && eisenctl shot 03-strength-large

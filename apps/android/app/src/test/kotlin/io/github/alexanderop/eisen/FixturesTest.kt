@@ -46,6 +46,18 @@ class FixturesTest {
     private val promises: Map<String, (AppState) -> Unit> = mapOf(
         "short-timers" to ::shortTimers,
         "lifter" to ::lifter,
+        "plateau" to { state ->
+            val lifts = state.history.flatMap { it.exercises }.groupBy { it.id }
+            val bench = lifts.getValue("bench")
+            assertEquals(2, bench.count { it.resetAccepted })
+            assertTrue(bench.all { it.rir.last() == 0 })
+            for (id in listOf("bench", "row")) {
+                val attempts = lifts.getValue(id)
+                assertEquals(5, attempts.size)
+                assertEquals(1, attempts.map { it.weight }.distinct().size)
+                assertTrue(attempts.all { it.sets.last() == 4 && it.targetReps == 5 })
+            }
+        },
         "food" to ::food,
         "food-history" to ::foodHistory,
         "food-patterns" to { state ->

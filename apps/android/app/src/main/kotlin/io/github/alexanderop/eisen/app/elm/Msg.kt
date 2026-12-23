@@ -1,6 +1,8 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.feature.workout.Occurrence
+import io.github.alexanderop.eisen.feature.workout.LiftEdit
+import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.app.state.Loaded
 import io.github.alexanderop.eisen.feature.workout.PlanChange
 import io.github.alexanderop.eisen.feature.workout.PlanTarget
@@ -209,6 +211,8 @@ sealed interface Msg {
         /** The last workout stays: the home screen always needs one to offer. */
         data class Remove(val id: String) : Routines
 
+        data class Adjust(val expected: Routine, val edit: LiftEdit, val once: Boolean) : Routines
+        data class UndoAdjustment(val id: String, val edit: LiftEdit) : Routines
         data class AddSlot(val routineId: String, val exerciseId: String) : Routines
         data class SetLoad(val routineId: String, val exerciseId: String, val weight: Double) : Routines
         data class UpdateSlot(val routineId: String, val index: Int, val slot: Slot) : Routines
