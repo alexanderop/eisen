@@ -143,7 +143,7 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
             }
             is ActiveDays -> {
                 TileValue(counted(data.active, "day"), third)
-                CalendarGrid(data, Modifier.fillMaxWidth().height(if (third) 32.dp else 52.dp))
+                if (!third) CalendarGrid(data, Modifier.fillMaxWidth().height(52.dp))
                 if (!third) data.comparison?.let { TileNote(it) }
                 TileNote(if (third) "Active · 4 weeks" else "Last 4 weeks")
             }

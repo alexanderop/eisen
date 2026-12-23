@@ -144,6 +144,10 @@ Rates are compared in points, since two periods rarely plan the same number of v
 
 Active days compares four calendar weeks up to today with the same weekdays four weeks earlier. Until the log covers both
 periods it names the date the comparison starts. Days before the first session never count as rest.
+The [calendar](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/ActiveDaysCalendar.kt)
+counts each date once. Full cards and the detail sheet show the two sports with the most time side by side.
+Medium cards split the square by sport and Simple cards keep the count. In the sheet, select a date to see
+all sports and their recorded times. The most recent active day starts selected.
 
 [Workout duration](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/DurationRanges.kt) puts the sample size next to
 every median. The typical range is the middle half of up to eight workouts and needs four of them. Last trained shows the

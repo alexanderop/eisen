@@ -6,6 +6,9 @@ import io.github.alexanderop.eisen.app.elm.exportJson
 import io.github.alexanderop.eisen.app.elm.planningToday
 import io.github.alexanderop.eisen.app.runtime.Eisen
 import io.github.alexanderop.eisen.app.state.TodayLayout
+import io.github.alexanderop.eisen.feature.workout.ActivityBlock
+import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
+import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.feature.workout.PlanTarget
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +28,7 @@ class TrainingInsightsScreenTest {
         waitForIdle()
     }
 
-    /** The switch in the sheet. The card behind it can carry the same words. */
+    /** A selectable option in the sheet. The card behind it can carry the same words. */
     private fun Screen.choose(period: String) {
         onNode(hasContentDescription(period) and isSelectable()).performScrollTo().performClick()
         waitForIdle()
@@ -107,6 +110,36 @@ class TrainingInsightsScreenTest {
         has(Regex("Never trained · .+"))
         tap("Last trained")
         has("By group", "5 days ago · Fri, Nov 20")
+    }
+
+    private fun Screen.mixedDay() {
+        val model = Eisen.model
+        val workout = model.state.history.maxBy { it.startedAt }
+        val cardio = ActivitySession("cardio", workout.startedAt,
+            ActivityRoutine("Cardio", listOf(ActivityBlock("Cross trainer", 20))))
+        val state = model.state.copy(history = listOf(workout), activitySessions = listOf(cardio), timerSessions = emptyList())
+        send(Msg.Data.Import(exportJson(model.copy(state = state))))
+        row("active-days")
+        has("1 active day", "Strength", "Cross trainer")
+    }
+
+    @Test @Config(qualifiers = "w320dp-h710dp-xhdpi", fontScale = 2f)
+    fun mixedTrainingCountsOnceAndEachDateRevealsItsSports() = with(app.screen) {
+        mixedDay()
+        tap("Active days")
+        tap("Wed, Nov 25, No sessions")
+        has("No sessions logged")
+        choose("Fri, Nov 20, Strength, Cross trainer")
+        has("47m", "20m", "1h 7m total", "2 sessions")
+        gone("No sessions logged")
+    }
+
+    @Test fun activeDaysKeepTheCountAtBothCompactSizes() = with(app.screen) {
+        mixedDay()
+        row("active-days", "steps")
+        has("1 day")
+        row("active-days", "steps", "sessions")
+        has("1 day", "Active · 4 weeks")
     }
 
     @Test fun activeDaysExplainAMissingComparisonAndThenOpenTheEarlierWeeks() = with(app.screen) {

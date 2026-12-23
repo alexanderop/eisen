@@ -7,13 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -192,11 +186,8 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
             is ActiveDays -> {
                 Metric(counted(insight.active, "active day"))
                 insight.comparison?.let { Note(it) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                    for (label in "MTWTFSS") Note(label.toString())
-                }
-                CalendarGrid(insight, Modifier.fillMaxWidth().height(96.dp))
-                Note("4 weeks · brighter days have more sessions")
+                CalendarGrid(insight, Modifier.fillMaxWidth().height(125.dp), compact = false)
+                Note("Last 4 weeks")
             }
             is FollowThrough -> {
                 val percent = insight.fraction?.let { "${(it * 100).roundToInt()}%" } ?: "–"
@@ -209,28 +200,6 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                     ?: "A comparison starts once your plan covers the previous 28 days.")
                 insight.lastMissed?.let { Note("Last missed · ${it.name} · ${it.label}") }
             }
-        }
-    }
-}
-
-@Composable
-internal fun CalendarGrid(data: ActiveDays, modifier: Modifier) {
-    val dates = data.days.filter { it.sessions > 0 }.joinToString { it.label }
-    Canvas(modifier.semantics { contentDescription = dates.ifEmpty { "No active days" } }) {
-        val width = size.width / 7
-        val height = size.height / 4
-        val gap = 2.dp.toPx()
-        val corner = CornerRadius(3.dp.toPx())
-        for ((i, day) in data.days.withIndex()) {
-            val pos = Offset(width * (i % 7) + gap, height * (i / 7) + gap)
-            val cell = Size((width - gap * 2).coerceAtLeast(1f), (height - gap * 2).coerceAtLeast(1f))
-            val color = when (day.sessions) {
-                0 -> EisenColors.Border
-                1 -> Sky.copy(alpha = .65f)
-                else -> Sky
-            }
-            drawRoundRect(color, pos, cell, corner)
-            if (i == data.days.lastIndex) drawRoundRect(Color.White, pos, cell, corner, style = Stroke(1.5.dp.toPx()))
         }
     }
 }

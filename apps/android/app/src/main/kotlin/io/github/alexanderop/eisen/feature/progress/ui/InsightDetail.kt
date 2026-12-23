@@ -465,7 +465,7 @@ private fun ActiveDaysDetail(insight: ActiveDays) {
         if (insight.previous == null) Caption("Your log has to cover both periods first.")
     }
     MonthGrid(days, outlineLast = before == null)
-    Caption("Brighter days have more sessions." + if (before == null) " Today is outlined." else " These weeks stop on the same weekday as the last 4.")
+    if (before != null) Caption("These weeks stop on the same weekday as the last 4.")
     if (active == 0 && before != null) return
     if (active == 0) {
         EmptyPanel("No active days yet", "Each day with a workout, a timer or an activity lights up a square.")
@@ -492,46 +492,6 @@ private fun ActiveDaysDetail(insight: ActiveDays) {
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(day.label, Modifier.weight(1f))
             Text(counted(day.sessions, "session"), fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-/** Four weeks of squares, Monday first, each with its date; they fade in one after another when the sheet opens. */
-@Composable
-private fun MonthGrid(days: List<RecapDay>, outlineLast: Boolean) {
-    val grow = grownFraction(1f)
-    val said = days.filter { it.sessions > 0 }.joinToString { it.label }.ifEmpty { "No active days" }
-    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = said }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (label in "MTWTFSS") Text(label.toString(), Modifier.weight(1f), textAlign = TextAlign.Center,
-                color = EisenColors.MutedForeground, style = MaterialTheme.typography.labelMedium)
-        }
-        for ((w, week) in days.chunked(7).withIndex()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (slot in 0 until 7) {
-                    val index = w * 7 + slot
-                    val day = week.getOrNull(slot)
-                    val shown = ((grow * (days.size + 6) - index) / 6f).coerceIn(0f, 1f)
-                    val color = when {
-                        day == null -> Color.Transparent
-                        day.sessions == 0 -> EisenColors.Muted
-                        day.sessions == 1 -> Sky.copy(alpha = .6f)
-                        else -> Sky
-                    }
-                    val today = outlineLast && index == days.lastIndex
-                    Box(
-                        Modifier.weight(1f).heightIn(min = 36.dp).aspectRatio(1f, matchHeightConstraintsFirst = false)
-                            .clip(RoundedCornerShape(9.dp)).background(color.copy(alpha = color.alpha * shown))
-                            .then(if (today) Modifier.border(2.dp, EisenColors.Foreground, RoundedCornerShape(9.dp)) else Modifier),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (day != null) Text(day.date.dayOfMonth.toString(),
-                            color = if (day.sessions > 0) Ink else EisenColors.MutedForeground,
-                            fontWeight = if (day.sessions > 0) FontWeight.Bold else FontWeight.Normal,
-                            style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-            }
         }
     }
 }
