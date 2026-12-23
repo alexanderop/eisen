@@ -122,7 +122,8 @@ import io.github.alexanderop.eisen.feature.food.amountChips
 import io.github.alexanderop.eisen.feature.food.amountText
 import io.github.alexanderop.eisen.feature.food.barcodeProblem
 import io.github.alexanderop.eisen.feature.food.entryOf
-import io.github.alexanderop.eisen.feature.food.gramsText
+import io.github.alexanderop.eisen.feature.food.proteinReported
+import io.github.alexanderop.eisen.feature.food.labelFor
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.numberText
 import io.github.alexanderop.eisen.feature.food.entryMinute
@@ -256,16 +257,22 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
     val food = sheet.food
     val adds = entryOf(food, sheet.amount, "", 0, "")
     val icon = iconOf(food)
+    val details = model.food.productDetails?.takeIf { it.first == food.barcode }?.second
+    val knownProtein = remember(food, details) { proteinReported(food, details) }
+    val label = remember(food, details, model.foodLabels) { labelFor(food, model.foodLabels, details) }
+    var showLabel by rememberSaveable(food.id) { mutableStateOf(false) }
     FoodSheet(food.name, close) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             PictureButton(icon, enabled = canPickIcon(model, sheet)) { dispatch(Msg.Food.OpenIcons) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (food.brand.isNotBlank()) Text(food.brand, color = EisenColors.MutedForeground)
-                Text(per100Text(food), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(if (knownProtein) per100Text(food) else "${numberText(food.kcal)} kcal", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text("per 100 ${food.unit.label}", color = EisenColors.MutedForeground)
             }
         }
-        if (food.source == FoodSource.SCANNED) ProductData(food, model.food.productDetails?.takeIf { it.first == food.barcode }?.second, dispatch)
+        if (food.source == FoodSource.SCANNED || food.source == FoodSource.PLAIN) {
+            LabelCheck(label) { showLabel = true }
+        }
         if (sheet.target is AmountFor.Entry) {
             foodEntry(model, sheet.target.id)?.let { WhyPicture(model, dispatch, it.foodId, it.name) }
         }
@@ -304,11 +311,12 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
                 format = { amountText(it, food.unit) },
             )
         }
-        Text("${kcalText(adds.kcal)} kcal · ${gramsText(adds.protein)} protein", fontWeight = FontWeight.SemiBold)
+        PortionMacros(food, adds, knownProtein)
         val target = sheet.target
         if (target is AmountFor.Entry) TimeField(sheet.minute, minuteOfDay(model.now, model.zone)) { dispatch(Msg.Food.SetTime(it)) }
         PrimaryButton(confirmText(target, adds.kcal)) { dispatch(Msg.Food.ConfirmAmount) }
         if (target is AmountFor.Entry) EntryActions(target, model.state.dailies.size < MAX_DAILIES, dispatch)
+        if (food.source == FoodSource.SCANNED) ProductData(food, details, dispatch)
         if (target is AmountFor.OnPlate) SecondaryButton("Remove from selection") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
         if (food.source == FoodSource.OWN && (target == AmountFor.Log || target == AmountFor.Plate)) {
             TextButton(onClick = { dispatch(Msg.Food.EditOwn(food.id)) }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -316,6 +324,7 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
             }
         }
     }
+    if (showLabel) LabelSheet(food, label, dispatch) { showLabel = false }
     if (sheet.picker == IconPicker.Open) IconPickerSheet(icon, onPick = { dispatch(Msg.Food.PickIcon(it)) }, onClose = { dispatch(Msg.Food.CloseIcons) })
 }
 

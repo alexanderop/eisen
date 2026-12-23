@@ -303,3 +303,30 @@ fun parsePlainFoods(json: String): List<Food> {
         )
     }.distinctBy { it.id }
 }
+
+/** Older scans used 0 for absent protein. Only show zero when the source confirms it. */
+internal fun proteinReported(food: Food, details: String?): Boolean {
+    if (food.source != FoodSource.SCANNED || food.protein > 0.0) return true
+    val product = parse(food.offProductJson) ?: parse(details) ?: return false
+    return (product["nutriments"] as? JsonObject)?.get("proteins_100g").number() == 0.0
+}
+
+internal fun productLabel(food: Food, details: String?, unit: FoodUnit): FoodLabel? {
+    val product = parse(details) ?: return null
+    val barcode = product["code"].text()
+    if (barcode != null && normalBarcode(barcode) != food.barcode) return null
+    val nutrients = product["nutriments"] as? JsonObject
+    fun grams(key: String) = nutrients?.get("${key}_100g").number()?.takeIf { it <= 100 }
+    fun count(key: String) = product[key].number()?.takeIf { it <= 10000 && it % 1.0 == 0.0 }?.toInt()
+    val categories = (product["categories_tags"] as? JsonArray)?.mapNotNull { it.text() }.orEmpty()
+    val excluded = categories.any { it in setOf("en:alcoholic-beverages", "en:beers", "en:wines", "en:spirits") } ||
+        (grams("alcohol") ?: 0.0) > 0.0
+    return FoodLabel(
+        if ("en:beverages" in categories) FoodUnit.ML else unit,
+        grams("sugars"), grams("saturated-fat"), grams("salt"),
+        if (excluded) LabelSource.EXCLUDED else LabelSource.OFF,
+        count("ingredients_n"), count("additives_n"),
+        product["ingredients_text"].text()?.take(4000)?.takeIf { it.isNotBlank() },
+        count("nova_group")?.takeIf { it in 1..4 },
+    )
+}

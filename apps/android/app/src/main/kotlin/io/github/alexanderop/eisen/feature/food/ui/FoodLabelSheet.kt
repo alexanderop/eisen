@@ -1,0 +1,203 @@
+package io.github.alexanderop.eisen.feature.food.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.alexanderop.eisen.app.elm.Msg
+import io.github.alexanderop.eisen.core.ui.EisenColors
+import io.github.alexanderop.eisen.feature.food.Food
+import io.github.alexanderop.eisen.feature.food.FoodEntry
+import io.github.alexanderop.eisen.feature.food.FoodLabel
+import io.github.alexanderop.eisen.feature.food.FoodUnit
+import io.github.alexanderop.eisen.feature.food.LabelSource
+import io.github.alexanderop.eisen.feature.food.amountText
+import io.github.alexanderop.eisen.feature.food.kcalText
+import io.github.alexanderop.eisen.feature.food.labelNumber
+import io.github.alexanderop.eisen.feature.food.macroShares
+import io.github.alexanderop.eisen.feature.food.numberText
+import io.github.alexanderop.eisen.feature.food.scoreRequest
+
+@Composable
+internal fun MacroBar(values: List<Double>, colors: List<Color>) {
+    val total = values.sum()
+    Row(
+        Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(EisenColors.Border),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        if (total > 0) values.forEachIndexed { index, value ->
+            val weight = (value / total).toFloat()
+            if (weight > 0f) Box(Modifier.weight(weight).fillMaxHeight().background(colors[index]))
+        }
+    }
+}
+
+@Composable
+internal fun PortionMacros(food: Food, entry: FoodEntry, knownProtein: Boolean) {
+    val shares = macroShares(food, knownProtein)
+    val colors = listOf(EisenColors.Primary, EisenColors.Rest, EisenColors.Warn)
+    val grams = listOf(entry.protein.takeIf { knownProtein }, entry.carbs, entry.fat)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(EisenColors.Muted).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("${kcalText(entry.kcal)} kcal · ${amountText(entry.amount ?: 0.0, food.unit)}", fontWeight = FontWeight.Bold)
+        if (shares != null) {
+            MacroBar(shares, colors)
+            Text("Estimated share of macro calories", color = EisenColors.MutedForeground, fontSize = 13.sp)
+        }
+        listOf("Protein", "Carbs", "Fat").forEachIndexed { i, name ->
+            val amount = grams[i]?.let { "${numberText(it)} g" } ?: "unknown"
+            val percent = shares?.let { " · ${numberText(it[i] * 100)}%" }.orEmpty()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(colors[i]))
+                Text("$name $amount$percent")
+            }
+        }
+        if (shares == null) Text(
+            if (null in grams) "Split unavailable · missing values" else "No macro calories to split",
+            color = EisenColors.MutedForeground,
+        )
+    }
+}
+
+@Composable
+internal fun LabelCheck(label: FoodLabel?, open: () -> Unit) {
+    val grade = label?.grade
+    val title = if (grade == null) "Why no grade?" else "How we got this grade"
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(EisenColors.Muted)
+            .clickable(role = Role.Button, onClick = open).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Text("Sugars, saturated fat & salt · ${grade ?: "ungraded"}", fontWeight = FontWeight.Bold)
+        if (grade != null) {
+            val colors = listOf(0xFF58DFA1, 0xFFB6DD66, 0xFFFFCF54, 0xFFFF9D55, 0xFFFF7979)
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                "ABCDE".forEachIndexed { index, letter ->
+                    val selected = letter.toString() == grade
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) Color(colors[index]) else EisenColors.Card).padding(vertical = 3.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(letter.toString(), color = if (selected) EisenColors.Background else EisenColors.Foreground, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        val counts = listOfNotNull(
+            label?.ingredients?.let { "Ingredients: $it" },
+            label?.additives?.let { "Additives: $it" },
+            label?.processing?.let { "NOVA $it" },
+        )
+        if (counts.isNotEmpty()) Text(counts.joinToString(" · "), fontSize = 14.sp)
+        if (grade != null) Text("A is best for these three values only.", color = EisenColors.MutedForeground, fontSize = 13.sp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (grade != null) Text(if (label.source == LabelSource.REVIEWED) "Label checked" else "Automatic", color = EisenColors.MutedForeground)
+            Text(title, color = EisenColors.Primary, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+internal fun LabelSheet(food: Food, label: FoodLabel?, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    var request by rememberSaveable(food.id) { mutableStateOf(false) }
+    BackHandler { if (request) request = false else close() }
+    FoodSheet(if (label?.grade == null) "Why no grade?" else "How we got this grade", close) {
+        Text(food.name, fontWeight = FontWeight.Bold)
+        if (label != null) LabelExplanation(food, label) else Text("No nutrition label available for this product.")
+        val action = if (label?.source == LabelSource.REVIEWED) "Report a label change" else "Request a score review"
+        SecondaryButton(action) { request = true }
+    }
+    if (request) RequestSheet("Score review", 1, food.barcode != null, "What should we check? (optional)", dispatch, { request = false }) { barcode, note ->
+        listOf(scoreRequest(food, label, barcode, note))
+    }
+}
+
+@Composable
+private fun LabelExplanation(food: Food, label: FoodLabel) {
+    val source = when (label.source) {
+        LabelSource.USDA -> "USDA FoodData Central · ${food.id.removePrefix("fdc:")}. Salt is sodium × 2.5." +
+            if (label.unit == FoodUnit.ML) " Values per 100 g approximate 100 ml." else ""
+        LabelSource.OFF -> "Open Food Facts · matched by barcode ${food.barcode}. Community data can differ from the pack."
+        LabelSource.REVIEWED -> "Manufacturer’s German label · ${food.barcode}. Checked December 2026 using the same scoring rules."
+        LabelSource.EXCLUDED -> "Beer, wine and spirits are outside this check."
+    }
+    Text(source)
+    val url = when (label.source) {
+        LabelSource.USDA -> "https://fdc.nal.usda.gov/food-details/${food.id.removePrefix("fdc:")}/nutrients"
+        LabelSource.OFF -> "https://world.openfoodfacts.org/product/${food.barcode}"
+        LabelSource.REVIEWED -> when (food.barcode) {
+            "4104060030772" -> "https://www.andechser-natur.de/de/bio-produkte/bio-skyr-natur-fettfrei-400g"
+            "4014400400007" -> "https://www.toffifee.de/de/ueber-toffifee"
+            "4104420230866" -> "https://www.alnatura.de/produkte/eiweissbrot-200337"
+            else -> null
+        }
+        LabelSource.EXCLUDED -> null
+    }
+    if (url != null) {
+        val style = TextLinkStyles(SpanStyle(color = EisenColors.Primary, textDecoration = TextDecoration.Underline))
+        Text(buildAnnotatedString { withLink(LinkAnnotation.Url(url, style)) { append("View source") } }, Modifier.padding(vertical = 12.dp))
+    }
+    if (label.source != LabelSource.EXCLUDED) {
+        Text("Per 100 ${label.unit.label}", fontWeight = FontWeight.Bold)
+        for ((band, value) in label.bands.zip(label.values)) {
+            val amount = value?.let {
+                val points = band.points(it)
+                val level = when (points) { 0 -> "low"; 1 -> "medium"; else -> "high" }
+                "${labelNumber(it)} g · $level (+$points)"
+            } ?: "unknown"
+            Column {
+                Text("${band.name} · $amount", fontWeight = FontWeight.SemiBold)
+                Text("Low ≤ ${labelNumber(band.low)} g · High > ${labelNumber(band.high)} g", color = EisenColors.MutedForeground)
+            }
+        }
+        if (label.points != null) {
+            Text("Eisen grade ${label.grade} · Points: ${label.points}", fontWeight = FontWeight.Bold)
+        } else Text("All three values are needed. Missing values don’t count as zero.")
+        Text("UK front-of-pack thresholds · Eisen gives low 0 points, medium 1 and high 4.")
+        Text("A (best) 0 · B 1 · C 2–3 · D 4–5 · E 6+")
+        Text("Compare similar foods. This check leaves out protein, fibre, additives and processing. It cannot tell you overall food quality.")
+    }
+    Text("Macro percentages estimate the share of energy from protein, carbs and fat using 4, 4 and 9 kcal per gram. The label total can differ.")
+    if (label.ingredients != null || label.additives != null || label.ingredientText != null || label.processing != null) {
+        Text("Open Food Facts · product details", fontWeight = FontWeight.Bold)
+        Text("Ingredients: ${label.ingredients ?: "unknown"} · Additives: ${label.additives ?: "unknown"}")
+        label.processing?.let { Text("Processing · NOVA group $it of 4") }
+        label.ingredientText?.let { Text(it) }
+        Text("Check the package for allergens and the current recipe.", color = EisenColors.MutedForeground)
+    }
+}

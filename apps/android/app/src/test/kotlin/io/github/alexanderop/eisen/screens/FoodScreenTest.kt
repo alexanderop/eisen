@@ -294,6 +294,26 @@ class FoodScreenTest {
         screen.await("Add 64 kcal to the plate")
     }
 
+    @Test fun `label review shows ingredients independently of the nutrient grade and does not log a scan`() {
+        File(app.files, "off/product/4056489000006.json").writeText("""
+            {"product":{"code":"4056489000006","ingredients_text":"Milk, cultures","ingredients_n":2,
+            "additives_n":0,"nova_group":1,"nutriments":{"sugars_100g":4,"saturated-fat_100g":0.2,"salt_100g":0.1}}}
+        """.trimIndent())
+        screen.tab("Food")
+        screen.tap("+ Add food")
+        screen.tap("Search foods")
+        screen.type("skyr")
+        screen.tap("Skyr Natur")
+        screen.await("Sugars, saturated fat & salt · A")
+        screen.has("Ingredients: 2 · Additives: 0 · NOVA 1")
+        screen.tap("How we got this grade")
+        screen.has("Eisen grade A · Points: 0", "Milk, cultures")
+        screen.back()
+        screen.has("Add 270 kcal to the plate")
+        screen.tap("Close")
+        assertEquals(json("[]"), saved("foodLog"))
+    }
+
     @Test fun `older products identify the saved values as Eisen data`() {
         openSavedSkyr()
         screen.has("Barcode 4056489000006", "The original response wasn’t saved. This JSON shows only the values stored by Eisen.")

@@ -20,6 +20,7 @@ import io.github.alexanderop.eisen.feature.timer.wod.Wod
 import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.app.state.freshState
 import io.github.alexanderop.eisen.feature.food.Food
+import io.github.alexanderop.eisen.feature.food.FoodLabel
 import io.github.alexanderop.eisen.feature.food.MAX_PLATE_ITEMS
 import io.github.alexanderop.eisen.feature.food.PlateItem
 import io.github.alexanderop.eisen.feature.food.plateItemWithin
@@ -78,6 +79,7 @@ data class Model(
     val weight: WeightModel = WeightModel(),
     /** The plain foods shipped in the app (rice, eggs, oats), read once at the start. Not saved: they are the app's. */
     val plainFoods: List<Food> = emptyList(),
+    val foodLabels: Map<String, FoodLabel> = emptyMap(),
     /** The muscle map and its pinned summary share a range for this session. */
     val musclePeriod: MusclePeriod = MusclePeriod.MONTH,
     val nav: Navigation = Navigation(workoutOpen = state.active != null),
@@ -513,6 +515,7 @@ data class Flags(
     val savedDrafts: List<WodDraft> = emptyList(),
     /** The plain foods of the app's asset. */
     val plainFoods: List<Food> = emptyList(),
+    val foodLabels: Map<String, FoodLabel> = emptyMap(),
     /** What was on the plate when the process ended: the plate file, see [encodePlate]. */
     val savedPlate: List<PlateItem> = emptyList(),
     /** The phone's time zone at the start. */
@@ -535,6 +538,7 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
         notifications = flags.notifications,
         now = flags.now,
         plainFoods = flags.plainFoods,
+        foodLabels = flags.foodLabels,
         zone = flags.zone,
         food = FoodModel(plate = flags.savedPlate.map(::plateItemWithin).take(MAX_PLATE_ITEMS)),
     ).alignTraining(flags.epoch, flags.now)

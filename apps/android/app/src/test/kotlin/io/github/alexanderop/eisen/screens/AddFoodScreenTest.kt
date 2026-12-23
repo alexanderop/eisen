@@ -71,6 +71,45 @@ class AddFoodScreenTest {
         assertEquals(json("""[["Skyr Natur", 225, 135]]"""), savedRows("foodLog", "name", "amount", "kcal"))
     }
 
+    @Config(shadows = [SkyrScanner::class])
+    @Test fun `reviewing a scan and requesting a check leaves the portion and diary intact`() = with(screen) {
+        tap("+ Add food")
+        tap("Scan barcode")
+        has("Protein 49.5 g · 71.2%", "Carbs 18 g · 25.9%", "Fat 0.9 g · 2.9%")
+        tap("½ = 225 g")
+        has("Protein 24.8 g · 71.2%", "Carbs 9 g · 25.9%", "Fat 0.5 g · 2.9%")
+        tap("Why no grade?")
+        tap("Request a score review")
+        has(Regex(".*4056489000006.*", RegexOption.DOT_MATCHES_ALL))
+        tap("Include product barcodes")
+        tap("Copy request")
+        val copied = org.robolectric.RuntimeEnvironment.getApplication()
+            .getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString()
+        org.junit.Assert.assertTrue(copied.contains("Skyr Natur") && !copied.contains("4056489000006"))
+        tap("Done")
+        back()
+        has("Add 135 kcal to the plate")
+        tap("Close")
+        assertEquals(json("[]"), saved("foodLog"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w320dp-h740dp-xhdpi", fontScale = 2f)
+    fun gradeAndReviewAreReachableWithLargeText() = with(screen) {
+        tap("+ Add food")
+        tap("Banana")
+        has("Sugars, saturated fat & salt · B")
+        tap("How we got this grade")
+        has("Eisen grade B · Points: 1")
+        tap("Request a score review")
+        tap("Cancel")
+        back()
+        has("Add 105 kcal to the plate")
+        tap("Close")
+        assertEquals(json("[]"), saved("foodLog"))
+    }
+
     @Test fun `German picture search narrows the grid and applies a manual choice`() = with(screen) {
         tap("+ Add food")
         tap("New food")

@@ -131,22 +131,31 @@ private fun PictureExplanation(picture: FoodPicture, model: Model, dispatch: (Ms
 
 @Composable
 private fun RequestPreview(pictures: List<FoodPicture>, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    RequestSheet(
+        if (pictures.size == 1) "Picture request" else "Picture requests",
+        pictures.size, pictures.any { it.barcode != null }, "What should it show? (optional)", dispatch, close,
+    ) { barcodes, note -> pictureRequests(pictures, barcodes, note, BuildConfig.VERSION_NAME) }
+}
+
+@Composable
+internal fun RequestSheet(
+    title: String, count: Int, hasBarcode: Boolean, prompt: String,
+    dispatch: (Msg) -> Unit, close: () -> Unit, preview: (Boolean, String) -> List<String>,
+) {
     var barcodes by rememberSaveable { mutableStateOf(true) }
     var note by rememberSaveable { mutableStateOf("") }
     var part by rememberSaveable { mutableIntStateOf(0) }
-    val pages = remember(pictures, barcodes, note) {
-        pictureRequests(pictures, barcodes, note, BuildConfig.VERSION_NAME)
-    }
+    val pages = remember(preview, barcodes, note) { preview(barcodes, note) }
     val index = part.coerceIn(pages.indices)
     val text = pages[index]
     var copied by remember(text) { mutableStateOf(false) }
-    FoodSheet(if (pictures.size == 1) "Picture request" else "Picture requests", close) {
+    FoodSheet(title, close) {
         Text("Only the preview text goes to the clipboard. Paste it into a message to the developer. Nothing is sent automatically.")
-        if (pictures.size == 1) OutlinedTextField(
+        if (count == 1) OutlinedTextField(
             value = note, onValueChange = { note = it.take(160) }, singleLine = true,
-            label = { Text("What should it show? (optional)") }, modifier = Modifier.fillMaxWidth(),
+            label = { Text(prompt) }, modifier = Modifier.fillMaxWidth(),
         )
-        if (pictures.any { it.barcode != null }) Row(
+        if (hasBarcode) Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(barcodes, role = Role.Checkbox) { barcodes = it; part = 0 },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -160,8 +169,8 @@ private fun RequestPreview(pictures: List<FoodPicture>, dispatch: (Msg) -> Unit,
         }
         PrimaryButton(when {
             pages.size > 1 -> "Copy part ${index + 1}"
-            pictures.size == 1 -> "Copy request"
-            else -> "Copy ${pictures.size} requests"
+            count == 1 -> "Copy request"
+            else -> "Copy ${count} requests"
         }) {
             dispatch(Msg.Food.CopyText(text))
             copied = true

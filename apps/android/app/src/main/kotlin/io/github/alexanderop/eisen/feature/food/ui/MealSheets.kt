@@ -156,7 +156,6 @@ private fun MealTotals(totals: Totals, summary: String) {
     )
     // The share of the calories, as each gram gives them: 4 kcal protein and carbs, 9 fat.
     val shares = parts.map { (label, grams, _) -> (if (label == "fat") 9 else 4) * grams.coerceAtLeast(0.0) }
-    val sum = shares.sum()
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(EisenColors.Muted)
             .clearAndSetSemantics { contentDescription = "$summary, ${gramsText(totals.carbs)} carbs, ${gramsText(totals.fat)} fat" }.padding(16.dp),
@@ -166,14 +165,7 @@ private fun MealTotals(totals: Totals, summary: String) {
             Text(kcalText(totals.kcal), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground)
             Text("kcal", fontWeight = FontWeight.Bold, color = EisenColors.MutedForeground, modifier = Modifier.padding(bottom = 5.dp))
         }
-        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(EisenColors.Border), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (sum > 0) {
-                parts.forEachIndexed { index, (_, _, color) ->
-                    val share = (shares[index] / sum).toFloat()
-                    if (share > 0f) Box(Modifier.weight(share).fillMaxHeight().background(color))
-                }
-            }
-        }
+        MacroBar(shares, parts.map { it.third })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for ((label, grams, color) in parts) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

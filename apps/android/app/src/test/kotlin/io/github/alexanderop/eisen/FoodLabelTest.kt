@@ -1,0 +1,73 @@
+package io.github.alexanderop.eisen
+
+import io.github.alexanderop.eisen.feature.food.Food
+import io.github.alexanderop.eisen.feature.food.FoodLabel
+import io.github.alexanderop.eisen.feature.food.FoodSource
+import io.github.alexanderop.eisen.feature.food.FoodUnit
+import io.github.alexanderop.eisen.feature.food.LabelSource
+import io.github.alexanderop.eisen.feature.food.labelFor
+import io.github.alexanderop.eisen.feature.food.macroShares
+import io.github.alexanderop.eisen.feature.food.parseLabels
+import io.github.alexanderop.eisen.feature.food.proteinReported
+import io.github.alexanderop.eisen.feature.food.scoreRequest
+import java.io.File
+import org.junit.Assert.*
+import org.junit.Test
+
+class FoodLabelTest {
+    private val labels = parseLabels(File("src/main/assets/foods/labels.tsv").readText())
+    private val pudding = Food("off:4002971243901", "Caramel", barcode = "4002971243901", kcal = 76.0, source = FoodSource.SCANNED)
+
+    @Test fun catalogue() {
+        assertEquals(350, labels.size)
+        assertEquals(316, labels.values.count { it.grade != null })
+        assertEquals(3, labels.values.count { it.source == LabelSource.REVIEWED })
+        assertEquals("B", labels["4104420230866"]?.grade)
+        assertEquals("E", labels["4014400400007"]?.grade)
+        val label = labelFor(pudding, labels, null)
+        assertEquals("A", label?.grade)
+        assertEquals(13, label?.ingredients)
+        assertEquals(7, label?.additives)
+        assertNull(labelFor(pudding.copy(source = FoodSource.OWN), labels, null))
+        assertNull(labelFor(pudding.copy(barcode = "4056489000006"), labels, null))
+    }
+
+    @Test fun boundaries() {
+        val low = FoodLabel(FoodUnit.G, 5.0, 1.5, 0.3, LabelSource.OFF)
+        assertEquals("A", low.grade)
+        assertEquals("B", low.copy(sugars = 22.5).grade)
+        assertEquals("C", low.copy(sugars = 22.5, salt = 1.5, saturates = 5.0).grade)
+        assertEquals("D", low.copy(salt = 1.501).grade)
+        assertEquals("E", low.copy(sugars = 22.51, saturates = 5.1).grade)
+        assertEquals("C", low.copy(unit = FoodUnit.ML).grade)
+        assertNull(low.copy(salt = null).grade)
+        assertNull(low.copy(source = LabelSource.EXCLUDED).grade)
+        for (unit in FoodUnit.entries) for (band in low.copy(unit = unit).bands) {
+            assertEquals(0, band.points(band.low))
+            assertEquals(1, band.points(band.low + 0.001))
+            assertEquals(1, band.points(band.high))
+            assertEquals(4, band.points(band.high + 0.001))
+        }
+    }
+
+    @Test fun incompleteAndStaleResults() {
+        val raw = """{"code":"4002971243901","nutriments":{"sugars_100g":34,"salt_100g":-1},"ingredients_text":"Milk","nova_group":4}"""
+        val partial = labelFor(pudding, labels, raw)
+        assertNull(partial?.grade)
+        assertEquals("Milk", partial?.ingredientText)
+        assertEquals(4, partial?.processing)
+        assertEquals("A", labelFor(pudding, labels, raw.replace("4002971243901", "4056489000006"))?.grade)
+        val privateText = scoreRequest(pudding.copy(name = "Caramel 4002971243901"), partial, false, "Check 4002971243901")
+        assertFalse(privateText.contains("4002971243901"))
+    }
+
+    @Test fun splitUsesEnergyAndRequiresKnownValues() {
+        val food = pudding.copy(protein = 9.0, carbs = 6.75, fat = 3.0)
+        assertEquals(listOf(0.4, 0.3, 0.3), macroShares(food, true))
+        assertNull(macroShares(food.copy(fat = null), true))
+        assertNull(macroShares(food.copy(protein = 0.0, carbs = 0.0, fat = 0.0), true))
+        assertFalse(proteinReported(pudding, null))
+        assertTrue(proteinReported(pudding, """{"nutriments":{"proteins_100g":0}}"""))
+        assertNull(macroShares(food, false))
+    }
+}

@@ -57,7 +57,7 @@ internal class Persistence(private val app: Context) {
                 state = state, savedRest = Prefs.rest(app), healthEnabled = Prefs.healthEnabled(app), stepsEnabled = Prefs.stepsEnabled(app),
                 notifications = Notifications(Prefs.notificationsGranted(app), Prefs.notificationsAsked(app)),
                 now = now, savedTimer = timer, epoch = epoch(now), timerPage = Prefs.timerPage(app),
-                savedDrafts = drafts, savedPlate = plate, plainFoods = foods, zone = ZoneId.systemDefault(),
+                savedDrafts = drafts, savedPlate = plate, plainFoods = foods, foodLabels = PlainFoodAsset.labels(app), zone = ZoneId.systemDefault(),
             ))
         }.onFailure { Log.e("Eisen", "Opening local data failed", it) }
         main.post(ready)
