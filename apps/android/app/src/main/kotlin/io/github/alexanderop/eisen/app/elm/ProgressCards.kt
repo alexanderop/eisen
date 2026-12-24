@@ -256,5 +256,5 @@ fun progressCards(model: Model): ProgressCards {
             emptyList(), insight = topFoods(state.foodLog, today) { entryIcon(model, it) }),
         nutrition("energy", "Calories", Nutrient.CALORIES, "Daily energy intake"),
     )
-    return ProgressCards(cards + sourceCards, state.pinnedToday, state.todayLayout)
+    return ProgressCards(cards + sourceCards + gradeCards(model, today), state.pinnedToday, state.todayLayout)
 }

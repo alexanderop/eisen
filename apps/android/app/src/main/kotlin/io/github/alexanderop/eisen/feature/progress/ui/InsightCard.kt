@@ -66,6 +66,7 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
         CardTitle(card)
         insight.subject?.let { Text(it, color = EisenColors.MutedForeground, style = MaterialTheme.typography.labelLarge) }
         when (insight) {
+            is GradeInsight -> GradeReading(insight, 1)
             is TopFoods -> FoodRanking(insight, card.tint())
             is BigThree -> {
                 Note("Heaviest sets · All time")
@@ -236,7 +237,7 @@ internal fun InsightMiniature(insight: TrainingInsight) {
         is TopFoods -> Column(mini, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             for (food in insight.foods) ProgressTrack(food.days.toFloat() / insight.foods.first().days, Color(0xffffb780), animate = false)
         }
-        is StrengthProfile, is BigThree, is RepRecords, is MaxHistory, is WorkoutDuration, is SameLoad, is LastTrained -> Unit
+        is GradeInsight, is StrengthProfile, is BigThree, is RepRecords, is MaxHistory, is WorkoutDuration, is SameLoad, is LastTrained -> Unit
     }
 }
 

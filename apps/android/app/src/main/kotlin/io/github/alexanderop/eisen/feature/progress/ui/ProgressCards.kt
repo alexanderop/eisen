@@ -67,6 +67,7 @@ internal fun PinButton(card: ProgressCard, cards: ProgressCards, dispatch: (Msg)
 
 /** A row must still make sense when large type removes its chart. */
 private fun ProgressCard.rowPeriod(): String? = when {
+    insight is GradeInsight && insight.grade == null -> "Last 30 days"
     insight is TopFoods || insight is FollowThrough || insight is SetEffort -> "Last 28 days"
     insight is BigThree || insight is RepRecords -> "All time"
     insight is MaxHistory || group == CardGroup.LIFTS -> points.lastOrNull()?.label

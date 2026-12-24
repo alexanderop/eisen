@@ -110,6 +110,7 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
                 item {
                     val label = when {
                         family == null -> group.label
+                        family.insight is GradeInsight -> "Choose a grade and period"
                         family.insight is WorkoutDuration -> "Choose a routine"
                         else -> "Choose an exercise"
                     }

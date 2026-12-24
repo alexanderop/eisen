@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.ui.*
+import io.github.alexanderop.eisen.feature.food.ui.GradeSheet
 import io.github.alexanderop.eisen.feature.food.ui.SourceDetail
 
 /** Snapshot taken on click, before a lazy row can scroll off screen. */
@@ -107,6 +108,22 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
             else cards.editPin(index, card.key.takeIf { replace }))
         close()
     }
+    val pinAction = @Composable {
+        if (!replace) ActionIcon(
+            if (copies > 0) PinFilled else PinOutline,
+            action,
+            onClick = pin,
+            glyph = Modifier.size(21.dp).rotate(32f),
+            tint = if (copies > 0) EisenColors.Primary else EisenColors.MutedForeground,
+        )
+    }
+    if (card.insight is GradeInsight) {
+        val updatePin: ((String) -> Unit)? = if (index != null && card.insight.grade != null) {
+            { key -> dispatch(cards.editPin(index, key)); close() }
+        } else null
+        GradeSheet(model, today(model), dispatch, card.insight, pinAction, updatePin, close)
+        return
+    }
     val steps = card.key == "steps"
     val firstWeight = card.group == CardGroup.WEIGHT && card.points.isEmpty()
     val primary = when {
@@ -127,15 +144,7 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
             }
             goal != null -> editGoal = true
         }
-    }, close, card = card, origin = origin, scroll = scroll, headerAction = {
-        if (!replace) ActionIcon(
-            if (copies > 0) PinFilled else PinOutline,
-            action,
-            onClick = pin,
-            glyph = Modifier.size(21.dp).rotate(32f),
-            tint = if (copies > 0) EisenColors.Primary else EisenColors.MutedForeground,
-        )
-    }) {
+    }, close, card = card, origin = origin, scroll = scroll, headerAction = pinAction) {
         if (variants.size > 1) {
             ChipRow(selected = variants.indexOf(card), contentPadding = PaddingValues(0.dp)) {
                 items(variants) { option ->

@@ -104,13 +104,12 @@ internal fun LabelCheck(label: FoodLabel?, open: () -> Unit) {
     ) {
         Text("Sugars, saturated fat & salt · ${grade ?: "ungraded"}", fontWeight = FontWeight.Bold)
         if (grade != null) {
-            val colors = listOf(0xFF58DFA1, 0xFFB6DD66, 0xFFFFCF54, 0xFFFF9D55, 0xFFFF7979)
             Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 "ABCDE".forEachIndexed { index, letter ->
                     val selected = letter.toString() == grade
                     Box(
                         Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
-                            .background(if (selected) Color(colors[index]) else EisenColors.Card).padding(vertical = 3.dp),
+                            .background(if (selected) gradeColors[index] else EisenColors.Card).padding(vertical = 3.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(letter.toString(), color = if (selected) EisenColors.Background else EisenColors.Foreground, fontWeight = FontWeight.Bold)
@@ -133,11 +132,12 @@ internal fun LabelCheck(label: FoodLabel?, open: () -> Unit) {
 }
 
 @Composable
-internal fun LabelSheet(food: Food, label: FoodLabel?, dispatch: (Msg) -> Unit, close: () -> Unit) {
+internal fun LabelSheet(food: Food, label: FoodLabel?, dispatch: (Msg) -> Unit, comparison: @Composable () -> Unit = {}, close: () -> Unit) {
     var request by rememberSaveable(food.id) { mutableStateOf(false) }
     BackHandler { if (request) request = false else close() }
     FoodSheet(if (label?.grade == null) "Why no grade?" else "How we got this grade", close) {
         Text(food.name, fontWeight = FontWeight.Bold)
+        comparison()
         if (label != null) LabelExplanation(food, label) else Text("No nutrition label available for this product.")
         val action = if (label?.source == LabelSource.REVIEWED) "Report a label change" else "Request a score review"
         SecondaryButton(action) { request = true }

@@ -63,6 +63,7 @@ import kotlin.math.sin
 internal fun InsightDetail(model: Model, card: ProgressCard, insight: TrainingInsight, scroll: ScrollState, dispatch: (Msg) -> Unit, addFood: (String?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (insight) {
+            is GradeInsight -> Unit // GradeSheet owns the nested label and its Back handler.
             is TopFoods -> FoodRankingDetail(model, insight, card.tint(), addFood)
             is BigThree -> BigThreeDetail(insight)
             is RepRecords -> RepRecordDetail(insight)

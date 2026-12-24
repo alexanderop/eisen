@@ -25,6 +25,7 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
     val tint = card.tint()
     CompactTile(card.title, third, tint, card.insight?.subject) {
         when (val data = card.insight) {
+            is GradeInsight -> GradeReading(data, if (third) 3 else 2)
             is TopFoods -> {
                 val top = data.foods.firstOrNull()
                 if (top == null) TileNote("Log a food")

@@ -174,6 +174,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     val firstVisit = firstDay && day.goal == FoodGoal() && meals.isEmpty() && model.state.dailies.isEmpty()
     // Under an open sheet the screen is out of reach, for TalkBack too.
     var manage by rememberSaveable { mutableStateOf(false) }
+    var gradesOpen by rememberSaveable(day.day) { mutableStateOf(false) }
     var sourcesOpen by rememberSaveable(day.day) { mutableStateOf(false) }
     var rotation by rememberSaveable { mutableStateOf(false) }
     var patternsOpen by rememberSaveable { mutableStateOf(false) }
@@ -186,7 +187,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     val selectedGroup = day.groups.firstOrNull { it.entries.first().id == groupId }
     var editingIds by rememberSaveable(day.day) { mutableStateOf<List<String>?>(null) }
     val editingTime = editingIds?.let { ids -> day.groups.firstOrNull { it.entries.map(FoodEntry::id) == ids } }
-    val covered = sourcesOpen || patternsOpen || rotation || editingTime != null || model.food.sheet != null || manage || weekly || selectedGroup != null
+    val covered = gradesOpen || sourcesOpen || patternsOpen || rotation || editingTime != null || model.food.sheet != null || manage || weekly || selectedGroup != null
     // Multi-select keeps ingredients inline so a pick can span meals.
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // The entries picked for a meal: a long press starts it, a tap adds or takes one out, Back or the cross ends it.
@@ -233,7 +234,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         ) {
             strip?.let { item(key = "week") { WeekStripRow(it, dispatch) } }
             if (!firstVisit) item(key = "summary") {
-                DaySummary(model, day, if (onToday) foodStreakText(model) else null, dispatch) { sourcesOpen = true }
+                DaySummary(model, day, if (onToday) foodStreakText(model) else null, dispatch, { gradesOpen = true }) { sourcesOpen = true }
             }
             if (onToday) items(plannedToday(model), key = { "planned-${it.id}" }) { daily ->
                 PlannedRow(daily, mealLook(model, daily.items), Modifier.animateItem().padding(top = 10.dp),
@@ -263,7 +264,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                         Text(if (firstDay) "Your first meal" else "Nothing logged on this day yet.", fontWeight = FontWeight.Bold, fontSize = 21.sp, textAlign = TextAlign.Center)
                         Text(if (firstVisit) "Tap Add food to pick what you ate. You can set daily targets anytime." else "Add a food or repeat a favorite.",
                             modifier = Modifier.widthIn(max = 260.dp), fontSize = 14.sp, color = EisenColors.MutedForeground, textAlign = TextAlign.Center)
-                        if (firstVisit) TextButton(onClick = { sourcesOpen = true }) { Text("Nutrient sources") }
+                        if (firstVisit) GradeLinks({ sourcesOpen = true }, { gradesOpen = true })
                         if (day.goal == FoodGoal()) TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text("Set daily targets") }
                     }
                 }
@@ -336,6 +337,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         if (it !is Msg.Food.DiaryPreferences) manage = false
         dispatch(it)
     }
+    if (gradesOpen) GradeSheet(model, day.day, dispatch) { gradesOpen = false }
     if (sourcesOpen) FoodSheet("Nutrient sources", { sourcesOpen = false }) {
         var nutrient by rememberSaveable { mutableStateOf(Nutrient.PROTEIN) }
         SourceDetail(model, day.day, nutrient) { nutrient = it }
@@ -445,7 +447,15 @@ private val Flame = pathIcon("Calories", "M12 22c4.4 0 8-3.1 8-8 0-3.1-1.6-5.8-4
 private val Protein = pathIcon("Protein", "M6 15a6 6 0 0 1 0-8l3-3a7 7 0 0 1 10 10l-3 3a6 6 0 0 1-8 0l-3 3a2 2 0 1 1-2-2l3-3Z", "M12 6q3-1 4 2")
 
 @Composable
-private fun DaySummary(model: Model, day: FoodDay, streak: String?, dispatch: (Msg) -> Unit, sources: () -> Unit) {
+private fun GradeLinks(sources: () -> Unit, grades: () -> Unit) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        TextButton(onClick = sources) { Text("Nutrient sources") }
+        TextButton(onClick = grades) { Text("Food grades") }
+    }
+}
+
+@Composable
+private fun DaySummary(model: Model, day: FoodDay, streak: String?, dispatch: (Msg) -> Unit, grades: () -> Unit, sources: () -> Unit) {
     var detailed by rememberSaveable { mutableStateOf(false) }
     val goal = day.goal
     val totals = day.totals
@@ -472,10 +482,7 @@ private fun DaySummary(model: Model, day: FoodDay, streak: String?, dispatch: (M
             Bar("Fat", totals.fat, goal.fat?.toDouble(), macroText(totals.fat, goal.fat))
             TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text("Edit targets") }
         }
-        TextButton(onClick = sources, modifier = Modifier.fillMaxWidth()) {
-            Text("Nutrient sources")
-            Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
-        }
+        GradeLinks(sources, grades)
         WorkoutBonus(model, day, dispatch)
         streak?.let { StreakLine(it) }
     }

@@ -1,12 +1,16 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
 import androidx.compose.foundation.layout.*
+import io.github.alexanderop.eisen.core.counted
+import io.github.alexanderop.eisen.feature.food.ui.MacroBar
+import io.github.alexanderop.eisen.feature.food.ui.gradeColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.alexanderop.eisen.app.elm.GradeInsight
 import io.github.alexanderop.eisen.app.elm.NutrientSources
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.food.ui.FoodIconImage
@@ -45,6 +49,32 @@ internal fun SourceCard(sources: NutrientSources, columns: Int) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun GradeReading(insight: GradeInsight, columns: Int) {
+    val report = insight.report
+    val third = columns == 3
+    if (insight.grade == null) {
+        TileValue(insight.headline, third)
+        TileNote("Last 30 days")
+        if (!third && report.total > 0) {
+            TileNote("${report.share(report.ungraded)} ungraded")
+            if (columns == 1) {
+                MacroBar(report.energy.values.map { it.toDouble() }, gradeColors)
+                Text(report.energy.entries.joinToString(" · ") { "${it.key} ${report.share(it.value)}" })
+                report.foods.firstOrNull { it.grade == "A" }?.let { TileNote("Most frequent A · ${it.frequency}") }
+            }
+        }
+    } else {
+        val first = insight.matches.firstOrNull()
+        if (first == null) TileNote(insight.headline) else {
+            FoodIconImage(first.icon, size = 36.dp)
+            TileValue(first.name, third)
+            TileNote(if (third) counted(first.days, "day") else "${first.days} of ${counted(report.days, "day")} logged")
+            if (columns == 1) for (other in insight.matches.drop(1).take(2)) TileNote(other.frequency)
         }
     }
 }

@@ -323,6 +323,19 @@ place first. A meal seen on screen steps back by a fifth each time its time pass
 again starts over. A coffee, a small snack, a day without the app and a meal listed below the eaten one do not count.
 Why this meal? names the skips. After the same new portion twice, one button makes it the usual one. Nothing changes without it.
 
+### Review food grades
+
+Food → Food grades ends the selected period on the diary date. Progress → Your stats and Today
+use today. [GradeSheet](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/GradeDetail.kt)
+shows the share of all logged calories, including ungraded entries. A labelled chip filters the
+ranking without requiring a tap on a chart segment. Most days counts distinct diary dates per food.
+Most calories counts every portion. Show all clears the grade. Opening a label and comparing
+another food in the same unit changes no entries. Back restores the report.
+
+Food grades on Today covers 30 days. Frequent foods saves a grade and rolling period. Closing
+a changed filter keeps the original card. Update card replaces only the selected copy.
+The grade uses current labels for sugars, saturated fat and salt and cannot measure overall diet quality.
+
 ### Review a recurring food
 
 Food → Manage → Food patterns and the dismissible diary suggestion open the same
