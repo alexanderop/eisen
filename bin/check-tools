@@ -3,6 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 bin/test-workflow
+bin/test-verify
 bin/test-smoke-disconnect
 bin/test-journey-evidence
 bin/test-task

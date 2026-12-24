@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Fast feedback for Android edits. Only bin/check records verification evidence."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+ANDROID = Path("apps/android")
+MAIN = ANDROID / "app/src/main/kotlin/io/github/alexanderop/eisen"
+TEST = ANDROID / "app/src/test/kotlin/io/github/alexanderop/eisen"
+REPORTS = ANDROID / "app/build/test-results/testDebugUnitTest"
+
+# Test class prefixes, including cross-feature flows outside feature/<name>.
+GROUPS = {
+    "grades": "FoodGrades FoodRequests",
+    "food": "Food AddFood FirstFood Diary Dish Label Meal Plate Usual Nutrition Nutrient Macros OnlineSearch OpenFoodFacts PictureRequests Offers IconPicker Daily DayText Weight Streak Plan GoalPlan",
+    "today": "Today Personal Home Responsive ProgressCard Card Unpin Daily Reorder",
+    "workout": "Workout FirstWorkout FocusWorkout Train Lift Session LiveTraining Finish Rest Rir RepsPick SetWeights Strength Draft Wod Boxing HoldTimer Timed Planning WeeklyPlan WeekPlan",
+    "timer": "Timer SessionTimers Timed HoldTimer Rest Boxing",
+    "progress": "Progress Card Nutrition Nutrient Personal Weekly Training Muscle Lift SportMetrics Weight Responsive",
+    "health": "Health Heart Steps Activities Activity SportMetrics Burn",
+    "history": "History Recap Timeline",
+    "awards": "Awards",
+    "settings": "Settings Theme Persistence RestoreSafety LocalFiles",
+    "share": "Share Recap HistoryScreen",
+    "shell": "Navigation LargeNavigation Runtime Overlay HomeSurfaces",
+}
+ELM = {
+    "food": ("Food", "UpdateFood", "UpdateDish", "UpdatePlate", "UpdateMeals", "UpdateLabel", "Meal", "Nutrition", "Weight", "UpdateWeight"),
+    "today": ("Today", "UpdateToday", "HomeSurfaces"),
+    "workout": ("Workout", "Lift", "SessionBuilder", "LiveTraining", "Finish", "TrainOverview", "UpdateWod"),
+    "health": ("Health", "Heart", "UpdateSteps"),
+    "timer": ("UpdateTimer", "SessionTimers"),
+    "progress": ("Progress", "TrainingCards", "CardTrends", "Muscle", "WeeklyAnalytics"),
+}
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args]).decode(errors="surrogateescape")
+
+
+def changed():
+    base = git("merge-base", "HEAD", "origin/main").strip()
+    tracked = git("diff", "--no-renames", "--name-only", "-z", base, "--")
+    new = git("ls-files", "-z", "--others", "--exclude-standard")
+    return sorted(Path(p) for p in (tracked + new).split("\0") if p)
+
+
+def feature(path):
+    if path.suffix != ".kt" or MAIN not in path.parents:
+        return None
+    parts = path.relative_to(MAIN).parts
+    if parts[0] == "feature":
+        name = "today" if parts[1] == "home" else parts[1]
+        return name if name in GROUPS else None
+    if parts[:2] == ("app", "elm"):
+        return next((name for name, prefixes in ELM.items() if path.stem.startswith(prefixes)), None)
+
+
+def select(paths, tests):
+    groups, classes = set(), set()
+    for path in paths:
+        if path in tests:
+            classes.add(tests[path])
+        elif path in (MAIN / "app/elm/FoodGrades.kt", MAIN / "feature/food/ui/GradeDetail.kt"):
+            groups.add("grades")
+        elif group := feature(path):
+            groups.add(group)
+        elif path.suffix == ".md" and len(path.parts) == 1:
+            continue
+        else:
+            return None, f"all JVM and screen tests (unmapped change: {path})"
+    for group in groups:
+        selected = by_group(group, tests)
+        if not selected:
+            return None, f"all JVM and screen tests (no matches for {group})"
+        classes.update(selected)
+    if not classes:
+        sys.exit("No Android changes. Choose a feature or class explicitly.")
+    return sorted(classes), ", ".join(sorted(groups)) or "edited tests"
+
+
+def by_group(group, tests):
+    prefixes = tuple(GROUPS[group].split())
+    return [name for name in tests.values() if name.split(".")[-1].startswith(prefixes)]
+
+
+def run(args):
+    tests = {p: ".".join(p.relative_to(TEST).with_suffix("").parts) for p in TEST.rglob("*Test.kt")}
+    filters = []
+    task = ":app:testDebugUnitTest"
+    if args.compile:
+        task, label = ":app:compileDebugKotlin", "Kotlin compile"
+    elif args.changed:
+        filters, label = select(changed(), tests)
+    elif args.classes:
+        filters, label = [], "selected tests"
+        for name in args.classes:
+            cls, _, method = name.partition(".")
+            matches = [t for t in tests.values() if t.split(".")[-1] == cls]
+            if len(matches) != 1:
+                sys.exit(f"Unknown or ambiguous test class: {name}")
+            filters.append(matches[0] + ("." + method if method else ""))
+    else:
+        group = args.screen or args.test
+        label = f"{group} {'screens' if args.screen else 'logic'}"
+        filters = [t for t in by_group(group, tests) if t.startswith("screens.") == bool(args.screen)]
+    if filters == [] and not args.compile:
+        sys.exit(f"No tests selected for {label}")
+    command = ["./gradlew", task, "--console=plain", "-q"]
+    for name in sorted(filters or []):
+        command.extend(["--tests", "io.github.alexanderop.eisen." + name])
+    print(f"verify: {label}", flush=True)
+    if args.plan:
+        print(shlex.join(command))
+        return 0
+    report = Path("verify/focused.json")
+    report.unlink(missing_ok=True)
+    start = time.monotonic()
+    before = {p: p.stat().st_mtime_ns for p in REPORTS.glob("TEST-*.xml")}
+    result = subprocess.run(command, cwd=ANDROID)
+    summary = {"scope": label, "seconds": round(time.monotonic() - start, 2),
+               "exit": result.returncode, "filters": filters, "failures": []}
+    if not args.compile:
+        counts = {"logic": 0, "screens": 0, "skipped": 0}
+        for path in sorted(REPORTS.glob("TEST-*.xml")):
+            if result.returncode and before.get(path) == path.stat().st_mtime_ns:
+                continue  # A compiler failure can leave a previous run's XML behind.
+            suite = ET.parse(path)
+            for case in suite.iter("testcase"):
+                name = case.get("classname", "")
+                kind = "screens" if ".screens." in name else "logic"
+                counts["skipped" if case.find("skipped") is not None else kind] += 1
+                for problem in case:
+                    if problem.tag in ("failure", "error"):
+                        msg = problem.get("message") or problem.text or problem.tag
+                        summary["failures"].append(f"{name}.{case.get('name')} — {msg.splitlines()[0][:300]}")
+        summary.update(counts)
+        for failure in summary["failures"][:10]:
+            print("FAILED", failure, file=sys.stderr)
+        print(" · ".join(f"{n} {k}" for k, n in counts.items()))
+        if not result.returncode and (summary["failures"] or not (counts["logic"] + counts["screens"])):
+            summary["exit"] = 1
+            print("verify: expected passing test results", file=sys.stderr)
+    report.parent.mkdir(exist_ok=True)
+    report.write_text(json.dumps(summary, indent=2) + "\n")
+    print(f"{'FAIL' if summary['exit'] else 'OK'} · {summary['seconds']}s · {report} · focused only, bin/check still required")
+    return summary["exit"]
+
+
+def main():
+    caller = Path.cwd()
+    os.chdir(ROOT)
+    os.environ.setdefault("JAVA_HOME", "/opt/homebrew/opt/openjdk@21")
+    os.environ.setdefault("ANDROID_HOME", "/opt/homebrew/share/android-commandlinetools")
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--changed", action="store_true", help="branch and worktree changes since origin/main")
+    mode.add_argument("--compile", action="store_true")
+    mode.add_argument("--class", dest="classes", action="append", metavar="ClassTest[.method]")
+    mode.add_argument("--screen", choices=GROUPS)
+    mode.add_argument("--test", choices=GROUPS)
+    parser.add_argument("--plan", action="store_true", help="show the selected command without running Gradle")
+    mode.add_argument("--compare", nargs=2, metavar=("BEFORE", "AFTER"), help="compare two local PNG screenshots")
+    aliases = {"test": "--test", "screen": "--screen", "compile": "--compile"}
+    alias = aliases.get(Path(sys.argv[0]).name)
+    args = parser.parse_args(([alias] if alias else []) + sys.argv[1:])
+    if args.compare:
+        command = [str(Path(os.environ["JAVA_HOME"]) / "bin/java"), "-Djava.awt.headless=true",
+                   "bin/CompareScreens.java", *(str(caller / p) for p in args.compare)]
+        if args.plan:
+            print(shlex.join(command))
+            return 0
+        return subprocess.call(command)
+    if args.plan:
+        return run(args)
+    lock = Path(git("rev-parse", "--git-path", "eisen/check.lock").strip())
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        return run(args)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ET.ParseError, subprocess.CalledProcessError) as error:
+        sys.exit(f"verify: {error}")

@@ -69,6 +69,11 @@ Leave unrelated uncommitted edits in their original checkout.
 
 ## Checks
 
+During Android edits use the [verify-android skill](.claude/skills/verify-android/SKILL.md).
+Start with a failing test for a bug. Run `bin/verify --changed` for focused feedback
+or `bin/test food` and `bin/screen food` for one feature. Add `--plan` to inspect
+selection. Focused runs never satisfy the full check below.
+
 ```sh
 bin/check     # regression checks, JVM and screen tests, lint, debug build and journey handles
 ```
