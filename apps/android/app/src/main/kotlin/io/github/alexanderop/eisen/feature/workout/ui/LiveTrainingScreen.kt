@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.app.elm.liveBenchmark
+import io.github.alexanderop.eisen.app.elm.benchmarkHistory
+import io.github.alexanderop.eisen.app.elm.reference
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.SessionArt
 import androidx.activity.compose.BackHandler
@@ -68,7 +71,28 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
     val next = live.plan.getOrNull(live.index + 1)?.takeUnless { last }
     val room = roomForActivity(live, model.now)
     val total = live.done.sumOf { it.durationSeconds } + (elapsed / 1000).toInt()
-    Column(
+    val plan = remember(live.current, live.completedRounds, live.exerciseSplits.size) { liveBenchmark(live) }
+    val frame = Modifier.fillMaxSize().keepScreenOn().windowInsetsPadding(WindowInsets.safeDrawing)
+        .padding(horizontal = 16.dp, vertical = 6.dp)
+    if (plan != null && !over) {
+        val reference = remember(plan) { plan.reference(benchmarkHistory(model.state), live.paceTarget) }
+        if (live.exerciseSplits.size == plan.steps) {
+            Column(frame.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("${plan.name} · ${formatClock((elapsed / 1000).toInt())}", style = MaterialTheme.typography.headlineLarge)
+                TextButton(onClick = { dispatch(Msg.Live.Round(-1)) }) { Text("Not finished? Undo") }
+                Button(onClick = { dispatch(Msg.Live.Next) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (next == null) "Review session" else "Start ${next.sport}")
+                }
+                SplitReview(plan, live.exerciseSplits, reference, live.paceTarget, (elapsed / 1000).toInt())
+            }
+        } else {
+            BenchmarkRun(plan, live.exerciseSplits, elapsed, (live.limit / 1000).toInt(), live.paceTarget, reference, paused,
+                onStep = { dispatch(Msg.Live.Round(1)) }, undo = { dispatch(Msg.Live.Round(-1)) },
+                pause = { dispatch(if (paused) Msg.Live.Resume else Msg.Live.Pause) }, modifier = frame,
+                leading = { ActionIcon(Icons.ChevronDown, "Return to Today", onClick = { dispatch(Msg.Live.Minimise) }) },
+                trailing = { ActionIcon(Icons.Settings, "Session options", onClick = { discard = true }) })
+        }
+    } else Column(
         Modifier.fillMaxSize().keepScreenOn().windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 20.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -205,7 +229,19 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
         AlertDialog(
             onDismissRequest = { discard = false },
             title = { Text("End training?") },
-            text = { Text("Review the time you trained, or discard the entire session.") },
+            text = {
+                Column {
+                    if (plan != null && !over) {
+                        TextButton(onClick = { discard = false; queue = QueueSheet.PLAN }) { Text("Session plan") }
+                        if (room >= 60) TextButton(onClick = { discard = false; queue = QueueSheet.ADD }) { Text("Add activity") }
+                        SessionVoice(model, dispatch)
+                        if (next != null) TextButton(onClick = { discard = false; dispatch(if (recorded) Msg.Live.Next else Msg.Live.Skip) }) {
+                            Text(if (recorded) "Next activity" else "Skip activity")
+                        }
+                    }
+                    Text("Review the time you trained, or discard the entire session.")
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { dispatch(Msg.Live.Finish) }, enabled = recorded || live.done.isNotEmpty()) { Text("Review now") }
             },

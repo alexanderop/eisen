@@ -84,7 +84,7 @@ class HeartTest {
 
     @Test fun liveReviewKeepsSamplesAndExcludesPause() {
         val saved = stepOf().send(select).send(Msg.Activities.Open)
-            .send(Msg.Activities.Put(0, ActivityBlock("Running", 5))).send(Msg.Live.Start)
+            .send(Msg.Activities.Put(0, ActivityBlock("Running", 5))).send(Msg.Live.Start())
             .send(HeartRate.Reading(120), LATER + 1000).send(Msg.Live.Pause, LATER + 2000)
             .send(HeartRate.Reading(190), LATER + 3000).send(Msg.Live.Resume, LATER + 4000)
             .send(HeartRate.Reading(140), LATER + 5000).send(Msg.Live.Finish, LATER + 70000)

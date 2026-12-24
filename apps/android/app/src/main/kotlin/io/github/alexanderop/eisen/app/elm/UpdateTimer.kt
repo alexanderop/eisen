@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.core.PaceTarget
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMERS
 import io.github.alexanderop.eisen.feature.timer.MAX_OPEN_TIMER_SECONDS
@@ -701,18 +702,18 @@ fun defaultPresetName(mode: TimerMode, presets: List<TimerPreset>): String {
  * A run of a [wod] carries it and leaves that config alone: a WOD is not how the lifter set the mode. Neither is one
  * without [remember]: "Again" runs what already ran, with the combinations of that session only.
  */
-private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env, wod: Wod? = null, remember: Boolean = true): Next {
+private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env, wod: Wod? = null, remember: Boolean = true, target: PaceTarget = PaceTarget.LAST): Next {
     if (model.state.liveTraining != null) return model.copy(pendingStart = null, liveMinimised = false).only()
     val kept = if (wod != null || !remember) model else model.withState { it.copy(timerConfigs = it.timerConfigs + (config.mode to config)) }
     // Asked before the run, not over its lead-in: the run starts with the answer, whatever it is.
     if (!model.notifications.granted && !model.notifications.asked) {
-        return kept.notifications { it.copy(asked = true) }.copy(pendingStart = PendingStart(config, name, wod), now = env.now) and
+        return kept.notifications { it.copy(asked = true) }.copy(pendingStart = PendingStart(config, name, wod, target), now = env.now) and
             listOf(Cmd.MarkNotificationsAsked, Cmd.Ui(UiEvent.RequestNotificationPermission))
     }
     // A boxing run picks its combinations with a seed of its own, so a reload calls the same ones and "Again" others.
     val seed = if (config.mode == TimerMode.BOXING) env.newSeed() else null
     val sessionConfig = model.state.knownCombos.forSession(config)
-    val run = TimerRun(id = env.newId(), name = name, config = sessionConfig, calls = model.state.settings.timerCalls, startedAt = env.now, wod = wod, seed = seed, epoch = env.epoch)
+    val run = TimerRun(id = env.newId(), name = name, config = sessionConfig, calls = model.state.settings.timerCalls, startedAt = env.now, wod = wod, seed = seed, epoch = env.epoch, paceTarget = target)
     val (stopped, stopCmds) = stopRest(kept)
     val started = stopped.copy(timer = TimerState.Running(run), now = env.now)
     return started.copy(pendingStart = null) and stopCmds + listOf(Cmd.SaveTimer(run), schedule(model, run, env.now), Cmd.ShowTimer(timerNotice(run, env.now, model.state)))
@@ -722,12 +723,12 @@ private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env
 internal fun startPending(model: Model, env: Env): Next {
     val pending = model.pendingStart ?: return model.only()
     if (model.timer is TimerState.Running) return model.copy(pendingStart = null).only()
-    return startTimer(model.copy(pendingStart = null), pending.config, pending.name, env, pending.wod, remember = false)
+    return startTimer(model.copy(pendingStart = null), pending.config, pending.name, env, pending.wod, remember = false, target = pending.target)
 }
 
 /** A run of [wod] under its name, straight into the lead-in. Nothing happens while another run goes. */
-internal fun startWod(model: Model, wod: Wod, env: Env): Next =
-    if (model.timer is TimerState.Running) model.only() else startTimer(model, timerConfig(wod.timer), wodName(wod), env, wod)
+internal fun startWod(model: Model, wod: Wod, env: Env, target: PaceTarget = PaceTarget.LAST): Next =
+    if (model.timer is TimerState.Running) model.only() else startTimer(model, timerConfig(wod.timer), wodName(wod), env, wod, target = target)
 
 /** "Not finished? Undo" and "Back": the run as it was before its last tap, with that tap's time gone too, and no rest skipped. */
 fun undoneRun(run: TimerRun): TimerRun {

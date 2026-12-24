@@ -63,7 +63,7 @@ internal fun wods(msg: Msg.Wods, model: Model, env: Env): Next {
         Msg.Wods.Close -> if (wods.detail == null) model.only() else model.wods { it.copy(detail = null) }.copy(now = env.now).only()
         is Msg.Wods.Start -> {
             val wod = findWod(model.state.wods, msg.id) ?: return model.only()
-            startWod(model, wod, env)
+            startWod(model, wod, env, msg.target)
         }
         // A builder that is open keeps its draft: these only come from the list and the detail. Drafts kept
         // from before wait under the new one.

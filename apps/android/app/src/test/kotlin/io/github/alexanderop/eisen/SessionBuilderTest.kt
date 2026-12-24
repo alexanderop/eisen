@@ -2,10 +2,35 @@ package io.github.alexanderop.eisen
 
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.feature.workout.*
+import io.github.alexanderop.eisen.core.PaceTarget
 import org.junit.Assert.*
 import org.junit.Test
 
 class SessionBuilderTest {
+    @Test fun movementDeltaIsIndependentOfTheOverallGap() {
+        val today = listOf(200.0, 263.0, 426.0, 616.0)
+        val last = listOf(195.0, 257.0, 418.0, 628.0)
+        assertEquals(-20, splitDifference(today, last, 3))
+        assertEquals(5, splitDifference(today, last, 0))
+    }
+
+    @Test fun lastAndBestUseCompletedVisitsFromEitherRouteWithoutInventingSplits() {
+        val step = stepOf()
+        val venus = sessionChoices(step.model).first { it.title == "Venus" }.steps.single()
+        val plan = requireNotNull(benchmark(venus))
+        val block = venus.copy(minutes = 30, seconds = 1800, metrics = SportMetrics(rounds = 4))
+        val visit = ActivitySession("visit", LATER, ActivityRoutine("Morning", listOf(block)))
+        val history = benchmarkHistory(step.state.copy(activitySessions = listOf(visit)))
+        val last = history.single()
+        val best = last.copy(id = "timer", startedAt = LATER - 1000, seconds = 1200, splits = (1..12).map { it * 100.0 })
+        val stopped = last.copy(id = "stop", startedAt = LATER + 1000, seconds = 20, completed = false)
+        val runs = listOf(best, stopped, last)
+        assertEquals(PaceRun(1800, emptyList()), plan.reference(runs, PaceTarget.LAST))
+        assertEquals(PaceRun(1200, best.splits.orEmpty()), plan.reference(runs, PaceTarget.BEST))
+        assertNull(plan.reference(runs, PaceTarget.OFF))
+        assertNull(benchmark(block.copy(guide = requireNotNull(block.guide).copy(rounds = 3))))
+    }
+
     @Test fun circuitInputMustBeComplete() {
         assertNull(describeCircuit("3 rounds of 5 squats, push-ups"))
         assertNull(describeCircuit("0 rounds of 10 squats"))
@@ -27,9 +52,10 @@ class SessionBuilderTest {
         val ready = plan.send(Msg.Activities.Insert(0, steps))
         assertEquals(steps, ready.model.activityDraft?.blocks)
         assertIgnored(ready, Msg.Activities.Insert(1, listOf(venus, ActivityBlock("Too long", 1440))))
-        val run = ready.send(Msg.Live.Start).send(Msg.Live.Sets(listOf(StrengthSet("Bench press", 8))))
+        val run = ready.send(Msg.Live.Start()).send(Msg.Live.Sets(listOf(StrengthSet("Bench press", 8))))
             .send(Msg.Live.Next, LATER + 10_000).send(Msg.Live.Round(1), LATER + 11_000)
-        val saved = run.send(Msg.Live.Finish, LATER + 12_000).send(Msg.Activities.Save(), LATER + 13_000)
+        val firstRound = run.send(Msg.Live.Round(1), LATER + 12_000).send(Msg.Live.Round(1), LATER + 13_000)
+        val saved = firstRound.send(Msg.Live.Finish, LATER + 14_000).send(Msg.Activities.Save(), LATER + 15_000)
         val record = saved.state.activitySessions.first().routine
         assertEquals(1, record.blocks.last().metrics.rounds)
         assertEquals(steps.take(2), record.forRepeat().blocks)
@@ -38,7 +64,7 @@ class SessionBuilderTest {
 
     @Test fun cardioHasOneFinishAndNoExtraLeadIn() {
         val g = SessionGuide("Tabata", 3600, rounds = 4, work = 240, rest = 180, warmup = 900, cooldown = 1200)
-        val run = stepOf().send(Msg.Activities.Plan).send(Msg.Activities.Put(0, guidedBlock("Bike", g))).send(Msg.Live.Start)
+        val run = stepOf().send(Msg.Activities.Plan).send(Msg.Activities.Put(0, guidedBlock("Bike", g))).send(Msg.Live.Start())
         val guide = LiveGuide(run.model, requireNotNull(run.state.liveTraining))
         assertEquals("Warm-up", guide.phase(899_999).label)
         assertEquals(240, guide.phase(900_000).left)

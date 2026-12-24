@@ -1,5 +1,11 @@
 package io.github.alexanderop.eisen.feature.timer.wod.ui
 
+import io.github.alexanderop.eisen.core.PaceTarget
+import io.github.alexanderop.eisen.app.elm.benchmark
+import io.github.alexanderop.eisen.app.elm.benchmarkHistory
+import io.github.alexanderop.eisen.feature.workout.ui.PacePicker
+import io.github.alexanderop.eisen.feature.timer.timerOutcome
+import io.github.alexanderop.eisen.feature.timer.TimerOutcome
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.ChipRow
@@ -240,7 +246,7 @@ private fun chipColors() = FilterChipDefaults.filterChipColors(
 internal fun WodsPage(model: Model, list: LazyListState, dispatch: (Msg) -> Unit, heading: @Composable () -> Unit) {
     val find = wodFind(model)
     val unit = model.state.settings.unit
-    val sessions = model.state.timerSessions
+    val sessions = remember(model.state.timerSessions, model.state.activitySessions) { benchmarkHistory(model.state) }
     val own = ownWods(model)
     val library = benchmarks(model)
     val searching = searching(model)
@@ -632,10 +638,12 @@ private fun RunColumn(label: String, session: TimerSession, strong: Boolean, mod
 internal fun WodDetail(model: Model, wod: Wod, dispatch: (Msg) -> Unit) {
     val find = wodFind(model)
     val unit = model.state.settings.unit
-    val sessions = model.state.timerSessions
+    val sessions = remember(model.state.timerSessions, model.state.activitySessions) { benchmarkHistory(model.state) }
     val calls = model.state.settings.timerCalls
     val best = wodBest(sessions, wod.id)
-    val last = lastWodRun(sessions, wod.id)
+    val plan = benchmark(wod)
+    val last = lastWodRun(if (plan == null) sessions else sessions.filter { timerOutcome(it) == TimerOutcome.COMPLETED }, wod.id)
+    var target by rememberSaveable(wod.id) { mutableStateOf(PaceTarget.LAST) }
     var voiceOpen by rememberSaveable { mutableStateOf(false) }
     // The row whose movement shows large.
     var shown by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -692,6 +700,7 @@ internal fun WodDetail(model: Model, wod: Wod, dispatch: (Msg) -> Unit) {
                     if (last != null) RunColumn("Last", last, strong = false, modifier = Modifier.weight(1f))
                 }
             }
+            if (plan != null && last != null) PacePicker(target) { target = it }
             SetupRow(VoiceIcon, "Voice", callsSummary(calls)) { voiceOpen = true }
             if (isLibraryWod(wod.id)) {
                 SecondaryButton("Edit a copy", CopyIcon, Modifier.fillMaxWidth()) { dispatch(Msg.Wods.Copy(wod.id)) }
@@ -704,7 +713,7 @@ internal fun WodDetail(model: Model, wod: Wod, dispatch: (Msg) -> Unit) {
             }
         }
         Button(
-            onClick = { dispatch(Msg.Wods.Start(wod.id)) },
+            onClick = { dispatch(Msg.Wods.Start(wod.id, target)) },
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(64.dp),
             shapes = pressShapes(16.dp),
         ) {

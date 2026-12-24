@@ -16,7 +16,7 @@ class LiveTrainingTest {
         val ready = sports.foldIndexed(open) { i, step, sport ->
             step.send(Msg.Activities.Put(i, ActivityBlock(sport, 30)))
         }
-        return ready.send(Live.Start)
+        return ready.send(Live.Start())
     }
 
     private fun reload(step: Step, now: Long): Step {

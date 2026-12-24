@@ -212,7 +212,7 @@ internal fun planning(msg: Msg.Planning, model: Model, env: Env): Next {
                 val routine = target.activities(model) ?: return model.only()
                 val prepared = model.copy(activityDraft = ActivityDraft(routine.forRepeat().blocks, routine.name,
                     routineSource = target.key, planning = visit.occurrence.entry.minute != null), now = env.now)
-                if (msg.directly) liveUpdate(Msg.Live.Start, prepared, env) else prepared.only()
+                if (msg.directly) liveUpdate(Msg.Live.Start(), prepared, env) else prepared.only()
             }
         }
         is Msg.Planning.Goals -> {

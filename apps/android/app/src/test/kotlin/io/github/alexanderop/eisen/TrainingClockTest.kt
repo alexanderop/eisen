@@ -19,7 +19,7 @@ class TrainingClockTest {
 
     private fun running() = stepOf().at(Msg.Activities.Open)
         .at(Msg.Activities.Put(0, ActivityBlock("Running", 30)))
-        .at(Msg.Live.Start).at(Msg.Live.Tick, 20)
+        .at(Msg.Live.Start()).at(Msg.Live.Tick, 20)
 
     @Test fun finishBeforeNextTickMeasuresOnlyActiveTime() {
         for (jump in listOf(0L, -30_000L, 3_600_000L)) {

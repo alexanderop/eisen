@@ -2,7 +2,13 @@
 
 CrossFit-style workouts under Train → Timer: 21 built-in benchmarks (Fran, Cindy, Murph, Venus, ...)
 and the lifter's own. A WOD runs on a timer; a For Time WOD is ticked off item by item, and a later
-run is measured against the best one while it goes.
+run can be measured against an earlier finish. Repeated bodyweight circuits such as Venus default to Last.
+
+For Venus, start from Timer or add it to a training session. Complete push-ups, sit-ups and air
+squats four times. Undo the first movement of round two and check the round and exercise. Undo
+the finish, then finish again and review R2. Repeat through the other entry point. Check Last finish
+and the two progress tracks. A signed exercise difference clears after two seconds. Off hides the
+comparison. See WodsScreenTest and SessionBuilderScreenTest for the automated routes.
 
 ## Sub-features
 

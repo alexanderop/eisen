@@ -394,7 +394,7 @@ leaves the session alone. In live training, Add activity → Add step queues the
 after the current activity. It does not restart the clock.
 
 A workout in a session is a copy. Editing its targets does not edit the library. Strength uses the
-session set logger. For Time and AMRAP use a round counter. Timed steps use their own clocks.
+session set logger. AMRAP and free-form circuits use a round counter. Fixed repeated bodyweight benchmarks use the exercise controls below. Timed steps use their own clocks.
 Keep open-ended steps separate from fixed minutes in the estimate. Blue timer badges, gold
 strength badges and neutral activity icons also have text labels. Use the existing Last activity
 card to repeat a completed visit. Recent and Saved in the picker allow combining earlier sessions.
@@ -405,3 +405,18 @@ Create workout accepts counted movements such as “3 rounds of 10 push-ups, 15 
 correction. Warm-up + intervals + cooldown fits the cooldown to the session length. The ten-second
 cue falls inside warm-up, and the final effort has no trailing rest. Other activities wait for the
 lifter to switch equipment. See [SessionBuilderScreenTest](app/src/test/kotlin/io/github/alexanderop/eisen/screens/SessionBuilderScreenTest.kt).
+
+### Follow a benchmark by exercise
+
+Train → Timer → Venus and a Venus step in Training session share the
+[exercise screen](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/BenchmarkScreen.kt).
+Show the current exercise, next movement and elapsed time. One tap completes a movement. The last
+movement advances the round automatically. Keep the primary action and Undo reachable while the
+exercise content scrolls. A paused or restored run must never replay an old split cue.
+
+Compare with the last completed matching prescription by default. Best and Off are explicit choices.
+The top track shows the previous run at today's elapsed time. The bottom track advances on taps.
+Only show a signed difference for the exercise just completed, for two seconds in reserved space.
+A negative time means faster. Keep the full numbers in the round review. Without previous splits
+show the known finish alone. Keep each workout in its own history and compare across both sources.
+Today resumes the same session through its existing control.

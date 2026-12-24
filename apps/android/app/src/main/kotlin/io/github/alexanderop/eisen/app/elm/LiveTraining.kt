@@ -169,7 +169,7 @@ private fun completedBlock(model: Model, live: LiveTraining, now: Long): Activit
             ?: SportMetrics(intervals = rounds)
         else -> SportMetrics(sets = live.sets, rounds = live.completedRounds.takeIf { it > 0 })
     }
-    return live.current.copy(minutes = (seconds + 59) / 60, seconds = seconds, metrics = metrics)
+    return live.current.copy(minutes = (seconds + 59) / 60, seconds = seconds, metrics = metrics, exerciseSplits = live.exerciseSplits)
 }
 
 internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
@@ -179,12 +179,12 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
         val draft = model.activityDraft ?: return model.only()
         return model.copy(activityDraft = draft.copy(voice = msg.enabled)).only()
     }
-    if (msg == Msg.Live.Start) {
+    if (msg is Msg.Live.Start) {
         val draft = model.activityDraft ?: return model.only()
         if (live != null || model.state.active != null || model.timer != null || model.pendingStart != null ||
             draft.calories != null || !validBlocks(draft.blocks) ||
             draft.blocks.any { it.metrics != SportMetrics() }) return model.only()
-        val run = LiveTraining(draft.blocks, draft.title, now, env.newSeed(), routineSource = draft.routineSource, voice = draft.voice)
+        val run = LiveTraining(draft.blocks, draft.title, now, env.newSeed(), routineSource = draft.routineSource, voice = draft.voice, paceTarget = msg.target)
         val (stopped, stop) = stopRest(model)
         val started = stopped.copy(now = now, activityDraft = null).withState { it.copy(liveTraining = run) }
         val commands = stop + liveCommands(started, run)
@@ -194,14 +194,22 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
         }
         return started and commands
     }
-    if (live == null || live.reviewing || model.timer != null) return model.only()
+    if (live == null || model.timer != null) return model.only()
+    val benchmark = liveBenchmark(live)
+    if (live.reviewing) {
+        if (msg != Msg.Live.Round(-1) || benchmark == null || !canUndoBenchmark(live)) return model.only()
+        val back = live.copy(done = live.done.dropLast(1), finishedAt = null, exerciseSplits = live.exerciseSplits.dropLast(1),
+            completedRounds = benchmark.rounds - 1)
+        val restored = model.copy(now = now, activityDraft = null).withState { it.copy(liveTraining = back) }
+        return restored and liveCommands(restored, back)
+    }
     fun change(updated: LiveTraining): Model = model.copy(now = now).withState { it.copy(liveTraining = updated) }
     fun run(updated: LiveTraining): Next {
         val next = change(updated)
         return next and liveCommands(next, updated)
     }
     return when (msg) {
-        Msg.Live.Start -> model.only()
+        is Msg.Live.Start -> model.only()
         Msg.Live.Minimise -> nav(Msg.Nav.SelectTab(Tab.HOME), model.copy(liveMinimised = true), env)
         Msg.Live.Return -> {
             val open = model.copy(liveMinimised = false, now = now)
@@ -243,6 +251,7 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
             else run(live.copy(pausedAt = maxOf(now, live.anchor)))
         Msg.Live.Resume -> {
             val pause = live.pausedAt ?: return model.only()
+            if (benchmark != null && live.exerciseSplits.size == benchmark.steps) return model.only()
             // Shift both timestamps on a backward correction so the clock resumes
             // immediately with the time already trained, even after a restart.
             val shift = now - pause
@@ -254,6 +263,21 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
         }
         is Msg.Live.Round -> {
             val guide = live.current.guide ?: return model.only()
+            if (benchmark != null) {
+                val splits = live.exerciseSplits
+                val elapsed = live.elapsed(now)
+                if (msg.delta == -1 && splits.isNotEmpty()) {
+                    val back = live.copy(exerciseSplits = splits.dropLast(1), completedRounds = (splits.size - 1) / benchmark.moves.size)
+                    return if (splits.size == benchmark.steps) run(back.copy(pausedAt = null)) else change(back).only()
+                }
+                if (msg.delta != 1 || elapsed < 1000 || live.over(now) || live.pausedAt != null ||
+                    splits.size >= benchmark.steps || elapsed - (splits.lastOrNull() ?: 0.0) * 1000 < TAP_GUARD_MILLIS) return model.only()
+                val updated = live.copy(exerciseSplits = splits + elapsed / 1000.0, completedRounds = (splits.size + 1) / benchmark.moves.size)
+                if (updated.exerciseSplits.size < benchmark.steps) return change(updated).only()
+                // Stop on the last rep. Let the athlete undo before starting the next activity.
+                return if (live.last(now)) liveUpdate(Msg.Live.Next, change(updated), env)
+                    else run(updated.copy(pausedAt = now))
+            }
             val count = live.completedRounds + msg.delta
             if (live.elapsed(now) < 1000 || !guide.countRounds || msg.delta !in listOf(-1, 1) || live.pausedAt != null || live.over(now) ||
                 count !in 0..10000 || (guide.format == "For Time" && count > guide.rounds)) return model.only()
@@ -281,7 +305,7 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
             } else {
                 val latestStart = (now - done.sumOf { it.durationSeconds } * 1000L).coerceAtLeast(0)
                 run(live.copy(
-                    index = live.index + 1, done = done, sets = emptyList(), completedRounds = 0,
+                    index = live.index + 1, done = done, sets = emptyList(), completedRounds = 0, exerciseSplits = emptyList(),
                     startedAt = minOf(live.startedAt, latestStart), anchor = now, pausedAt = null, seed = env.newSeed(),
                 ))
             }

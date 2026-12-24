@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer
 
+import io.github.alexanderop.eisen.core.PaceTarget
 import io.github.alexanderop.eisen.core.TimerEpoch
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -521,6 +522,7 @@ data class TimerRun(
     /** Picks the combinations of a boxing run, so a reload calls the same ones. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val seed: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val epoch: TimerEpoch? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val paceTarget: PaceTarget = PaceTarget.LAST,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
 )
 

@@ -21,6 +21,7 @@ data class ActivityBlock(
     /** Boxing can be planned as cardio without reclassifying earlier boxing logs. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val cardioBoxing: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val guide: SessionGuide? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val exerciseSplits: List<Double> = emptyList(),
 )
 
 @Serializable
@@ -45,6 +46,10 @@ data class ActivitySession(
 fun validActivityName(name: String): Boolean =
     name.isNotBlank() && name.length <= MAX_ACTIVITY_NAME && name == name.trim() && name.none { it.isISOControl() }
 
+fun validSplits(splits: List<Double>, guide: SessionGuide?): Boolean =
+    splits.isEmpty() || (guide?.format == "For Time" && splits.size <= guide.rounds * guide.lines.size &&
+        splits.all { it in 0.0..86400.0 } && splits.zipWithNext().all { (a, b) -> b > a })
+
 fun validBlocks(blocks: List<ActivityBlock>): Boolean =
     blocks.size in 1..MAX_ACTIVITY_MINUTES &&
         blocks.all {
@@ -52,7 +57,7 @@ fun validBlocks(blocks: List<ActivityBlock>): Boolean =
                 (it.seconds == null || it.seconds in 1..86400 && (it.seconds + 59) / 60 == it.minutes) &&
                 (it.tabata == null || (it.mode == TrainingMode.INTERVALS && it.tabata.valid())) &&
                 (it.guide == null || it.guide.valid() && it.tabata == null && it.mode == guidedBlock(it.sport, it.guide).mode) &&
-                it.metrics.valid()
+                validSplits(it.exerciseSplits, it.guide) && it.metrics.valid()
         } && blocks.sumOf { it.durationSeconds } <= MAX_ACTIVITY_MINUTES * 60
 
 fun ActivityRoutine.valid(): Boolean = validActivityName(name) && validBlocks(blocks)

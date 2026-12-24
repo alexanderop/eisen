@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout
 
+import io.github.alexanderop.eisen.core.PaceTarget
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -45,6 +46,8 @@ data class LiveTraining(
     val routineSource: String? = null,
     val voice: Boolean? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val completedRounds: Int = 0,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val exerciseSplits: List<Double> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val paceTarget: PaceTarget = PaceTarget.LAST,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
 ) {
     val reviewing: Boolean get() = finishedAt != null
@@ -63,7 +66,7 @@ data class LiveTraining(
         (pausedAt == null || pausedAt >= anchor) && (finishedAt == null || finishedAt >= startedAt) &&
         (done.isEmpty() || validBlocks(done)) && done.size <= index + (if (reviewing) 1 else 0) &&
         (if (reviewing) done.isNotEmpty() else budget > 0) &&
-        completedRounds in 0..10000 &&
+        validSplits(exerciseSplits, current.guide) && completedRounds in 0..10000 &&
         (completedRounds == 0 || current.guide?.countRounds == true &&
             (current.guide?.format != "For Time" || completedRounds <= (current.guide?.rounds ?: 0))) &&
         validBlocks(listOf(current.copy(metrics = SportMetrics(sets = sets))))

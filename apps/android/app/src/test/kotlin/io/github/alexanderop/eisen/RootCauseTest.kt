@@ -48,12 +48,12 @@ class RootCauseTest {
         assertEquals(100.0, r.bench().weight, 0.0)
     }
     @Test fun `erasing everything ends the live session's timer service`() {
-        val live = Step(Model(freshState(), activityDraft = ActivityDraft(listOf(ActivityBlock("Boxing", 10)), "Box"))).send(Msg.Live.Start)
+        val live = Step(Model(freshState(), activityDraft = ActivityDraft(listOf(ActivityBlock("Boxing", 10)), "Box"))).send(Msg.Live.Start())
         assertNotNull(live.state.liveTraining)
         assertTrue("reset", Cmd.HideTimer in live.send(Msg.Live.Minimise).send(Msg.Data.Reset).cmds)
     }
     @Test fun `a restored backup ends the live session's timer service`() {
-        val live = Step(Model(freshState(), activityDraft = ActivityDraft(listOf(ActivityBlock("Boxing", 10)), "Box"))).send(Msg.Live.Start)
+        val live = Step(Model(freshState(), activityDraft = ActivityDraft(listOf(ActivityBlock("Boxing", 10)), "Box"))).send(Msg.Live.Start())
         val s = live.send(Msg.Live.Minimise).send(Msg.Data.Import(encodeState(freshState())))
         assertTrue("import", Cmd.HideTimer in s.cmds)
     }
@@ -93,7 +93,7 @@ class RootCauseTest {
     }
     @Test fun `notifications allowed after the start show the live session`() {
         val s = Step(Model(freshState(), notifications = Notifications(false, false), activityDraft = ActivityDraft(listOf(ActivityBlock("Running", 30)), "Run")))
-            .send(Msg.Live.Start)
+            .send(Msg.Live.Start())
         assertTrue(s.send(Msg.Rest.NotificationPermission(true)).cmds.any { it is Cmd.ShowTimer })
     }
     @Test fun `a protein goal shown as met counts as met in the week`() {

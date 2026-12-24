@@ -52,7 +52,7 @@ internal fun liveMsg(model: Model, dice: java.util.Random): Msg {
         val at = dice.nextInt(draft.blocks.size + 1)
         return pick(listOf(
             Msg.Activities.Insert(at, listOf(pick(blocks))), Msg.Activities.Put(at, pick(blocks)), Msg.Activities.Remove(at), Msg.Activities.Move(at, 0), Msg.Activities.CardioBoxing,
-            Msg.Live.Start, Msg.Live.Start, Msg.Live.Start, Msg.Activities.Save(), Msg.Activities.Save("Mix ${dice.nextInt(3)}", dice.nextBoolean()), Msg.Activities.Close,
+            Msg.Live.Start(), Msg.Live.Start(), Msg.Live.Start(), Msg.Activities.Save(), Msg.Activities.Save("Mix ${dice.nextInt(3)}", dice.nextBoolean()), Msg.Activities.Close,
             Msg.Activities.Use(model.state.activityRoutines.firstOrNull()?.name ?: "gone"),
         ))
     }

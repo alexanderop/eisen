@@ -1,5 +1,11 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
+import io.github.alexanderop.eisen.core.PaceTarget
+import io.github.alexanderop.eisen.app.elm.benchmark
+import io.github.alexanderop.eisen.app.elm.benchmarkHistory
+import io.github.alexanderop.eisen.app.elm.reference
+import io.github.alexanderop.eisen.feature.workout.ui.BenchmarkRun
+import io.github.alexanderop.eisen.feature.workout.ui.SplitReview
 import io.github.alexanderop.eisen.core.ui.HeartChart
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.ChipChoice
@@ -178,7 +184,11 @@ fun TimerOverlay(state: TimerState, app: AppState, now: Long, dispatch: (Msg) ->
                 else -> TimerRunScreen(state, now, dispatch)
             }
         }
-        is TimerState.Finished -> TimerResultScreen(state.session, state.wod, app.timerSessions, undo = state.undo != null, combos = state.combos, dispatch)
+        is TimerState.Finished -> {
+            val history = remember(app.timerSessions, app.activitySessions) { benchmarkHistory(app) }
+            TimerResultScreen(state.session, state.wod, history, state.undo != null, state.combos, dispatch,
+                state.undo?.paceTarget ?: PaceTarget.LAST)
+        }
     }
 }
 
@@ -278,13 +288,25 @@ private fun WodRunScreen(state: TimerState.Running, wod: Wod, app: AppState, now
     val run = state.run
     val paused = run.pausedAt != null
     val view = timerView(run.config, activeTime(run, now))
+    val plan = remember(wod) { benchmark(wod) }
+    if (plan != null && view.phase == TimerPhase.WORK && run.splits.size == run.taps && run.taps < plan.steps) {
+        val reference = remember(run.id) { plan.reference(benchmarkHistory(app), run.paceTarget) }
+        BenchmarkRun(plan, run.splits, view.elapsed, run.config.work, run.paceTarget, reference, paused,
+            onStep = { dispatch(Msg.Timer.Tap) }, undo = { dispatch(Msg.Timer.Untap) },
+            pause = { dispatch(if (paused) Msg.Timer.Resume else Msg.Timer.Pause) },
+            modifier = Modifier.fillMaxSize().background(EisenColors.Background).keepScreenOn()
+                .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 6.dp),
+            trailing = { TextButton(onClick = { dispatch(Msg.Timer.End) }) { Text("End") } })
+        if (state.ending) EndSheet(dispatch, wod = true)
+        return
+    }
     // A rest of a For Time runs by itself: the screen is the rest's, in its colour.
     val rest = runRest(run, view)
     val color by animateColorAsState(if (rest != null && !paused) EisenColors.Rest else phaseColor(view.phase, paused), MaterialTheme.motionScheme.slowEffectsSpec(), label = "phase")
     val forTime = run.config.mode == TimerMode.FOR_TIME
     val tapped = forTime || run.config.mode == TimerMode.AMRAP
     val card = roundCard(run, view, app)
-    val pace = paceLine(run, wodBest(app.timerSessions, wod.id), view)
+    val pace = if (plan == null) paceLine(run, wodBest(app.timerSessions, wod.id), view) else null
     // "WORK · 2/4": the round, read from two metres. A rest names the round that comes in its card.
     val round = wodRound(wod, run.taps, 1)
     val rounds = forTime && wod.rounds > 1 && view.phase != TimerPhase.READY && rest == null
@@ -982,13 +1004,14 @@ internal fun outcomeColor(outcome: TimerOutcome): Color = if (outcome == TimerOu
  * and can be corrected here: a round missed or counted twice changes the saved session.
  */
 @Composable
-private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<TimerSession>, undo: Boolean, combos: Int?, dispatch: (Msg) -> Unit) {
+private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<TimerSession>, undo: Boolean, combos: Int?, dispatch: (Msg) -> Unit, target: PaceTarget) {
     // A For Time WOD is about its time: that is the big number, the rounds are a line below it.
     val wodForTime = wod != null && session.config.mode == TimerMode.FOR_TIME
     val tapped = countsRoundsByTap(session.config.mode) && !wodForTime
     val wodId = session.wodId
     val best = wodId?.let { wodBest(earlierRuns(sessions, session), it) }
-    val against = resultGap(session, best)
+    val plan = wod?.let { benchmark(it) }
+    val against = if (plan == null) resultGap(session, best) else null
     val record = wodId != null && wasWodRecord(sessions, session)
     val outcome = timerOutcome(session)
     val accent = outcomeColor(outcome)
@@ -1081,6 +1104,9 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                             wod!!.rounds > 1 -> Text("${session.rounds} of ${wod.rounds} rounds", color = EisenColors.Foreground, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         if (combos != null) BoxingResultLines(session.config, combos, session.punches, io.github.alexanderop.eisen.feature.timer.boxing.punchesGap(session, sessions))
+                    }
+                    if (plan != null && outcome == TimerOutcome.COMPLETED) {
+                        SplitReview(plan, session.splits.orEmpty(), plan.reference(earlierRuns(sessions, session), target), target, session.seconds)
                     }
                     if (against != null) {
                         Spacer(Modifier.height(8.dp))

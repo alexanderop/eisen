@@ -12,7 +12,7 @@ class SessionTimersTest {
     private val rope = ActivityBlock("Jump rope", 4).withTabata(SessionTabata())
     private val planned = stepOf().send(Msg.Activities.Plan).send(Msg.Activities.CardioBoxing)
     private val boxingAt = LATER + 1_800_000L
-    private fun boxing() = planned.send(Live.Start).send(Live.Next, boxingAt)
+    private fun boxing() = planned.send(Live.Start()).send(Live.Next, boxingAt)
     private fun Step.audio() = cmds.filterIsInstance<Cmd.ScheduleTimer>().single().sounds
 
     @Test fun thePlanCuesAndScreenAgreeFromReadyToTheLastBell() {

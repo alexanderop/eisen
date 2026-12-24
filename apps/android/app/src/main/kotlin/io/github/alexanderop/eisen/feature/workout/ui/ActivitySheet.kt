@@ -1,5 +1,11 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.PaceTarget
+import io.github.alexanderop.eisen.app.elm.benchmark
+import io.github.alexanderop.eisen.app.elm.benchmarkHistory
+import io.github.alexanderop.eisen.app.elm.canUndoBenchmark
+import io.github.alexanderop.eisen.app.elm.reference
+import io.github.alexanderop.eisen.core.ui.formatClock
 import io.github.alexanderop.eisen.core.ui.SessionArt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,6 +39,9 @@ import io.github.alexanderop.eisen.feature.workout.*
 fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable () -> Unit) {
     val draft = model.activityDraft ?: return
     val blocks = draft.blocks
+    var target by rememberSaveable { mutableStateOf(PaceTarget.LAST) }
+    val live = model.state.liveTraining
+    val history = remember(model.state.timerSessions, model.state.activitySessions) { benchmarkHistory(model.state) }
     val total = blocks.sumOf { it.durationSeconds }
     val remaining = (MAX_ACTIVITY_MINUTES * 60 - total) / 60
     val reviewing = model.state.liveTraining?.reviewing == true
@@ -247,6 +256,23 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     } else PlanRow(part, reviewing, details = { if (part.guide != null && !reviewing) editing = i else details = i }, duration = { editing = i },
                         timer = if (reviewing || part.guide != null || resolvedMode(part) == TrainingMode.STRENGTH) null else ({ timing = i }))
                 }
+                val plans = blocks.mapNotNull { benchmark(it) }
+                if (reviewing && live != null) {
+                    if (canUndoBenchmark(live)) TextButton(onClick = { dispatch(Msg.Live.Round(-1)) }) { Text("Not finished? Undo") }
+                    blocks.forEach { block ->
+                        val plan = benchmark(block)
+                        if (plan != null && block.exerciseSplits.size == plan.steps) {
+                            Text("${plan.name} · ${formatClock(block.durationSeconds)}")
+                            SplitReview(plan, block.exerciseSplits, plan.reference(history, live.paceTarget), live.paceTarget, block.durationSeconds)
+                        }
+                    }
+                } else if (!reviewing && plans.isNotEmpty()) {
+                    val previous = plans.distinct().mapNotNull { plan ->
+                        plan.reference(history, PaceTarget.LAST)?.let { "${plan.name} · Last finish ${formatClock(it.seconds)}" }
+                    }
+                    previous.forEach { Text(it) }
+                    if (previous.isNotEmpty()) PacePicker(target) { target = it }
+                }
                 if (!reviewing && !draft.planning) calories()
                 val canStart = !reviewing && draft.calories == null && blocks.all { it.metrics == SportMetrics() }
                 if (canStart) {
@@ -281,7 +307,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 ) { Text(if (naming) "Save session and routine" else "Save session") }
                 if (!naming && canStart) {
                     if (model.state.active == null) {
-                        Button(onClick = { dispatch(Msg.Live.Start) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                        Button(onClick = { dispatch(Msg.Live.Start(target)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
                             Text(if (draft.planning) "Start session" else "Start training")
                         }
                     } else {

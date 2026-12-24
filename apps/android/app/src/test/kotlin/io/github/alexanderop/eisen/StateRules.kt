@@ -23,6 +23,11 @@ val STATE_RULES: Map<String, (Step, Msg, Step) -> Unit> = mapOf(
     "rounds belong to the current guided step" to { before, _, after ->
         val live = after.state.liveTraining
         if (live != null) {
+            if (live.exerciseSplits.isNotEmpty()) {
+                val plan = requireNotNull(benchmark(live.current))
+                assertEquals(live.exerciseSplits.size / plan.moves.size, live.completedRounds)
+                assertTrue(validSplits(live.exerciseSplits, live.current.guide))
+            }
             if (live.current.guide?.countRounds != true) assertEquals(0, live.completedRounds)
             if (before.state.liveTraining?.index != live.index && before.state.liveTraining != null) assertEquals(0, live.completedRounds)
         }

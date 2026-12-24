@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.core.PaceTarget
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.feature.food.DiaryChoice
 import io.github.alexanderop.eisen.feature.timer.boxing.BoxingPlan
@@ -251,7 +252,7 @@ fun pickChoice(round: BoxingRound, picks: Picks?): PickChoice = when {
 data class TemplateUndo(val before: BoxingPlan, val at: Long)
 
 /** A run that waits for the answer to the notification question, see [Model.pendingStart]. */
-data class PendingStart(val config: TimerConfig, val name: String, val wod: Wod? = null)
+data class PendingStart(val config: TimerConfig, val name: String, val wod: Wod? = null, val target: PaceTarget = PaceTarget.LAST)
 
 /** The interval timer over everything else: running, or its result. Never both. */
 sealed interface TimerState {

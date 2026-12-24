@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.core.PaceTarget
 import io.github.alexanderop.eisen.feature.workout.Occurrence
 import io.github.alexanderop.eisen.feature.workout.LiftEdit
 import io.github.alexanderop.eisen.feature.workout.Routine
@@ -49,7 +50,7 @@ sealed interface Msg {
     sealed interface Live : Msg {
         data object Minimise : Live
         data object Return : Live
-        data object Start : Live
+        data class Start(val target: PaceTarget = PaceTarget.LAST) : Live
         data class Voice(val enabled: Boolean) : Live
         data class Add(val block: ActivityBlock, val start: Boolean = false, val more: List<ActivityBlock> = emptyList()) : Live
         data class Round(val delta: Int) : Live
@@ -559,7 +560,7 @@ sealed interface Msg {
          * The play button of a card or "Start" in the detail: straight into the lead-in. Follows the
          * timer's rules, and leaves the config its mode opens with as it is.
          */
-        data class Start(val id: String) : Wods
+        data class Start(val id: String, val target: PaceTarget = PaceTarget.LAST) : Wods
 
         /** "New WOD": the builder opens empty. */
         data object New : Wods

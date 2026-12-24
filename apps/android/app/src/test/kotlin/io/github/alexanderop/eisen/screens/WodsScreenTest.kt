@@ -93,6 +93,41 @@ class WodsScreenTest {
         assertEquals(1, sessions("wod-grace"))
     }
 
+    @Test fun venusKeepsTheNextMovementVisibleAndReviewsEverySplit() = with(screen) {
+        tab("Train")
+        tap("Timer")
+        tap("Search WODs")
+        type("Venu")
+        await("Start Venus")
+        // The suggestion is drawn over the identically named result card.
+        tap("Venus", 1)
+        tap("Start")
+        later(11)
+        has("50 × Push-ups", "Next · 20 × Sit-ups")
+        repeat(4) { round ->
+            tick("Push-ups done →")
+            if (round == 0) {
+                tap("Undo")
+                has("50 × Push-ups")
+                tick("Push-ups done →")
+            }
+            tick("Sit-ups done →")
+            tick(if (round == 3) "Finish Venus" else "Air Squat done →")
+        }
+        later(1)
+        has("Completed", "Exercise times by round")
+        tap("R2")
+        has("Push-ups", "Sit-ups", "Air Squat")
+        assertEquals(12, (saved("timerSessions.0.splits") as kotlinx.serialization.json.JsonArray).size)
+        tap("Again")
+        later(11)
+        has("Last finish")
+        tap("Push-ups done →")
+        has("20 × Sit-ups")
+        tap("Undo")
+        has("50 × Push-ups")
+    }
+
     @Test fun `erase everything also removes a draft recovered after restart`() = with(screen) {
         tab("Train")
         tap("Timer")
