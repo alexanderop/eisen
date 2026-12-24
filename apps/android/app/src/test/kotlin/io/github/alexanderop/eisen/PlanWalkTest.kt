@@ -32,14 +32,17 @@ internal fun planMsg(model: Model, dice: java.util.Random): Msg {
     }
 }
 
-private val blocks = listOf(ActivityBlock("Running", 30), ActivityBlock("Boxing", 5), ActivityBlock("Strength", 20), ActivityBlock("Cross trainer", 5))
+private val blocks = listOf(
+    ActivityBlock("Running", 30), ActivityBlock("Boxing", 5), ActivityBlock("Strength", 20), ActivityBlock("Cross trainer", 5),
+    guidedBlock("Circuit", SessionGuide("For Time", 1200, listOf("10 squats"), rounds = 3, work = 1200)),
+)
 
 /** An activity put together, trained live from any screen, and kept, repeated or thrown away. */
 internal fun liveMsg(model: Model, dice: java.util.Random): Msg {
     fun <T> pick(items: List<T>): T = items[dice.nextInt(items.size)]
     if (model.state.liveTraining?.reviewing == false) {
         return pick(listOf(
-            Msg.Live.Tick, Msg.Live.Tick, Msg.Live.Pause, Msg.Live.Resume, Msg.Live.Next, Msg.Live.Skip, Msg.Live.Minimise, Msg.Live.Return,
+            Msg.Live.Round(pick(listOf(-1, 1))), Msg.Live.Tick, Msg.Live.Tick, Msg.Live.Pause, Msg.Live.Resume, Msg.Live.Next, Msg.Live.Skip, Msg.Live.Minimise, Msg.Live.Return,
             Msg.Live.Finish, Msg.Live.Discard, Msg.Live.Voice(dice.nextBoolean()), Msg.Live.Add(pick(blocks), dice.nextBoolean()), Msg.Live.ChangeNext(pick(blocks)),
             Msg.Live.Sets(listOf(StrengthSet("Bench Press", 8, 60_000))), Msg.App.Foreground(dice.nextBoolean()), Msg.App.Background,
         ))
@@ -48,7 +51,7 @@ internal fun liveMsg(model: Model, dice: java.util.Random): Msg {
     if (draft != null) {
         val at = dice.nextInt(draft.blocks.size + 1)
         return pick(listOf(
-            Msg.Activities.Put(at, pick(blocks)), Msg.Activities.Put(at, pick(blocks)), Msg.Activities.Remove(at), Msg.Activities.Move(at, 0), Msg.Activities.CardioBoxing,
+            Msg.Activities.Insert(at, listOf(pick(blocks))), Msg.Activities.Put(at, pick(blocks)), Msg.Activities.Remove(at), Msg.Activities.Move(at, 0), Msg.Activities.CardioBoxing,
             Msg.Live.Start, Msg.Live.Start, Msg.Live.Start, Msg.Activities.Save(), Msg.Activities.Save("Mix ${dice.nextInt(3)}", dice.nextBoolean()), Msg.Activities.Close,
             Msg.Activities.Use(model.state.activityRoutines.firstOrNull()?.name ?: "gone"),
         ))

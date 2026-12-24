@@ -20,6 +20,7 @@ data class ActivityBlock(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val fields: Set<SportField>? = null,
     /** Boxing can be planned as cardio without reclassifying earlier boxing logs. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val cardioBoxing: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val guide: SessionGuide? = null,
 )
 
 @Serializable
@@ -50,6 +51,7 @@ fun validBlocks(blocks: List<ActivityBlock>): Boolean =
             validActivityName(it.sport) && it.minutes in 1..MAX_ACTIVITY_MINUTES &&
                 (it.seconds == null || it.seconds in 1..86400 && (it.seconds + 59) / 60 == it.minutes) &&
                 (it.tabata == null || (it.mode == TrainingMode.INTERVALS && it.tabata.valid())) &&
+                (it.guide == null || it.guide.valid() && it.tabata == null && it.mode == guidedBlock(it.sport, it.guide).mode) &&
                 it.metrics.valid()
         } && blocks.sumOf { it.durationSeconds } <= MAX_ACTIVITY_MINUTES * 60
 
@@ -60,6 +62,7 @@ val ActivityRoutine.minutes: Int get() = (blocks.sumOf { it.durationSeconds } + 
 
 /** A new visit inherits the tracking setup, never observations from the previous visit. */
 fun ActivityBlock.forRepeat(): ActivityBlock {
+    if (guide != null) return guidedBlock(sport, guide)
     val fresh = copy(metrics = SportMetrics(), seconds = null)
     return if (tabata != null) fresh.withTabata(tabata) else fresh
 }

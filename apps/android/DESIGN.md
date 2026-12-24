@@ -384,3 +384,24 @@ inspect readings by elapsed second. The slider follows time so missing readings 
 Rest is grey and named in the readout. Zones use the maximum selected when recording began.
 Today keeps its existing resume and recap actions. A separate pulse card would repeat a reading without
 its work or rest context.
+
+### Combine training steps
+
+Train → Training session and Quick actions → Plan a session open the same draft. Keep Timer and
+Start empty workout available directly. Use [Add step](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/StepPicker.kt)
+to search across categories. Multiple picks are ordered, Undo removes the last choice and Cancel
+leaves the session alone. In live training, Add activity → Add step queues the selection immediately
+after the current activity. It does not restart the clock.
+
+A workout in a session is a copy. Editing its targets does not edit the library. Strength uses the
+session set logger. For Time and AMRAP use a round counter. Timed steps use their own clocks.
+Keep open-ended steps separate from fixed minutes in the estimate. Blue timer badges, gold
+strength badges and neutral activity icons also have text labels. Use the existing Last activity
+card to repeat a completed visit. Recent and Saved in the picker allow combining earlier sessions.
+Save as routine keeps the plan. History counts the actual time once.
+
+Create workout accepts counted movements such as “3 rounds of 10 push-ups, 15 squats” or
+“12 min AMRAP: 5 pull-ups, 10 squats”. Review before adding. Keep unrecognized input visible for
+correction. Warm-up + intervals + cooldown fits the cooldown to the session length. The ten-second
+cue falls inside warm-up, and the final effort has no trailing rest. Other activities wait for the
+lifter to switch equipment. See [SessionBuilderScreenTest](app/src/test/kotlin/io/github/alexanderop/eisen/screens/SessionBuilderScreenTest.kt).

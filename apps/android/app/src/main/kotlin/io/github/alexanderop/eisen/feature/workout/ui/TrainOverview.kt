@@ -124,6 +124,10 @@ internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) ->
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
             ScreenTitle("Train")
             FlowRow {
+                if (free) TextButton(onClick = { dispatch(Msg.Activities.Plan) }) {
+                    LeadingIcon(Icons.Activity)
+                    Text("Training session")
+                }
                 TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { LeadingIcon(Icons.Timer); Text("Timer") }
                 TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.EXERCISES)) }) { Text("Exercises") }
             }

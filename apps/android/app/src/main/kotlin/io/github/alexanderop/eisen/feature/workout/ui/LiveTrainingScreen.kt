@@ -106,8 +106,8 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
                     if (next != null) {
                         SessionArt(listOf(next.sport), Modifier.fillMaxWidth().height(126.dp))
                         Text("Up next · ${next.sport}", style = MaterialTheme.typography.headlineMedium)
-                        Text(next.tabata?.summary() ?: activityDuration(next.durationSeconds), color = EisenColors.MutedForeground)
-                        if (resolvedMode(next) != TrainingMode.STRENGTH) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(next.guide?.summary() ?: next.tabata?.summary() ?: activityDuration(next.durationSeconds), color = EisenColors.MutedForeground)
+                        if (next.guide == null && resolvedMode(next) != TrainingMode.STRENGTH) Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { queue = QueueSheet.NEXT }) { Text("Edit timer") }
                             SessionVoice(model, dispatch)
                         }
@@ -146,16 +146,34 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
                     if (tabata?.coach == true || phase?.call != null) {
                         Text(phase?.call.orEmpty(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                     }
-                    if (live.countsUp) Text("Elapsed · ${live.current.minutes} min planned", color = EisenColors.MutedForeground)
+                    if (live.countsUp && live.current.guide == null) Text("Elapsed · ${live.current.minutes} min planned", color = EisenColors.MutedForeground)
                     else if (phase?.left != null) Text("${formatClock(seconds.toInt())} left in activity", color = EisenColors.MutedForeground)
+                    live.current.guide?.let { plan ->
+                        val round = live.completedRounds + 1
+                        if (plan.countRounds) {
+                            Text(if (plan.format == "AMRAP") "Round $round" else "Round $round of ${plan.rounds}",
+                                style = MaterialTheme.typography.titleLarge)
+                        }
+                        plan.scheme.getOrNull(round - 1)?.let { Text("${io.github.alexanderop.eisen.core.counted(it, "rep")} per movement") }
+                        if (live.mode != TrainingMode.STRENGTH) plan.lines.forEach { Text(it, style = MaterialTheme.typography.titleMedium) }
+                        if (plan.countRounds) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (live.completedRounds > 0) ActionIcon(Icons.Undo, "Undo round", enabled = !paused,
+                                    onClick = { dispatch(Msg.Live.Round(-1)) })
+                                FilledTonalButton(enabled = recorded && !paused, onClick = { dispatch(Msg.Live.Round(1)) }) {
+                                    Text(if (plan.format == "For Time" && round == plan.rounds) "Finish workout" else "Round done")
+                                }
+                            }
+                        }
+                    }
                     if (live.mode == TrainingMode.STRENGTH) {
-                        StrengthSets(live.sets, model.state.settings.unit) { dispatch(Msg.Live.Sets(it)) }
+                        StrengthSets(live.sets, model.state.settings.unit, live.current.guide?.lines.orEmpty()) { dispatch(Msg.Live.Sets(it)) }
                     }
                 }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (!over && next != null) Text("Up next · ${next.sport} · ${activityDuration(next.durationSeconds)}", Modifier.weight(1f))
+            if (!over && next != null) Text("Up next · ${next.sport} · ${next.planLabel()}", Modifier.weight(1f))
             else Spacer(Modifier.weight(1f))
             if (room >= 60) TextButton(onClick = { queue = QueueSheet.ADD }) {
                 Icon(Icons.Plus, null, Modifier.size(18.dp))
@@ -178,7 +196,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
                 }, textAlign = TextAlign.Center)
             }
         }
-        if (!over && !last && live.sets.isEmpty()) TextButton(onClick = { dispatch(Msg.Live.Skip) }) { Text("Skip activity") }
+        if (!over && !last && live.sets.isEmpty() && live.completedRounds == 0) TextButton(onClick = { dispatch(Msg.Live.Skip) }) { Text("Skip activity") }
         if (over && next != null) TextButton(onClick = { dispatch(Msg.Live.Finish) }) { Text("Finish here") }
     }
     queue?.let { mode -> key(mode) { SessionQueue(mode, live, model, dispatch) { queue = it } } }
@@ -192,6 +210,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
                 TextButton(onClick = { dispatch(Msg.Live.Finish) }, enabled = recorded || live.done.isNotEmpty()) { Text("Review now") }
             },
             dismissButton = {
+                TextButton(onClick = { discard = false }) { Text("Keep training") }
                 TextButton(onClick = { dispatch(Msg.Live.Discard) }) { Text("Discard session", color = EisenColors.Destructive) }
             },
         )

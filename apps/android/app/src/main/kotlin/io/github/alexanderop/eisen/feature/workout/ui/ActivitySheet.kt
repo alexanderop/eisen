@@ -43,6 +43,27 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     var naming by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
+    var cardio by rememberSaveable { mutableStateOf<Int?>(null) }
+    var removed by remember { mutableStateOf<Pair<Int, ActivityBlock>?>(null) }
+    val cardioIndex = cardio
+    if (cardioIndex != null) {
+        val existing = blocks.getOrNull(cardioIndex)
+        CardioIntervals(model, MAX_ACTIVITY_MINUTES * 60 - total + (existing?.durationSeconds ?: 0), existing, { cardio = null }) {
+            dispatch(Msg.Activities.Put(cardioIndex, it))
+            editing = null
+            cardio = null
+        }
+        return
+    }
+    var stepPicker by rememberSaveable { mutableStateOf(false) }
+    if (stepPicker) {
+        StepPicker(model, MAX_ACTIVITY_MINUTES * 60 - total, { stepPicker = false }) { steps ->
+            dispatch(Msg.Activities.Insert(blocks.size, steps))
+            stepPicker = false
+            choosing = false
+        }
+        return
+    }
     val picking = choosing || blocks.isEmpty()
     var reordering by rememberSaveable { mutableStateOf(false) }
     fun back() {
@@ -83,6 +104,17 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             Modifier.fillMaxWidth().verticalScroll(key(editing, choosing, details) { rememberScrollState() }).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            removed?.let { (at, step) ->
+                if (editing == null && !choosing && !reordering && validBlocks(blocks + step)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${step.sport} removed", Modifier.weight(1f))
+                        TextButton(onClick = {
+                            dispatch(Msg.Activities.Insert(at.coerceAtMost(blocks.size), listOf(step)))
+                            removed = null
+                        }) { Text("Undo") }
+                    }
+                }
+            }
             val index = editing
             val block = index?.let { blocks.getOrNull(it) }
             val detail = details
@@ -105,7 +137,22 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     Text("Changing the minutes replaces Tabata with a countdown.")
                     TextButton(onClick = { editing = null; timing = index }) { Text("Edit timer") }
                 }
-                DurationPicker(block.minutes, remaining + block.minutes) {
+                if (block.guide != null && !reviewing) {
+                    Text(block.guide.summary(), color = EisenColors.Rest)
+                    if (block.guide.format == "Tabata" && block.guide.lines.isEmpty() && block.guide.seconds % 60 == 0) {
+                        OutlinedButton(onClick = { cardio = index }) { Text("Edit intervals") }
+                    }
+                    GuidedStepEditor(block, MAX_ACTIVITY_MINUTES * 60 - total + block.durationSeconds) {
+                        dispatch(Msg.Activities.Put(index, it))
+                        editing = null
+                    }
+                    if (block.durationSeconds <= MAX_ACTIVITY_MINUTES * 60 - total) {
+                        OutlinedButton(onClick = {
+                            dispatch(Msg.Activities.Insert(index + 1, listOf(block.forRepeat())))
+                            editing = null
+                        }) { Text("Duplicate step") }
+                    }
+                } else DurationPicker(block.minutes, remaining + block.minutes) {
                     val changed = when {
                         it == block.minutes -> block
                         !reviewing && block.tabata != null -> block.countdown(it)
@@ -115,12 +162,27 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     editing = null
                 }
                 if (!reviewing || blocks.size > 1) TextButton(onClick = {
+                    if (!reviewing && draft.planning) removed = index to block
                     dispatch(Msg.Activities.Remove(index))
                     editing = null
                 }) { Text("Remove activity", color = EisenColors.Destructive) }
             } else if (picking) {
                 Text(if (!blocks.isEmpty()) "Add activity" else if (draft.planning) "Plan a session" else "Log activity", style = MaterialTheme.typography.headlineSmall)
                 if (draft.planning && blocks.isEmpty()) {
+                    Text("Combine cardio, strength, timers and workouts in one session.", color = EisenColors.MutedForeground)
+                    Button(onClick = { stepPicker = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                        Text("Add step")
+                    }
+                    OutlinedButton(onClick = { cardio = blocks.size }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Warm-up + intervals + cooldown")
+                    }
+                    model.state.activitySessions.firstOrNull()?.let { last ->
+                        val repeat = last.routine.forRepeat().blocks
+                        if (validBlocks(repeat)) OutlinedButton(onClick = { dispatch(Msg.Activities.Insert(0, repeat)) },
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text("Repeat · " + repeat.joinToString(" → ", limit = 4) { it.sport })
+                        }
+                    }
                     FilledTonalButton(onClick = { dispatch(Msg.Activities.CardioBoxing) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Cardio + boxing · 60 min")
                     }
@@ -131,7 +193,9 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     model.state.activityRoutines.forEach { routine ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             FilledTonalButton(onClick = { dispatch(Msg.Activities.Use(routine.name)) }, modifier = Modifier.weight(1f)) {
-                                Text("${routine.name} · ${routine.minutes} min")
+                                Text(if (routine.blocks.any { it.guide?.open == true || it.guide?.format == "For Time" })
+                                    "${routine.name} · ${io.github.alexanderop.eisen.core.counted(routine.blocks.size, "step")}"
+                                else "${routine.name} · ${routine.minutes} min")
                             }
                             ConfirmButton("Forget", "Confirm", { dispatch(Msg.Activities.Forget(routine.name)) }, ghost = true)
                         }
@@ -149,14 +213,20 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     choosing = false
                 }
             } else {
-                if (draft.planning) SessionArt(blocks.map { it.sport }, Modifier.fillMaxWidth().height(150.dp))
+                if (draft.planning) SessionArt(blocks.map { if (it.mode == TrainingMode.STRENGTH) "Strength" else it.sport },
+                    Modifier.fillMaxWidth().height(104.dp))
                 Text(draft.title ?: if (reviewing) "Review training" else if (draft.planning) "Session plan" else "Log training", style = MaterialTheme.typography.headlineSmall)
-                Text(activityDuration(total), style = MaterialTheme.typography.displaySmall)
+                val flexible = blocks.filter { it.guide?.open == true || it.guide?.format == "For Time" }
+                if (!reviewing && flexible.isNotEmpty()) {
+                    val fixed = total - flexible.sumOf { it.durationSeconds }
+                    Text((if (fixed > 0) listOf(activityDuration(fixed)) else emptyList()).plus(flexible.map { it.sport }).joinToString(" + "),
+                        style = MaterialTheme.typography.titleLarge)
+                } else Text(activityDuration(total), style = MaterialTheme.typography.displaySmall)
                 Text(if (reviewing) "Recorded time · One workout" else "Today · Counts as one workout", color = EisenColors.MutedForeground)
-                val colors = listOf(EisenColors.Primary, EisenColors.Rest, EisenColors.Warn)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    blocks.forEachIndexed { i, part ->
-                        Box(Modifier.weight(part.durationSeconds.toFloat()).height(10.dp).background(colors[i % colors.size], CircleShape))
+
+                if (reviewing || flexible.isEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    blocks.forEach { part ->
+                        Box(Modifier.weight(part.durationSeconds.toFloat()).height(7.dp).background(stepTint(part), CircleShape))
                     }
                 }
                 val canMove = !reviewing && blocks.size > 1
@@ -167,15 +237,15 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     if (canMove && reordering) {
                         val move = { from: Int, to: Int -> dispatch(Msg.Activities.Move(from, to)) }
                         Column {
-                            Text("${i + 1}. ${part.sport} · ${activityDuration(part.durationSeconds)}",
+                            Text("${i + 1}. ${part.sport} · ${part.planLabel()}",
                                 Modifier.semantics { customActions = moveActions(i, blocks.size, move) })
                             FlowRow {
                                 TextButton(enabled = i > 0, onClick = { move(i, i - 1) }) { Text("Move up") }
                                 TextButton(enabled = i < blocks.lastIndex, onClick = { move(i, i + 1) }) { Text("Move down") }
                             }
                         }
-                    } else PlanRow(part, details = { details = i }, duration = { editing = i },
-                        timer = if (reviewing || resolvedMode(part) == TrainingMode.STRENGTH) null else ({ timing = i }))
+                    } else PlanRow(part, reviewing, details = { if (part.guide != null && !reviewing) editing = i else details = i }, duration = { editing = i },
+                        timer = if (reviewing || part.guide != null || resolvedMode(part) == TrainingMode.STRENGTH) null else ({ timing = i }))
                 }
                 if (!reviewing && !draft.planning) calories()
                 val canStart = !reviewing && draft.calories == null && blocks.all { it.metrics == SportMetrics() }
@@ -183,7 +253,9 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     SessionVoice(model, dispatch, preview = true)
                 }
                 if (remaining > 0 && !reviewing) {
-                    OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) { Text("Add activity") }
+                    if (draft.planning || blocks.any { it.guide != null }) {
+                        OutlinedButton(onClick = { stepPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Add step") }
+                    } else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) { Text("Add activity") }
                 }
                 TextButton(onClick = { naming = !naming }) {
                     Text(if (naming) "Cancel routine" else "Save as routine")
@@ -251,8 +323,8 @@ internal fun ActivityPicker(choices: ActivityChoices, remaining: Int, live: Bool
 private fun SportChips(choices: List<ActivityBlock>, remaining: Int, add: (ActivityBlock) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         choices.forEach { choice ->
-            FilledTonalButton(onClick = {
-                add(if (choice.minutes > remaining) choice.countdown(remaining) else choice)
+            FilledTonalButton(enabled = choice.guide == null || choice.minutes <= remaining, onClick = {
+                add(if (choice.minutes > remaining && choice.guide == null) choice.countdown(remaining) else choice)
             }) {
                 Icon(sportIcon(choice.sport), contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))

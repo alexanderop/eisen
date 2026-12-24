@@ -117,7 +117,7 @@ private fun TimerOption(name: String, details: String, seconds: Int, selected: B
 }
 
 @Composable
-private fun TimeField(title: String, value: Int, min: Int, max: Int, step: Int = 1, onChange: (Int) -> Unit) {
+internal fun TimeField(title: String, value: Int, min: Int, max: Int, step: Int = 1, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f))
         IntStepper(value, onChange, title, min = min, max = max, step = step, snap = 1)
@@ -125,15 +125,17 @@ private fun TimeField(title: String, value: Int, min: Int, max: Int, step: Int =
 }
 
 @Composable
-internal fun PlanRow(block: ActivityBlock, details: () -> Unit, duration: () -> Unit, timer: (() -> Unit)?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(sportIcon(block.sport), null, Modifier.size(25.dp), tint = EisenColors.Primary)
+internal fun PlanRow(block: ActivityBlock, reviewing: Boolean, details: () -> Unit, duration: () -> Unit, timer: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().background(EisenColors.Muted.copy(alpha = .65f), MaterialTheme.shapes.large)
+        .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StepBadge(block)
         Column(Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = Role.Button, onClick = details), verticalArrangement = Arrangement.Center) {
             Text(block.sport, style = MaterialTheme.typography.titleMedium, color = EisenColors.Foreground)
-            Text(block.metricSummary().ifEmpty { block.tabata?.summary() ?: "Details · ${resolvedMode(block).label}" },
+            Text(block.metricSummary().ifEmpty { block.guide?.summary() ?: block.tabata?.summary() ?: "Details · ${resolvedMode(block).label}" },
                 style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
         }
         if (timer != null) ActionIcon(Icons.Timer, "Timer for ${block.sport}", onClick = timer, tint = EisenColors.Primary)
-        FilledTonalButton(onClick = duration) { Text(activityDuration(block.durationSeconds)) }
+        FilledTonalButton(onClick = duration) { Text(if (reviewing) activityDuration(block.durationSeconds) else block.planLabel()) }
     }
 }

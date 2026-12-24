@@ -57,6 +57,14 @@ internal fun SessionQueue(
         dispatch(Msg.Live.Add(block, start))
         close()
     }
+    var building by rememberSaveable { mutableStateOf(false) }
+    if (building) {
+        StepPicker(model, room, { building = false }) { steps ->
+            dispatch(Msg.Live.Add(steps.first(), start, steps.drop(1)))
+            close()
+        }
+        return
+    }
     val sport = selected
     val editing = when {
         sheet == QueueSheet.NEXT -> next
@@ -87,10 +95,10 @@ internal fun SessionQueue(
                     Icon(sportIcon(block.sport), null, tint = if (index == live.index) EisenColors.Primary else EisenColors.MutedForeground)
                     Column(Modifier.weight(1f)) {
                         Text(block.sport, fontWeight = FontWeight.Bold)
-                        Text(block.tabata?.summary() ?: activityDuration(block.durationSeconds), color = EisenColors.MutedForeground)
+                        Text(block.guide?.summary() ?: block.tabata?.summary() ?: activityDuration(block.durationSeconds), color = EisenColors.MutedForeground)
                     }
                     if (index == live.index) Text("Current", color = EisenColors.Primary)
-                    if (index == live.index + 1 && resolvedMode(block) != TrainingMode.STRENGTH) {
+                    if (index == live.index + 1 && block.guide == null && resolvedMode(block) != TrainingMode.STRENGTH) {
                         TextButton(onClick = { open(QueueSheet.NEXT) }) { Text("Edit timer") }
                     }
                 }
@@ -108,6 +116,7 @@ internal fun SessionQueue(
                 Text("$status · ${live.current.sport}", Modifier.weight(1f), color = EisenColors.MutedForeground)
                 Text(formatClock((live.elapsed(model.now) / 1000).toInt()))
             }
+            if (room >= 60) OutlinedButton(onClick = { building = true }, modifier = Modifier.fillMaxWidth()) { Text("Add step") }
             val quick = room >= rope(model).durationSeconds
             if (quick) ExtraRope(model, start, { open(QueueSheet.ROPE) }, ::add)
             HorizontalDivider()
@@ -115,7 +124,7 @@ internal fun SessionQueue(
                 choices.recent.filterNot { it.sport == "Jump rope" }, choices.other.filterNot { it.sport == "Jump rope" },
             )
             if (room >= 60) ActivityPicker(more, room / 60, live = true) {
-                if (resolvedMode(it) in listOf(TrainingMode.STRENGTH, TrainingMode.STOPWATCH)) add(it)
+                if (it.guide != null || resolvedMode(it) in listOf(TrainingMode.STRENGTH, TrainingMode.STOPWATCH)) add(it)
                 else selected = it.sport
             } else Text("No more time available for this session.")
         }

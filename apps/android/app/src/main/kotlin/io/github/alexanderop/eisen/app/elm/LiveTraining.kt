@@ -9,6 +9,11 @@ private const val LEAD = TIMER_LEAD_IN_SECONDS * 1000L
 
 /** Fit whole rounds into the chosen duration. The last round has no trailing rest. */
 internal fun liveConfig(model: Model, live: LiveTraining): TimerConfig {
+    live.current.guide?.let { guide ->
+        val mode = TIMER_MODES.find { it.title == guide.format }
+        if (mode != null) return TimerConfig(mode, guide.work, guide.rest, guide.rounds,
+            if (mode == TimerMode.BOXING) lastTimerConfig(model, mode).boxing else null)
+    }
     live.current.tabata?.let { return it.config() }
     val total = (live.limit / 1000).toInt()
     val boxing = live.mode == TrainingMode.BOXING
@@ -52,6 +57,7 @@ data class LivePhase(
 
 /** The view caches this object for a single activity. Generating every boxing cue on each tick is expensive. */
 class LiveGuide(model: Model, live: LiveTraining) {
+    private val guide = live.current.guide
     private val timer = liveTimer(model, live)
     private val intervals = live.current.tabata?.let { SessionIntervals(model, live, it) }
     private val cues = if (timer.config.mode == TimerMode.BOXING) runCues(timer) else emptyList()
@@ -59,8 +65,16 @@ class LiveGuide(model: Model, live: LiveTraining) {
     fun phase(elapsed: Long): LivePhase {
         intervals?.let { return it.phase(elapsed) }
         val config = timer.config
+        if (config.mode == TimerMode.FOR_TIME) return LivePhase("For time", null, null)
         if (config.mode == TimerMode.AMRAP) return LivePhase("Countdown", null, null)
-        val active = elapsed + LEAD
+        val warm = (guide?.warmup ?: 0) * 1000L
+        val cool = (guide?.cooldown ?: 0) * 1000L
+        fun steady(label: String, spent: Long, length: Long) =
+            LivePhase(label, null, ((length - spent + 999) / 1000).toInt(), spent.toFloat() / length)
+        if (elapsed < warm) return steady("Warm-up", elapsed, warm)
+        if (guide != null && cool > 0 && elapsed >= guide.seconds * 1000L - cool)
+            return steady("Cooldown", elapsed - guide.seconds * 1000L + cool, cool)
+        val active = elapsed - warm + LEAD
         val view = timerView(config, active)
         val box = if (config.mode == TimerMode.BOXING) boxingView(config, cues, active) else null
         val label = "${phaseName(view.phase)} · Round ${view.round} of ${config.rounds}"
@@ -92,6 +106,25 @@ internal fun liveNotice(live: LiveTraining, now: Long): Cmd.ShowTimer {
     ))
 }
 
+/** Keep the interval countdown inside warm-up and reserve the completion call for the end of cooldown. */
+private fun cardioSchedule(model: Model, live: LiveTraining): Cmd.ScheduleTimer {
+    val guide = requireNotNull(live.current.guide)
+    val timer = liveTimer(model, live)
+    val work = schedule(model, timer.copy(startedAt = timer.startedAt + guide.warmup * 1000L), model.now)
+    val finish = live.anchor + live.limit
+    val sounds = work.sounds.filterNot { it.sound == "complete" && guide.cooldown > 0 }.toMutableList()
+    if (guide.cooldown > 0) {
+        val transition = finish - guide.cooldown * 1000L
+        if (timer.calls.phases) {
+            sounds += TimerSound(transition + VOICE_AFTER_BEEP, "rest")
+            sounds += TimerSound(finish + VOICE_AFTER_BEEP, "complete")
+        }
+        if (timer.calls.beeps) sounds += TimerSound(finish, "beep-long")
+    }
+    return work.copy(sounds = sounds.filter { it.at >= model.now && (sessionVoice(model) || it.sound.startsWith("beep")) }
+        .sortedBy { it.at }, awakeUntil = finish + TIMER_TAIL_MILLIS)
+}
+
 private fun liveCommands(model: Model, live: LiveTraining): List<Cmd> {
     val tabata = live.current.tabata
     val schedule = when {
@@ -101,6 +134,7 @@ private fun liveCommands(model: Model, live: LiveTraining): List<Cmd> {
             val start = if (live.anchor == model.now && sessionCalls(model).phases) listOf(TimerSound(live.anchor, "go")) else emptyList()
             Cmd.ScheduleTimer(start, emptyList(), null)
         }
+        live.current.guide?.let { it.warmup + it.cooldown > 0 } == true -> cardioSchedule(model, live)
         tabata != null -> SessionIntervals(model, live, tabata).schedule(liveTimer(model, live))
         else -> {
             val scheduled = schedule(model, liveTimer(model, live), model.now)
@@ -124,7 +158,8 @@ private fun completedBlock(model: Model, live: LiveTraining, now: Long): Activit
     val seconds = (live.elapsed(now) / 1000).toInt().coerceAtLeast(if (live.sets.isEmpty()) 0 else 1)
     if (seconds == 0) return null
     val timer = liveTimer(model, live)
-    val rounds = timerView(timer.config, live.elapsed(now) + LEAD).roundsDone.takeIf { it > 0 }
+    val intervalTime = live.elapsed(now) - (live.current.guide?.warmup ?: 0) * 1000L
+    val rounds = timerView(timer.config, intervalTime + LEAD).roundsDone.takeIf { it > 0 }
     val calls = boxingTotalsOf(timer, now)
     val metrics = when (timer.config.mode) {
         TimerMode.BOXING -> SportMetrics(
@@ -132,7 +167,7 @@ private fun completedBlock(model: Model, live: LiveTraining, now: Long): Activit
         )
         TimerMode.TABATA -> live.current.tabata?.let { SessionIntervals(model, live, it).metrics(live.elapsed(now)) }
             ?: SportMetrics(intervals = rounds)
-        else -> SportMetrics(sets = live.sets)
+        else -> SportMetrics(sets = live.sets, rounds = live.completedRounds.takeIf { it > 0 })
     }
     return live.current.copy(minutes = (seconds + 59) / 60, seconds = seconds, metrics = metrics)
 }
@@ -177,7 +212,12 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
             val next = live.index + 1
             val plan = live.plan.toMutableList()
             val block = when (msg) {
-                is Msg.Live.Add -> msg.block.also { plan.add(next, it) }
+                is Msg.Live.Add -> msg.block.also {
+                    val additions = listOf(it) + msg.more
+                    if (additions.any { part -> part.metrics != SportMetrics() } || !validBlocks(additions) ||
+                        additions.sumOf { part -> part.durationSeconds } > live.budget - live.elapsed(now) / 1000) return model.only()
+                    plan.addAll(next, additions)
+                }
                 is Msg.Live.ChangeNext -> {
                     if (next !in plan.indices || plan[next].sport != msg.block.sport) return model.only()
                     msg.block.also { plan[next] = it }
@@ -212,6 +252,16 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
                 pausedAt = null,
             ))
         }
+        is Msg.Live.Round -> {
+            val guide = live.current.guide ?: return model.only()
+            val count = live.completedRounds + msg.delta
+            if (live.elapsed(now) < 1000 || !guide.countRounds || msg.delta !in listOf(-1, 1) || live.pausedAt != null || live.over(now) ||
+                count !in 0..10000 || (guide.format == "For Time" && count > guide.rounds)) return model.only()
+            val updated = change(live.copy(completedRounds = count))
+            if (guide.format == "For Time" && count == guide.rounds)
+                liveUpdate(Msg.Live.Next, updated, env)
+            else updated.only()
+        }
         is Msg.Live.Sets -> {
             if (live.mode != TrainingMode.STRENGTH || !SportMetrics(sets = msg.sets).valid()) return model.only()
             change(live.copy(sets = msg.sets)).only()
@@ -231,7 +281,7 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
             } else {
                 val latestStart = (now - done.sumOf { it.durationSeconds } * 1000L).coerceAtLeast(0)
                 run(live.copy(
-                    index = live.index + 1, done = done, sets = emptyList(),
+                    index = live.index + 1, done = done, sets = emptyList(), completedRounds = 0,
                     startedAt = minOf(live.startedAt, latestStart), anchor = now, pausedAt = null, seed = env.newSeed(),
                 ))
             }

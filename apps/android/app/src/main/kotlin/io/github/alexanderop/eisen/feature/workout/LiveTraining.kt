@@ -44,6 +44,7 @@ data class LiveTraining(
     val finishedAt: Long? = null,
     val routineSource: String? = null,
     val voice: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val completedRounds: Int = 0,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
 ) {
     val reviewing: Boolean get() = finishedAt != null
@@ -62,5 +63,8 @@ data class LiveTraining(
         (pausedAt == null || pausedAt >= anchor) && (finishedAt == null || finishedAt >= startedAt) &&
         (done.isEmpty() || validBlocks(done)) && done.size <= index + (if (reviewing) 1 else 0) &&
         (if (reviewing) done.isNotEmpty() else budget > 0) &&
+        completedRounds in 0..10000 &&
+        (completedRounds == 0 || current.guide?.countRounds == true &&
+            (current.guide?.format != "For Time" || completedRounds <= (current.guide?.rounds ?: 0))) &&
         validBlocks(listOf(current.copy(metrics = SportMetrics(sets = sets))))
 }

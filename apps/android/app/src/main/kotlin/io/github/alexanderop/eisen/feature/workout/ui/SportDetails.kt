@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 
 /** Exercise and load stay in the form so another identical set takes one tap. */
 @Composable
-fun StrengthSets(sets: List<StrengthSet>, unit: WeightUnit, onChange: (List<StrengthSet>) -> Unit) {
+fun StrengthSets(sets: List<StrengthSet>, unit: WeightUnit, targets: List<String> = emptyList(), onChange: (List<StrengthSet>) -> Unit) {
     var exercise by rememberSaveable { mutableStateOf("") }
     var reps by rememberSaveable { mutableStateOf("") }
     var weight by rememberSaveable(unit) { mutableStateOf("") }
@@ -25,6 +25,13 @@ fun StrengthSets(sets: List<StrengthSet>, unit: WeightUnit, onChange: (List<Stre
     val grams = load?.let { convert(it, unit, WeightUnit.KG) }?.takeIf { it in 0.0..2000.0 }?.let { (it * 1000).roundToInt() }
     val entry = StrengthSet(exercise.trim(), reps.toIntOrNull() ?: 0, grams ?: -1)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        targets.forEach { target ->
+            val name = target.substringBefore(" · ").take(MAX_ACTIVITY_NAME)
+            FilterChip(selected = exercise == name, onClick = {
+                exercise = name
+                reps = target.substringAfterLast(" × ", "").toIntOrNull()?.toString().orEmpty()
+            }, label = { Text(target) })
+        }
         sets.forEachIndexed { index, set ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(set.summary(unit), Modifier.weight(1f))
@@ -86,7 +93,7 @@ internal fun SportDetails(
         TrainingModePicker(mode) { mode = it }
     }
     if (resolvedMode(result) == TrainingMode.STRENGTH || metrics.sets.isNotEmpty()) {
-        StrengthSets(metrics.sets, unit, onSets)
+        StrengthSets(metrics.sets, unit, onChange = onSets)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Optional results", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

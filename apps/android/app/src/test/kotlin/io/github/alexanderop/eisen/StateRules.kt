@@ -20,6 +20,13 @@ import org.junit.Assert.assertTrue
  * Each one stands for a kind of bug the app had, not for one case of it.
  */
 val STATE_RULES: Map<String, (Step, Msg, Step) -> Unit> = mapOf(
+    "rounds belong to the current guided step" to { before, _, after ->
+        val live = after.state.liveTraining
+        if (live != null) {
+            if (live.current.guide?.countRounds != true) assertEquals(0, live.completedRounds)
+            if (before.state.liveTraining?.index != live.index && before.state.liveTraining != null) assertEquals(0, live.completedRounds)
+        }
+    },
     "a live reading needs training or a visible monitor preview" to { _, _, after ->
         val model = after.model
         if (!model.listenHeart || model.heart.monitor == null) assertEquals(null, model.heart.bpm)

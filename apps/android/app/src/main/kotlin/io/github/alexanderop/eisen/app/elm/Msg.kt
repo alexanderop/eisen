@@ -51,7 +51,8 @@ sealed interface Msg {
         data object Return : Live
         data object Start : Live
         data class Voice(val enabled: Boolean) : Live
-        data class Add(val block: ActivityBlock, val start: Boolean = false) : Live
+        data class Add(val block: ActivityBlock, val start: Boolean = false, val more: List<ActivityBlock> = emptyList()) : Live
+        data class Round(val delta: Int) : Live
         data class ChangeNext(val block: ActivityBlock) : Live
         data object Tick : Live
         data object Pause : Live
@@ -87,6 +88,7 @@ sealed interface Msg {
         data class Repeat(val id: String) : Activities
         data class Use(val name: String) : Activities
         data class Put(val index: Int, val block: ActivityBlock) : Activities
+        data class Insert(val index: Int, val steps: List<ActivityBlock>) : Activities
         data class Remove(val index: Int) : Activities
         data class Save(val routineName: String? = null, val routineOnly: Boolean = false) : Activities
         data class Delete(val id: String) : Activities

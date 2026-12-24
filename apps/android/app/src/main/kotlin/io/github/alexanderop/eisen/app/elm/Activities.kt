@@ -6,6 +6,7 @@ import io.github.alexanderop.eisen.feature.workout.boxingTabata
 import io.github.alexanderop.eisen.feature.workout.withTabata
 import io.github.alexanderop.eisen.feature.food.localDay
 import io.github.alexanderop.eisen.feature.workout.WorkoutCalories
+import io.github.alexanderop.eisen.feature.workout.SportMetrics
 import io.github.alexanderop.eisen.feature.workout.ActivityBlock
 import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
 import io.github.alexanderop.eisen.feature.workout.ActivitySession
@@ -83,6 +84,11 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
             val routine = state.activityRoutines.find { it.name == msg.name } ?: return model.only()
             if (draft == null || draft.blocks.isNotEmpty()) return model.only()
             model.copy(activityDraft = draft.copy(blocks = routine.forRepeat().blocks, title = routine.name, routineSource = routine.name)).only()
+        }
+        is Msg.Activities.Insert -> {
+            if (draft == null || state.liveTraining != null || msg.index !in 0..draft.blocks.size ||
+                msg.steps.isEmpty() || msg.steps.any { it.metrics != SportMetrics() }) return model.only()
+            edit(draft.blocks.toMutableList().apply { addAll(msg.index, msg.steps) })
         }
         is Msg.Activities.Put -> {
             if (draft == null || msg.index !in 0..draft.blocks.size) return model.only()
