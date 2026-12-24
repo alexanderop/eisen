@@ -104,6 +104,11 @@ private fun GradeDetail(
     }
     if (grade != null) Text("${report.energy.getValue(grade)} kcal · ${counted(ranked.size, "food")}")
     if (grade == UNGRADED) Text("Includes quick calories and entries without a complete, eligible label.")
+    if ((grade == null || grade == UNGRADED) && report.missingGrades.isNotEmpty()) {
+        var preview by rememberSaveable(end, period, grade) { mutableStateOf(false) }
+        SecondaryButton("Request missing grades (${report.missingGrades.size})") { preview = true }
+        if (preview) GradeRequestPreview(report.missingGrades, dispatch) { preview = false }
+    }
     if (ranked.isEmpty()) {
         Text("No matching foods. Choose another period or show all.")
         return

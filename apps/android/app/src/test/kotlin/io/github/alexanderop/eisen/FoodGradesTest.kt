@@ -36,6 +36,16 @@ class FoodGradesTest {
         assertEquals(log, data.state.foodLog)
     }
 
+    @Test fun requestsIncludeEachEligibleFoodOnceWithinThePeriod() {
+        val log = listOf(entry("1", "a", 0), entry("2", "a", 30), entry("3", "b", 50),
+            entry("4", null, 60), entry("5", "deleted", 70), entry("6", "c", 80, "2024-02-01"))
+        val data = model.copy(state = model.state.copy(foodLog = log),
+            plainFoods = model.plainFoods + plain.copy(id = "c"),
+            foodLabels = mapOf("a" to label.copy(salt = null), "b" to label.copy(source = LabelSource.EXCLUDED)))
+        assertEquals(listOf("a"), gradeReport(data, end, GradePeriod.WEEK).missingGrades.map { it.id })
+        assertEquals(setOf("a", "c"), gradeReport(data, end, GradePeriod.MONTH).missingGrades.map { it.id }.toSet())
+    }
+
     @Test fun missingIdsNeverBorrowAnotherFoodsLabelAndZeroEnergyStillCounts() {
         val log = listOf(entry("1", "a", 0), entry("2", "deleted", 0), entry("3", null, 0), entry("4", null, 0))
         val report = gradeReport(model.copy(state = model.state.copy(foodLog = log)), end, GradePeriod.WEEK)

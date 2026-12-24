@@ -48,6 +48,8 @@ import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.labelNumber
 import io.github.alexanderop.eisen.feature.food.macroShares
 import io.github.alexanderop.eisen.feature.food.numberText
+import io.github.alexanderop.eisen.feature.food.gradeRequests
+import io.github.alexanderop.eisen.feature.food.needsGrade
 import io.github.alexanderop.eisen.feature.food.scoreRequest
 
 @Composable
@@ -139,12 +141,26 @@ internal fun LabelSheet(food: Food, label: FoodLabel?, dispatch: (Msg) -> Unit, 
         Text(food.name, fontWeight = FontWeight.Bold)
         comparison()
         if (label != null) LabelExplanation(food, label) else Text("No nutrition label available for this product.")
-        val action = if (label?.source == LabelSource.REVIEWED) "Report a label change" else "Request a score review"
+        val action = when {
+            label.needsGrade() -> "Request a grade"
+            label?.source == LabelSource.REVIEWED -> "Report a label change"
+            else -> "Request a score review"
+        }
         SecondaryButton(action) { request = true }
     }
-    if (request) RequestSheet("Score review", 1, food.barcode != null, "What should we check? (optional)", dispatch, { request = false }) { barcode, note ->
+    if (!request) return
+    if (label.needsGrade()) GradeRequestPreview(listOf(food), dispatch) { request = false }
+    else RequestSheet("Score review", 1, food.barcode != null, "What should we check? (optional)", dispatch, { request = false }) { barcode, note ->
         listOf(scoreRequest(food, label, barcode, note))
     }
+}
+
+@Composable
+internal fun GradeRequestPreview(foods: List<Food>, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    RequestSheet(
+        if (foods.size == 1) "Grade request" else "Grade requests",
+        foods.size, foods.any { it.barcode != null }, "What should we check? (optional)", dispatch, close,
+    ) { barcode, note -> gradeRequests(foods, barcode, note) }
 }
 
 @Composable

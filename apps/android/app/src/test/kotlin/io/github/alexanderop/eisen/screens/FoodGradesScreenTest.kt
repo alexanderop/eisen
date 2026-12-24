@@ -26,6 +26,28 @@ class FoodGradesScreenTest {
         has("Food grades")
     }
 
+    @Test @Fixture("food-history")
+    fun missingGradesPreviewCanBeCancelledAndCopiedWithoutBarcodes() = with(app.screen) {
+        tab("Food")
+        val before = persistedState().foodLog
+        tap("Food grades")
+        tap("Request missing grades (2)")
+        has("Grade requests")
+        tap("Cancel")
+        tap(Regex("Ungraded · .*%"))
+        tap("Request missing grades (2)")
+        tap("Include product barcodes")
+        tap("Copy 2 requests")
+        val copied = org.robolectric.RuntimeEnvironment.getApplication()
+            .getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString()
+        org.junit.Assert.assertTrue("Oats, rolled" in copied && "Skyr Natur" in copied)
+        org.junit.Assert.assertFalse("4056489000006" in copied || "Banana" in copied || "kcal" in copied)
+        tap("Done")
+        has("Ungraded foods")
+        tap("Close")
+        assertEquals(before, persistedState().foodLog)
+    }
+
     @Test fun firstVisitReturnsToAnEmptyDiary() = with(app.screen) {
         tab("Food")
         tap("Food grades")

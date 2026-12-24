@@ -28,6 +28,7 @@ data class GradedFood(
 
 class GradeReport(val start: LocalDate, val end: LocalDate, val days: Int, val foods: List<GradedFood>) {
     val energy = foodGrades.associateWith { grade -> foods.sumOf { if (it.grade == grade) it.kcal else 0L } }
+    val missingGrades = foods.mapNotNull { row -> row.food?.takeIf { row.label.needsGrade() } }
     val total = energy.values.sum()
     val ungraded = energy.getValue(UNGRADED)
     fun share(kcal: Long): String {

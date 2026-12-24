@@ -88,9 +88,18 @@ internal fun labelFor(food: Food, labels: Map<String, FoodLabel>, details: Strin
     )
 }
 
-internal fun scoreRequest(food: Food, label: FoodLabel?, barcode: Boolean, note: String): String {
+internal fun FoodLabel?.needsGrade() = this?.grade == null && this?.source != LabelSource.EXCLUDED
+
+internal fun gradeRequests(foods: List<Food>, barcode: Boolean, note: String): List<String> =
+    requestPages("Eisen missing grade requests · v1", foods) { food ->
+        scoreDetails(food, null, barcode, if (foods.size == 1) note else "")
+    }
+
+internal fun scoreRequest(food: Food, label: FoodLabel?, barcode: Boolean, note: String): String =
+    "Eisen label review · v1\n" + scoreDetails(food, label, barcode, note)
+
+private fun scoreDetails(food: Food, label: FoodLabel?, barcode: Boolean, note: String): String {
     val text = buildString {
-        appendLine("Eisen label review · v1")
         appendLine(listOf(food.brand, food.name).filter { it.isNotBlank() }.joinToString(" · "))
         if (food.source == FoodSource.PLAIN) appendLine("FoodData Central ID: ${food.id.removePrefix("fdc:")}")
         if (barcode && food.barcode != null) appendLine("Barcode: ${food.barcode}")

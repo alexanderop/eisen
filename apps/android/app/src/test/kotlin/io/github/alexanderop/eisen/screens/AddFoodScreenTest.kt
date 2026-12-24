@@ -79,7 +79,7 @@ class AddFoodScreenTest {
         tap("½ = 225 g")
         has("Protein 24.8 g · 71.2%", "Carbs 9 g · 25.9%", "Fat 0.5 g · 2.9%")
         tap("Why no grade?")
-        tap("Request a score review")
+        tap("Request a grade")
         has(Regex(".*4056489000006.*", RegexOption.DOT_MATCHES_ALL))
         tap("Include product barcodes")
         tap("Copy request")

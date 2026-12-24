@@ -73,13 +73,9 @@ internal fun loggedPictures(entries: List<FoodEntry>, foods: List<Food>): List<F
 
 private fun String.oneLine() = replace(Regex("\\s+"), " ").trim()
 
-/** Keep each product whole. Very large diaries need multiple clipboard writes to stay within Android IPC limits. */
 internal fun pictureRequests(pictures: List<FoodPicture>, barcodes: Boolean, note: String, build: String): List<String> {
-    val parts = mutableListOf<String>()
-    val header = "Eisen food picture requests · $build"
-    val page = StringBuilder(header)
-    for (picture in pictures) {
-        val item = with(picture) {
+    return requestPages("Eisen food picture requests · $build", pictures) { picture ->
+        with(picture) {
             buildString {
                 fun field(value: String) = if (!barcodes && barcode != null) value.replace(barcode, "").oneLine() else value.oneLine()
                 appendLine(field(name).ifBlank { "Unnamed food" })
@@ -99,12 +95,5 @@ internal fun pictureRequests(pictures: List<FoodPicture>, barcodes: Boolean, not
                 if (pictures.size == 1 && note.isNotBlank()) append("\nRequested: ${note.oneLine()}")
             }
         }
-        if (page.length + item.length > 100_000 && page.length > header.length) {
-            parts.add(page.toString())
-            page.clear().append(header)
-        }
-        page.append("\n\n").append(item)
     }
-    if (page.length > header.length) parts.add(page.toString())
-    return parts
 }
