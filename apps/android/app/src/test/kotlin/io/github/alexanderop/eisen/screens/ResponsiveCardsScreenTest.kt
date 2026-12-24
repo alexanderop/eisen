@@ -37,15 +37,19 @@ class ResponsiveCardsScreenTest {
     }
 
     @Test @Fixture("food-history")
-    fun aFoodRankingGoesFromFiveToThreeToOneAndStillOpensTheFullList() = with(app.screen) {
+    fun aFoodRankingGoesFromFiveToThreeToOneAndStillOpensTheFullList(): Unit = with(app.screen) {
+        fun hasApplePicture() = onNodeWithTag("food-picture:APPLE", useUnmergedTree = true).assertIsDisplayed()
         row("top-foods")
         inView("Days logged and totals · Last 28 days", "Apple", "Banana", "Milk, 2% fat")
+        hasApplePicture()
         row("top-foods", "@food")
         inView("Apple", "Banana", "Chicken breast, grilled", "Last 28 days", "kcal left · Protein 0 / 160 g")
+        hasApplePicture()
         gone("Milk, 2% fat")
         row("top-foods", "@food", "steps")
         app.restart()
         inView("Apple", "14 of 28 days", "2,400", "kcal left", "Steps")
+        hasApplePicture()
         gone("Banana")
         val tiles = listOf("Top 5 foods", "Food diary", "Steps").map { find(it).fetchSemanticsNode().boundsInRoot }
         for ((a, b) in tiles.zipWithNext()) {
@@ -55,6 +59,24 @@ class ResponsiveCardsScreenTest {
         }
         tap("Top 5 foods")
         has("Log Apple again", "Milk, 2% fat", "Total protein")
+        onNode(hasTestTag("food-picture:BANANA") and hasAnyAncestor(isSelectable()),
+            useUnmergedTree = true).assertExists()
+    }
+
+    @Test @Fixture("food-history")
+    fun frequentFoodsShowPicturesBeyondTheFirstResult(): Unit = with(app.screen) {
+        row("frequent-grade:B:30d")
+        inView("Apple")
+        has(Regex("Banana · .* days"))
+        onNodeWithTag("food-picture:BANANA", useUnmergedTree = true).assertExists()
+    }
+
+    @Test @Fixture("food-history")
+    fun progressShowsTheLeadingFoodBesideItsRanking(): Unit = with(app.screen) {
+        tab("Progress")
+        find("Top 5 foods").performScrollTo()
+        onNode(hasTestTag("food-picture:APPLE") and hasAnySibling(hasText("Top 5 foods")),
+            useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test @Fixture("food-weight")

@@ -15,11 +15,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.ui.*
+import io.github.alexanderop.eisen.feature.food.ui.FoodIconImage
 
 @Composable
 internal fun CardMiniature(card: ProgressCard) {
     val mix = card.mix
     when {
+        card.sources != null -> card.sources.mix.parts.firstOrNull()?.let {
+            FoodIconImage(card.sources.icon(it), size = 36.dp)
+        }
         card.insight is WorkoutDuration || card.insight is MaxHistory -> Sparkline(card, Modifier.width(64.dp).height(28.dp))
         card.insight != null -> InsightMiniature(card.insight)
         mix == null -> Sparkline(card, Modifier.width(64.dp).height(28.dp))

@@ -234,10 +234,11 @@ internal fun InsightMiniature(insight: TrainingInsight) {
                 for (g in insight.groups.take(3)) ProgressTrack(g.sets.toFloat() / max, EisenColors.Primary, animate = false)
             }
         }
-        is TopFoods -> Column(mini, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            for (food in insight.foods) ProgressTrack(food.days.toFloat() / insight.foods.first().days, Color(0xffffb780), animate = false)
+        is TopFoods -> insight.foods.firstOrNull()?.let { FoodIconImage(it.icon, size = 36.dp) }
+        is GradeInsight -> if (insight.grade != null) {
+            insight.matches.firstOrNull()?.let { FoodIconImage(it.icon, size = 36.dp) }
         }
-        is GradeInsight, is StrengthProfile, is BigThree, is RepRecords, is MaxHistory, is WorkoutDuration, is SameLoad, is LastTrained -> Unit
+        is StrengthProfile, is BigThree, is RepRecords, is MaxHistory, is WorkoutDuration, is SameLoad, is LastTrained -> Unit
     }
 }
 

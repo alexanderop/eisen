@@ -49,6 +49,7 @@ import io.github.alexanderop.eisen.core.roundTo
 import io.github.alexanderop.eisen.core.formatNumber
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.food.ui.FoodRotationSheet
+import io.github.alexanderop.eisen.feature.food.ui.RowIcon
 import io.github.alexanderop.eisen.feature.workout.MAX_RIR
 import io.github.alexanderop.eisen.feature.workout.rirText
 import kotlin.math.cos
@@ -155,6 +156,7 @@ private fun InsightStats(stats: List<InsightStat>, perRow: Int = 3) {
 internal fun PickRow(
     selected: Boolean, onClick: () -> Unit, color: Color, name: String, value: String,
     detail: String? = null, fraction: Float? = null, hollow: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val large = largeText()
     val spec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
@@ -165,7 +167,7 @@ internal fun PickRow(
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
+        if (leading != null) leading() else Box(
             Modifier.size(12.dp).clip(CircleShape)
                 .then(if (hollow) Modifier.border(1.5.dp, color, CircleShape) else Modifier.background(color)),
         )
@@ -507,7 +509,10 @@ private fun FoodRankingDetail(model: Model, insight: TopFoods, tint: Color, add:
     }
     var selected by rememberSaveable { mutableStateOf(first.id) }
     val food = insight.foods.firstOrNull { it.id == selected } ?: first
-    Headline(food.name, food.days.toString(), if (food.days == 1) "day" else "days", "Last 28 days", tint)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        RowIcon(food.icon)
+        Headline(food.name, food.days.toString(), if (food.days == 1) "day" else "days", "Last 28 days", tint)
+    }
     InsightStats(listOf(
         InsightStat("Times logged", food.logs.toString()),
         InsightStat("Total kcal", food.kcal.toString()),
@@ -525,7 +530,8 @@ private fun FoodRankingDetail(model: Model, insight: TopFoods, tint: Color, add:
     Column(Modifier.selectableGroup()) {
         for (row in insight.foods) {
             PickRow(food.id == row.id, { selected = row.id }, tint, row.name, counted(row.days, "day"),
-                detail = "Last logged · ${row.lastDay}", fraction = row.days.toFloat() / first.days)
+                detail = "Last logged · ${row.lastDay}", fraction = row.days.toFloat() / first.days,
+                leading = { RowIcon(row.icon) })
         }
     }
 }

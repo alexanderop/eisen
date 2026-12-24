@@ -90,6 +90,12 @@ on destinations and tabs, and on Eisen's own actions (Finish, Do later, Add set,
 
 ## Food pictures
 
+When a card ranks foods, show each food’s picture beside its name, including the second and third
+results. Keep the same picture in the card preview, selected result and detail rows. For example,
+Top 5 foods shows five pictures on a full Today card, three on medium and one on simple.
+Use `FoodIconImage` for a fixed preview and `RowIcon` in lists so the name keeps its space on narrow
+screens with large text. The name is the accessible label. The picture is decorative.
+
 Packaged foods have two styles, picked in Settings → Food picture style. **Plain packs** is the default: one flat colour
 for the flavour, no text or logo, and the food always visible. Do not copy the colour or shape a brand is known for.
 **Original packs** shows the real packages. Build for Google Play with `-Pplay`, which leaves those pictures and the

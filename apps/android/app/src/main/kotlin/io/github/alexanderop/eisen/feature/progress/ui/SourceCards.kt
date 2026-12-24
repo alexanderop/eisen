@@ -10,10 +10,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.alexanderop.eisen.app.elm.GradedFood
 import io.github.alexanderop.eisen.app.elm.GradeInsight
 import io.github.alexanderop.eisen.app.elm.NutrientSources
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.food.ui.FoodIconImage
+import io.github.alexanderop.eisen.feature.food.ui.RowIcon
 import io.github.alexanderop.eisen.feature.food.ui.SourceRow
 import io.github.alexanderop.eisen.feature.food.ui.tint
 
@@ -65,7 +67,7 @@ internal fun GradeReading(insight: GradeInsight, columns: Int) {
             if (columns == 1) {
                 MacroBar(report.energy.values.map { it.toDouble() }, gradeColors)
                 Text(report.energy.entries.joinToString(" · ") { "${it.key} ${report.share(it.value)}" })
-                report.foods.firstOrNull { it.grade == "A" }?.let { TileNote("Most frequent A · ${it.frequency}") }
+                report.foods.firstOrNull { it.grade == "A" }?.let { GradeFoodNote(it, "Most frequent A · ${it.frequency}") }
             }
         }
     } else {
@@ -74,7 +76,15 @@ internal fun GradeReading(insight: GradeInsight, columns: Int) {
             FoodIconImage(first.icon, size = 36.dp)
             TileValue(first.name, third)
             TileNote(if (third) counted(first.days, "day") else "${first.days} of ${counted(report.days, "day")} logged")
-            if (columns == 1) for (other in insight.matches.drop(1).take(2)) TileNote(other.frequency)
+            if (columns == 1) for (other in insight.matches.drop(1).take(2)) GradeFoodNote(other)
         }
+    }
+}
+
+@Composable
+private fun GradeFoodNote(food: GradedFood, text: String = food.frequency) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        RowIcon(food.icon)
+        TileNote(text)
     }
 }
