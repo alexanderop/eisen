@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Exercise the agent commands in a disposable Git repository without Gradle or an SDK."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+for key in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY"):
+    os.environ.pop(key, None)
+
+
+def git(*args):
+    subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.com", *args], check=True)
+
+
+def verify(*args, expected=0, command="verify"):
+    result = subprocess.run([f"bin/{command}", *args], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if result.returncode != expected:
+        raise SystemExit(result.stdout + f"expected {expected}, got {result.returncode} for {args}")
+    return result.stdout
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    os.chdir(tmp)
+    git("init", "-q")
+    Path(".gitignore").write_text("/verify/\n/apps/android/app/build/\n")
+    Path("bin").mkdir()
+    for name in ("verify", "compile", "screen", "test"):
+        shutil.copy(root / "bin" / name, Path("bin") / name, follow_symlinks=False)
+    src = Path("apps/android/app/src")
+    main = src / "main/kotlin/io/github/alexanderop/eisen"
+    tests = src / "test/kotlin/io/github/alexanderop/eisen"
+    (tests / "screens").mkdir(parents=True)
+    (main / "feature/home/ui").mkdir(parents=True)
+    (main / "app/elm").mkdir(parents=True)
+    for name in ("FoodGradesTest", "screens/FoodGradesScreenTest", "TodayTest", "screens/TodayLayoutScreenTest"):
+        (tests / (name + ".kt")).touch()
+    wrapper = Path("apps/android/gradlew")
+    wrapper.write_text("""#!/bin/sh
+set -eu
+echo "$@"
+python3 - <<'LOCK'
+import fcntl
+with open("../../.git/eisen/check.lock", "a") as lock:
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        pass
+    else:
+        raise SystemExit("missing worktree report lock")
+LOCK
+dir=app/build/test-results/testDebugUnitTest
+mkdir -p "$dir"
+if [ -f fail ]; then exit 7; fi
+if [ -f broken ]; then
+    echo '<testsuite><testcase classname="a.FoodGradesTest" name="food"><failure message="new failure"/></testcase></testsuite>' > "$dir/TEST-a.xml"
+    exit 1
+fi
+echo '<testsuite><testcase classname="a.FoodGradesTest" name="food"/></testsuite>' > "$dir/TEST-a.xml"
+""")
+    wrapper.chmod(0o755)
+    git("add", ".")
+    git("commit", "-qm", "base")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    verify("--changed", expected=1)
+    assert "compileDebugKotlin" in verify(command="compile")
+    assert "FoodGradesScreenTest" not in verify("food", "--plan", command="test")
+    assert ".FoodGradesTest" not in verify("food", "--plan", command="screen")
+    assert "FoodGradesTest.example" in verify("--class", "FoodGradesTest.example", "--plan")
+    verify("--class", "BogusTest", expected=1)
+    (main / "app/elm/FoodGrades.kt").touch()
+    git("add", ".")
+    git("commit", "-qm", "grades")
+    (main / "feature/home/ui/Today.kt").touch()
+    git("add", str(main))
+    (tests / "NewTest.kt").touch()
+    plan = verify("--changed", "--plan")
+    assert all(name in plan for name in ("FoodGradesTest", "FoodGradesScreenTest", "TodayTest", "NewTest")), plan
+    verify("--changed")
+    report = Path("verify/focused.json")
+    assert json.loads(report.read_text())["logic"] == 1
+    assert not Path(".git/eisen/evidence").exists()
+    (main / "app/elm/Update.kt").touch()
+    assert "--tests" not in verify("--changed", "--plan")
+    (main / "app/elm/Update.kt").unlink()
+    (tests / "TodayTest.kt").unlink()
+    assert "--tests" not in verify("--changed", "--plan")
+    Path("apps/android/broken").touch()
+    assert "FAILED a.FoodGradesTest.food" in verify("--changed", expected=1)
+    assert "new failure" in json.loads(report.read_text())["failures"][0]
+    Path("apps/android/broken").unlink()
+    results = Path("apps/android/app/build/test-results/testDebugUnitTest/TEST-a.xml")
+    results.write_text('<testsuite><testcase><failure message="stale"/></testcase></testsuite>')
+    Path("apps/android/fail").touch()
+    assert "stale" not in verify("--changed", expected=7)
+    assert json.loads(report.read_text())["exit"] == 7
+
+print("test-verify: ok")
