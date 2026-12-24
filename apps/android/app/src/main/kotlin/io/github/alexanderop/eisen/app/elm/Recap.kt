@@ -113,13 +113,14 @@ data class Recap(
     }
 
     /** Keep a year legible on a single image. The full daily log stays in the file. */
-    val rows = days.groupBy { day ->
+    val groups = days.groupBy { day ->
         when (range.period) {
             RecapPeriod.WEEK -> day.date
             RecapPeriod.MONTH -> day.date.minusDays(day.date.dayOfWeek.value - 1L)
             RecapPeriod.YEAR -> day.date.withDayOfMonth(1)
         }
-    }.values.map { group ->
+    }.values.toList()
+    val rows = groups.map { group ->
         val first = group.first()
         val label = when (range.period) {
             RecapPeriod.WEEK -> first.label

@@ -323,7 +323,7 @@ eisenctl doctor && eisenctl cleanup
 Skyr and the oats from the plate; "Save as meal" makes them a meal under the name of the time of day (Breakfast, Lunch,
 Snack or Dinner, so the recipe matches any). Today is empty: "Copy yesterday" logs both, Undo takes them back, and the
 meal's chip logs both again with one tap. The meal is changed (the oats to 40 g, the Skyr out) and deleted; the log keeps
-its numbers. Progress shows the two days; the bar of yesterday opens it on the Food tab.
+its numbers. Summary shows this calendar week (on Monday go to the previous week for yesterday); the bar of yesterday opens it on the Food tab.
 
 ```sh
 eisenctl launch --state food
@@ -344,8 +344,9 @@ jq -e '(.meals[0].items | map([.name, .amount, .kcal]) == [["Oats, rolled", 40, 
 eisenctl tap "Breakfast|Lunch|Snack|Dinner" && eisenctl tap "Remove saved meal" && eisenctl tap "Tap again to delete" && eisenctl wait "Saved meals"
 jq -e '(.meals == []) and (.foodLog | map(.kcal) == [270, 303, 270, 303])' "$(eisenctl state 39-state)"
 eisenctl tap "Close" && eisenctl wait "1,827 kcal left" && eisenctl tab Progress && eisenctl tap "History" && eisenctl tap "Summary" && eisenctl wait "Week"
+if [ "$(date +%u)" = 1 ]; then eisenctl tap "Previous week"; fi
 for i in 1 2 3; do eisenctl visible "Avg kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Food" "Goal 2,400 kcal" "[A-Z][a-z]{2}, 573 kcal, 60 g protein" "Avg kcal" "573" "60 g" "0 of 7" && eisenctl small && eisenctl shot 40-week
+eisenctl visible "Food" "Goal 2,400 kcal" "[A-Z][a-z]{2}, 573 kcal, 60 g protein" "Avg kcal" "573" "60 g" "0 of [1-7]" && eisenctl small && eisenctl shot 40-week
 eisenctl tap "[A-Z][a-z]{2}, 573 kcal, 60 g protein" && eisenctl wait "Yesterday" && eisenctl has "1,827 kcal left" && eisenctl shot 41-bar-opens-day
 eisenctl doctor && eisenctl cleanup
 ```

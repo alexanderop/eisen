@@ -61,9 +61,9 @@ eisenctl tap "Close" && eisenctl wait "Cindy"
 jq -e '(.timerSessions[0] | .name == "Cindy" and .rounds == 14 and .seconds == 1200) and (.timerSessions[1] | .name == "AMRAP" and (.completed | not)) and (.history | length == 12) and .history[0].name == "Workout B"' "$(eisenctl state 02-state)"
 ```
 
-**History → Summary** (`history-progress`). Choose a calendar period to see training time, sessions, active days and new records. The current week also shows goals. Show breakdown lists sports, previous totals and personal bests. Body weight and Share recap remember the selected period. Under Recent trends, look for `Consistency` over the `Last 12 weeks` with a lit day per
+**History → Summary** (`history-progress`). Choose a calendar period to see training time, sessions, active days and new records. The current week also shows goals. Show breakdown lists sports, previous totals and personal bests. Body weight and Share recap remember the selected period. Look for `Consistency` in the selected period with a lit day per
 workout or session (described like `<day>: Fran, 7:42` and `<day>: Workout A, 47 min`),
-`This week`, `Weeks in a row` and `Per week`. Open **Strength** and check Bench Press, up 10 kg from
+`Active weeks`, `Weeks in a row` and `Per week`. Open **Strength** and check Bench Press, up 10 kg from
 80 to 90 kg. Tap it for its individual chart, sets and best. Below the exercise list, `All lifts`
 shows several lifts together.
 
@@ -71,11 +71,9 @@ shows several lifts together.
 eisenctl tap "Summary" && eisenctl wait "Weekly goals" && eisenctl shot 02a-week
 eisenctl tap "Year" && eisenctl wait "Time trained" && eisenctl visible "Sessions" "Active days" "New records" && eisenctl shot 02b-year
 eisenctl tap "Show breakdown" && eisenctl wait "Training mix" && eisenctl shot 02c-details
-eisenctl tap "Hide breakdown" && eisenctl tap "Week"
-eisenctl wait "Weekly goals"
-# This week's card grows when the shifted fixture includes workouts this week. Keep the calendar in view.
+eisenctl tap "Hide breakdown" && eisenctl wait "Time trained"
 for i in 1 2 3 4 5; do eisenctl visible "Weeks in a row" 2> /dev/null && break; eisenctl adb shell input swipe 540 1700 540 1250 650; done
-eisenctl has "Last 12 weeks" ".*: Fran, 7:42" ".*: Boxing, 23:00" ".*: Workout A, 47 min" "Weeks in a row" && eisenctl shot 03-progress
+eisenctl has "Active weeks" "Weeks in a row" "Per week" && eisenctl shot 03-progress
 eisenctl tap "Strength" && eisenctl wait "Active lifts" && eisenctl visible "4 weeks" "8 weeks" && eisenctl shot 03-active
 eisenctl tap "Hide lifts" && eisenctl wait "Exercises" && eisenctl visible "Bench Press" "80 kg → 90 kg" && eisenctl shot 03-strength
 eisenctl tap "Bench Press" && eisenctl wait "Bench Press over time" && eisenctl has "80 kg → 90 kg  ·  \+10 kg" "5 5 5 5 5" "Best ever" && eisenctl shot 03-bench

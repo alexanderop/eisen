@@ -136,7 +136,8 @@ wait "Settings"
 tab Progress
 tap "History"
 tap "Summary"
-wait "Finish your first workout and your progress shows up here."
+wait "Previous week"
+has "Week" "Month" "Year"
 shot 10-progress
 
 # The Body tab starts the trend from the first measurement.

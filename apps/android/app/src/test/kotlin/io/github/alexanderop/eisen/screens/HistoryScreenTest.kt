@@ -124,7 +124,9 @@ class HistoryScreenTest {
     @Test fun `Progress shows the training calendar and the charts`() {
         screen.tab("Progress")
         screen.tap("Summary")
-        screen.has("Consistency", "Last 12 weeks", "Weeks in a row", "Training log")
+        screen.gone("Last 7 days", "Last 12 weeks", "Training time", "Consistency")
+        screen.tap("Month")
+        screen.has("Consistency", "November 2026", "Training log", "Training time", "Active weeks")
         screen.has(Regex(".*: Fran, 7:42"), Regex(".*: Boxing, 23:00"), Regex(".*: Workout A, 47 min"))
     }
 
@@ -269,8 +271,21 @@ class HistoryScreenTest {
         tab("Progress")
         tap("Summary")
         tap("Month")
-        has("November 2026")
+        has("November 2026", "Avg kcal", "1,366", "123 g", "0 of 25", "Weekly averages per logged day")
+        gone("Last 7 days")
+        tap("Previous month")
+        has("October 2026", "No entries in this period.")
+        gone("Avg kcal")
+        tap("Next month")
         has(Regex(".* kcal · .* protein / logged day .*"))
+        tap("Year")
+        has("Monthly averages per logged day", "0 of 329", "1,366")
+        tap("Nov, 1,366 kcal, 123 g protein")
+        has("Goal 2,400 kcal", "05, 1,366 kcal, 123 g protein")
+        tap("Nov, 1,366 kcal, 123 g protein")
+        gone("05, 1,366 kcal, 123 g protein")
+        tap("Week")
+        gone("Avg kcal", "Monthly averages per logged day")
     }
 
     private fun sharedFile(mime: String, name: String): Uri {

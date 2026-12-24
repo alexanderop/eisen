@@ -468,7 +468,7 @@ class FoodScreenTest {
         screen.has("1,827 kcal left")
         screen.tab("Progress")
         screen.tap("Summary")
-        screen.has("Last 7 days", "Food", "Goal 2,400 kcal", "Tue, 573 kcal, 60 g protein", "Avg kcal", "573", "60 g", "0 of 7")
+        screen.has("Nov 23 – Nov 25, 2026", "Food", "Goal 2,400 kcal", "Tue, 573 kcal, 60 g protein", "Avg kcal", "573", "60 g", "0 of 3")
         screen.tap("Tue, 573 kcal, 60 g protein")
         screen.has("Yesterday", "1,827 kcal left")
     }

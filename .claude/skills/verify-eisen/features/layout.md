@@ -81,7 +81,7 @@ eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisen
 eisenctl tap "WODs" && eisenctl tap "New WOD" && eisenctl wait "Name your WOD" && eisenctl visible "Name your WOD" "For Time" "AMRAP" "EMOM" "Tabata" && eisenctl small && eisenctl shot 17-wod-builder
 eisenctl back && eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl visible "History" "Strength" "Body" "Medals" "Progress" && eisenctl small && eisenctl shot 18-history
 eisenctl tap "Summary" && eisenctl wait "Week" && for i in 1 2 3; do eisenctl has "Avg kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Food" "Last 7 days" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 18b-progress-food && eisenctl scroll up && eisenctl tap "Training log"
+eisenctl visible "Food" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 18b-progress-food && eisenctl scroll up && eisenctl tap "Training log"
 eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Personalise Today" && eisenctl visible "Back" "Settings" "Personalise Today" "Today layout" && eisenctl small && eisenctl shot 19-settings
 for i in 1 2 3; do eisenctl visible "Weights" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Weights" && eisenctl wait "Bar weight" && eisenctl visible "Back" "Weights" "Unit" "Bar weight" && eisenctl small && eisenctl shot 19b-weights
@@ -133,7 +133,7 @@ eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisen
 eisenctl tap "WODs" && eisenctl tap "New WOD" && eisenctl wait "Name your WOD" && eisenctl visible "Name your WOD" "For Time" "AMRAP" "EMOM" "Tabata" && eisenctl small && eisenctl shot 27-wod-builder
 eisenctl back && eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl visible "History" "Strength" "Body" "Medals" "Progress" && eisenctl small && eisenctl shot 28-history
 eisenctl tap "Summary" && eisenctl wait "Week" && for i in 1 2 3; do eisenctl has "Avg kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Food" "Last 7 days" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 28b-progress-food && eisenctl scroll up && eisenctl tap "Training log"
+eisenctl visible "Food" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 28b-progress-food && eisenctl scroll up && eisenctl tap "Training log"
 eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Personalise Today" && eisenctl visible "Back" "Settings" "Personalise Today" "Today layout" && eisenctl small && eisenctl shot 29-settings
 for i in 1 2 3; do eisenctl visible "Weights" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Weights" && eisenctl wait "Bar weight" && eisenctl visible "Back" "Weights" "Unit" "Bar weight" && eisenctl small && eisenctl shot 29b-weights
@@ -185,7 +185,7 @@ eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisen
 eisenctl tap "WODs" && eisenctl tap "New WOD" && eisenctl wait "Name your WOD" && eisenctl visible "Name your WOD" "For Time" "AMRAP" "EMOM" "Tabata" && eisenctl small && eisenctl shot 37-wod-builder
 eisenctl back && eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl visible "History" "Strength" "Body" "Medals" "Progress" && eisenctl small && eisenctl shot 38-history
 eisenctl tap "Summary" && eisenctl wait "Week" && for i in 1 2 3; do eisenctl has "Avg kcal" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "Food" "Last 7 days" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 38b-progress-food && eisenctl scroll up && eisenctl tap "Training log"
+eisenctl visible "Food" "[A-Z][a-z]{2}, 105 kcal, 1 g protein" "Avg kcal" "105" && eisenctl small && eisenctl shot 38b-progress-food && eisenctl scroll up && eisenctl tap "Training log"
 eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Personalise Today" && eisenctl visible "Back" "Settings" "Personalise Today" "Today layout" && eisenctl small && eisenctl shot 39-settings
 for i in 1 2 3; do eisenctl visible "Weights" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Weights" && eisenctl wait "Bar weight" && eisenctl visible "Back" "Weights" "Unit" "Bar weight" && eisenctl small && eisenctl shot 39b-weights

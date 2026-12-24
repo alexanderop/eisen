@@ -226,7 +226,7 @@ const val FOOD_WEEK_DAYS = 7
 data class WeekDay(val day: String, val name: String, val kcal: Int, val protein: Double, val logged: Boolean, val goal: Int? = null)
 
 /**
- * The last [FOOD_WEEK_DAYS] days of food for Progress, oldest first. The averages count only the days with something
+ * Food in the selected range, oldest first. The averages count only the days with something
  * logged (a day not logged is not a day of nothing eaten); null when none was. [proteinDays] is how many of them reached
  * the protein goal, null without one.
  */
@@ -239,7 +239,7 @@ data class FoodWeek(
     val loggedDays: Int,
 )
 
-/** The week of food as of [Model.now], or null when nothing was ever logged: then Progress shows no Food section. */
+/** The week of food as of [Model.now], or null when nothing was ever logged. */
 fun foodWeek(model: Model): FoodWeek? {
     val log = model.state.foodLog
     if (log.isEmpty()) return null
@@ -250,12 +250,36 @@ fun foodWeek(model: Model): FoodWeek? {
         val totals = totalsOf(entries)
         WeekDay(date, weekdayName(date), totals.kcal, totals.protein, entries.isNotEmpty(), goalOfDay(model.state, date).first)
     }
+    return foodStats(model.state, days)
+}
+
+fun recapFood(state: AppState, report: Recap): FoodWeek = foodStats(state, report.days.map { day ->
+    val date = day.date.toString()
+    WeekDay(date, weekdayName(date), day.kcal ?: 0, day.protein ?: 0.0, day.kcal != null, goalOfDay(state, date).first)
+})
+
+data class FoodGroup(val average: WeekDay, val days: List<WeekDay>)
+
+fun foodGroups(week: FoodWeek, report: Recap): List<FoodGroup> {
+    val byDate = week.days.associateBy { it.day }
+    val groups = report.groups.map { group -> group.map { byDate.getValue(it.date.toString()) } }
+    return groups.mapIndexed { i, days ->
+        val logged = days.filter { it.logged }
+        val name = if (report.range.period == RecapPeriod.YEAR) report.rows[i].label.take(3)
+            else report.rows[i].label.substringAfter(" ")
+        val average = WeekDay(days.first().day, name, if (logged.isEmpty()) 0 else roundKcal(logged.map { it.kcal }.average()),
+            if (logged.isEmpty()) 0.0 else logged.map { it.protein }.average(), logged.isNotEmpty())
+        FoodGroup(average, days)
+    }
+}
+
+private fun foodStats(state: AppState, days: List<WeekDay>): FoodWeek {
     val logged = days.filter { it.logged }
-    val goal = model.state.foodGoal
+    val goal = state.foodGoal
     return FoodWeek(
         days = days,
         goalKcal = goal.kcal,
-        averageKcal = logged.takeIf { it.isNotEmpty() }?.let { roundKcal(it.sumOf { day -> day.kcal }.toDouble() / it.size) },
+        averageKcal = logged.takeIf { it.isNotEmpty() }?.let { roundKcal(it.sumOf { day -> day.kcal.toLong() }.toDouble() / it.size) },
         averageProtein = logged.takeIf { it.isNotEmpty() }?.let { roundKcal(it.sumOf { day -> day.protein } / it.size) },
         proteinDays = goal.protein?.let { target -> logged.count { proteinMet(it.protein, target) } },
         loggedDays = logged.size,

@@ -1,8 +1,5 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
-import androidx.compose.ui.graphics.vector.ImageVector
-import io.github.alexanderop.eisen.core.ui.LeadingIcon
-import io.github.alexanderop.eisen.core.ui.Icons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -29,33 +27,29 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.alexanderop.eisen.app.elm.FOOD_WEEK_DAYS
 import io.github.alexanderop.eisen.app.elm.FoodWeek
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Recap
 import io.github.alexanderop.eisen.app.elm.TargetCard
-import io.github.alexanderop.eisen.app.elm.foodWeek
+import io.github.alexanderop.eisen.app.elm.recapFood
 import io.github.alexanderop.eisen.app.elm.today
-import io.github.alexanderop.eisen.app.elm.trainingSeconds
-import io.github.alexanderop.eisen.app.elm.trainingTimes
-import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.EisenColors
+import io.github.alexanderop.eisen.core.ui.Icons
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.feature.progress.calendarWeeks
-import io.github.alexanderop.eisen.feature.progress.weekStreak
+import java.time.temporal.ChronoUnit
 import java.util.Locale
-
-private const val WEEKS = 12
 
 internal val Gutter = Modifier.padding(horizontal = 16.dp)
 
-/** Training summary and recent trends inside History. */
+/** Selected calendar period inside History. */
 @Composable
 fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @Composable () -> Unit) {
     val state = model.state
-    val now = remember(state, today(model), model.zone) { model.now }
+    val range = report.range
 
     Column(
         Modifier
@@ -64,28 +58,20 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker:
             .padding(top = 4.dp, bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        val week = foodWeek(model.copy(now = now))
         val trained = state.history.isNotEmpty() || state.timerSessions.isNotEmpty() || state.activitySessions.isNotEmpty()
-        if (trained || state.weights.isNotEmpty() || state.foodLog.isNotEmpty()) {
-            PeriodOverview(model, report, picker)
-            Text("Recent trends", Gutter.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        }
-        if (!trained) {
+        if (!trained && state.weights.isEmpty() && state.foodLog.isEmpty()) {
             Section(Gutter) {
                 Text("Finish your first workout and your progress shows up here.", color = EisenColors.MutedForeground)
             }
-            week?.let { FoodSection(it, dispatch) }
             return@Column
         }
-
-        // A day with an interval timer is a training day. Volume and records stay with the workouts.
-        Consistency(state, now, model.zone)
-        val times = remember(state.history, state.timerSessions, state.activitySessions, now) { trainingSeconds(state, now) }
-        if (times.isNotEmpty()) {
+        PeriodOverview(model, report, picker)
+        if (report.sessions > 0) Consistency(model, report)
+        if (report.seconds > 0) {
             Section(Gutter) {
-                SectionHead("Training time", "Last 7 days")
-                Text(trainingTime(times.values.sum()), style = MaterialTheme.typography.headlineMedium)
-                times.entries.sortedByDescending { it.value }.forEach { (sport, seconds) ->
+                PeriodHead("Training time", range.title)
+                Text(trainingTime(report.seconds), style = MaterialTheme.typography.headlineMedium)
+                report.sports.filter { it.second > 0 }.forEach { (sport, seconds) ->
                     Row(Modifier.fillMaxWidth()) {
                         Text(sport, Modifier.weight(1f))
                         Text(trainingTime(seconds), color = EisenColors.Primary)
@@ -93,7 +79,10 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker:
                 }
             }
         }
-        week?.let { FoodSection(it, dispatch) }
+        if (report.food != null) {
+            val food = remember(state, report) { recapFood(state, report) }
+            FoodSection(food, report, dispatch)
+        }
     }
 }
 
@@ -104,43 +93,45 @@ private fun trainingTime(seconds: Long): String = when {
 }
 
 @Composable
-private fun Consistency(state: AppState, now: Long, zone: java.time.ZoneId) {
-    val history = state.history
-    val timers = state.timerSessions
-    val activities = state.activitySessions
-    val weeks = remember(history, timers, activities, now, zone) {
-        calendarWeeks(history, now, WEEKS, zone, timers = timers, activities = activities)
+private fun Consistency(model: Model, report: Recap) {
+    val state = model.state
+    val range = report.range
+    val weeks = remember(state, range, model.zone, today(model)) {
+        val count = ChronoUnit.WEEKS.between(range.start.minusDays(range.start.dayOfWeek.value - 1L), range.end).toInt() + 1
+        val end = range.end.plusDays(1).atStartOfDay(model.zone).toInstant().toEpochMilli() - 1
+        val cutoff = minOf(model.now, end)
+        calendarWeeks(state.history.filter { it.startedAt <= cutoff }, cutoff, count, model.zone,
+            timers = state.timerSessions.filter { it.startedAt <= cutoff },
+            activities = state.activitySessions.filter { it.loggedAt <= cutoff })
     }
-    val counts = weeks.map { week -> week.sumOf { it.workouts.size + it.timers.size + it.activities.size } }
-    val firstTrained = counts.indexOfFirst { it > 0 }
-    val streak = remember(history, timers, activities, now, zone) { weekStreak(trainingTimes(state), now, zone) }
-    // Weeks before the first workout do not pull the average down.
-    val perWeek = if (firstTrained == -1) 0.0 else counts.sum().toDouble() / (counts.size - firstTrained)
-
+    val counts = report.days.groupBy { it.date.minusDays(it.date.dayOfWeek.value - 1L) }
+        .values.map { week -> week.sumOf { it.sessions } }
+    // Give the current, unfinished week time to continue a streak.
+    val pending = range.end.toString() == today(model) && counts.last() == 0
+    val streak = (if (pending) counts.dropLast(1) else counts).takeLastWhile { it > 0 }.size
     Section(Gutter) {
-        SectionHead("Consistency", "Last $WEEKS weeks")
-        TrainingCalendar(weeks)
+        PeriodHead("Consistency", range.title)
+        TrainingCalendar(weeks, range.start..range.end, today(model))
         Stats(
             listOf(
-                Stat("This week", counts.last().toString()),
+                Stat("Active weeks", counts.count { it > 0 }.toString()),
                 Stat("Weeks in a row", streak.toString(), icon = Icons.Streak.takeIf { streak > 0 }),
-                Stat("Per week", String.format(Locale.ROOT, "%.1f", perWeek)),
+                Stat("Per week", String.format(Locale.ROOT, "%.1f", counts.average())),
             ),
         )
     }
 }
 
-/** The last seven days of food: bars against the goal, the averages over the days logged, the days the protein goal was reached. */
 @Composable
-private fun FoodSection(week: FoodWeek, dispatch: (Msg) -> Unit) {
+private fun FoodSection(week: FoodWeek, report: Recap, dispatch: (Msg) -> Unit) {
     Section(Gutter) {
-        SectionHead("Food", "Last $FOOD_WEEK_DAYS days")
-        FoodWeekBars(week) { day -> dispatch(Msg.Food.OpenDay(day)) }
+        PeriodHead("Food", report.range.title)
+        FoodWeekBars(week, report) { day -> dispatch(Msg.Food.OpenDay(day)) }
         Stats(
             listOf(
                 Stat("Avg kcal", week.averageKcal?.let { "%,d".format(Locale.US, it) } ?: "–", "per day logged"),
                 Stat("Avg protein", week.averageProtein?.let { "$it g" } ?: "–", "per day logged"),
-                Stat("Protein goal", week.proteinDays?.let { "$it of $FOOD_WEEK_DAYS" } ?: "–", if (week.proteinDays == null) "none set" else "days reached"),
+                Stat("Protein goal", week.proteinDays?.let { "$it of ${week.days.size}" } ?: "–", if (week.proteinDays == null) "none set" else "days reached"),
             ),
         )
     }
@@ -150,6 +141,14 @@ private fun FoodSection(week: FoodWeek, dispatch: (Msg) -> Unit) {
 internal fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     EisenCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), content = content)
+    }
+}
+
+@Composable
+private fun PeriodHead(title: String, dates: String) {
+    FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(title, Modifier.padding(end = 12.dp).semantics { heading() }, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(dates, color = EisenColors.MutedForeground, fontSize = 15.sp)
     }
 }
 

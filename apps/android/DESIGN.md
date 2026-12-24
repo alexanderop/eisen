@@ -109,6 +109,11 @@ Exercise real paths in NavigationScreenTest and the feature screen tests. Run bi
 ## Reading a progress card
 
 In Progress → Your stats, tap the row for detail or its pin to change Today.
+History → Summary uses the same calendar dates for the overview, consistency, training time and food.
+Current periods stop today. [Food bars](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/FoodWeekChart.kt)
+show days for Week, weekly averages for Month and monthly averages for Year. Averages include only
+logged days. Tap a group to reveal its days, tap again to collapse it or tap a day to open the diary.
+
 Give the result a unit and a period even when large text hides the miniature chart.
 Today uses the number of cards that fit on the row after wrapping. One card shows
 the main result, comparison and supporting detail. Two keep the result and a short
