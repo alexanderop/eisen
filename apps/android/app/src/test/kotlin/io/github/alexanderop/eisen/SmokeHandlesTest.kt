@@ -74,9 +74,10 @@ class SmokeHandlesTest {
     }
 
     @Test fun `a renamed button is caught, and a nearly empty string matches nothing`() {
-        // The miss of b67b8a9: the app says "+ Add food".
+        // The plus is now a decorative icon beside the label.
         assertTrue(!known("""\+ Add"""))
-        assertTrue(known("""\+ Add food"""))
+        assertTrue(!known("""\+ Add food"""))
+        assertTrue(known("Add food"))
         assertTrue(!known("Frobnicate"))
     }
 }

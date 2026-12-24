@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithTag
 import android.content.ClipboardManager
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextReplacement
@@ -45,7 +47,7 @@ class FoodScreenTest {
 
     @Test fun `a four ingredient porridge stays one row until opened`() = with(screen) {
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("Search foods")
         type("oats")
         tap("Put Oats, rolled on the plate")
@@ -84,7 +86,7 @@ class FoodScreenTest {
 
     @Test fun diaryChoicesSurviveRestartWithoutChangingSavedMeals() = with(screen) {
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("Put Banana on the plate")
         tap("Put Oats, rolled on the plate")
         tap("Log 2 foods · 408 kcal")
@@ -119,7 +121,7 @@ class FoodScreenTest {
 
     @Test fun discoverySharesUndoAndOnlyAppearsForNewFoods() = with(screen) {
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("Put Banana on the plate")
         tap("Put Oats, rolled on the plate")
         gone("2 new foods")
@@ -127,13 +129,13 @@ class FoodScreenTest {
         has("2 new foods", "2 different foods so far", "Logged 2 foods")
         tap("Undo")
         assertTrue(persistedState().foodLog.isEmpty())
-        tap("+ Add food")
+        tap("Add food")
         tap("Put Banana on the plate")
         tap("Log 1 food · 105 kcal")
         has("First time · Food #1", "Undo")
         app.restart()
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("Put Banana on the plate")
         tap("Log 1 food · 105 kcal")
         has("Logged 1 food", "Undo")
@@ -142,15 +144,15 @@ class FoodScreenTest {
 
     @Test fun `one food in two taps, and a typed barcode the phone knows onto the plate`() {
         screen.has("Settings")
-        screen.has("FOOD TODAY", "2,400 kcal left", "0 / 2,400 kcal", "Protein 0 / 160 g, carbs 0 g, fat 0 g", "Scan", "+ Add food")
-        screen.tap("+ Add food")
+        screen.has("FOOD TODAY", "2,400 kcal left", "0 / 2,400 kcal", "Protein 0 / 160 g, carbs 0 g, fat 0 g", "Scan", "Add food")
+        screen.tap("Add food")
         screen.has("COMMON FOODS", "Add food", "Search foods", "Scan barcode", "Banana")
         screen.tap("Put Banana on the plate")
         screen.has("Log 1 food · 105 kcal", "Take Banana off the plate")
         screen.tap("Log 1 food · 105 kcal")
         screen.has("Logged 1 food", "2,295 kcal left", "Banana, 118 g, 105 kcal")
 
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Type a barcode")
         barcode("4056489000006")
         screen.has("Skyr Natur is on the plate, 1 food now. Type the next barcode, or close this.")
@@ -173,7 +175,7 @@ class FoodScreenTest {
         app.answers("product/4260999999990", "product/3017620422003")
         screen.tab("Food")
         screen.has("2,400 kcal left")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Type a barcode")
         barcode("4056489000006")
         screen.has(Regex("Skyr Natur is on the plate, 1 food now.*"))
@@ -215,7 +217,7 @@ class FoodScreenTest {
 
     @Test fun `the plate is kept when the add screen is left, and across a restart`() {
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Put Banana on the plate")
         screen.has("Log 1 food · 105 kcal")
         screen.tap("Back")
@@ -305,7 +307,7 @@ class FoodScreenTest {
     private fun openSkyrFromSearch() {
         app.answers("search/skyr", "product/4337185761638")
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Search foods")
         screen.type("skyr")
         screen.has("Skyr Natur")
@@ -323,7 +325,7 @@ class FoodScreenTest {
             "additives_n":0,"nova_group":1,"nutriments":{"sugars_100g":4,"saturated-fat_100g":0.2,"salt_100g":0.1}}}
         """.trimIndent())
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Search foods")
         screen.type("skyr")
         screen.tap("Skyr Natur")
@@ -359,7 +361,7 @@ class FoodScreenTest {
 
     private fun openSavedSkyr() {
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Search foods")
         screen.type("skyr")
         screen.tap("Skyr Natur")
@@ -409,7 +411,7 @@ class FoodScreenTest {
         screen.tap("Show week")
         screen.tap("Tue 24")
         screen.has("Yesterday")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Type a barcode")
         barcode("4056489000006")
         screen.has(Regex("Skyr Natur is on the plate.*"))
@@ -448,6 +450,7 @@ class FoodScreenTest {
         screen.has("Log 573 kcal", "Schedule meal…", "Remove saved meal")
         screen.tap("Edit meal")
         screen.has("Change meal")
+        screen.onAllNodesWithTag("food-picture:OATS", useUnmergedTree = true).onFirst().assertExists()
         screen.tap("amount of Oats, rolled 80 g")
         screen.type("40")
         screen.has("152 kcal · 5 g protein")
@@ -476,7 +479,7 @@ class FoodScreenTest {
     @Test fun `the diary and the picker respect the phone clock and keep PM when saved`() = with(screen) {
         android.provider.Settings.System.putString(activity.contentResolver, android.provider.Settings.System.TIME_12_24, "12")
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("Put Banana on the plate")
         tap("Log 1 food · 105 kcal")
         tap(Regex("Change time for Banana, 10:00.*AM"))
@@ -491,7 +494,7 @@ class FoodScreenTest {
 
     @Test fun `diary clock changes only the time and can move a whole group`() = with(screen) {
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("Put Banana on the plate")
         tap("Log 1 food · 105 kcal")
         val before = saved("foodLog")
@@ -503,7 +506,7 @@ class FoodScreenTest {
         pickTime("10:00", "7", "00")
         tap("Save time")
         has("Change time for Banana, 07:00")
-        tap("+ Add food")
+        tap("Add food")
         tap("Put Banana on the plate")
         tap("Log 1 food · 105 kcal")
         tap("Change time for Banana, 10:00")
@@ -522,14 +525,14 @@ class FoodScreenTest {
 
     @Test fun `two foods eaten apart become a meal - a long press, a tap, Save as meal`() {
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 1 food · 105 kcal")
         // The banana was eaten at 7, on its own: a group of the timeline of one.
         screen.tap("Banana, 118 g, 105 kcal")
         screen.pickTime("10:00", "7", "00")
         screen.tap("Save changes")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Type a barcode")
         barcode("4056489000006")
         screen.tap("Close")
@@ -546,7 +549,7 @@ class FoodScreenTest {
         screen.gone("Scan", "Schedule meal…")
         // Back ends picking, and stays on the day.
         screen.back()
-        screen.has("Scan", "+ Add food")
+        screen.has("Scan", "Add food")
         screen.gone("1 picked")
 
         // A tap picks across the groups of the timeline: the banana of 7 and the skyr of 10.
@@ -667,7 +670,7 @@ class FoodScreenTest {
         activityRule.scenario.recreate()
 
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("Search foods")
         type("skyr")
         tap("Put Skyr Natur on the plate")
@@ -694,7 +697,7 @@ class FoodScreenTest {
 
     @Test fun `a handwritten cheese and the two Bergader packs have different pictures`() = with(screen) {
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("New food")
         tap("Name")
         type("Skyr käse")
@@ -709,7 +712,7 @@ class FoodScreenTest {
     @Test fun `pictures - a category's, a name's, and one chosen that stays after a restart`() {
         app.answers("product/4311501065525")
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Type a barcode")
         barcode("4311501065525")
         screen.await(Regex("Milch is on the plate, 1 food now.*"))
@@ -765,7 +768,7 @@ class FoodScreenTest {
     @Test fun `the photo of a label - its way in from the add screen and a new food, and the credit`() {
         // The photo itself (the picker, ML Kit reading it) is the journey's: Robolectric has neither.
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.has("Type a barcode", "Nutrition label", "New food")
         screen.tap("Nutrition label")
         screen.has("Photo of the label", "Take a photo", "Choose a photo", "Close")
@@ -792,7 +795,7 @@ class FoodScreenTest {
         screen.tap("Manage")
         screen.tap("Copy day as Markdown")
         screen.has("Nothing is logged on this day.")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Put Oats, rolled on the plate")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 2 foods · 408 kcal")
@@ -819,7 +822,7 @@ class FoodScreenTest {
     @Test @Fixture("food-history") fun `usual at this time, a breakfast of usual foods in five taps, the timeline and an entry's time`() {
         screen.tab("Food")
         screen.has("2,400 kcal left")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.has("USUAL AT THIS TIME", "RECENT")
         // At 10:00 the food nearest the time of day is the Skyr of 10:30.
         val shown = screen.texts()
@@ -997,6 +1000,10 @@ class FoodScreenTest {
         screen.tap("Change weight goal")
         screen.has("goal weight 80 kg", "Tue, Mar 16, 2027", "Remove weight goal")
         screen.tap("Remove weight goal")
+        screen.tap("Cancel")
+        screen.has("Remove weight goal")
+        screen.tap("Remove weight goal")
+        screen.tap("Save removal")
         screen.gone("Weight to reach")
         screen.has("Set a weight goal", "Pick a weight and a day to reach it by, and follow how far you are.")
         assertEquals(kotlinx.serialization.json.JsonNull, saved("weightGoal.target"))

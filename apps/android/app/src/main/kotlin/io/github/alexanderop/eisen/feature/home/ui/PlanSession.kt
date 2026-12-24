@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -92,12 +94,14 @@ private fun LiftDraft(model: Model, routine: Routine, update: (Routine) -> Unit)
     val matches = exercises(model).filter { exercise ->
         exercise.name.contains(search.trim(), ignoreCase = true) && slots.none { it.exerciseId == exercise.id }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        matches.take(if (search.isBlank()) 4 else matches.size).forEach { exercise ->
-            FilledTonalButton(onClick = {
-                update(routine.copy(slots = slots + defaultSlot(exercise)))
-                search = ""
-            }) { Text("+ ${exercise.name}") }
+    for (exercise in matches.take(if (search.isBlank()) 4 else matches.size)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClickLabel = "Add ${exercise.name}") {
+            update(routine.copy(slots = slots + defaultSlot(exercise)))
+            search = ""
+        }, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            ExerciseTile(exercise.image, exercise.name)
+            Text(exercise.name, Modifier.weight(1f))
+            Icon(Icons.Plus, null)
         }
     }
 }
@@ -105,6 +109,17 @@ private fun LiftDraft(model: Model, routine: Routine, update: (Routine) -> Unit)
 @Composable
 private fun ActivityBlocks(model: Model, session: ActivityRoutine, update: (ActivityRoutine) -> Unit, fit: (Int) -> Unit) {
     val blocks = session.blocks
+    var removed by remember { mutableStateOf<Pair<Int, ActivityBlock>?>(null) }
+    var reordering by remember { mutableStateOf(false) }
+    removed?.let { (at, block) ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("${block.sport} removed", Modifier.weight(1f))
+            TextButton(onClick = {
+                update(session.copy(blocks = blocks.toMutableList().apply { add(at.coerceAtMost(size), block) }))
+                removed = null
+            }) { Text("Undo") }
+        }
+    }
     if (blocks.isNotEmpty()) {
         Text("${session.minutes} min total", style = MaterialTheme.typography.titleLarge)
         if (blocks.none { it.tabata != null }) {
@@ -115,13 +130,23 @@ private fun ActivityBlocks(model: Model, session: ActivityRoutine, update: (Acti
             }
         }
     }
+    if (blocks.size > 1) ReorderActivities(reordering) { reordering = !reordering }
     blocks.forEachIndexed { index, block ->
+        if (reordering && blocks.size > 1) {
+            ReorderRow("${block.sport} · ${activityDuration(block.durationSeconds)}", index, blocks.size) { from, to ->
+                update(session.copy(blocks = blocks.toMutableList().apply { add(to, removeAt(from)) }))
+            }
+            return@forEachIndexed
+        }
         EisenCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(sportIcon(block.sport), null, tint = EisenColors.Primary)
                     Text(block.sport, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                    TextButton(onClick = { update(session.copy(blocks = blocks.filterIndexed { i, _ -> i != index })) }) { Text("Remove") }
+                    ActionIcon(Icons.Trash, "Remove ${block.sport}", tint = EisenColors.Destructive, onClick = {
+                        removed = index to block
+                        update(session.copy(blocks = blocks.filterIndexed { i, _ -> i != index }))
+                    })
                 }
                 val timer = block.tabata
                 if (timer != null) Text(timer.summary())

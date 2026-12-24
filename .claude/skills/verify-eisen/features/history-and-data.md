@@ -16,7 +16,7 @@ and leave Health Connect records alone. A second restore or an erase also cancel
 - `Strength` compares the first and latest completed lifts, total reps or longest holds. Tap an exercise for its chart.
 - A strength goal: an exercise with a weight on it takes a weight to lift by a day (`Set a goal` under its chart: `Bench
   Press goal` with the number, described `goal weight 100 kg`, the day from the system's `Select date`, `Save goal`,
-  `Remove goal`). Progress is how far the best workout with every rep done came from the best of the day the goal was
+  `Remove goal` then `Save removal` or `Cancel`). Progress is how far the best workout with every rep done came from the best of the day the goal was
   chosen; a heavier weight with a missed rep does not count. The card is described `Goal Bench Press 100 kg by Mar 16,
   2027, 0% of the way, From 90 kg, best 90 kg, 10 kg to go, 111 days left, Takes +0.6 kg a week, On pace`, the list shows
   `Goal 100 kg by Mar 16, 2027 · 0%` under the exercise. The screen test `a weight to lift by a day in an exercise, ...`

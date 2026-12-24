@@ -176,7 +176,7 @@ internal fun StepGoalSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> U
     val total = input.toIntOrNull()?.takeIf { it in 1..MAX_DAILY_STEPS }
     CardSheet("Daily step goal", "Save goal", { dispatch(Msg.Steps.Goal(total)); close() }, close, enabled = total != null) {
         StepField("Steps per day", input, { input = it })
-        if (goal != null) TextButton(onClick = { dispatch(Msg.Steps.Goal(null)); close() }) { Text("Remove goal") }
+        if (goal != null) RemoveGoal("Remove goal", "daily step goal") { dispatch(Msg.Steps.Goal(null)); close() }
     }
 }
 

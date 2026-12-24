@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.compose.ui.platform.testTag
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -77,7 +78,7 @@ internal fun drawableOf(art: MealArt): Int = when (art) {
 internal fun MealPicture(look: MealLook, size: Dp? = rowIconSize()) {
     if (size == null) return
     val resource = look.art?.let { drawableOf(it) } ?: drawableOf(look.fallback, LocalFoodPictures.current)
-    Image(painterResource(resource), null, Modifier.size(size))
+    Image(painterResource(resource), null, Modifier.size(size).testTag("meal-picture:${look.art?.key ?: look.fallback}"))
 }
 
 @Composable

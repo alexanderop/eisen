@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.app.elm.mealItemIcon
 import io.github.alexanderop.eisen.app.elm.mealLook
 import io.github.alexanderop.eisen.app.elm.afterMeal
 import io.github.alexanderop.eisen.feature.food.mealItemOf
@@ -254,7 +255,8 @@ private fun EditMealSheet(model: Model, meal: Meal, sheet: MealSheet.Edit, dispa
         sheet.rows.forEachIndexed { index, row ->
             val item = items[index]
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RowIcon(mealItemIcon(model, item))
                     Column(Modifier.weight(1f)) {
                         Text(item.name, fontWeight = FontWeight.SemiBold)
                         Text("${kcalText(item.kcal)} kcal · ${gramsText(item.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)

@@ -39,7 +39,7 @@ visual noise in [Linear’s interface redesign](https://linear.app/changelog/202
 
 Keep meaningful colors for actual warnings, destructive actions and data where the color
 identifies something, such as a plate denomination inside the plate guide. Always pair those
-colors with text or a symbol. Never use the accent to decorate a heading, progress bar or
+colors with text or a symbol. Use the neutral ProgressTrack default for goals. Never use the accent to decorate a heading, progress bar or
 success message. Check in grayscale and with another accent. The primary action should
 still be obvious and every status should still be distinguishable.
 
@@ -88,6 +88,14 @@ on destinations and tabs, and on Eisen's own actions (Finish, Do later, Add set,
 | Volume, sets, time, sport | Dumbbell, layers, stopwatch, sport symbol | [Weekly progress](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/WeeklyProgress.kt) |
 | More load or reps | Rising line or up arrow beside the signed change | Only show a weekly increase for a comparable result. Leave gaps, mixed loads and missed targets unmarked. |
 
+## Pictures across screens
+
+Keep the same picture when someone chooses, edits or confirms an item. Use the same rule for a
+first result and for every later row. Show the name even if large text leaves no room for decoration.
+For example, [Strength profile](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/InsightCard.kt)
+uses ExerciseTile in every size and in detail, including before a comparison exists. Use the same tile
+when adding an exercise to a planned session.
+
 ## Food pictures
 
 When a card ranks foods, show each food’s picture beside its name, including the second and third
@@ -95,6 +103,11 @@ results. Keep the same picture in the card preview, selected result and detail r
 Top 5 foods shows five pictures on a full Today card, three on medium and one on simple.
 Use `FoodIconImage` for a fixed preview and `RowIcon` in lists so the name keeps its space on narrow
 screens with large text. The name is the accessible label. The picture is decorative.
+
+Use MealPicture for a schedule and RowIcon for its individual ingredients, just as in the saved meal
+editor. Keep the chosen picture beside the post-workout confirmation until Undo or dismissal.
+Today and the diary share FoodActions in the same order. Scan and Quick kcal flank Add food.
+On Today, Quick kcal opens today's diary. In the diary it keeps the date being viewed.
 
 Packaged foods have two styles, picked in Settings → Food picture style. **Plain packs** is the default: one flat colour
 for the flavour, no text or logo, and the food always visible. Do not copy the colour or shape a brand is known for.
@@ -274,6 +287,11 @@ Close covering sheets. Restore the original item once at its saved position with
 A newer record with the same ID or day wins. Removing manual steps reveals any Health Connect reading.
 A replacement snackbar or restart ends the offer. Confirm irreversible actions before committing them.
 
+A saved timer has a visible trash action as well as swipe and TalkBack deletion. All three offer Undo.
+For a weight, lift or daily step goal, [RemoveGoal](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/RemoveGoal.kt)
+keeps the removal pending until Save removal. Cancel or Back returns to the editor without losing the target.
+A weekly sport goal stays in its existing draft until Save weekly goals.
+
 ### Historical dates
 
 Use [HistoricalDay and DayPickerDialog](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/DayPicker.kt) for
@@ -310,6 +328,8 @@ use whole minutes. Rounds and repetitions are counts.
 Use [moveActions](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/Reorder.kt) for TalkBack on vertical lists.
 Offer Move up and Move down only in valid directions. Keep visible boundary buttons disabled.
 In [activity plans](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/ActivitySheet.kt), Reorder activities allows repeated moves.
+The week planner shares [the same controls](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/ReorderControls.kt).
+Undo restores the removed block in its original position with its duration and settings.
 Done reordering returns to the draft. Saving the session or routine persists the order.
 Cancelling the draft discards it. Recorded session review preserves chronology.
 Routine, WOD and boxing handles support dragging and the same accessible moves.
@@ -379,6 +399,10 @@ instead of offering duplicates. Dismissing the diary prompt leaves Manage availa
 ### Plan a week or a cardio session
 
 [Week planner](app/src/main/kotlin/io/github/alexanderop/eisen/feature/home/ui/Planner.kt) keeps Monday through Sunday in order.
+Use [PeriodNavigation](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/PeriodNavigation.kt) for
+the date range and previous and next actions in Planner, Progress and History. Only Planner can
+advance past this week. Keep This week available there when browsing another week.
+In Train, Edit routine opens the reusable routine. Open week planner leads to the dated session.
 Save this week creates only the suggested dates. Move changes the draft and Customize carries the dates into the builder.
 New plan starts on the visible week with no repeat. A day’s Add action also works alongside an existing session.
 Move workout and Change workout edit one occurrence. The inline Undo stays inside the planner sheet and restores

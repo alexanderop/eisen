@@ -28,30 +28,17 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.random.Random
 
-private val shortDate = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 private val dayName = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
-private val Left = pathIcon("Previous", "m15 18-6-6 6-6")
 
 @Composable
 internal fun WeekPicker(week: ProgressWeek, offset: Int, change: (Int) -> Unit, choose: () -> Unit) {
-    val monday = week.report.range.start
-    val sunday = monday.plusDays(6)
-    val dates = monday.format(shortDate) + " – " +
-        (if (monday.month == sunday.month) sunday.dayOfMonth.toString() else sunday.format(shortDate))
-    val label = when (offset) {
-        0 -> "This week · $dates"
-        -1 -> "Last week · $dates"
-        else -> "$dates, ${sunday.year}"
-    }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ActionIcon(Left, "Previous week", onClick = { change(offset - 1) })
-        Row(Modifier.weight(1f).clickable(onClick = choose).heightIn(min = 48.dp),
+    PeriodNavigation("week", weekLabel(week.report.range.start, offset), offset < 0, { change(offset + it) }) { label ->
+        Row(Modifier.fillMaxWidth().clickable(onClick = choose).heightIn(min = 48.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             LeadingIcon(Icons.Calendar, EisenColors.MutedForeground)
             Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
             Icon(Icons.ChevronDown, "Choose week", Modifier.size(19.dp))
         }
-        ActionIcon(Icons.ChevronRight, "Next week", onClick = { change(offset + 1) }, enabled = offset < 0)
     }
 }
 

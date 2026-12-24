@@ -97,20 +97,18 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                 val changes = insight.topChanges(5)
                 if (changes.isEmpty()) {
                     Metric(insight.headline)
-                    for (lift in insight.lifts.take(3)) RecordRow(lift.exercise.name, lift.estimate)
+                    for (lift in insight.lifts.take(3)) ProfileLiftRow(lift) {
+                        RecordRow(lift.exercise.name, lift.estimate)
+                    }
                     Note("Estimated max · Last 28 days")
                     if (insight.lifts.isNotEmpty()) Note("A lift shows its change once it has sets in this and the previous 28 days.")
                 } else {
                     Metric("${insight.changing.count { (it.change ?: 0) > 0 }} of ${counted(insight.changing.size, "lift")} up")
                     Note("Best estimated max · Last 28 days vs the previous 28")
-                    for (lift in changes) Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ExerciseTile(lift.exercise.image, lift.exercise.name, size = 40.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            RecordRow(lift.exercise.name, lift.delta, if ((lift.change ?: 0) > 0) Mint else EisenColors.Foreground)
-                            ChangeBar(lift, changes)
-                            lift.previous?.let { Note("${it.estimatedWeight} → ${lift.recent.estimatedWeight}") }
-                        }
+                    for (lift in changes) ProfileLiftRow(lift) {
+                        RecordRow(lift.exercise.name, lift.delta, if ((lift.change ?: 0) > 0) Mint else EisenColors.Foreground)
+                        ChangeBar(lift, changes)
+                        lift.previous?.let { Note("${it.estimatedWeight} → ${lift.recent.estimatedWeight}") }
                     }
                     if (insight.lifts.size > changes.size) Note("View all ${insight.lifts.size} lifts")
                     insight.comparison?.let { Note("Competition · $it") }
@@ -231,7 +229,7 @@ internal fun InsightMiniature(insight: TrainingInsight) {
         is MuscleSets -> {
             val max = insight.groups.firstOrNull()?.sets?.coerceAtLeast(1) ?: 1
             Column(mini, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (g in insight.groups.take(3)) ProgressTrack(g.sets.toFloat() / max, EisenColors.Primary, animate = false)
+                for (g in insight.groups.take(3)) ProgressTrack(g.sets.toFloat() / max, animate = false)
             }
         }
         is TopFoods -> insight.foods.firstOrNull()?.let { FoodIconImage(it.icon, size = 36.dp) }
@@ -239,6 +237,14 @@ internal fun InsightMiniature(insight: TrainingInsight) {
             insight.matches.firstOrNull()?.let { FoodIconImage(it.icon, size = 36.dp) }
         }
         is StrengthProfile, is BigThree, is RepRecords, is MaxHistory, is WorkoutDuration, is SameLoad, is LastTrained -> Unit
+    }
+}
+
+@Composable
+internal fun ProfileLiftRow(lift: LiftTrend, compact: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
+        ExerciseTile(lift.exercise.image, lift.exercise.name, size = if (compact) 30.dp else 40.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }
 }
 

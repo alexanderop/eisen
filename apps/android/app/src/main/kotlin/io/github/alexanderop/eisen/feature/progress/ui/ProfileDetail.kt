@@ -28,9 +28,11 @@ internal fun ProfileDetail(model: Model, profile: StrengthProfile, dispatch: (Ms
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((index, lift) in lifts.withIndex()) {
                             if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                            Text(lift.exercise.name, style = MaterialTheme.typography.titleMedium)
-                            val from = lift.previous?.let { "${it.estimatedWeight} → " }.orEmpty()
-                            Text("$from${lift.recent.estimatedWeight} · ${lift.delta}", color = EisenColors.Primary)
+                            ProfileLiftRow(lift) {
+                                Text(lift.exercise.name, style = MaterialTheme.typography.titleMedium)
+                                val from = lift.previous?.let { "${it.estimatedWeight} → " }.orEmpty()
+                                Text("$from${lift.recent.estimatedWeight} · ${lift.delta}")
+                            }
                             if (lift.sessions.size >= 2) {
                                 PlotReadings(lift.sessions.map { it.estimate }, EisenColors.Primary,
                                     Modifier.fillMaxWidth().height(46.dp), grid = true)
@@ -78,8 +80,10 @@ private fun Competition(model: Model, profile: StrengthProfile, dispatch: (Msg) 
                 100 -> ">99"
                 else -> rank.toString()
             }
-            Text("${lift.exercise.name} · ${lift.estimate}", style = MaterialTheme.typography.titleMedium)
-            ProgressTrack(rank / 100f, if (lift == profile.ranked.first()) EisenColors.Primary else Sky, height = 10.dp)
+            ProfileLiftRow(lift) {
+                Text("${lift.exercise.name} · ${lift.estimate}", style = MaterialTheme.typography.titleMedium)
+            }
+            ProgressTrack(rank / 100f, EisenColors.Foreground, height = 10.dp)
             Caption("Percentile $label · ${lift.recent.set} · ${lift.recent.date}")
         }
         if (profile.ranked.size < 2) Caption("Log two different benchmark lifts within 28 days to see which ranks higher. Machines stay in My progress.")

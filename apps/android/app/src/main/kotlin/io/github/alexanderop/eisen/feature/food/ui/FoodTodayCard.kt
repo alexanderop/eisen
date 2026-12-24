@@ -2,13 +2,9 @@ package io.github.alexanderop.eisen.feature.food.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.foundation.layout.FlowRow
@@ -40,11 +36,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.alexanderop.eisen.core.ui.EisenCard
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Eyebrow
-import io.github.alexanderop.eisen.core.ui.pressShapes
 
 /**
  * "Food today" on Home: the day's calories once, as a ring against the goal beside the same headline and kcal line as
- * the Food tab, the three macros as bars, and Scan and Add, one tap from logging. A tap on the card switches to the Food
+ * the Food tab, the three macros as bars, and Scan, Add food and Quick kcal, one tap from logging. A tap on the card switches to the Food
  * tab. Below the workout, so "Start workout" stays on the first screen.
  */
 @Composable
@@ -63,7 +58,7 @@ fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Mo
                     // Without a goal there is nothing to fill: the number stands alone.
                     if ((goal.kcal ?: 0) > 0) {
                         // The lines beside it say the same in words, so TalkBack skips the ring.
-                        ProgressRing(ring.fraction, if (ring.over) EisenColors.Warn else EisenColors.Primary, size = 72.dp, stroke = 8.dp, modifier = Modifier.clearAndSetSemantics {}) {
+                        ProgressRing(ring.fraction, if (ring.over) EisenColors.Warn else EisenColors.Foreground, size = 72.dp, stroke = 8.dp, modifier = Modifier.clearAndSetSemantics {}) {
                             // A large font shrinks the number instead of pushing it out of the ring.
                             Text(
                                 "${(ring.fraction * 100).roundToInt()}%",
@@ -94,20 +89,7 @@ fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Mo
                     MacroRow("Fat", totals.fat, goal.fat)
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(
-                    onClick = { dispatch(Msg.Food.OpenScan) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shapes = pressShapes(14.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                ) { ButtonLabel("Scan") }
-                Button(
-                    onClick = { dispatch(Msg.Food.OpenAdd) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shapes = pressShapes(14.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                ) { ButtonLabel("+ Add food") }
-            }
+            FoodActions(dispatch, fromToday = true)
         }
     }
 }
@@ -120,7 +102,7 @@ private fun MacroRow(label: String, eaten: Double, goal: Int?) {
             Text(label, color = EisenColors.MutedForeground, fontSize = 14.sp, modifier = Modifier.padding(end = 8.dp))
             Text(macroText(eaten, goal), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = LocalTextStyle.current.merge(TabularNumbers))
         }
-        if (goal != null && goal > 0) ProgressTrack((eaten / goal).toFloat(), EisenColors.Primary)
+        if (goal != null && goal > 0) ProgressTrack((eaten / goal).toFloat())
     }
 }
 

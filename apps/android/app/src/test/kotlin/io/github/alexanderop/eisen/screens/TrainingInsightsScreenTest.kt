@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.exportJson
@@ -86,10 +88,16 @@ class TrainingInsightsScreenTest {
         has(Regex(".+ kg → .+ kg"))
         row("strength-profile", "steps")
         has("Est. max vs previous 28 days")
+        val pictures = SemanticsMatcher("exercise picture") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("exercise-picture:") == true
+        }
+        onAllNodes(pictures, useUnmergedTree = true).assertCountEquals(3)
         row("strength-profile", "steps", "sessions")
         has("Est. max vs previous 28 days")
+        onAllNodes(pictures, useUnmergedTree = true).assertCountEquals(1)
         tap("Strength profile")
         has("Strength by movement")
+        onAllNodesWithTag("exercise-picture:Bench Press", useUnmergedTree = true).onFirst().assertExists()
         has(Regex("Previous · .+"))
     }
 

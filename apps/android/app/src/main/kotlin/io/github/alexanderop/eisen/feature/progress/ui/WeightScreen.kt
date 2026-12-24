@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
+import io.github.alexanderop.eisen.core.ui.ProgressTrack
 import androidx.compose.ui.draw.clip
 import io.github.alexanderop.eisen.app.elm.Choice
 import io.github.alexanderop.eisen.app.elm.GoalReport
@@ -252,7 +252,7 @@ private fun LegendItem(name: String, color: androidx.compose.ui.graphics.Color, 
 
 @Composable
 private fun toneColor(tone: Tone): androidx.compose.ui.graphics.Color = when (tone) {
-    Tone.GOOD -> EisenColors.Primary
+    Tone.GOOD -> EisenColors.Foreground
     Tone.WARN -> EisenColors.Warn
     Tone.UNSURE -> EisenColors.MutedForeground
 }
@@ -276,13 +276,7 @@ private fun GoalSection(report: GoalReport?, dispatch: (Msg) -> Unit) {
                 }
                 val fraction = report.fraction
                 if (fraction != null) {
-                    LinearProgressIndicator(
-                        progress = { fraction },
-                        modifier = Modifier.fillMaxWidth().height(8.dp),
-                        color = EisenColors.Primary,
-                        trackColor = EisenColors.Border,
-                        drawStopIndicator = {},
-                    )
+                    ProgressTrack(fraction, height = 8.dp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(report.way.orEmpty(), Modifier.weight(1f), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                         Text(report.percent.orEmpty(), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)

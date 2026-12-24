@@ -235,7 +235,13 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             model.undo { it.copy(againEntry = null) }.withState { state -> state.copy(foodLog = state.foodLog.filter { it.id != id }) }.only()
         }
         // On the add screen a quick entry goes on the plate, on the day it is logged at once.
-        Msg.Food.OpenQuick -> if (!open) model.only() else timed.food { it.copy(sheet = FoodSheet.Quick(if (add != null) AmountFor.Plate else AmountFor.Log)) }.only()
+        Msg.Food.OpenQuick -> when {
+            open -> timed.food { it.copy(sheet = FoodSheet.Quick(if (add != null) AmountFor.Plate else AmountFor.Log)) }.only()
+            model.nav.tab == Tab.HOME -> timed.onFoodTab(today).food {
+                it.copy(day = today, followToday = true, add = null, sheet = FoodSheet.Quick(AmountFor.Log))
+            }.only()
+            else -> model.only()
+        }
         is Msg.Food.SaveQuick -> saveQuick(timed, msg, env, today)
         is Msg.Food.NewOwn -> if (!open) model.only() else timed.food { it.copy(sheet = FoodSheet.Own(name = msg.name.trim())) }.only()
         is Msg.Food.EditOwn -> {

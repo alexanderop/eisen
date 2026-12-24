@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import java.time.LocalDate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -46,7 +47,7 @@ internal fun PlannerCard(model: Model, dispatch: (Msg) -> Unit, includeWeek: Boo
                     Text(stat.label, style = MaterialTheme.typography.titleMedium)
                     Text("${stat.done} / ${stat.target}${stat.unit}", color = EisenColors.MutedForeground)
                 }
-                ProgressTrack(stat.done.toFloat() / stat.target, EisenColors.Primary)
+                ProgressTrack(stat.done.toFloat() / stat.target)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = { planner = true }) { Text("Week planner") }
@@ -118,9 +119,11 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                     if (back != null) DetailHeader("Week planner", back)
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                         if (back == null) Text("Week planner", style = MaterialTheme.typography.headlineSmall)
+                        if (close != null) ActionIcon(Icons.Close, "Close planner", onClick = close)
                         if (week >= 0) TextButton(onClick = { building = true }) { Text("New plan") }
                     }
-                    WeekNavigation(week) { week += it }
+                    PeriodNavigation("week", weekLabel(LocalDate.ofEpochDay(days.first().day), week), true, { week += it })
+                    if (week != 0) TextButton(onClick = { week = 0 }) { Text("This week") }
                     if (lastEdit != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(lastEdit.label, Modifier.weight(1f), color = EisenColors.Primary)
@@ -134,7 +137,7 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                     val pending = visits.count { it.pending() && it.occurrence.entry.day >= today }
                     val goal = model.state.weeklyGoals.workouts
                     Text("$done done · $pending planned · Goal $goal", color = EisenColors.MutedForeground)
-                    ProgressTrack((done.toFloat() / goal).coerceAtMost(1f), EisenColors.Primary)
+                    ProgressTrack((done.toFloat() / goal).coerceAtMost(1f))
                     if (week == 0) RecoveryCard(model, dispatch)
                     if (week >= 0 && visits.isEmpty()) SuggestedWeek(model, days, { entries ->
                         suggested = entries.associate { it.day to it.target }
@@ -176,19 +179,9 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                         }
                         HorizontalDivider(color = EisenColors.Border)
                     }
-                    if (close != null) TextButton(onClick = close) { Text("Close planner") }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun WeekNavigation(week: Int, move: (Int) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { move(-1) }) { Text("Previous week") }
-        TextButton(onClick = { move(1) }) { Text("Next week") }
-        if (week != 0) TextButton(onClick = { move(-week) }) { Text("This week") }
     }
 }
 

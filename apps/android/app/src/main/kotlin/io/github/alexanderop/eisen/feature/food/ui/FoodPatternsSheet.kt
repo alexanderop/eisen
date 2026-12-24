@@ -54,7 +54,7 @@ internal fun FoodPatternsSheet(patterns: List<FoodPattern>, full: Boolean, close
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PatternName(pattern, "${amountText(draft.amount, pattern.food.unit)} · ${daysText(draft.weekdays)} · ${clockLabel(draft.minute)}")
                     val total = 4 * draft.weekdays.size
-                    ProgressTrack(draft.matches.toFloat() / total, EisenColors.Primary)
+                    ProgressTrack(draft.matches.toFloat() / total)
                     Text("${draft.matches} of $total days matched this schedule", fontSize = 14.sp)
                     if (!full) SecondaryButton("Review schedule") { review(pattern.food.id) }
                 }

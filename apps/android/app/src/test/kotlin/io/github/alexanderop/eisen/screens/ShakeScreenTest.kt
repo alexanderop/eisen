@@ -3,6 +3,7 @@ package io.github.alexanderop.eisen.screens
 import android.os.SystemClock
 import kotlinx.serialization.json.jsonArray
 import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,7 +17,7 @@ class ShakeScreenTest {
 
     @Test fun milkAndWheyStayEditableAndBecomeAOneTapShakeAfterTraining() = with(app.screen) {
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("Search foods")
         type("milk")
         tap("Put Milk, whole on the plate")
@@ -54,6 +55,7 @@ class ShakeScreenTest {
         tap("Finish workout")
         tap("Log shake")
         has("Logged · Protein shake")
+        onNodeWithTag("meal-picture:vanilla_shake", useUnmergedTree = true).assertExists()
         val logged = savedRows("foodLog", "foodId", "amount").jsonArray
         assertEquals(before.jsonArray.size + 2, logged.size)
         assertEquals(original.jsonArray.toList(), logged.takeLast(2))

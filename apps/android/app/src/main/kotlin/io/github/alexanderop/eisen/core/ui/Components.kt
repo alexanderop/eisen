@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.core.ui
 
+import androidx.compose.ui.platform.testTag
 import io.github.alexanderop.eisen.core.MAX_WEIGHT
 import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
@@ -208,6 +209,7 @@ object Icons {
         "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2",
     )
     val Back = pathIcon("Back", "m12 19-7-7 7-7", "M19 12H5")
+    val ChevronLeft = pathIcon("ChevronLeft", "m15 18-6-6 6-6")
     val ChevronRight = pathIcon("ChevronRight", "m9 18 6-6-6-6")
     val ChevronUp = pathIcon("ChevronUp", "m18 15-6-6-6 6")
     val ChevronDown = pathIcon("ChevronDown", "m6 9 6 6 6-6")
@@ -235,7 +237,7 @@ fun exerciseBitmap(image: String?): ImageBitmap? {
 fun ExerciseTile(image: String?, name: String, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     val bitmap = exerciseBitmap(image)
     Box(
-        modifier.size(size).clip(RoundedCornerShape(10.dp)).background(if (bitmap != null) EisenColors.Card else EisenColors.Muted),
+        modifier.size(size).testTag("exercise-picture:$name").clip(RoundedCornerShape(10.dp)).background(if (bitmap != null) EisenColors.Card else EisenColors.Muted),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {

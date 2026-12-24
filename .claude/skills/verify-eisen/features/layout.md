@@ -47,12 +47,12 @@ screens and checks each with `visible` (the handles on screen, not cut off, tapp
 eisenctl launch --state short-timers
 eisenctl font 1.0
 eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 11-home
-for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add food" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add food" && eisenctl small && eisenctl shot 11b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "Your first meal" && eisenctl tap "Show week" && eisenctl visible "Hide week" "Previous week" ".*, today" "Manage" "Your first meal" "Scan" "\+ Add food" "Quick kcal" && eisenctl small && eisenctl shot 11c-food
+for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "Add food" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "Add food" && eisenctl small && eisenctl shot 11b-home-food
+eisenctl tap "FOOD TODAY" && eisenctl wait "Your first meal" && eisenctl tap "Show week" && eisenctl visible "Hide week" "Previous week" ".*, today" "Manage" "Your first meal" "Scan" "Add food" "Quick kcal" && eisenctl small && eisenctl shot 11c-food
 for i in 1 2 3; do eisenctl visible "Set daily targets" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Set daily targets" && eisenctl small
-eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan barcode" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 11d-add
+eisenctl tap "Add food" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan barcode" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 11d-add
 for i in 1 2 3; do eisenctl visible "Put Banana on the plate" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl visible "Plate, 1 food · 105 kcal" "Edit portions" "Log 1 food · 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl small && eisenctl shot 11e-add-plate
 eisenctl tap "Plate, 1 food · 105 kcal" && eisenctl wait "Banana, 118 g, 105 kcal" && eisenctl visible "Banana, 118 g, 105 kcal" "Done" && eisenctl small
@@ -99,12 +99,12 @@ eisenctl doctor && eisenctl cleanup
 eisenctl launch --state short-timers
 eisenctl font 1.3
 eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 21-home
-for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add food" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add food" && eisenctl small && eisenctl shot 21b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "Your first meal" && eisenctl tap "Show week" && eisenctl visible "Hide week" "Previous week" ".*, today" "Manage" "Your first meal" "Scan" "\+ Add food" "Quick kcal" && eisenctl small && eisenctl shot 21c-food
+for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "Add food" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "Add food" && eisenctl small && eisenctl shot 21b-home-food
+eisenctl tap "FOOD TODAY" && eisenctl wait "Your first meal" && eisenctl tap "Show week" && eisenctl visible "Hide week" "Previous week" ".*, today" "Manage" "Your first meal" "Scan" "Add food" "Quick kcal" && eisenctl small && eisenctl shot 21c-food
 for i in 1 2 3; do eisenctl visible "Set daily targets" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Set daily targets" && eisenctl small
-eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan barcode" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 21d-add
+eisenctl tap "Add food" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan barcode" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 21d-add
 for i in 1 2 3; do eisenctl visible "Put Banana on the plate" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl visible "Plate, 1 food · 105 kcal" "Edit portions" "Log 1 food · 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl small && eisenctl shot 21e-add-plate
 eisenctl tap "Plate, 1 food · 105 kcal" && eisenctl wait "Banana, 118 g, 105 kcal" && eisenctl visible "Banana, 118 g, 105 kcal" "Done" && eisenctl small
@@ -151,12 +151,12 @@ eisenctl doctor && eisenctl cleanup
 eisenctl launch --state short-timers
 eisenctl font 2.0
 eisenctl visible "Settings" "Today" "Train" "Progress" "View exercises" && eisenctl small && eisenctl shot 31-home
-for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "\+ Add food" 2> /dev/null && break; eisenctl scroll down; done
-eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "\+ Add food" && eisenctl small && eisenctl shot 31b-home-food
-eisenctl tap "FOOD TODAY" && eisenctl wait "Your first meal" && eisenctl tap "Show week" && eisenctl visible "Hide week" "Previous week" ".*, today" "Manage" "Your first meal" "Scan" "\+ Add food" "Quick kcal" && eisenctl small && eisenctl shot 31c-food
+for i in 1 2 3 4 5 6; do eisenctl visible "FOOD TODAY" "Add food" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "FOOD TODAY" "0 kcal eaten" "Scan" "Add food" && eisenctl small && eisenctl shot 31b-home-food
+eisenctl tap "FOOD TODAY" && eisenctl wait "Your first meal" && eisenctl tap "Show week" && eisenctl visible "Hide week" "Previous week" ".*, today" "Manage" "Your first meal" "Scan" "Add food" "Quick kcal" && eisenctl small && eisenctl shot 31c-food
 for i in 1 2 3; do eisenctl visible "Set daily targets" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Set daily targets" && eisenctl small
-eisenctl tap "\+ Add food" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan barcode" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 31d-add
+eisenctl tap "Add food" && eisenctl wait "Search foods" && eisenctl visible "Back" "Add food" "Search foods" "Scan barcode" "COMMON FOODS" "Put Oats, rolled on the plate" && eisenctl small && eisenctl shot 31d-add
 for i in 1 2 3; do eisenctl visible "Put Banana on the plate" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Put Banana on the plate" && eisenctl wait "Log 1 food · 105 kcal" && eisenctl visible "Plate, 1 food · 105 kcal" "Edit portions" "Log 1 food · 105 kcal" && eisenctl has "Take Banana off the plate" && eisenctl small && eisenctl shot 31e-add-plate
 eisenctl tap "Plate, 1 food · 105 kcal" && eisenctl wait "Banana, 118 g, 105 kcal" && eisenctl visible "Banana, 118 g, 105 kcal" "Done" && eisenctl small
@@ -268,7 +268,7 @@ eisenctl launch --state food
 eisenctl adb shell "rm -f /sdcard/Pictures/eisen-label-*.jpg" && eisenctl adb push .claude/skills/verify-eisen/fixtures/labels/vanille-eis.jpg /sdcard/Pictures/eisen-label-vanille-eis.jpg > /dev/null && eisenctl adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
 # At 1.0
 eisenctl font 1.0
-eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
+eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "Add food" && eisenctl wait "Search foods"
 for i in 1 2 3 4 5 6; do eisenctl visible "Nutrition label" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Scan barcode" "Nutrition label" && eisenctl small && eisenctl shot 64a-label-entry-1.0
 eisenctl tap "Nutrition label" && eisenctl wait "Choose a photo" && eisenctl visible "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 64b-label-choice-1.0
@@ -279,7 +279,7 @@ eisenctl visible "Protein read from the photo|Carbs read from the photo" "Fat re
 eisenctl tap "Close" && eisenctl wait "Search foods" && eisenctl tap "Back" && eisenctl tab Today && eisenctl wait "Settings"
 # At 1.3
 eisenctl font 1.3
-eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
+eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "Add food" && eisenctl wait "Search foods"
 for i in 1 2 3 4 5 6; do eisenctl visible "Nutrition label" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Scan barcode" "Nutrition label" && eisenctl small && eisenctl shot 65a-label-entry-1.3
 eisenctl tap "Nutrition label" && eisenctl wait "Choose a photo" && eisenctl visible "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 65b-label-choice-1.3
@@ -290,7 +290,7 @@ eisenctl visible "Protein read from the photo|Carbs read from the photo" "Fat re
 eisenctl tap "Close" && eisenctl wait "Search foods" && eisenctl tap "Back" && eisenctl tab Today && eisenctl wait "Settings"
 # At 2.0
 eisenctl font 2.0
-eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "\+ Add food" && eisenctl wait "Search foods"
+eisenctl tab Food && eisenctl wait "2,400 kcal left" && eisenctl tap "Add food" && eisenctl wait "Search foods"
 for i in 1 2 3 4 5 6; do eisenctl visible "Nutrition label" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Scan barcode" "Nutrition label" && eisenctl small && eisenctl shot 66a-label-entry-2.0
 eisenctl tap "Nutrition label" && eisenctl wait "Choose a photo" && eisenctl visible "Take a photo" "Choose a photo" "Close" && eisenctl small && eisenctl shot 66b-label-choice-2.0

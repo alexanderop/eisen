@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
+import io.github.alexanderop.eisen.core.ui.ProgressTrack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -178,19 +178,13 @@ internal fun GoalWay(goal: TargetCard, unmeasured: String) {
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clearAndSetSemantics { contentDescription = goal.label }) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
             Text(goal.title, style = MaterialTheme.typography.headlineSmall)
-            goal.percent?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = EisenColors.Primary) }
+            goal.percent?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
         }
         val fraction = goal.fraction
         if (fraction == null) {
             Text(unmeasured, Modifier.padding(top = 4.dp), color = EisenColors.MutedForeground)
         } else {
-            LinearProgressIndicator(
-                progress = { fraction },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(10.dp),
-                color = EisenColors.Primary,
-                trackColor = EisenColors.Border,
-                drawStopIndicator = {},
-            )
+            ProgressTrack(fraction, modifier = Modifier.padding(vertical = 10.dp), height = 10.dp)
             for (line in listOfNotNull(goal.way, goal.left, listOfNotNull(goal.pace, goal.line).joinToString(" · ").ifEmpty { null })) {
                 Text(line, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             }

@@ -57,7 +57,7 @@ back
 tab Food
 wait "Your first meal"
 shot 04-food
-tap "\+ Add food"
+tap "Add food"
 wait "Search foods"
 phone scan
 wait "Search foods"
@@ -110,7 +110,7 @@ tap "Close"
 wait "Manage"
 
 # A photo of a label: its way in here, the photo picker and ML Kit reading it on the phone.
-tap "\+ Add food"
+tap "Add food"
 wait "Search foods"
 tap "Nutrition label"
 wait "Photo of the label"

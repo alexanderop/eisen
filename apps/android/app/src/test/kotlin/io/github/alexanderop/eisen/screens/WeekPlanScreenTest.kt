@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.test.onNodeWithTag
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,6 +32,7 @@ class WeekPlanScreenTest {
         app.restart()
         tap("Week planner")
         tap("Next week")
+        has("Nov 30 – Dec 6, 2026")
         tap("Workout B · Weekly")
         has("Through Wed, Jan 20", "Adjust this session")
     }
@@ -79,6 +81,21 @@ class WeekPlanScreenTest {
         assertEquals(json("30"), saved("activityRoutines.0.blocks.0.minutes"))
     }
 
+    @Test fun exerciseSearchKeepsThePictureWhenAddedAndBackDiscardsTheDraft() = with(app.screen) {
+        val before = persistedState().plan
+        tap("Week planner")
+        tap("Plan today")
+        tap("Build strength workout")
+        tap("Find an exercise")
+        type("Bench")
+        onNodeWithTag("exercise-picture:Bench Press", useUnmergedTree = true).assertExists()
+        tap("Bench Press")
+        has("Sets")
+        onNodeWithTag("exercise-picture:Bench Press", useUnmergedTree = true).assertExists()
+        back()
+        assertEquals(before, persistedState().plan)
+    }
+
     @Test fun buildAOneOffWithoutCreatingARoutine() = with(app.screen) {
         val routines = saved("routines")
         tap("Week planner")
@@ -86,12 +103,19 @@ class WeekPlanScreenTest {
         tap("Build activity session")
         tap("+ Boxing")
         tap("+ Jump rope")
+        tap("Remove Boxing")
+        has("Boxing removed")
+        tap("Undo")
+        tap("Reorder activities")
+        tap("Move down", 0)
+        tap("Done reordering")
         tap("20 min")
         tap("Add to plan")
         tap("Close planner")
         app.restart()
         has("Mixed session", "20 min", "Open planned session")
         assertEquals(routines, saved("routines"))
+        assertEquals(json("\"Jump rope\""), saved("plan.0.target.activity.blocks.0.sport"))
     }
 
     @Test fun saveTheSuggestedWeekWithoutCommittingToNextWeek() = with(app.screen) {

@@ -241,11 +241,12 @@ private fun TimerHome(model: Model, dispatch: (Msg) -> Unit) {
             }
         }
         items(presets, key = { it.id }) { preset ->
-            SwipeToDelete(preset.name, onDelete = {
+            val delete: () -> Unit = {
                 dispatch(Msg.Timer.DeletePreset(preset.id))
                 haptics.perform(Haptic.TAP)
-            }, modifier = Modifier.animateItem()) {
-                PresetRow(preset, onOpen = { dispatch(Msg.Timer.OpenPreset(preset.id)) }, onStart = { dispatch(Msg.Timer.StartPreset(preset.id)) })
+            }
+            SwipeToDelete(preset.name, onDelete = delete, modifier = Modifier.animateItem()) {
+                PresetRow(preset, onDelete = delete, onOpen = { dispatch(Msg.Timer.OpenPreset(preset.id)) }, onStart = { dispatch(Msg.Timer.StartPreset(preset.id)) })
             }
         }
     }
@@ -273,7 +274,7 @@ private fun ModeCard(mode: TimerMode, summary: String, modifier: Modifier, onCli
 }
 
 @Composable
-private fun PresetRow(preset: TimerPreset, onOpen: () -> Unit, onStart: () -> Unit) {
+private fun PresetRow(preset: TimerPreset, onDelete: () -> Unit, onOpen: () -> Unit, onStart: () -> Unit) {
     Card(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
@@ -295,6 +296,7 @@ private fun PresetRow(preset: TimerPreset, onOpen: () -> Unit, onStart: () -> Un
                 )
             }
             Spacer(Modifier.width(8.dp))
+            ActionIcon(Icons.Trash, "Delete ${preset.name}", onClick = onDelete, tint = EisenColors.Destructive)
             // Straight into the lead-in; the rest of the row opens the setup.
             ActionIcon(
                 Icons.Play,

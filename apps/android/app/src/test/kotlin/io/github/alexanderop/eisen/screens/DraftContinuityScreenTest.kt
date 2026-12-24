@@ -44,7 +44,7 @@ class DraftContinuityScreenTest {
 
     @Test fun dismissPhotoKeepsFood() = with(app.screen) {
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("New food")
         tap("Name")
         type("Skyr")

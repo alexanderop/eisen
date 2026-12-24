@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.core.ui.RemoveGoal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -243,7 +244,7 @@ fun TargetSheet(model: Model, dispatch: (Msg) -> Unit) {
         val save = plan.save
         if (save != null) PrimaryButton(save) { dispatch(Msg.Weight.SetTarget(value, day)) }
         else if (move != null && earliest != null) PrimaryButton(move) { day = earliest }
-        if (view.hasTarget) SecondaryButton("Remove weight goal") {
+        if (view.hasTarget) RemoveGoal("Remove weight goal", "weight goal") {
             dispatch(Msg.Weight.ClearTarget)
         }
         Text("The Monday check-in keeps the calories right as your burn changes.", Modifier.fillMaxWidth(), color = EisenColors.MutedForeground, fontSize = 13.sp, textAlign = TextAlign.Center)

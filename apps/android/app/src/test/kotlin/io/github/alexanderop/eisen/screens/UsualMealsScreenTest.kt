@@ -16,7 +16,7 @@ class UsualMealsScreenTest {
     @Test fun diaryKeepsShortcutsAndShowsTheImpactOfTheWholePlate() = with(app.screen) {
         tab("Food")
         has("Log again", "160 g protein left")
-        tap("+ Add food")
+        tap("Add food")
         tap("Put Skyr Natur on the plate")
         tap("Add Banana")
         has("2,025 kcal left · 109 g protein left")
@@ -71,7 +71,7 @@ class UsualMealsScreenTest {
 
     @Test fun addCompletesAnExistingPlateWithoutDoublingTheFirstFood() = with(app.screen) {
         tab("Food")
-        tap("+ Add food")
+        tap("Add food")
         tap("Put Skyr Natur on the plate")
         has("USUALLY TOGETHER")
         tap("Add Banana")
@@ -111,7 +111,7 @@ class UsualMealsScreenTest {
         has("USUALLY AROUND NOW")
         find("Log meal")
         waitUntil(5_000) { persistedState().mealOffers.size == 1 }
-        tap("+ Add food")
+        tap("Add food")
         tap("Quick kcal")
         type("800")
         done()

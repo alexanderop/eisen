@@ -226,7 +226,7 @@ internal fun ProgressRing(fraction: Float, color: Color, size: Dp, stroke: Dp, m
 
 /** A thin bar that is full at [fraction] 1 (and stays full past it). */
 @Composable
-internal fun ProgressTrack(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp, animate: Boolean = true) {
+internal fun ProgressTrack(fraction: Float, color: Color = EisenColors.Foreground, modifier: Modifier = Modifier, height: Dp = 6.dp, animate: Boolean = true) {
     val shown = if (animate) grownFraction(fraction.coerceIn(0f, 1f)) else fraction.coerceIn(0f, 1f)
     Box(modifier.fillMaxWidth().height(height).clip(CircleShape).background(EisenColors.Muted)) {
         if (shown > 0f) Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(CircleShape).background(color))

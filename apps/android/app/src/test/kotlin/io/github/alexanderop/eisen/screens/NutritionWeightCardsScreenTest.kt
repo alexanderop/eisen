@@ -89,7 +89,7 @@ class NutritionWeightCardsScreenTest {
         tap("Log food")
         has("Search foods")
         tap("Back")
-        has("+ Add food")
+        has("Add food")
         tab("Today")
         has("Log a meal in Food")
         check(persistedState().foodLog == before)

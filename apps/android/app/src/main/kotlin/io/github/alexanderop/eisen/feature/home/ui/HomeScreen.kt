@@ -282,7 +282,7 @@ private fun CompactSection(section: TodaySection, model: Model, view: TodayView,
     EisenCard(Modifier.fillMaxSize(), onClick = open) {
         CompactTile(section.title, third, EisenColors.Primary) {
             TileValue(tile.value, third)
-            tile.fraction?.let { ProgressTrack(it, EisenColors.Primary, animate = false) }
+            tile.fraction?.let { ProgressTrack(it, animate = false) }
             TileNote(if (third) tile.hint else tile.detail)
         }
     }
@@ -302,7 +302,7 @@ private fun SectionLink(section: TodaySection, model: Model, view: TodayView, op
                 Text(tile.value, color = EisenColors.Primary, style = MaterialTheme.typography.titleLarge)
                 Text(tile.detail, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             }
-            tile.fraction?.let { ProgressTrack(it, EisenColors.Primary, animate = false) }
+            tile.fraction?.let { ProgressTrack(it, animate = false) }
         }
     }
 }
@@ -440,7 +440,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                 val sets = active.exercises.flatMap { it.sets }
                 val done = sets.count { it != null }
                 Text("$done of ${counted(sets.size, "set")} logged", color = EisenColors.Primary)
-                if (sets.isNotEmpty()) ProgressTrack(done.toFloat() / sets.size, EisenColors.Primary)
+                if (sets.isNotEmpty()) ProgressTrack(done.toFloat() / sets.size)
             }
             if (active == null && routines.size > 1 && (expanded || rows.isEmpty())) {
                 ChipRow(Modifier.fillMaxWidth(), selected = routines.indexOfFirst { it.id == next.id }) {

@@ -5,7 +5,7 @@ import io.github.alexanderop.eisen.feature.food.*
 import io.github.alexanderop.eisen.feature.workout.*
 import java.time.Instant
 
-data class FinishState(val recap: VisitRecap, val mealName: String? = null, val added: List<String> = emptyList())
+data class FinishState(val recap: VisitRecap, val loggedMeal: MealLook? = null, val added: List<String> = emptyList())
 
 internal fun Model.showFinish(recap: VisitRecap, env: Env): Model {
     // A finish covers the current screen. Back can still return to an unfinished food entry.
@@ -132,7 +132,7 @@ internal fun logFinishMeal(model: Model, msg: Msg.Home.LogFinishMeal, env: Env):
     val entries = entriesOfMeal(meal, env.newId(), env.now, today(timed))
     val ids = entries.map { it.id }
     if (model.state.foodLog.any { it.id in ids }) return model.only()
-    return timed.copy(finish = finish.copy(mealName = meal.name, added = ids))
+    return timed.copy(finish = finish.copy(loggedMeal = mealLook(timed, usual.meal.items, usual.meal), added = ids))
         .withState { it.copy(foodLog = it.foodLog + entries) }.only()
 }
 

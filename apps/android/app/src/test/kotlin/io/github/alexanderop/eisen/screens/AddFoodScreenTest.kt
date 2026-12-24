@@ -21,7 +21,7 @@ class AddFoodScreenTest {
     private val screen get() = app.screen
 
     @Test fun `Scan and Label sit under the search, Dish only on a phone with Gemini Nano`() {
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.has("Add food", "Search foods", "Scan barcode", "Nutrition label", "COMMON FOODS")
         // Robolectric has no AICore: the model is missing, as on a phone without it.
         screen.gone("Dish photo")
@@ -36,7 +36,7 @@ class AddFoodScreenTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w320dp-h740dp-xhdpi", fontScale = 2f)
     fun captureChoicesRemainReachableWithLargeText() = with(screen) {
-        tap("+ Add food")
+        tap("Add food")
         inView("Search foods", "Nutrition label", "Scan barcode")
         tap("Nutrition label")
         tap("Close")
@@ -55,7 +55,7 @@ class AddFoodScreenTest {
 
     @Config(shadows = [SkyrScanner::class])
     @Test fun `a scan waits for a portion and a repeat can be dismissed without adding twice`() = with(screen) {
-        tap("+ Add food")
+        tap("Add food")
         tap("Scan barcode")
         has("Skyr Natur", "Milbona", "60 kcal · 11 g protein", "Add 270 kcal to the plate")
         gone("Log 1 food · 270 kcal", "Already on your plate. Add another portion?")
@@ -73,7 +73,7 @@ class AddFoodScreenTest {
 
     @Config(shadows = [SkyrScanner::class])
     @Test fun `reviewing a scan and requesting a check leaves the portion and diary intact`() = with(screen) {
-        tap("+ Add food")
+        tap("Add food")
         tap("Scan barcode")
         has("Protein 49.5 g · 71.2%", "Carbs 18 g · 25.9%", "Fat 0.9 g · 2.9%")
         tap("½ = 225 g")
@@ -97,7 +97,7 @@ class AddFoodScreenTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w320dp-h740dp-xhdpi", fontScale = 2f)
     fun gradeAndReviewAreReachableWithLargeText() = with(screen) {
-        tap("+ Add food")
+        tap("Add food")
         tap("Banana")
         has("Sugars, saturated fat & salt · B")
         tap("How we got this grade")
@@ -111,7 +111,7 @@ class AddFoodScreenTest {
     }
 
     @Test fun `German picture search narrows the grid and applies a manual choice`() = with(screen) {
-        tap("+ Add food")
+        tap("Add food")
         tap("New food")
         tap("Name")
         type("Haferflocken extra zart")
@@ -126,7 +126,7 @@ class AddFoodScreenTest {
 
     @Test fun `the Schoko cup follows a new food into the diary and can be picked again`() {
         val name = "Dr. Oetker High Protein Pudding Schoko"
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("New food")
         screen.tap("Name")
         screen.type(name)
@@ -150,7 +150,7 @@ class AddFoodScreenTest {
     }
 
     @Test fun `Milchreis Zimt has a separate picture from the Schoko cup`() = with(screen) {
-        tap("+ Add food")
+        tap("Add food")
         tap("New food")
         tap("Name")
         type("Dr. Oetker High Protein Milchreis Zimt")
@@ -164,7 +164,7 @@ class AddFoodScreenTest {
 
     @Test fun `Ehrmann pudding has its own flavour pictures in the picker and diary`() {
         val name = "Ehrmann High Protein Pudding Schoko"
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("New food")
         screen.tap("Name")
         screen.type(name)
@@ -198,7 +198,7 @@ class AddFoodScreenTest {
             tap("Save food")
             tap("Add $kcal kcal to the plate")
         }
-        tap("+ Add food")
+        tap("Add food")
         add("Andechs Skyr", "Skyr tub", 60)
         add("Pizza mit Thunfisch", "Pizza Tonno", 250)
         tap("Log 2 foods · 310 kcal")
@@ -215,7 +215,7 @@ class AddFoodScreenTest {
     }
 
     @Test fun `a food goes onto the plate and is logged in two taps`() {
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Put Banana on the plate")
         screen.has("Take Banana off the plate", "Log 1 food · 105 kcal")
         screen.tap("Log 1 food · 105 kcal")

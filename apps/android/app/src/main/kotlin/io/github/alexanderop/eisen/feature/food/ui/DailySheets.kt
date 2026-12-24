@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.app.elm.mealItemIcon
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -120,7 +121,9 @@ private fun AllDailiesSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> 
         Column {
             dailies.forEachIndexed { index, daily ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MealPicture(mealLook(model, daily.items))
                     Column(
                         Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Change") { dispatch(Msg.Food.EditDaily(daily.id)) }.padding(vertical = 8.dp),
                     ) {
@@ -178,7 +181,8 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
                     val item = items[index]
                     if (index > 0) HorizontalDivider(color = EisenColors.Border)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RowIcon(mealItemIcon(model, item))
                             Column(Modifier.weight(1f)) {
                                 Text(item.name, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                                 Text("${kcalText(item.kcal)} kcal · ${gramsText(item.protein)} protein", color = EisenColors.MutedForeground, fontSize = 13.sp)

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
+import io.github.alexanderop.eisen.core.ui.PeriodNavigation
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.feature.workout.withSetWeight
 import io.github.alexanderop.eisen.feature.workout.weightAt
@@ -100,7 +101,6 @@ internal val ShareIcon = pathIcon(
     "M15.41 6.51 8.59 10.49",
 )
 private val MedalIcon = pathIcon("Medal", "M4 3h6l4 7M20 3h-6l-4 7", "M6 15a6 6 0 1 0 12 0a6 6 0 1 0-12 0", "m10 15 1.5 1.5L14 14")
-private val PreviousIcon = pathIcon("Previous", "m15 18-6-6 6-6")
 
 @Composable
 fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (CalorieSession) -> Unit) {
@@ -122,11 +122,7 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             period = it
             offset = 0
         })
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ActionIcon(PreviousIcon, "Previous ${period.label.lowercase()}", onClick = { shift(-1) })
-            Text(report.range.title, Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
-            ActionIcon(Icons.ChevronRight, "Next ${period.label.lowercase()}", onClick = { shift(1) }, enabled = selectedOffset < 0)
-        }
+        PeriodNavigation(period.label.lowercase(), report.range.title, selectedOffset < 0, ::shift)
     }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -178,7 +174,7 @@ private fun ViewSwitch(view: HistoryView, onChange: (HistoryView) -> Unit) {
     val tab = if (view == HistoryView.PROGRESS) HistoryView.LOG else view
     if (tab == HistoryView.MEDALS) {
         TextButton(onClick = { onChange(HistoryView.OVERVIEW) }) {
-            Icon(PreviousIcon, null)
+            Icon(Icons.ChevronLeft, null)
             Text("Overview")
         }
     } else if (largeText()) {

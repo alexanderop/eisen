@@ -239,7 +239,7 @@ private fun VisitCard(model: Model, visit: PlannedVisit, dispatch: (Msg) -> Unit
     if (lift != null) {
         // A one-off session belongs to its date and is changed in the planner, not in the routine it came from.
         val saved = option.target.lift == null
-        WorkoutCard(model, lift, "Planned today", option.title, start = start, edit = {
+        WorkoutCard(model, lift, "Planned today", option.title, start = start, editLabel = if (saved) "Edit routine" else "Open week planner", edit = {
             dispatch(if (saved) Msg.Nav.OpenRoutine(lift.id) else Msg.Nav.ShowTrain(TrainPage.PLAN))
         })
         return
@@ -259,14 +259,14 @@ private fun VisitCard(model: Model, visit: PlannedVisit, dispatch: (Msg) -> Unit
 }
 
 @Composable
-private fun WorkoutCard(model: Model, routine: Routine, label: String, title: String, edit: () -> Unit, start: (() -> Unit)?) {
+private fun WorkoutCard(model: Model, routine: Routine, label: String, title: String, edit: () -> Unit, start: (() -> Unit)?, editLabel: String = "Edit routine") {
     var all by rememberSaveable { mutableStateOf(false) }
     val lifts = routine.slots.mapNotNull { slot -> findExercise(model, slot.exerciseId)?.let { slot to it } }
     HeroCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Eyebrow(label, Modifier.weight(1f), color = EisenColors.Primary)
-                TextButton(onClick = edit) { Text("Edit") }
+                TextButton(onClick = edit) { Text(editLabel) }
             }
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             Text(routineFacts(model, routine), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)

@@ -251,7 +251,7 @@ private fun EffortDetail(insight: SetEffort) {
         }
     }
     InsightSection("Rated sets")
-    ProgressTrack(insight.rated.toFloat() / insight.total.coerceAtLeast(1), EisenColors.Primary)
+    ProgressTrack(insight.rated.toFloat() / insight.total.coerceAtLeast(1))
     Caption("${insight.headline} · 28 days. Unrated sets stay out of the bar.")
 }
 

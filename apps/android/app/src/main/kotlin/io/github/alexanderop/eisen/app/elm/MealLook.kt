@@ -4,11 +4,13 @@ import io.github.alexanderop.eisen.feature.food.*
 
 data class MealLook(val title: String, val art: MealArt?, val fallback: FoodIcon, val extras: String? = null)
 
+fun mealItemIcon(model: Model, item: MealItem): FoodIcon =
+    item.foodId?.let { knownFood(model, it) }?.let(::iconOf) ?: guessIcon(item.name) ?: FoodIcon.PLATE
+
 /** The diary, plate and saved meals share one picture. Never infer a recipe from a group of undated entries. */
 fun mealLook(model: Model, items: List<MealItem>, saved: Meal? = matchingMeal(items, model.state.meals)): MealLook {
-    fun icon(item: MealItem) = item.foodId?.let { knownFood(model, it) }?.let(::iconOf) ?: guessIcon(item.name) ?: FoodIcon.PLATE
     val main = items.maxByOrNull { it.kcal } ?: return MealLook("Meal", null, MEAL_ICON)
-    val automatic = if (model.state.settings.recognizeMeals) recognizeMeal(items, ::icon) else null
+    val automatic = if (model.state.settings.recognizeMeals) recognizeMeal(items) { mealItemIcon(model, it) } else null
     val art = mealArt(saved?.picture) ?: automatic
     val title = when {
         saved != null -> saved.name
@@ -18,7 +20,7 @@ fun mealLook(model: Model, items: List<MealItem>, saved: Meal? = matchingMeal(it
         items.size == 2 -> items.joinToString(" + ") { it.name.substringBefore(',') }
         else -> main.name.substringBefore(',').take(24) + " + ${items.size - 1} more"
     }
-    return MealLook(title, art, icon(main), automatic?.let { mealExtras(it, items, ::icon) })
+    return MealLook(title, art, mealItemIcon(model, main), automatic?.let { mealExtras(it, items) { item -> mealItemIcon(model, item) } })
 }
 
 fun proteinStatus(protein: Double, goal: Int?): String {

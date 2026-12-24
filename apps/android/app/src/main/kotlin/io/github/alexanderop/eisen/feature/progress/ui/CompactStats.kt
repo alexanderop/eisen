@@ -55,8 +55,11 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                     TileValue(if (lift.change == null) lift.estimate else lift.delta, true)
                     TileNote(lift.exercise.name)
                 } else for (row in changes.ifEmpty { data.lifts.take(3) }) {
-                    PairRow(row.exercise.name, if (row.change == null) row.estimate else row.delta)
-                    if (row.change != null) ChangeBar(row, changes)
+                    ProfileLiftRow(row, compact = true) {
+                        TileNote(row.exercise.name)
+                        Text(if (row.change == null) row.estimate else row.delta, fontWeight = FontWeight.Bold)
+                        if (row.change != null) ChangeBar(row, changes)
+                    }
                 }
                 if (lift != null) TileNote(if (changes.isEmpty()) "Est. max · 28 days" else "Est. max vs previous 28 days")
             }

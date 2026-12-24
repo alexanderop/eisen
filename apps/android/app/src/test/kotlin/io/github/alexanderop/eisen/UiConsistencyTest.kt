@@ -21,6 +21,8 @@ class UiConsistencyTest {
                 add("$path:$line $reason. Use $replacement (apps/android/DESIGN.md#$section)")
             }
         }
+        check("""\bProgressTrack\s*\([^\n]*?,\s*(?:color\s*=\s*)?EisenColors\.Primary\b""",
+            "Action accent on a progress track", "the neutral ProgressTrack default", "color-and-emphasis")
         if (!path.startsWith("core/ui/"))
             check("""\b\w*Icon(?:Toggle)?Button\s*\(""",
                 "Raw icon button without a long-press name", "ActionIcon", "icons-and-labels")
@@ -91,6 +93,11 @@ class UiConsistencyTest {
             assertTrue(raw, "ActionIcon" in violations(path, raw).single())
         assertTrue(violations(path, "ActionIcon(Icons.Close, name, onClick = close)").isEmpty())
         assertTrue(violations("core/ui/ActionIcon.kt", "IconButton(close) {}").isEmpty())
+    }
+
+    @Test fun neutralProgressKeepsTheAccentForActions() {
+        assertTrue(violations("feature/Example.kt", "ProgressTrack(fraction, animate = false)").isEmpty())
+        assertTrue("neutral" in violations("feature/Example.kt", "ProgressTrack(fraction, EisenColors.Primary)").single())
     }
 
     @Test fun clockRulesStayWithThePicker() {

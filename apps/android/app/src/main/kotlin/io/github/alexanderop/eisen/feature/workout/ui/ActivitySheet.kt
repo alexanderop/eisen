@@ -19,9 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
-import io.github.alexanderop.eisen.core.ui.moveActions
+import io.github.alexanderop.eisen.core.ui.ReorderRow
+import io.github.alexanderop.eisen.core.ui.ReorderActivities
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.ActivityChoices
 import io.github.alexanderop.eisen.app.elm.Model
@@ -239,19 +238,11 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     }
                 }
                 val canMove = !reviewing && blocks.size > 1
-                if (canMove) TextButton(onClick = { reordering = !reordering }) {
-                    Text(if (reordering) "Done reordering" else "Reorder activities")
-                }
+                if (canMove) ReorderActivities(reordering) { reordering = !reordering }
                 blocks.forEachIndexed { i, part ->
                     if (canMove && reordering) {
-                        val move = { from: Int, to: Int -> dispatch(Msg.Activities.Move(from, to)) }
-                        Column {
-                            Text("${i + 1}. ${part.sport} · ${part.planLabel()}",
-                                Modifier.semantics { customActions = moveActions(i, blocks.size, move) })
-                            FlowRow {
-                                TextButton(enabled = i > 0, onClick = { move(i, i - 1) }) { Text("Move up") }
-                                TextButton(enabled = i < blocks.lastIndex, onClick = { move(i, i + 1) }) { Text("Move down") }
-                            }
+                        ReorderRow("${part.sport} · ${part.planLabel()}", i, blocks.size) { from, to ->
+                            dispatch(Msg.Activities.Move(from, to))
                         }
                     } else PlanRow(part, reviewing, details = { if (part.guide != null && !reviewing) editing = i else details = i }, duration = { editing = i },
                         timer = if (reviewing || part.guide != null || resolvedMode(part) == TrainingMode.STRENGTH) null else ({ timing = i }))

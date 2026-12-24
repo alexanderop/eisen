@@ -19,16 +19,16 @@ import io.github.alexanderop.eisen.feature.food.*
 @Composable
 internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Unit) {
     val usual = remember(model.state, model.now, model.zone) { finishSuggestion(model) }
-    val logged = finish.mealName
+    val logged = finish.loggedMeal
     val shake = usual != null && logged == null && recognizeMeal(usual.meal.items) in shakePictures
     var editing by rememberSaveable(usual?.preference?.ids) { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().heightIn(min = 70.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (usual != null && logged == null) {
-            MealPicture(mealLook(model, usual.meal.items, usual.meal))
-        } else Icon(Icons.Food, null, Modifier.size(36.dp), tint = EisenColors.MutedForeground)
+        val picture = logged ?: usual?.meal?.let { mealLook(model, it.items, it) }
+        if (picture != null) MealPicture(picture)
+        else Icon(Icons.Food, null, Modifier.size(36.dp), tint = EisenColors.MutedForeground)
         Column(Modifier.weight(1f)) {
-            Text(logged?.let { "Logged · $it" } ?: usual?.meal?.name ?: "Protein today", fontWeight = FontWeight.Bold)
+            Text(logged?.let { "Logged · ${it.title}" } ?: usual?.meal?.name ?: "Protein today", fontWeight = FontWeight.Bold)
             val label = if (usual == null || logged != null) todayProtein(model).label else {
                 val reason = if (usual.afterTraining) "After training" else "Your usual"
                 "$reason · ${gramsText(mealTotals(usual.meal).protein)} protein"

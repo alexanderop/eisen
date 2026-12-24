@@ -82,6 +82,14 @@ class TimerScreenTest {
         assertEquals(0, persistedState().timerPresets.single { it.name == "Open cap" }.config.work)
     }
 
+    @Test fun deleteSavedTimerWithoutSwipingAndUndo() = with(app.screen) {
+        timers()
+        tap("Delete Quick Tabata")
+        gone("Start Quick Tabata")
+        tap("Undo")
+        has("Start Quick Tabata")
+    }
+
     private fun timers() {
         screen.tab("Train")
         screen.tap("Timer")

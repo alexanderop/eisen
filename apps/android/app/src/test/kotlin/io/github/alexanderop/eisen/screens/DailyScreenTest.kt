@@ -26,7 +26,7 @@ class DailyScreenTest {
 
     @Test fun `a food eaten every day logs itself at its time, and is ticked or skipped before it`() {
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 1 food · 105 kcal")
         screen.tap("Banana, 118 g, 105 kcal")
@@ -77,7 +77,7 @@ class DailyScreenTest {
 
     @Test fun `a daily switched off logs nothing, and one that asks first waits to be ticked`() {
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 1 food · 105 kcal")
         screen.tap("Banana, 118 g, 105 kcal")
@@ -107,7 +107,7 @@ class DailyScreenTest {
 
     @Test fun `the weekdays shortcut restores the five weekdays and the time opens a clock`() {
         screen.tab("Food")
-        screen.tap("+ Add food")
+        screen.tap("Add food")
         screen.tap("Put Banana on the plate")
         screen.tap("Log 1 food · 105 kcal")
         screen.tap("Banana, 118 g, 105 kcal")

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.core.ui.RemoveGoal
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -253,13 +254,10 @@ internal fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, cl
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text("Save goal") }
             if (view.hasGoal) {
-                OutlinedButton(
-                    onClick = {
-                        dispatch(Msg.LiftGoals.Clear(id))
-                        close()
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("Remove goal") }
+                RemoveGoal("Remove goal", "lift goal") {
+                    dispatch(Msg.LiftGoals.Clear(id))
+                    close()
+                }
             }
         }
     }

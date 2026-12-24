@@ -59,7 +59,7 @@ class TodayLayoutScreenTest {
         has("Log steps")
         tap("Close")
         tap("Food diary")
-        has("+ Add food")
+        has("Add food")
     }
 
     @Config(qualifiers = "w320dp-h710dp-xhdpi")

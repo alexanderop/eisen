@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.app.elm.mealLook
 import io.github.alexanderop.eisen.app.elm.MealLook
 import io.github.alexanderop.eisen.app.elm.proteinStatus
@@ -321,7 +322,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                 picked = emptyList()
             }
         } else {
-            BottomActions(dispatch)
+            FoodActions(dispatch, Modifier.background(EisenColors.Background).padding(horizontal = 12.dp, vertical = 10.dp))
         }
     }
     if (patternsOpen) FoodPatternsSheet(patterns, full, close = { patternsOpen = false }, review = {
@@ -942,29 +943,35 @@ private fun PlateWaiting(totals: io.github.alexanderop.eisen.feature.food.Totals
 
 /** The add screen as the one wide button, with Scan and quick kcal beside it, at the bottom where the thumb is. */
 @Composable
-private fun BottomActions(dispatch: (Msg) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(EisenColors.Background).padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+internal fun FoodActions(dispatch: (Msg) -> Unit, modifier: Modifier = Modifier, fromToday: Boolean = false) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val compact = maxWidth < 300.dp || largeText()
+        FoodActionRow(dispatch, fromToday, compact)
+    }
+}
+
+@Composable
+private fun FoodActionRow(dispatch: (Msg) -> Unit, fromToday: Boolean, compact: Boolean) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val tonal = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground)
-        FilledTonalButton(onClick = { dispatch(Msg.Food.Scan) }, modifier = Modifier.width(60.dp).height(52.dp), shapes = pressShapes(14.dp), colors = tonal, contentPadding = PaddingValues(0.dp)) {
+        FilledTonalButton(onClick = { dispatch(if (fromToday) Msg.Food.OpenScan else Msg.Food.Scan) }, modifier = Modifier.width(60.dp).height(52.dp), shapes = pressShapes(14.dp), colors = tonal, contentPadding = PaddingValues(0.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (!largeText()) Icon(ScanIcon, null, Modifier.size(20.dp))
                 ButtonLabel("Scan")
             }
         }
         Button(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = Modifier.weight(1f).height(52.dp), shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-            ButtonLabel("+ Add food")
+            if (!compact) LeadingIcon(Icons.Plus)
+            ButtonLabel("Add food")
         }
         FilledTonalButton(
             onClick = { dispatch(Msg.Food.OpenQuick) },
-            modifier = Modifier.width(98.dp).height(52.dp),
+            modifier = Modifier.width(if (compact) 78.dp else 98.dp).height(52.dp),
             shapes = pressShapes(14.dp),
             colors = tonal,
             contentPadding = PaddingValues(horizontal = 8.dp),
         ) {
-            if (largeText()) Text("+ kcal", Modifier.semantics { contentDescription = "Quick kcal" }, maxLines = 1,
+            if (compact) Text("+ kcal", Modifier.semantics { contentDescription = "Quick kcal" }, maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp))
             else ButtonLabel("Quick kcal")
         }
