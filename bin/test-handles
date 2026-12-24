@@ -1,0 +1,32 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+skill=.claude/skills/verify-eisen
+src=apps/android/app/src/main
+mkdir -p "$tmp/bin" "$tmp/$skill/features" "$tmp/$src"
+cp bin/check-handles "$tmp/bin/"
+cd "$tmp"
+git init -q
+cat > "$src/a.kt" <<'KT'
+"+ Add" "New target: $kcal kcal" "Moved" "Only prose" "Long" "Keep" "A.B"
+KT
+echo '"Keep"' > "$src/b.kt"
+git add .
+git -c user.name=test -c user.email=test@example.com commit -qm base
+echo '"Moved"' > "$src/a.kt"
+cat > "$skill/features/example.md" <<'MD'
+Only prose mentions "Only prose"
+eisenctl tap "Long label" && eisenctl has "Keep" "Moved"
+MD
+bin/check-handles HEAD
+echo 'go tap "\+ Add"' >> "$skill/features/example.md"
+echo 'eisenctl wait "A\\.B"' >> "$skill/features/example.md"
+echo 'wait "New target: .*"' > "$skill/release-journey"
+if bin/check-handles HEAD > out 2>&1; then exit 1; fi
+grep -Fq '"+ Add" is gone' out
+grep -Fq '"A.B" is gone' out
+grep -Fq '"New target: ..." is gone' out
+test "$(grep -c 'is gone' out)" = 3
+echo 'test-handles: ok'

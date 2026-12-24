@@ -6,3 +6,4 @@ bin/test-workflow
 bin/test-smoke-disconnect
 bin/test-journey-evidence
 bin/test-task
+bin/test-handles
