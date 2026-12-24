@@ -117,6 +117,29 @@ class FoodScreenTest {
         assertTrue(state.meals.isEmpty())
     }
 
+    @Test fun discoverySharesUndoAndOnlyAppearsForNewFoods() = with(screen) {
+        tab("Food")
+        tap("+ Add food")
+        tap("Put Banana on the plate")
+        tap("Put Oats, rolled on the plate")
+        gone("2 new foods")
+        tap("Log 2 foods · 408 kcal")
+        has("2 new foods", "2 different foods so far", "Logged 2 foods")
+        tap("Undo")
+        assertTrue(persistedState().foodLog.isEmpty())
+        tap("+ Add food")
+        tap("Put Banana on the plate")
+        tap("Log 1 food · 105 kcal")
+        has("First time · Food #1", "Undo")
+        app.restart()
+        tab("Food")
+        tap("+ Add food")
+        tap("Put Banana on the plate")
+        tap("Log 1 food · 105 kcal")
+        has("Logged 1 food", "Undo")
+        gone("First time · Food #1", "First time · Food #2")
+    }
+
     @Test fun `one food in two taps, and a typed barcode the phone knows onto the plate`() {
         screen.has("Settings")
         screen.has("FOOD TODAY", "2,400 kcal left", "0 / 2,400 kcal", "Protein 0 / 160 g, carbs 0 g, fat 0 g", "Scan", "+ Add food")

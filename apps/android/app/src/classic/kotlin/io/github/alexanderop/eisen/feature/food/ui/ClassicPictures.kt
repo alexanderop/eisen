@@ -70,5 +70,13 @@ internal fun classicDrawableOf(icon: FoodIcon): Int? = when (icon) {
     FoodIcon.YFOOD_COCONUT -> R.drawable.classic_yfood_coconut
     FoodIcon.ZILLERTAL_HONIGMILCH -> R.drawable.classic_zillertal_honigmilch
     FoodIcon.ZWERGENWIESE_BETE -> R.drawable.classic_zwergenwiese_bete
+    FoodIcon.BOHLSENER_VANILLEKIPFERL -> R.drawable.classic_bohlsener_vanillekipferl
+    FoodIcon.FOLLOWFOOD_KURBIS -> R.drawable.classic_followfood_kurbis
+    FoodIcon.DMBIO_MANDEL_TONKA -> R.drawable.classic_dmbio_mandel_tonka
+    FoodIcon.ALNATURA_AHORNSIRUP -> R.drawable.classic_alnatura_ahornsirup
+    FoodIcon.KATHI_BUTTERPLATZCHEN -> R.drawable.classic_kathi_butterplatzchen
+    FoodIcon.OETKER_HASELNUSS -> R.drawable.classic_oetker_haselnuss
+    FoodIcon.YFOOD_PISTACHIO -> R.drawable.classic_yfood_pistachio
+    FoodIcon.BENS_ORIGINAL_LANGKORN -> R.drawable.classic_bens_original_langkorn
     else -> null
 }

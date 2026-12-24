@@ -412,7 +412,7 @@ private fun confirmAmount(model: Model, env: Env, today: String): Next {
     return when (val target = sheet.target) {
         AmountFor.Log -> {
             val entry = entryOf(sheet.food, sheet.amount, env.newId(), env.now, logDay(model, today))
-            closed.keeping(sheet.food).withState { it.copy(foodLog = it.foodLog + entry) }.only()
+            added(closed.keeping(sheet.food), listOf(entry), "Logged 1 food")
         }
         AmountFor.Plate -> plateAfter(PlateEvent.Put(listOf(plateItemOf(sheet.food, sheet.amount, env.newId()))), closed, env)
         is AmountFor.Entry -> {
@@ -474,7 +474,7 @@ private fun addAgain(model: Model, msg: Msg.Food.AddAgain, env: Env, today: Stri
     val text = "Added ${entry.name}, ${amountText(entry.amount ?: 0.0, entry.unit)}"
     // One tap is easy to make by mistake: it can be taken back.
     return model.withState { it.copy(foodLog = it.foodLog + entry) }.undo { it.copy(againEntry = entry.id) }.food { it.copy(sheet = null) } and
-        felt + Cmd.Ui(UiEvent.Snackbar(text, actionLabel = "Undo", onAction = Msg.Food.UndoAgain, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
+        felt + model.foodConfirmation(text, listOf(entry), Msg.Food.UndoAgain)
 }
 
 private fun saveQuick(model: Model, msg: Msg.Food.SaveQuick, env: Env, today: String): Next {

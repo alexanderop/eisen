@@ -34,7 +34,7 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
     fun sheet(next: MealSheet?) = model.food { it.copy(sheet = next?.let(FoodSheet::Meal)) }
     fun log(meal: Meal): Next {
         val entries = entriesOfMeal(meal, env.newId(), env.now, day)
-        return added(sheet(null), entries.map { it.id }, "Added ${meal.name}, ${counted(entries.size, "food")}") { it + entries }
+        return added(sheet(null), entries, "Added ${meal.name}, ${counted(entries.size, "food")}")
     }
     fun rememberPreference(pref: MealPreference, text: String): Next =
         sheet(null).withState { it.copy(mealPreferences = mealPreferencesWithin(listOf(pref) + it.mealPreferences)) } and
@@ -160,7 +160,7 @@ internal fun mealAfter(msg: Msg.Food, model: Model, env: Env): Next {
             val before = entriesOf(model.state.foodLog, dayBefore(day))
             if (before.isEmpty()) return model.only()
             val entries = copiedEntries(before, env.newId(), env.now, day)
-            added(model, entries.map { it.id }, "Copied ${counted(entries.size, "food")}") { log -> log + entries }
+            added(model, entries, "Copied ${counted(entries.size, "food")}")
         }
         Msg.Food.UndoAdded -> {
             val ids = model.undo.addedEntries.toSet()
@@ -176,9 +176,9 @@ fun MealSheet.Edit.items() = rows.map { row ->
     if (row.amount == null || row.amount == row.saved.amount) row.saved else itemWithAmount(row.saved, row.amount)
 }
 
-/** Entries [ids] logged by one tap: the log [change]d, Undo offered in a snackbar that says [text]. */
-private fun added(model: Model, ids: List<String>, text: String, change: (List<FoodEntry>) -> List<FoodEntry>): Next {
+/** One confirmation and one Undo for the entire meal. */
+internal fun added(model: Model, entries: List<FoodEntry>, text: String): Next {
     val felt = if (model.state.settings.haptics) listOf(Cmd.Ui(UiEvent.Haptic(Feel.TAP))) else emptyList()
-    return model.withState { it.copy(foodLog = change(it.foodLog)) }.undo { it.copy(addedEntries = ids) } and
-        felt + Cmd.Ui(UiEvent.Snackbar(text, actionLabel = "Undo", onAction = Msg.Food.UndoAdded, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
+    return model.withState { it.copy(foodLog = it.foodLog + entries) }.undo { it.copy(addedEntries = entries.map { entry -> entry.id }) } and
+        felt + model.foodConfirmation(text, entries, Msg.Food.UndoAdded)
 }

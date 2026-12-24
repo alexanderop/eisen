@@ -242,6 +242,16 @@ enum class FoodIcon(val label: String, internal val family: FoodIcon? = null) {
     @SerialName("enerbio_cashew") ENERBIO_CASHEW("Cashew oat bar", BAR),
     @SerialName("rapunzel_mandel") RAPUNZEL_MANDEL("Roasted almond butter", SPREAD),
     @SerialName("ruehl_crispies") RUEHL_CRISPIES("Protein crispies", CEREAL),
+    @SerialName("bohlsener_vanillekipferl") BOHLSENER_VANILLEKIPFERL("Vanilla crescents", COOKIE),
+    @SerialName("followfood_kurbis") FOLLOWFOOD_KURBIS("Pumpkin cubes", VEGETABLE),
+    @SerialName("dmbio_mandel_tonka") DMBIO_MANDEL_TONKA("Almond tonka spread", SPREAD),
+    @SerialName("alnatura_ahornsirup") ALNATURA_AHORNSIRUP("Maple syrup", SAUCE),
+    @SerialName("kathi_butterplatzchen") KATHI_BUTTERPLATZCHEN("Butter cookie mix", COOKIE),
+    @SerialName("oetker_haselnuss") OETKER_HASELNUSS("Hazelnut protein shake", SHAKE),
+    @SerialName("yfood_pistachio") YFOOD_PISTACHIO("Pistachio meal drink", SHAKE),
+    @SerialName("bens_original_langkorn") BENS_ORIGINAL_LANGKORN("Long-grain rice pouch", RICE),
+    @SerialName("raw_potatoes") RAW_POTATOES("Raw potatoes", POTATO),
+    @SerialName("raw_egg") RAW_EGG("Raw whole egg", EGG),
 }
 
 /** The name an icon has in the file, the asset and the picture's file: "milk", "ice_cream". */

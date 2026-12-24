@@ -169,7 +169,7 @@ internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
             val felt = if (log && model.state.settings.haptics) listOf(Cmd.Ui(UiEvent.Haptic(Feel.TAP))) else emptyList()
             model.undo { it.copy(dailyAction = action) }
                 .withState { it.copy(foodLog = it.foodLog + entries, dailyDone = it.dailyDone + (id to today)) } and
-                felt + Cmd.Ui(UiEvent.Snackbar(text, actionLabel = "Undo", onAction = Msg.Food.UndoDaily, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
+                felt + model.foodConfirmation(text, entries, Msg.Food.UndoDaily)
         }
         Msg.Food.UndoDaily -> {
             val action = model.undo.dailyAction ?: return model.only()

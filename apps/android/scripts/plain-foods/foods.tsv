@@ -60,7 +60,7 @@
 170438	Potatoes, boiled in skin	150		potato
 170440	Potatoes, boiled, peeled	150		potato
 170093	Potato, baked	170		potato
-170032	Potatoes, raw			potato
+170032	Potatoes, raw			raw_potatoes
 168482	Sweet potato, raw			potato
 168483	Sweet potato, baked	130		potato
 168484	Sweet potato, boiled	130		potato
@@ -124,7 +124,7 @@
 175180	Shrimp, cooked	85		fish
 174216	Mussels, raw			fish
 174223	Squid, raw			fish
-748967	Egg, whole, raw	50		egg
+748967	Egg, whole, raw	50		raw_egg
 173424	Egg, hard-boiled	50		egg
 173423	Egg, fried	46		egg
 172187	Eggs, scrambled	61		egg

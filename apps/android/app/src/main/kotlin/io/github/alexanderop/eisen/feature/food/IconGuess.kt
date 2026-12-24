@@ -280,6 +280,14 @@ internal val FoodIcon.isProteinPudding: Boolean
     get() = this == FoodIcon.PROTEIN_PUDDING || this in ehrmannCups.values
 
 private val packageIcons = ehrmannCups + mapOf(
+    "4335619318663" to FoodIcon.BOHLSENER_VANILLEKIPFERL,
+    "4250073455115" to FoodIcon.FOLLOWFOOD_KURBIS,
+    "4070765046229" to FoodIcon.DMBIO_MANDEL_TONKA,
+    "4104420021037" to FoodIcon.ALNATURA_AHORNSIRUP,
+    "4013109015109" to FoodIcon.KATHI_BUTTERPLATZCHEN,
+    "4023600019254" to FoodIcon.OETKER_HASELNUSS,
+    "4260556638522" to FoodIcon.YFOOD_PISTACHIO,
+    "3487400006318" to FoodIcon.BENS_ORIGINAL_LANGKORN,
     "4311596015719" to FoodIcon.SHAKE_VANILLA, // Eat me! Vanilla Vibe, filed as a dairy drink.
     "4023600017236" to FoodIcon.MILCHREIS_ZIMT,
     "4104060030772" to FoodIcon.ANDECHSER_SKYR,

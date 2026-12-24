@@ -2,7 +2,7 @@
 which `src/classic` keeps for builds outside Google Play.
 
     python3 unbranded.py prompt <sheet number>          # what the image model is asked for
-    python3 unbranded.py cut <folder with 0.png … 10.png> <res/drawable-nodpi>
+    python3 unbranded.py cut <folder with 0.png … 12.png> <res/drawable-nodpi>
 
 A sheet has six foods in three columns and two rows on one key colour. Needs Pillow.
 A pack has one flat colour for the flavour, no text and no logo, and never the colour its brand is known for
@@ -99,6 +99,22 @@ SHEETS = [
         "spare_powder_open": "royal blue powder pouch with a clear round window, a cinnamon cookie at its lower right, seen straight on",
         "spare_beer": "brown glass beer bottle with a plain cream label, alone",
         "spare_scoop": "blue measuring scoop heaped with cream powder",
+    }),
+    (MAGENTA, {
+        "bohlsener_vanillekipferl": "sea green bag with two powdered vanilla crescent cookies",
+        "followfood_kurbis": "open teal carton filled with orange pumpkin cubes",
+        "dmbio_mandel_tonka": "open terracotta jar of almond cream with an almond and tonka bean",
+        "alnatura_ahornsirup": "amber maple syrup bottle with red cap and red maple leaf",
+        "kathi_butterplatzchen": "sky blue box with star and heart shaped butter cookies",
+        "oetker_haselnuss": "mocha brown shake bottle with hazelnuts",
+    }),
+    (MAGENTA, {
+        "yfood_pistachio": "olive green drink bottle with two split pistachios",
+        "bens_original_langkorn": "royal blue pouch with a bowl of cooked long-grain rice",
+        "raw_potatoes": "golden potatoes with one cut open",
+        "raw_egg": "cracked brown egg with raw yolk and white",
+        "spare_cookie": "one heart shaped biscuit",
+        "spare_nut": "one hazelnut",
     }),
 ]
 SIZE, INSIDE = 160, 148  # as in cut.py

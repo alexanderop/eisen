@@ -14,6 +14,7 @@ import io.github.alexanderop.eisen.app.elm.Notifications
 import io.github.alexanderop.eisen.app.elm.ScanFailure
 import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.app.elm.UiEvent
+import io.github.alexanderop.eisen.app.elm.discovery
 import io.github.alexanderop.eisen.app.elm.decodePlate
 import io.github.alexanderop.eisen.app.elm.encodePlate
 import io.github.alexanderop.eisen.app.elm.init
@@ -110,6 +111,23 @@ class PlateTest {
         val snackbar = logged.uiEvents.filterIsInstance<UiEvent.Snackbar>().single()
         assertEquals("Logged 1 food", snackbar.text)
         assertEquals(Msg.Food.UndoAdded, snackbar.onAction)
+    }
+
+    @Test fun `a discovery counts food identities across days and forgets an undone log`() {
+        val logged = adding().food(Msg.Food.PlateAdd(oats.id), id = "p1").food(Msg.Food.LogPlate, id = "e1")
+        val first = logged.uiEvents.filterIsInstance<UiEvent.Snackbar>().single().discovery
+        assertEquals("Oats", first?.name)
+        assertEquals(1, first?.total)
+        val old = logged.state.foodLog.single().copy(day = "2026-11-25")
+        val fresh = entryOf(banana, 118.0, "b", noon, today)
+        val quick = fresh.copy(foodId = null, name = "Quick kcal")
+        val model = home(logged.state.copy(foodLog = listOf(old, quick))).model
+        assertNull(model.discovery(listOf(old.copy(day = today), quick)))
+        val mixed = model.discovery(listOf(old, fresh, fresh.copy(id = "c"), quick))
+        assertEquals("Banana", mixed?.name)
+        assertEquals(1, mixed?.count)
+        assertEquals(2, mixed?.total)
+        assertEquals(first, logged.food(Msg.Food.UndoAdded).model.discovery(listOf(old)))
     }
 
     @Test fun `the usual amount is the one logged last`() {

@@ -121,7 +121,7 @@ internal fun plateAfter(event: PlateEvent, model: Model, env: Env): Next {
             kept.food { it.copy(plate = emptyList(), add = null, sheet = null) }
                 .withState { it.copy(foodLog = it.foodLog + entries) }
                 .undo { it.copy(addedEntries = entries.map { entry -> entry.id }) } and
-                felt + Cmd.Ui(UiEvent.Snackbar("Logged ${counted(entries.size, "food")}", actionLabel = "Undo", onAction = Msg.Food.UndoAdded, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR))
+                felt + kept.foodConfirmation("Logged ${counted(entries.size, "food")}", entries, Msg.Food.UndoAdded)
         }
     }
 }

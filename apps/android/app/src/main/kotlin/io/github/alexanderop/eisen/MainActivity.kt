@@ -63,6 +63,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Snackbar
+import io.github.alexanderop.eisen.app.runtime.EisenVisuals
+import io.github.alexanderop.eisen.feature.food.ui.DiscoverySnackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -264,6 +267,15 @@ private val Tab.icon: ImageVector
     }
 
 @Composable
+private fun EisenSnackbarHost(modifier: Modifier = Modifier) {
+    SnackbarHost(Eisen.snackbars.host, modifier) { data ->
+        val visuals = data.visuals as? EisenVisuals
+        if (visuals?.discovery == null) Snackbar(data)
+        else DiscoverySnackbar(visuals.discovery, data, visuals.expanded.value)
+    }
+}
+
+@Composable
 private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     UiEvents(dispatch)
     // First of all back handlers, so the ones further in (a screen's own) come before it.
@@ -312,7 +324,7 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
         ShowOverLockScreen()
         Box(Modifier.fillMaxSize()) {
             WithHeart(model) { WorkoutScreen(model, dispatch, selectedExercise) { selectedExercise = it } }
-            SnackbarHost(Eisen.snackbars.host, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
+            EisenSnackbarHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
         }
         return
     }
@@ -329,7 +341,7 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
 
     // The add screen covers the tabs like the workout: the plate at its bottom, the app's snackbars above it.
     if (showsFood(model) && model.food.add != null) {
-        AddFoodScreen(model, dispatch) { SnackbarHost(Eisen.snackbars.host) }
+        AddFoodScreen(model, dispatch) { EisenSnackbarHost() }
         return
     }
 
@@ -371,11 +383,11 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
         Scaffold(
             containerColor = EisenColors.Background,
             snackbarHost = {
-                if (!reserveUndo) SnackbarHost(Eisen.snackbars.host, Modifier.padding(bottom = if (showsFood(model)) 72.dp else 0.dp))
+                if (!reserveUndo) EisenSnackbarHost(Modifier.padding(bottom = if (showsFood(model)) 72.dp else 0.dp))
             },
             bottomBar = {
                 Column {
-                    if (reserveUndo) SnackbarHost(Eisen.snackbars.host, if (rail) Modifier.navigationBarsPadding() else Modifier)
+                    if (reserveUndo) EisenSnackbarHost(if (rail) Modifier.navigationBarsPadding() else Modifier)
                     if (visible && !rail) DestinationBar(model, selected, stacked, dispatch)
                 }
             },

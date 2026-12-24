@@ -323,6 +323,14 @@ place first. A meal seen on screen steps back by a fifth each time its time pass
 again starts over. A coffee, a small snack, a day without the app and a meal listed below the eaten one do not count.
 Why this meal? names the skips. After the same new portion twice, one button makes it the usual one. Nothing changes without it.
 
+### First time logging a food
+
+[DiscoverySnackbar](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/DiscoverySnackbar.kt)
+shows new foods above the existing Undo for three seconds. One food shows its picture, name and
+number in the diary. Several share a count and up to three pictures. Count each food ID once across
+all dates. Quick calories have no food ID. Undo or deleting the only entry removes it from the count.
+Reduced motion skips the pop and particles. The confirmation and Undo keep their normal timeout.
+
 ### Review food grades
 
 Food → Food grades ends the selected period on the diary date. Progress → Your stats and Today

@@ -179,6 +179,7 @@ sealed interface UiEvent {
         /** Lets a later [DismissSnackbar] take this one away. */
         val tag: String? = null,
         val afterSave: Boolean = false,
+        val discovery: FoodDiscovery? = null,
     ) : UiEvent
 
     /** Takes the snackbar with [tag] away, if it still shows. Its [Snackbar.onDismiss] is sent. */

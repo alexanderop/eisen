@@ -473,6 +473,8 @@ class FoodIconTest {
         assertTrue("on the plate: $plates", plates.size <= 5)
         val names = plain.associate { it.name to it.icon }
         assertEquals(FoodIcon.BANANA, names["Banana"])
+        assertEquals(FoodIcon.RAW_POTATOES, iconOf(plain.single { it.id == "fdc:170032" }))
+        assertEquals(FoodIcon.RAW_EGG, iconOf(plain.single { it.id == "fdc:748967" }))
         assertEquals(FoodIcon.RICE, names["Rice, white, cooked"])
         assertEquals(FoodIcon.CHICKEN_BREAST, names["Chicken breast, grilled"])
         assertEquals(FoodIcon.SHAKE, names["Whey protein powder"])
@@ -559,6 +561,14 @@ class FoodIconTest {
             "4250519680279" to FoodIcon.ESN_ALMOND,
             "4068134223890" to FoodIcon.ENERBIO_CASHEW,
             "4260556635613" to FoodIcon.YFOOD_COCONUT,
+            "4335619318663" to FoodIcon.BOHLSENER_VANILLEKIPFERL,
+            "4250073455115" to FoodIcon.FOLLOWFOOD_KURBIS,
+            "4070765046229" to FoodIcon.DMBIO_MANDEL_TONKA,
+            "4104420021037" to FoodIcon.ALNATURA_AHORNSIRUP,
+            "4013109015109" to FoodIcon.KATHI_BUTTERPLATZCHEN,
+            "4023600019254" to FoodIcon.OETKER_HASELNUSS,
+            "4260556638522" to FoodIcon.YFOOD_PISTACHIO,
+            "3487400006318" to FoodIcon.BENS_ORIGINAL_LANGKORN,
         )
         for ((code, picture) in codes) {
             val food = skyr.copy(name = "Product $code", barcode = code, icon = null)
@@ -579,7 +589,7 @@ class FoodIconTest {
         val script = File("../scripts/food-icons/cut.py").readText()
         val sheets = Regex("""SHEETS = \[(.*?)\n\]""", RegexOption.DOT_MATCHES_ALL).find(script)?.groupValues?.get(1).orEmpty()
         val cut = Regex(""""([a-z_]+)"""").findAll(sheets).map { it.groupValues[1] }.toList()
-        assertEquals(213, enum.size)
+        assertEquals(223, enum.size)
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)
