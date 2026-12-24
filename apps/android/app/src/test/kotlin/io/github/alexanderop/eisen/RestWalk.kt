@@ -29,6 +29,7 @@ internal fun restMsg(model: Model, dice: java.util.Random): Msg {
     val step = model.health.steps
     val monitor = Monitor("AA:BB:CC:DD:EE:FF", "Strap")
     val home = listOf(
+        Msg.HeartRate.Preview(true), Msg.HeartRate.Preview(false), Msg.HeartRate.Reconnect, Msg.HeartRate.CopyDiagnostics,
         Msg.HeartRate.Scan, Msg.HeartRate.Found(monitor), Msg.HeartRate.Status("Signal lost"),
         Msg.HeartRate.Select(monitor), Msg.HeartRate.Maximum(190), Msg.HeartRate.Reading(143),
         Msg.Home.OpenSummary, Msg.Home.LogFinishMeal(entries, 1 + dice.nextInt(4)), Msg.Home.UndoFinishMeal, Msg.Home.Refresh,

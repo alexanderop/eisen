@@ -242,7 +242,7 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpo
         val ids = if (model.health.enabled) model.state.foodLog.mapTo(mutableSetOf()) { it.id } else emptySet()
         model = model.withState { it.copy(pendingNutrition = it.pendingNutrition.intersect(ids)) }
     }
-    if (before.recordHeart && !model.recordHeart) model = model.copy(heart = model.heart.copy(bpm = null, status = null))
+    if (before.listenHeart && !model.listenHeart) model = model.copy(heart = model.heart.copy(bpm = null, status = null))
     val timed = model.state.withTrainingClock(epoch)
     if (timed !== model.state) model = model.copy(state = timed)
     if (model.state !== before.state && model.state != before.state) {

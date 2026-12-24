@@ -19,7 +19,11 @@ internal fun HeartSettings(heart: Heart, dispatch: (Msg) -> Unit) {
     }
     val latest by rememberUpdatedState(heart)
     DisposableEffect(Unit) {
-        onDispose { if (latest.scanning) dispatch(HeartRate.Select(null)) }
+        dispatch(HeartRate.Preview(true))
+        onDispose {
+            if (latest.scanning) dispatch(HeartRate.Select(null))
+            dispatch(HeartRate.Preview(false))
+        }
     }
     Section {
         val monitor = heart.monitor
@@ -36,10 +40,22 @@ internal fun HeartSettings(heart: Heart, dispatch: (Msg) -> Unit) {
             }
         } else {
             Text("${monitor.name} · ${monitor.address.takeLast(5)}")
-            Text("Connects when training starts. Forgetting the monitor keeps past recordings.")
+            Text(heart.bpm?.let { "Connected · $it bpm" } ?: heart.status ?: "Connecting…",
+                style = MaterialTheme.typography.titleLarge)
+            if (heart.bpm == null) {
+                Text("Wear the sensor snugly, keep it nearby and close other apps using it. On a watch, turn on heart rate broadcasting.")
+                TextButton(onClick = { dispatch(HeartRate.Reconnect) }) { Text("Reconnect") }
+            }
+            Text("Eisen checks the signal here and reconnects when training starts. Only workouts and timers save readings. Forgetting keeps past recordings.")
             TextButton(onClick = { dispatch(HeartRate.Select(null)) }) { Text("Forget monitor") }
         }
-        heart.status?.let { Text(it) }
+        if (monitor == null) heart.status?.let { Text(it) }
+    }
+    if (heart.events.isNotEmpty()) Section("Connection details") {
+        heart.trainingFailure?.takeIf { it != heart.lastFailure }?.let { Text("Last training issue · $it") }
+        heart.lastFailure?.let { Text("Last issue · $it") }
+        Text("The report includes recent Bluetooth steps and errors. It leaves out names, addresses and heart rate values.")
+        TextButton(onClick = { dispatch(HeartRate.CopyDiagnostics) }) { Text("Copy diagnostics") }
     }
     Section("Heart rate zones") {
         val maximum = heart.maximum

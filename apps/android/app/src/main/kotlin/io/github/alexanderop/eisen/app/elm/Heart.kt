@@ -12,27 +12,62 @@ data class Heart(
     val nearby: List<Monitor> = emptyList(),
     val status: String? = null,
     val bpm: Int? = null,
+    val preview: Boolean = false,
+    val reconnect: Int = 0,
+    val lastFailure: String? = null,
+    val trainingFailure: String? = null,
+    val events: List<String> = emptyList(),
     val lift: HeartTrace? = null,
     val activity: HeartTrace? = null,
 )
 
 val Model.recordHeart get() = timerRun != null || state.active != null || state.liveTraining?.reviewing == false
 
+val Model.listenHeart get() = recordHeart || (visible && heart.preview)
+
+// Only controlled radio messages go into the report. Never include a device name, address or pulse.
+private fun Heart.log(now: Long, event: String) =
+    copy(events = (events + "${now / 1000} $event").takeLast(24))
+
+fun Heart.diagnostics() = buildString {
+    appendLine("Eisen · Bluetooth LE heart rate (180D / 2A37)")
+    appendLine("Monitor selected=${monitor != null}, receiving=${bpm != null}")
+    trainingFailure?.let { appendLine("Last training issue: $it") }
+    lastFailure?.let { appendLine("Last issue: $it") }
+    appendLine("Recent events (Unix seconds)")
+    append(events.joinToString("\n"))
+}
+
 internal fun Model.heartUpdate(event: Msg.HeartRate, now: Long): Next {
     val h = heart
     fun show(value: Heart) = copy(heart = value).only()
     return when (event) {
-        Msg.HeartRate.Scan -> show(h.copy(scanning = true, nearby = emptyList(), status = "Looking for monitors…"))
+        is Msg.HeartRate.Preview -> show(h.copy(preview = event.open))
+        Msg.HeartRate.Reconnect -> if (h.monitor == null) only() else
+            show(h.copy(reconnect = h.reconnect + 1, bpm = null, status = null).log(now, "Manual reconnect"))
+        Msg.HeartRate.CopyDiagnostics -> this and Cmd.Ui(UiEvent.CopyText(h.diagnostics()))
+        Msg.HeartRate.Scan -> show(h.log(now, "Scan started").copy(scanning = true, nearby = emptyList(), status = "Looking for monitors…"))
         is Msg.HeartRate.Found -> if (!h.scanning) only() else show(h.copy(nearby = (h.nearby + event.device).distinctBy { it.address }))
-        is Msg.HeartRate.Select -> show(h.copy(monitor = event.device, scanning = false, nearby = emptyList(), status = null, bpm = null))
+        is Msg.HeartRate.Select -> show(h.copy(
+            monitor = event.device, scanning = false, nearby = emptyList(), status = null, bpm = null,
+            lastFailure = null, trainingFailure = null, events = if (event.device == null) emptyList() else h.log(now, "Monitor selected").events,
+        ))
         is Msg.HeartRate.Status -> {
             val text = if (h.scanning && event.text == null && h.nearby.isEmpty()) "No monitors found. Check broadcasting and try again." else event.text
-            show(h.copy(status = text, scanning = false, bpm = null))
+            val detail = event.failure ?: text ?: "Scan complete"
+            val context = if (recordHeart && h.monitor != null) "Training" else "Settings"
+            show(h.copy(
+                status = text, scanning = false, bpm = null,
+                lastFailure = event.failure ?: h.lastFailure,
+                trainingFailure = event.failure?.takeIf { recordHeart && h.monitor != null } ?: h.trainingFailure,
+            ).log(now, "$context · $detail"))
         }
         is Msg.HeartRate.Maximum -> show(h.copy(maximum = event.value?.coerceIn(100, 250)))
         is Msg.HeartRate.Reading -> {
-            if (!recordHeart || h.monitor == null || event.bpm !in 1..300) return only()
-            var next = h.copy(status = null, bpm = event.bpm)
+            if (!listenHeart || h.monitor == null || event.bpm !in 1..300) return only()
+            val receiving = if (h.bpm == null) h.log(now, if (recordHeart) "Training readings started" else "Preview readings started") else h
+            var next = receiving.copy(status = null, bpm = event.bpm)
+            if (!recordHeart) return show(next)
             fun sample(trace: HeartTrace?, millis: Long, rest: Boolean) =
                 (trace ?: HeartTrace(h.maximum)).append(millis / 1000, event.bpm, rest)
             state.active?.let {

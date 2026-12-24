@@ -12,6 +12,36 @@ import org.junit.Test
 class HeartTest {
     private val select = HeartRate.Select(Monitor("AA:BB:CC:DD:EE:FF", "Strap"))
 
+    @Test fun previewDoesNotRecordOrExposeIdentity() {
+        val preview = Step(stepOf().model.copy(visible = true))
+            .send(HeartRate.Preview(true)).send(select)
+        val failed = (1..30).fold(preview) { step, i ->
+            step.send(HeartRate.Status("Signal lost", "GATT status=$i"))
+        }
+        val live = failed.send(HeartRate.Reading(137))
+        assertEquals(137, live.model.heart.bpm)
+        assertEquals(preview.state, live.state)
+        assertNull(live.model.heart.lift)
+        assertNull(live.model.heart.activity)
+        assertEquals(24, live.model.heart.events.size)
+        val report = live.send(HeartRate.CopyDiagnostics).uiEvents.filterIsInstance<UiEvent.CopyText>().single().text
+        assertTrue(report.contains("GATT status=30"))
+        assertTrue(report.contains("Preview readings started"))
+        assertFalse(report.contains("Strap") || report.contains("AA:BB") || report.contains("137 bpm"))
+        val hidden = live.send(Msg.App.Background)
+        assertNull(hidden.model.heart.bpm)
+        assertIgnored(hidden, HeartRate.Reading(128))
+        assertTrue(live.send(HeartRate.Select(null)).model.heart.events.isEmpty())
+    }
+
+    @Test fun settingsRetriesKeepTheWorkoutFailure() {
+        val workout = started().send(select).send(HeartRate.Status("Signal lost", "GATT status=133"))
+            .send(WorkoutEvent.TapSet(0, 0)).send(WorkoutEvent.RequestFinish).send(WorkoutEvent.Confirm)
+        val settings = workout.send(HeartRate.Preview(true)).send(HeartRate.Status("Turn on Bluetooth", "Bluetooth disabled"))
+        assertTrue(settings.model.heart.diagnostics().contains("Last training issue: GATT status=133"))
+        assertEquals("Bluetooth disabled", settings.model.heart.lastFailure)
+    }
+
     @Test fun measurementFlags() {
         assertEquals(180, heartBpm(byteArrayOf(0, -76)))
         assertEquals(260, heartBpm(byteArrayOf(7, 4, 1)))

@@ -38,7 +38,10 @@ sealed interface Msg {
         data object Scan : HeartRate
         data class Found(val device: Monitor) : HeartRate
         data class Select(val device: Monitor?) : HeartRate
-        data class Status(val text: String?) : HeartRate
+        data class Status(val text: String?, val failure: String? = null) : HeartRate
+        data class Preview(val open: Boolean) : HeartRate
+        data object Reconnect : HeartRate
+        data object CopyDiagnostics : HeartRate
         data class Maximum(val value: Int?) : HeartRate
         data class Reading(val bpm: Int) : HeartRate
     }

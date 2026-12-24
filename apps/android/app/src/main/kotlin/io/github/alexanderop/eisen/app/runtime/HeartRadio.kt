@@ -37,7 +37,8 @@ internal class HeartRadio(private val app: Context, private val send: (Msg) -> U
     private var gatt: BluetoothGatt? = null
     private val service = Intent(app, HeartService::class.java)
     private var started = false
-    private val timeout = Runnable { retry() }
+    private var phase = "Connect"
+    private val timeout = Runnable { retry("$phase timed out") }
     private val reconnect = Runnable { connect() }
     private val scanEnd = Runnable {
         stopScan()
@@ -59,19 +60,42 @@ internal class HeartRadio(private val app: Context, private val send: (Msg) -> U
         }
         val foreground = model.visible && !wasVisible
         wasVisible = model.visible
+        val manual = h.reconnect != previous.reconnect
         previous = h
         if (!h.scanning) stopScan() else if (scan == null) search()
-        val wanted = h.monitor.takeIf { model.recordHeart }
-        if (selected == wanted && !(foreground && wanted != null && !started)) return
-        disconnect()
-        selected = wanted
-        if (wanted != null) connect()
+        val wanted = h.monitor.takeIf { model.listenHeart }
+        val replace = selected != wanted || manual
+        if (replace) {
+            closeGatt()
+            selected = wanted
+        }
+        // Preview needs no background service. Keep the same GATT client if training takes over.
+        val background = wanted != null && model.recordHeart && allowed()
+        if (started && !background) {
+            app.stopService(service)
+            started = false
+        }
+        if (wanted == null) return
+        if (background && !started && (replace || foreground || !wasRecording)) {
+            try {
+                app.startForegroundService(service)
+                started = true
+            } catch (error: RuntimeException) {
+                send(HeartRate.Status("Keep Eisen open", "Workout service: ${error.javaClass.simpleName}"))
+            }
+        }
+        wasRecording = model.recordHeart
+        if (replace || (foreground && gatt == null)) {
+            handler.removeCallbacks(reconnect)
+            connect()
+        }
     }
+    private var wasRecording = false
     private var wasVisible = false
 
     private fun search() {
         if (app.checkSelfPermission(BLUETOOTH_SCAN) != PERMISSION_GRANTED || !allowed()) {
-            send(HeartRate.Status(PERMISSION))
+            send(HeartRate.Status(PERMISSION, "Nearby devices permission missing"))
             return
         }
         val callback = object : ScanCallback() {
@@ -82,7 +106,7 @@ internal class HeartRadio(private val app: Context, private val send: (Msg) -> U
                 send(HeartRate.Found(Monitor(address, name)))
             }
             override fun onScanFailed(errorCode: Int) {
-                if (scan === this) send(HeartRate.Status("Scan failed. Try again."))
+                if (scan === this) send(HeartRate.Status("Scan failed. Try again.", "Scan error $errorCode"))
             }
         }
         scan = callback
@@ -112,21 +136,17 @@ internal class HeartRadio(private val app: Context, private val send: (Msg) -> U
     private fun connect() {
         val device = selected ?: return
         if (!allowed()) {
-            send(HeartRate.Status(PERMISSION))
+            send(HeartRate.Status(PERMISSION, "Nearby devices permission missing"))
             return
         }
         try {
-            if (!started) {
-                app.startForegroundService(service)
-                started = true
-            }
             val radio = adapter
-            if (radio == null || !radio.isEnabled) return retry("Turn on Bluetooth")
-            send(HeartRate.Status("Connecting…"))
+            if (radio == null || !radio.isEnabled) return retry("Bluetooth disabled", "Turn on Bluetooth")
+            waiting("Connecting…")
             gatt = radio.getRemoteDevice(device.address).connectGatt(app, false, callbacks, BluetoothDevice.TRANSPORT_LE)
-            handler.postDelayed(timeout, 15000)
-        } catch (_: RuntimeException) {
-            retry("Monitor unavailable")
+                ?: return retry("connectGatt returned no client")
+        } catch (error: RuntimeException) {
+            retry("Connect: ${error.javaClass.simpleName}", "Monitor unavailable")
         }
     }
 
@@ -138,10 +158,17 @@ internal class HeartRadio(private val app: Context, private val send: (Msg) -> U
         runCatching { old?.close() }
     }
 
-    private fun retry(reason: String = "Signal lost") {
+    private fun waiting(step: String) {
+        phase = step
+        handler.removeCallbacks(timeout)
+        handler.postDelayed(timeout, 15000)
+        send(HeartRate.Status(step))
+    }
+
+    private fun retry(detail: String, reason: String = "Signal lost") {
         closeGatt()
         if (selected == null) return
-        send(HeartRate.Status("$reason · Retrying…"))
+        send(HeartRate.Status("$reason · Retrying…", detail))
         handler.postDelayed(reconnect, 4000)
     }
 
@@ -161,35 +188,47 @@ internal class HeartRadio(private val app: Context, private val send: (Msg) -> U
     private fun current(client: BluetoothGatt, action: () -> Unit) {
         handler.post {
             if (client === gatt) {
-                try { action() } catch (_: RuntimeException) { retry() }
+                try { action() } catch (error: RuntimeException) { retry("$phase: ${error.javaClass.simpleName}") }
             }
         }
     }
 
     private val callbacks = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(client: BluetoothGatt, status: Int, newState: Int) = current(client) {
-            if (status != BluetoothGatt.GATT_SUCCESS || newState != BluetoothProfile.STATE_CONNECTED || !client.discoverServices()) retry()
+            when {
+                status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED ->
+                    retry("$phase · GATT status=$status state=$newState")
+                newState == BluetoothProfile.STATE_CONNECTED -> {
+                    waiting("Finding heart rate service…")
+                    if (!client.discoverServices()) retry("discoverServices rejected")
+                }
+            }
         }
 
         override fun onServicesDiscovered(client: BluetoothGatt, status: Int) = current(client) {
+            if (status != BluetoothGatt.GATT_SUCCESS) return@current retry("Service discovery status=$status")
             val value = client.getService(serviceId)?.getCharacteristic(measurement)
-            val descriptor = value?.getDescriptor(configuration)
-            if (status != BluetoothGatt.GATT_SUCCESS || value == null || descriptor == null ||
-                !client.setCharacteristicNotification(value, true) ||
-                client.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) != BluetoothStatusCodes.SUCCESS
-            ) retry("Cannot read monitor")
+                ?: return@current retry("Missing 180D/2A37", "No heart rate service")
+            val descriptor = value.getDescriptor(configuration)
+                ?: return@current retry("Missing notification descriptor 2902", "Cannot read monitor")
+            waiting("Enabling readings…")
+            if (!client.setCharacteristicNotification(value, true)) return@current retry("Local notifications rejected")
+            val result = client.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+            if (result != BluetoothStatusCodes.SUCCESS) retry("Write 2902 rejected code=$result")
         }
 
         override fun onDescriptorWrite(client: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) = current(client) {
-            if (status != BluetoothGatt.GATT_SUCCESS) retry()
+            if (status != BluetoothGatt.GATT_SUCCESS) retry("Write 2902 status=$status")
+            else if (phase != "Receiving") waiting("Waiting for first reading…")
         }
 
         override fun onCharacteristicChanged(client: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) = current(client) {
             if (characteristic.uuid != measurement) return@current
             handler.removeCallbacks(timeout)
-            handler.postDelayed(timeout, 6000)
+            phase = "Receiving"
+            handler.postDelayed(timeout, 10000)
             val bpm = heartBpm(value)
-            send(if (bpm == null) HeartRate.Status("Check sensor contact") else HeartRate.Reading(bpm))
+            send(if (bpm == null) HeartRate.Status("Check sensor contact", "No contact or invalid measurement") else HeartRate.Reading(bpm))
         }
     }
 }

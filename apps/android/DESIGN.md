@@ -358,7 +358,12 @@ towards cardio minutes. Ordinary boxing logs keep their original classification.
 
 In Settings → Training → Heart rate monitor, Find monitor requests Nearby devices only on demand.
 Choose a broadcasting device by name and address suffix. Selection is immediate and local to the phone.
-Back stops discovery. Forget monitor stops collection without deleting saved sessions. Training works
+The [monitor screen](app/src/main/kotlin/io/github/alexanderop/eisen/feature/settings/ui/HeartSettings.kt)
+checks the selected monitor while visible. Connected requires a valid live BPM. Outside training,
+leaving the screen ends the preview and no samples are saved. Reconnect retries without forgetting.
+Copy diagnostics copies the last 24 events and latest issues (including training) from this app
+process, excluding names, addresses and pulse values. Back stops discovery. Forget monitor clears
+diagnostics and stops collection without deleting saved sessions. Training works
 without permission, and a lost signal replaces the reading while the connection retries.
 
 The live header keeps the main clock visible. In the result or History, tap the heart rate summary to
