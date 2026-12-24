@@ -34,6 +34,14 @@ private fun ProgressCard.topFood(point: CardPoint): String? {
     return nutrient?.let { "Most from ${top.label} · ${it.amount(top.value)}" }
 }
 
+private fun ProgressCard.proteinStatus(point: CardPoint): String? {
+    val day = point.food ?: return null
+    val goal = day.goal ?: return null
+    val value = point.value ?: return null
+    if (nutrient != Nutrient.PROTEIN || day.partial) return null
+    return if (day.onGoal == true) "Goal reached today" else "${goal - value.roundToInt()} g left today"
+}
+
 /** One card per row: today's result, what it came from, the record over the chart's days and the days themselves. */
 @Composable
 internal fun NutritionStat(card: ProgressCard, count: Int) {
@@ -49,6 +57,7 @@ internal fun NutritionStat(card: ProgressCard, count: Int) {
             }
             card.goalLabel(point)?.let { Note(it) }
         }
+        card.proteinStatus(point)?.let { Note(it) }
         card.partialNote(point)?.let { Note(it) }
         card.topFood(point)?.let { Note(it) }
         Note(card.historyNote(recent))
@@ -82,13 +91,13 @@ internal fun ColumnScope.NutritionTile(card: ProgressCard, third: Boolean) {
     if (goal != null) {
         if (!third) card.goalLabel(point)?.let { TileNote(it) }
         ProgressTrack((value / goal).toFloat(), card.tint(), animate = false)
-        TileNote(if (card.nutrient == Nutrient.PROTEIN && value >= goal) "Goal reached today" else "${(value / goal * 100).roundToInt()}% today")
+        if (!point.food.partial) TileNote(card.proteinStatus(point) ?: "${(value / goal * 100).roundToInt()}% today")
     } else TileNote("Today")
     when {
         third -> if (point.food?.partial == true) TileNote("Partial data")
         else -> {
             card.partialNote(point)?.let { TileNote(it) }
-            TileNote(card.historyNote(recent))
+            card.topFood(point)?.let { TileNote(it) } ?: TileNote(card.historyNote(recent))
         }
     }
 }

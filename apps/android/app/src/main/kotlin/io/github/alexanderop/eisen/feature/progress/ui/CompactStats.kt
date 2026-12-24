@@ -15,6 +15,9 @@ import io.github.alexanderop.eisen.core.formatNumber
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.rirText
 import kotlin.math.roundToInt
+import kotlin.math.abs
+import androidx.compose.foundation.background
+import io.github.alexanderop.eisen.feature.food.ui.FoodIconImage
 
 /** A half tile has room for a comparison or short list. A third keeps one result and its context. */
 @Composable
@@ -26,11 +29,20 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 val top = data.foods.firstOrNull()
                 if (top == null) TileNote("Log a food")
                 else if (third) {
+                    FoodIconImage(top.icon, size = 36.dp)
                     TileValue(top.name, true)
                     TileNote("${top.days} of 28 days")
                 } else {
-                    for (food in data.foods.take(3)) PairRow(food.name, counted(food.days, "day"))
                     TileNote("Last 28 days")
+                    for (food in data.foods.take(3)) Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FoodIconImage(food.icon, size = 30.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(food.name, style = MaterialTheme.typography.labelMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            TileNote(counted(food.days, "day"))
+                            ProgressTrack(food.days / 28f, tint, height = 3.dp, animate = false)
+                        }
+                    }
                 }
             }
             is StrengthProfile -> {
@@ -38,14 +50,17 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 val lift = data.changing.firstOrNull() ?: data.lifts.firstOrNull()
                 if (lift == null) TileNote(data.headline)
                 else if (third) {
+                    ExerciseTile(lift.exercise.image, lift.exercise.name, size = 32.dp)
                     TileValue(if (lift.change == null) lift.estimate else lift.delta, true)
                     TileNote(lift.exercise.name)
                 } else for (row in changes.ifEmpty { data.lifts.take(3) }) {
                     PairRow(row.exercise.name, if (row.change == null) row.estimate else row.delta)
+                    if (row.change != null) ChangeBar(row, changes)
                 }
                 if (lift != null) TileNote(if (changes.isEmpty()) "Est. max · 28 days" else "Est. max vs previous 28 days")
             }
             is BigThree -> {
+                TileNote(if (third) "Best · ${card.unit}" else "Heaviest sets")
                 for (lift in data.lifts) {
                     val set = lift.heaviest
                     val label = if (lift.name == "Bench Press") "Bench" else lift.name
@@ -56,7 +71,6 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                     }
                     PairRow(label, value)
                 }
-                TileNote(if (third) "Best · ${card.unit}" else "Heaviest sets")
             }
             is RepRecords -> {
                 val best = data.records.maxByOrNull { it.load }
@@ -65,7 +79,10 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                     TileValue(best.weight, true)
                     TileNote(counted(best.reps, "rep"))
                 } else {
-                    for (set in data.records.sortedByDescending { it.load }.take(3)) PairRow(counted(set.reps, "rep"), set.weight)
+                    TileValue(best.set, false)
+                    for (set in data.records.filterNot { it == best }.sortedByDescending { it.load }.take(2)) {
+                        PairRow(counted(set.reps, "rep"), set.weight)
+                    }
                     TileNote(counted(data.records.size, "rep record"))
                 }
             }
@@ -81,10 +98,14 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 }
             }
             is MuscleSets -> {
-                TileValue(counted(data.groups.sumOf { it.sets }, "set"), third)
+                val total = data.groups.sumOf { it.sets }
+                TileValue(counted(total, "set"), third)
                 val top = data.groups.filter { it.sets > 0 }
                 if (third) top.firstOrNull()?.let { TileNote("${it.name} · ${it.sets}") }
-                else for (group in top.take(2)) PairRow(group.name, group.sets.toString())
+                else for (group in top.take(2)) {
+                    PairRow(group.name, group.sets.toString())
+                    ProgressTrack(group.sets.toFloat() / total, tint, height = 4.dp, animate = false)
+                }
                 TileNote(data.report.period.title)
             }
             is LastTrained -> {
@@ -170,10 +191,27 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
     }
 }
 
+/** Compare signed changes against the same central zero and scale within the card. */
+@Composable
+internal fun ChangeBar(lift: LiftTrend, shown: List<LiftTrend>) {
+    val change = lift.change ?: return
+    val scale = shown.maxOf { abs(it.change ?: 0) }.coerceAtLeast(1)
+    val color = if (change >= 0) Mint else EisenColors.Warn
+    Row(Modifier.fillMaxWidth().height(4.dp).background(EisenColors.Muted)) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (change < 0) Spacer(Modifier.fillMaxWidth(-change.toFloat() / scale).height(4.dp).background(color))
+        }
+        Spacer(Modifier.width(1.dp).fillMaxHeight().background(EisenColors.MutedForeground))
+        Box(Modifier.weight(1f)) {
+            if (change > 0) Spacer(Modifier.fillMaxWidth(change.toFloat() / scale).height(4.dp).background(color))
+        }
+    }
+}
+
 @Composable
 private fun PairRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(value, style = MaterialTheme.typography.labelMedium.merge(TabularNumbers), fontWeight = FontWeight.Bold)
     }
 }

@@ -56,39 +56,43 @@ fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Mo
     EisenCard(modifier.fillMaxWidth(), onClick = { dispatch(Msg.Food.Open) }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Eyebrow("Food today")
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Without a goal there is nothing to fill: the number stands alone.
-                if ((goal.kcal ?: 0) > 0) {
-                    // The lines beside it say the same in words, so TalkBack skips the ring.
-                    ProgressRing(ring.fraction, if (ring.over) EisenColors.Warn else EisenColors.Primary, size = 72.dp, stroke = 8.dp, modifier = Modifier.clearAndSetSemantics {}) {
-                        // A large font shrinks the number instead of pushing it out of the ring.
-                        Text(
-                            "${(ring.fraction * 100).roundToInt()}%",
-                            Modifier.width(48.dp),
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 15.sp),
-                        )
+            if (day.entries.isEmpty() && goal.kcal == null && goal.protein == null && goal.carbs == null && goal.fat == null) {
+                Text("Log your first meal to see calories and macros.", color = EisenColors.MutedForeground)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // Without a goal there is nothing to fill: the number stands alone.
+                    if ((goal.kcal ?: 0) > 0) {
+                        // The lines beside it say the same in words, so TalkBack skips the ring.
+                        ProgressRing(ring.fraction, if (ring.over) EisenColors.Warn else EisenColors.Primary, size = 72.dp, stroke = 8.dp, modifier = Modifier.clearAndSetSemantics {}) {
+                            // A large font shrinks the number instead of pushing it out of the ring.
+                            Text(
+                                "${(ring.fraction * 100).roundToInt()}%",
+                                Modifier.width(48.dp),
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 15.sp),
+                            )
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(kcalHeadline(day), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground, modifier = Modifier.semantics { heading() })
+                        Text(kcalLine(totals.kcal, goal.kcal), color = EisenColors.MutedForeground)
+                        foodStreakText(model)?.let { StreakLine(it) }
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(kcalHeadline(day), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = EisenColors.Foreground, modifier = Modifier.semantics { heading() })
-                    Text(kcalLine(totals.kcal, goal.kcal), color = EisenColors.MutedForeground)
-                    foodStreakText(model)?.let { StreakLine(it) }
+                Column(
+                    // TalkBack reads the three as one sentence.
+                    Modifier.clearAndSetSemantics {
+                        contentDescription = "Protein ${macroText(totals.protein, goal.protein)}, carbs ${macroText(totals.carbs, goal.carbs)}, fat ${macroText(totals.fat, goal.fat)}"
+                    },
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    MacroRow("Protein", totals.protein, goal.protein)
+                    MacroRow("Carbs", totals.carbs, goal.carbs)
+                    MacroRow("Fat", totals.fat, goal.fat)
                 }
-            }
-            Column(
-                // TalkBack reads the three as one sentence.
-                Modifier.clearAndSetSemantics {
-                    contentDescription = "Protein ${macroText(totals.protein, goal.protein)}, carbs ${macroText(totals.carbs, goal.carbs)}, fat ${macroText(totals.fat, goal.fat)}"
-                },
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                MacroRow("Protein", totals.protein, goal.protein)
-                MacroRow("Carbs", totals.carbs, goal.carbs)
-                MacroRow("Fat", totals.fat, goal.fat)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(

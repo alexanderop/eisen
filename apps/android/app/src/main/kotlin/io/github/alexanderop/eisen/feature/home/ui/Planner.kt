@@ -1,6 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import io.github.alexanderop.eisen.app.elm.*
+import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.*
 
@@ -26,14 +28,20 @@ private val intervals = listOf("Once", "Weekly", "Every 2 weeks")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PlannerCard(model: Model, dispatch: (Msg) -> Unit) {
+internal fun PlannerCard(model: Model, dispatch: (Msg) -> Unit, includeWeek: Boolean = false) {
     var planner by rememberSaveable { mutableStateOf(false) }
     var goals by rememberSaveable { mutableStateOf(false) }
     val stats = remember(model.state, model.now, model.zone) { weekProgress(model) }
     EisenCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(ScreenInset), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Eyebrow("This week · Mon–Sun")
-            for (stat in stats) {
+            if (includeWeek) {
+                WeekSummary(model, Modifier.fillMaxWidth().clickable { dispatch(Msg.Nav.OpenTrainingLog) })
+                val workouts = stats.first()
+                val remaining = workouts.target - workouts.done
+                Text(if (remaining <= 0) "Weekly goal reached" else "${counted(remaining.toInt(), "workout")} left this week",
+                    style = MaterialTheme.typography.titleMedium)
+            } else Eyebrow("This week · Mon–Sun")
+            for (stat in if (includeWeek) stats.drop(1) else stats) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stat.label, style = MaterialTheme.typography.titleMedium)
                     Text("${stat.done} / ${stat.target}${stat.unit}", color = EisenColors.MutedForeground)

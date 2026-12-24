@@ -88,9 +88,9 @@ internal fun WeightStat(card: ProgressCard, count: Int) {
         }
         CardValue(card)
         Text("${card.weightSeries.label} · ${point.label}", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-        for (series in WeightSeries.entries) if (series != card.weightSeries) SeriesRow(card, series, reading)
         Text(card.weightChange(recent.first(), point) ?: "Weigh in on another day to see a change.",
-            color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            style = MaterialTheme.typography.titleMedium)
+        for (series in WeightSeries.entries) if (series != card.weightSeries) SeriesRow(card, series, reading)
         if (recent.size < 2) return@Column
         WeightPlot(card, recent, Modifier.fillMaxWidth().height(72.dp))
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -112,12 +112,9 @@ internal fun ColumnScope.WeightTile(card: ProgressCard, third: Boolean) {
     }
     TileValue(card.reading(point.value), third)
     TileNote("${card.weightSeries.short} · ${point.label}")
-    if (third) {
-        val other = if (card.weightSeries == WeightSeries.SCALE) WeightSeries.AVERAGE else WeightSeries.SCALE
-        TileNote("${other.short} ${card.reading(other.of(reading))}")
-        return
-    }
-    for (series in WeightSeries.entries) if (series != card.weightSeries) TileNote("${series.short} ${card.reading(series.of(reading))}")
+    val reference = if (card.weightSeries == WeightSeries.SCALE) WeightSeries.AVERAGE else WeightSeries.SCALE
+    TileNote("${reference.short} ${card.reading(reference.of(reading))}")
+    if (third) return
     card.weightChange(recent.first(), point)?.let { TileNote(it) }
     WeightPlot(card, recent, Modifier.fillMaxWidth().height(34.dp))
 }

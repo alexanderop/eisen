@@ -109,12 +109,10 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
     }
     val steps = card.key == "steps"
     val firstWeight = card.group == CardGroup.WEIGHT && card.points.isEmpty()
-    val firstFood = card.nutrient != null && card.points.none { (it.food?.entries ?: 0) > 0 }
     val primary = when {
         steps -> if (today(model) in model.state.dailySteps) "Edit steps" else "Log steps"
         replace -> action
         firstWeight -> "Log weight"
-        firstFood -> "Log food"
         goal != null -> if (goal.target == null) "Set lift goal" else "Edit lift goal"
         else -> null
     }
@@ -123,9 +121,9 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
         when {
             steps -> entryDay = today(model)
             replace -> pin()
-            firstWeight || firstFood -> {
+            firstWeight -> {
                 close()
-                dispatch(if (firstWeight) Msg.Weight.Open() else Msg.Food.OpenAdd)
+                dispatch(Msg.Weight.Open())
             }
             goal != null -> editGoal = true
         }
@@ -159,7 +157,10 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
                     dispatch(Msg.Food.OpenAdd)
                     if (id != null) dispatch(Msg.Food.Pick(id))
                 }
-                else -> TrendDetail(model, card, scroll)
+                else -> TrendDetail(model, card, scroll) {
+                    close()
+                    dispatch(Msg.Food.OpenAdd)
+                }
             }
         }
         if (replace && goal != null) OutlinedButton(onClick = { editGoal = true }, modifier = Modifier.fillMaxWidth()) {

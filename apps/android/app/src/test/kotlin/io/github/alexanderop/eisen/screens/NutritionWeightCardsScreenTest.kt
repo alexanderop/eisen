@@ -81,6 +81,35 @@ class NutritionWeightCardsScreenTest {
         }
     }
 
+    @Test fun emptyTodayStillOffersLoggingAfterPreviousMeals() = with(app.screen) {
+        row("protein", "steps", "sessions")
+        val before = persistedState().foodLog
+        tap("Protein")
+        has("Protein history", "No entry today")
+        tap("Log food")
+        has("Search foods")
+        tap("Back")
+        has("+ Add food")
+        tab("Today")
+        has("Log a meal in Food")
+        check(persistedState().foodLog == before)
+    }
+
+    @Config(qualifiers = "w344dp-h800dp-xhdpi", fontScale = 1.15f)
+    @Test fun proteinShowsGramsLeftInEachSize() = with(app.screen) {
+        row("protein", "steps", "sessions")
+        tap("Protein")
+        tap("Log food")
+        tap("Put Banana on the plate")
+        tap("Log 1 food · 105 kcal")
+        tab("Today")
+        has("159 g left today")
+        row("protein", "steps")
+        has("159 g left today")
+        row("protein")
+        has("159 g left today")
+    }
+
     @Test fun nutritionKeepsItsGoalAtEverySize() = with(app.screen) {
         row("protein", "steps")
         has("Log a meal in Food", "Goal · 160 g", "Goal reached 0 of 5 logged days")

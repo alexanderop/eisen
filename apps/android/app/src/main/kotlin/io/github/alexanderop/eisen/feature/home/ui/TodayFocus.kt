@@ -189,7 +189,7 @@ internal fun RestFocus(model: Model, next: PlannedVisit?, dispatch: (Msg) -> Uni
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RecapFocus(model: Model, recap: VisitRecap, dispatch: (Msg) -> Unit) {
+internal fun RecapFocus(recap: VisitRecap, dispatch: (Msg) -> Unit) {
     Text(activityDuration(recap.seconds), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
     recap.previousSeconds?.let { previous ->
         val diff = recap.seconds - previous
@@ -201,12 +201,6 @@ internal fun RecapFocus(model: Model, recap: VisitRecap, dispatch: (Msg) -> Unit
         val sets = workout.exercises.flatMap { it.sets }
         Text("${sets.count { it != null }} of ${counted(sets.size, "set")}")
     }
-    val goal = weekProgress(model).first()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Weekly workouts", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-        Text("${goal.done} / ${goal.target}")
-    }
-    ProgressTrack((goal.done.toFloat() / goal.target).coerceIn(0f, 1f), EisenColors.Primary)
     Button(onClick = {
         dispatch(if (recap.workout != null || recap.blocks.isNotEmpty()) Msg.Home.OpenSummary else Msg.Nav.OpenTrainingLog)
     }, modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp), shape = MaterialTheme.shapes.medium) { Text("View session recap") }

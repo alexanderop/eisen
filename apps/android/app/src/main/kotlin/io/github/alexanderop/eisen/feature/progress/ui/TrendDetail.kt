@@ -25,7 +25,7 @@ private val Play = pathIcon("Replay", "M6 4v16l13-8z", filled = true)
 private val Pause = pathIcon("Pause", "M8 5v14M16 5v14")
 
 @Composable
-internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) {
+internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, logFood: (() -> Unit)? = null) {
     val duration = card.insight as? WorkoutDuration
     val week = card.week
     if (week != null && week.current.value == null && !week.logged) {
@@ -72,6 +72,9 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState) 
         LiftHeadline(model, card, point, change)
     } else if (sources != null) {
         NutritionReading(card, point, sources)
+        if (point.food?.today == true && point.food.entries == 0 && logFood != null) {
+            Button(onClick = logFood, modifier = Modifier.fillMaxWidth()) { Text("Log food") }
+        }
     } else if (card.group == CardGroup.WEIGHT) {
         WeightHeadline(card, points, point)
     } else if (week != null) {

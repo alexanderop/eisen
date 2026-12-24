@@ -18,6 +18,7 @@ import io.github.alexanderop.eisen.core.roundTo
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.rirText
 import kotlin.math.roundToInt
+import io.github.alexanderop.eisen.feature.food.ui.FoodIconImage
 
 internal val Sky = Color(0xff81c7ff)
 internal val Mint = Color(0xff72dfb7)
@@ -101,9 +102,14 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                 } else {
                     Metric("${insight.changing.count { (it.change ?: 0) > 0 }} of ${counted(insight.changing.size, "lift")} up")
                     Note("Best estimated max · Last 28 days vs the previous 28")
-                    for (lift in changes) Column {
-                        RecordRow(lift.exercise.name, lift.delta, if ((lift.change ?: 0) > 0) Mint else EisenColors.Foreground)
-                        lift.previous?.let { Note("${it.estimatedWeight} → ${lift.recent.estimatedWeight}") }
+                    for (lift in changes) Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ExerciseTile(lift.exercise.image, lift.exercise.name, size = 40.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            RecordRow(lift.exercise.name, lift.delta, if ((lift.change ?: 0) > 0) Mint else EisenColors.Foreground)
+                            ChangeBar(lift, changes)
+                            lift.previous?.let { Note("${it.estimatedWeight} → ${lift.recent.estimatedWeight}") }
+                        }
                     }
                     if (insight.lifts.size > changes.size) Note("View all ${insight.lifts.size} lifts")
                     insight.comparison?.let { Note("Competition · $it") }
@@ -253,11 +259,12 @@ private fun FoodRanking(insight: TopFoods, color: Color) {
     for (food in insight.foods) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FoodIconImage(food.icon, size = 36.dp)
                 Text(food.name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium)
                 Text(counted(food.days, "day"), color = color, fontWeight = FontWeight.Bold)
             }
-            ProgressTrack(food.days.toFloat() / first.days, color, height = 4.dp, animate = false)
+            ProgressTrack(food.days / 28f, color, height = 4.dp, animate = false)
             Note("${counted(food.logs, "entry", "entries")} · ${food.kcal} kcal · ${formatNumber(roundTo(food.protein, .1))} g protein")
         }
     }

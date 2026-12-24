@@ -2,12 +2,13 @@ package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.core.*
 import io.github.alexanderop.eisen.feature.food.FoodEntry
+import io.github.alexanderop.eisen.feature.food.FoodIcon
 import io.github.alexanderop.eisen.feature.workout.ExerciseLog
 import io.github.alexanderop.eisen.feature.workout.weightAt
 import java.time.LocalDate
 
 data class FrequentFood(val id: String, val name: String, val days: Int, val logs: Int, val lastDay: String,
-    val kcal: Long, val protein: Double) {
+    val kcal: Long, val protein: Double, val icon: FoodIcon = FoodIcon.PLATE) {
     /** The diary retains the original name even after a rename or deletion. */
     fun currentName(model: Model): String? = knownFood(model, id)?.name
 }
@@ -17,19 +18,20 @@ data class TopFoods(val foods: List<FrequentFood>) : TrainingInsight {
 }
 
 /** A second portion adds to the totals, but a food still counts just once that day. Quick calories have no food id. */
-internal fun topFoods(log: List<FoodEntry>, today: LocalDate): TopFoods = TopFoods(rankedFoods(log, today).take(5))
+internal fun topFoods(log: List<FoodEntry>, today: LocalDate, icon: (FoodEntry) -> FoodIcon = { FoodIcon.PLATE }): TopFoods =
+    TopFoods(rankedFoods(log, today, icon).take(5))
 
 fun foodRotation(model: Model): List<FrequentFood> =
     rankedFoods(model.state.foodLog, LocalDate.ofEpochDay(planningToday(model))).take(10)
 
-private fun rankedFoods(log: List<FoodEntry>, today: LocalDate): List<FrequentFood> {
+private fun rankedFoods(log: List<FoodEntry>, today: LocalDate, icon: (FoodEntry) -> FoodIcon = { FoodIcon.PLATE }): List<FrequentFood> {
     val window = today.minusDays(27).toString()..today.toString()
     val recency = compareBy<FoodEntry> { it.day }.thenBy { it.at }
     return log.filter { it.day in window && !it.foodId.isNullOrBlank() }
         .groupBy { it.foodId }.mapNotNull { (id, entries) ->
             val last = entries.maxWith(recency)
             FrequentFood(id ?: return@mapNotNull null, last.name, entries.distinctBy { it.day }.size, entries.size,
-                last.day, entries.sumOf { it.kcal.toLong() }, entries.sumOf { it.protein })
+                last.day, entries.sumOf { it.kcal.toLong() }, entries.sumOf { it.protein }, icon(last))
         }.sortedWith(compareByDescending<FrequentFood> { it.days }.thenByDescending { it.lastDay }
             .thenBy { it.name.lowercase() }.thenBy { it.id })
 }

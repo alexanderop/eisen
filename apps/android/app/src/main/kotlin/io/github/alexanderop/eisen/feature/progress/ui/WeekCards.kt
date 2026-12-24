@@ -122,6 +122,9 @@ internal fun ColumnScope.WeekTile(card: ProgressCard, week: WeekAnalysis, third:
         }
     }
     TileNote("This week")
+    if (third && week.metric == WeekMetric.VOLUME) now.comparison?.let {
+        Muted("${it.label} · ${card.reading(it.baseline)}")
+    }
 }
 
 /** The selected week of the detail sheet. The numbers match the card because both read the same [WeekReading]. */

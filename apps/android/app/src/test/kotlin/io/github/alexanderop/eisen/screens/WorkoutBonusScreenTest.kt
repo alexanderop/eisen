@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.screens
 
+import io.github.alexanderop.eisen.app.elm.Msg
+import io.github.alexanderop.eisen.app.runtime.Eisen
+import io.github.alexanderop.eisen.app.state.TodayLayout
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -27,7 +30,10 @@ class WorkoutBonusScreenTest {
         has("+900 kcal workout bonus")
         tap("Done")
         app.restart()
-        tab("Food")
+        runOnUiThread { Eisen.dispatch(Msg.Home.SetLayout(TodayLayout(listOf(listOf("@bonus"))))) }
+        waitForIdle()
+        has("+900 kcal", "Today’s target · 3,300 kcal")
+        tap("Workout bonus")
         tap("Macros")
         has("3,300 kcal left", "0 / 3,300 kcal")
         tap("+900 kcal workout bonus")

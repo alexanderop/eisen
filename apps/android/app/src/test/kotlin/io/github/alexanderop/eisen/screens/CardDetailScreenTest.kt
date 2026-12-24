@@ -37,7 +37,8 @@ class CardDetailScreenTest {
     @Test fun liftRangeAndDragSelectTheUnderlyingSets() = with(app.screen) {
         pinAndOpen("Bench Press")
         has("Nov 18 · Session 6 of 6", "Replay", "25 reps × 90 kg · 2,250 kg total volume")
-        tap("4 sessions")
+        onNode(hasContentDescription("4 sessions") and isSelectable()).performScrollTo().performClick()
+        waitForIdle()
         has("Nov 18 · Session 4 of 4")
         find("Bench Press history").performTouchInput { swipeLeft() }
         has("Nov 4 · Session 1 of 4", "22 reps × 85 kg · 1,870 kg total volume")
@@ -54,7 +55,8 @@ class CardDetailScreenTest {
     fun largeTextKeepsSessionRangesAccessible() = with(app.screen) {
         pinAndOpen("Bench Press")
         has("Sessions", "12 sessions")
-        tap("4 sessions")
+        onNode(hasContentDescription("4 sessions") and isSelectable()).performScrollTo().performClick()
+        waitForIdle()
         has("Nov 18 · Session 4 of 4")
     }
 

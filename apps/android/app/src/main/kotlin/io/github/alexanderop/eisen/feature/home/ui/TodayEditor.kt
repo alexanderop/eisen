@@ -171,7 +171,8 @@ internal fun TodayEditor(
                 Box(Modifier.weight(1f)) {
                     if (sample.rows.isEmpty() && model.state.active == null)
                         Text("No cards on Today", Modifier.align(Alignment.Center))
-                    else HomeScreen(model, {}, selectedExercise, cards, sample, null, {}, stat = stat)
+                    else HomeScreen(model, {}, selectedExercise, cards, sample, null, {},
+                        adaptiveDashboard = name == null && adaptive, stat = stat)
                 }
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = ::goBack, modifier = Modifier.weight(1f)) {

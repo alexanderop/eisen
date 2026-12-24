@@ -13,6 +13,16 @@ import org.robolectric.annotation.Config
 class PersonalTodayScreenTest {
     @get:Rule val app = EisenApp("food")
 
+    @Test fun oneWeeklySummaryKeepsPlanningAndHistoryReachable() = with(app.screen) {
+        has("3 workouts left this week", "Weekly goals")
+        gone("THIS WEEK · MON–SUN", "Plan a workout")
+        tap("Week planner")
+        has("Plan today")
+        tap("Close planner")
+        tap("0 of 3 workouts this week. Opens Progress.")
+        has("Training log")
+    }
+
     @Config(fontScale = 1.3f, qualifiers = "w360dp-h800dp-xhdpi")
     @Test fun twelveHourShortcutsKeepThePeriodAndThePlanIsStillADraft() = with(app.screen) {
         android.provider.Settings.System.putString(activity.contentResolver, android.provider.Settings.System.TIME_12_24, "12")

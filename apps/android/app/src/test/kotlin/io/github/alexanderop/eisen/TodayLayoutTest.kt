@@ -6,6 +6,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TodayLayoutTest {
+    @Test fun bonusNeverChartsFoodIntake() {
+        val model = stepOf().model
+        val tile = sectionTile(model, todayView(model), TodaySection.BONUS) { "" }
+        assertNull(tile.fraction)
+        assertEquals("No bonus yet", tile.value)
+    }
+
     @Test fun changingWidthsPreservesCardOrderAndEveryCopy() {
         val original = TodayLayout(listOf(listOf("steps", "protein", "steps"), listOf("@food")))
         val smaller = original.resizeRow(0, 1)

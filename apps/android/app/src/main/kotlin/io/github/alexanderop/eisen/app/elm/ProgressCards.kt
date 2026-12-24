@@ -253,7 +253,7 @@ fun progressCards(model: Model): ProgressCards {
         nutrition("protein", "Protein", Nutrient.PROTEIN, "Daily protein intake"),
         ProgressCard("top-foods", "Top 5 foods", CardGroup.FOOD, "",
             "Most frequently eaten foods by days logged in the last 28 days. Ties favor more recent days. Quick calorie entries are excluded.",
-            emptyList(), insight = topFoods(state.foodLog, today)),
+            emptyList(), insight = topFoods(state.foodLog, today) { entryIcon(model, it) }),
         nutrition("energy", "Calories", Nutrient.CALORIES, "Daily energy intake"),
     )
     return ProgressCards(cards + sourceCards, state.pinnedToday, state.todayLayout)

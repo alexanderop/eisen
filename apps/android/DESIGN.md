@@ -108,6 +108,15 @@ Today uses the number of cards that fit on the row after wrapping. One card show
 the main result, comparison and supporting detail. Two keep the result and a short
 comparison. Three keep the result and its context. Tapping any size opens the same detail.
 
+On adaptive Today, keep the first workout choices together. Show the food diary ahead of
+planning once someone has logged food. Group the weekday strip, remaining sessions and planner
+in one card. The strip opens training history. Custom layouts keep Planner and This week independent.
+Workout bonus shows only the calories credited to the target, never the fraction eaten.
+Protein shows grams left when today's data is complete. An empty day offers Log food in
+the detail. Back returns to the diary without adding anything. A previous date never offers
+today's shortcut. Rank foods by days logged out of 28 at every size. Compare strength changes
+on a shared scale centered at zero with signed text beside each lift.
+
 For example, on Wednesday compare Volume lifted since Monday with Monday through
 Wednesday of last week. Keep the average of full weeks separate. Label the baseline
 and omit the comparison when history is missing. A recorded zero is still a result.

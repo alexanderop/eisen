@@ -49,12 +49,14 @@ enum class TodayPreset(val label: String) {
 /** Give the three starting choices priority on a clean dashboard, without moving existing logs or plans. */
 fun Model.adaptiveToday(cards: List<String>, morning: Boolean): TodayLayout {
     val firstVisit = firstLaunch && cards.isEmpty() && state.plan.isEmpty() && state.routines == defaultRoutines()
-    return originalToday(cards, state.morningWeighIn, morning, showStart = state.history.isEmpty(), startFirst = firstVisit)
+    return originalToday(cards, state.morningWeighIn, morning, showStart = state.history.isEmpty(), startFirst = firstVisit,
+        prioritizeFood = state.foodLog.isNotEmpty())
 }
 
 /** A first edit starts with the person's existing progress cards, including repeats. */
 fun originalToday(
     cards: List<String>, weigh: Boolean, morning: Boolean = true, showStart: Boolean = false, startFirst: Boolean = false,
+    prioritizeFood: Boolean = false,
 ): TodayLayout = TodayLayout(buildList {
     add(listOf("@greeting"))
     if (showStart && startFirst) add(listOf("@start"))
@@ -68,12 +70,13 @@ fun originalToday(
     }
     // A first workout shortcut must not displace metrics the lifter already featured.
     if (showStart && !startFirst) add(listOf("@start"))
+    if (prioritizeFood) add(listOf("@food"))
     if (weigh && morning) add(listOf("@weigh"))
     add(listOf("@recovery"))
     add(listOf("@open"))
     add(listOf("@planner"))
     add(listOf("@week"))
-    add(listOf("@food"))
+    if (!prioritizeFood) add(listOf("@food"))
     if (weigh && !morning) add(listOf("@weigh"))
     add(listOf("@last"))
 })
@@ -165,7 +168,14 @@ internal fun sectionTile(model: Model, view: TodayView, section: TodaySection, f
                 val kcal = calorieRing(day)
                 val protein = macroText(day.totals.protein, dailyProteinGrams(model.state))
                 SectionTile(kcal.value, kcal.label, "${kcal.label} · Protein $protein", fraction)
-            } else SectionTile("+${kcalText(day.bonus)} kcal", "Today", kcalHeadline(day), fraction)
+            } else {
+                val target = day.goal.kcal
+                when {
+                    target == null -> SectionTile("No bonus yet", "No kcal goal", "Set a calorie goal in Food")
+                    day.bonus == 0 -> SectionTile("No bonus yet", "Today", "No workout calories added today")
+                    else -> SectionTile("+${kcalText(day.bonus)} kcal", "Added today", "Today’s target · ${kcalText(target)} kcal")
+                }
+            }
         }
         TodaySection.WEIGH -> {
             val reading = morningReading(model)
@@ -183,8 +193,8 @@ internal fun sectionTile(model: Model, view: TodayView, section: TodaySection, f
         }
         TodaySection.PROGRESS -> {
             val stats = trainingStats(model.state, model.now)
-            SectionTile(counted(stats?.total ?: 0, "session"), "All time",
-                "All time · ${stats?.lastWeek ?: 0} in the last 7 days")
+            SectionTile(counted(stats?.lastWeek ?: 0, "session"), "Last 7 days",
+                "Last 7 days · ${stats?.total ?: 0} all time")
         }
     }
 }

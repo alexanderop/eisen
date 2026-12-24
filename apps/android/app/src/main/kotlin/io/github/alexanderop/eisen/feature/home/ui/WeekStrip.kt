@@ -28,7 +28,7 @@ import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.app.elm.TrainingDay
-import io.github.alexanderop.eisen.app.elm.todayRings
+import io.github.alexanderop.eisen.app.elm.weekRing
 import io.github.alexanderop.eisen.app.elm.trainingStats
 import io.github.alexanderop.eisen.app.elm.trainingDays
 import io.github.alexanderop.eisen.core.ui.EisenCard
@@ -42,35 +42,40 @@ import io.github.alexanderop.eisen.core.ui.TabularNumbers
  */
 @Composable
 fun WeekStrip(model: Model, dispatch: (Msg) -> Unit) {
-    val week = todayRings(model).week
+    EisenCard(Modifier.fillMaxWidth(), onClick = { dispatch(Msg.Nav.OpenTrainingLog) }) {
+        WeekSummary(model, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+    }
+}
+
+@Composable
+internal fun WeekSummary(model: Model, modifier: Modifier) {
+    val week = weekRing(model)
     val days = trainingDays(model)
     // Before the first training there is no count to show, only where it will go.
     val started = trainingStats(model.state, model.now) != null
-    EisenCard(Modifier.fillMaxWidth(), onClick = { dispatch(Msg.Nav.OpenTrainingLog) }) {
-        Column(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp).clearAndSetSemantics { contentDescription = week.description },
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("This week", Modifier.padding(end = 8.dp))
-                if (started) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (week.fraction >= 1f) Icon(Icons.Goal, null, Modifier.size(18.dp), tint = EisenColors.Primary)
-                        Text(
-                            week.value,
-                            color = if (week.fraction >= 1f) EisenColors.Primary else EisenColors.Foreground,
-                            fontWeight = FontWeight.ExtraBold,
-                            style = LocalTextStyle.current.merge(TabularNumbers),
-                        )
-                        Text(if (model.state.weeklyGoals.workouts == 1) "workout" else "workouts", color = EisenColors.MutedForeground, fontSize = 13.sp)
-                    }
-                } else {
-                    Text("Goal · ${counted(model.state.weeklyGoals.workouts, "workout")}", color = EisenColors.MutedForeground, fontSize = 13.sp)
+    Column(
+        modifier.clearAndSetSemantics { contentDescription = week.description },
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("This week", Modifier.padding(end = 8.dp))
+            if (started) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (week.fraction >= 1f) Icon(Icons.Goal, null, Modifier.size(18.dp), tint = EisenColors.Primary)
+                    Text(
+                        week.value,
+                        color = if (week.fraction >= 1f) EisenColors.Primary else EisenColors.Foreground,
+                        fontWeight = FontWeight.ExtraBold,
+                        style = LocalTextStyle.current.merge(TabularNumbers),
+                    )
+                    Text(if (model.state.weeklyGoals.workouts == 1) "workout" else "workouts", color = EisenColors.MutedForeground, fontSize = 13.sp)
                 }
+            } else {
+                Text("Goal · ${counted(model.state.weeklyGoals.workouts, "workout")}", color = EisenColors.MutedForeground, fontSize = 13.sp)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                days.forEach { Day(it) }
-            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            days.forEach { Day(it) }
         }
     }
 }

@@ -58,6 +58,10 @@ import io.github.alexanderop.eisen.core.ui.gridColumnLimit
 import io.github.alexanderop.eisen.core.ui.CompactTile
 import io.github.alexanderop.eisen.core.ui.TileNote
 import io.github.alexanderop.eisen.core.ui.TileValue
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -123,7 +127,8 @@ private fun rows(model: Model): List<ExerciseRow> {
 internal fun HomeScreen(
     model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?, cards: ProgressCards,
     layout: TodayLayout?, edit: ((TodaySlot?) -> Unit)?, progressHeader: LazyListScope.() -> Unit,
-    editing: TodayEditing? = null, add: (() -> Unit)? = null, stat: @Composable (ProgressCard, Int, Int) -> Unit,
+    editing: TodayEditing? = null, add: (() -> Unit)? = null, adaptiveDashboard: Boolean = layout == null,
+    stat: @Composable (ProgressCard, Int, Int) -> Unit,
 ) {
     val view = remember(model.state, model.now, model.zone) { todayView(model) }
     val moment = view.moment
@@ -142,7 +147,9 @@ internal fun HomeScreen(
     val preview = edit == null && editing == null
     val columns = gridColumnLimit()
     fun visible(key: String) = when (TodaySection.of(key)) {
-        TodaySection.OPEN -> moment == TodayMoment.PLAN && view.visit == null
+        TodaySection.WEEK -> !adaptiveDashboard
+        TodaySection.OPEN -> moment == TodayMoment.PLAN && view.visit == null &&
+            (!adaptiveDashboard || view.next != null || recoverySuggestion(model) != null)
         TodaySection.RECOVERY -> moment == TodayMoment.FINISHED
         TodaySection.LAST -> !active && model.state.activitySessions.isNotEmpty()
         TodaySection.WORKOUT, TodaySection.START -> !active
@@ -163,7 +170,8 @@ internal fun HomeScreen(
         }
     }
     // On the adaptive page the shortcut to customize pins sits just after the workout, even with no pins.
-    val progressStart = if (layout == null) rows.indexOfFirst { it.first().row >= 2 } else -1
+    val workoutRow = source.rows.indexOfFirst { TodaySection.WORKOUT.key in it }
+    val progressStart = if (layout == null) rows.indexOfFirst { it.first().row > workoutRow } else -1
     TodayList(scroll, original, cards, edit, editing) { drag ->
         item("header") {
             if (header) {
@@ -211,7 +219,10 @@ internal fun HomeScreen(
                                 val modifier = Modifier.weight(1f).then(if (row.size == 1) Modifier else Modifier.fillMaxHeight())
                                 val cardIndex = position
                                 if (card != null) position++
-                                TodayTile(modifier, drag, editing, slot, title, preview) {
+                                val accessible = if (edit == null || editing != null) modifier else modifier.semantics {
+                                    customActions = listOf(CustomAccessibilityAction("Edit $title") { edit(slot); true })
+                                }
+                                TodayTile(accessible, drag, editing, slot, title, preview) {
                                     when {
                                         key.isEmpty() -> EmptyTodaySlot()
                                         editing != null -> {
@@ -226,7 +237,7 @@ internal fun HomeScreen(
                                         }
                                         card != null -> stat(card, row.size, cardIndex)
                                         section == null -> Unit
-                                        row.size == 1 -> HomeSection(section, model, view, dispatch, artwork, morning, openPlanner)
+                                        row.size == 1 -> HomeSection(section, model, view, dispatch, artwork, morning, openPlanner, adaptive = adaptiveDashboard)
                                         else -> CompactSection(section, model, view, third = row.size == 3) {
                                             when (section) {
                                                 TodaySection.FOOD, TodaySection.BONUS -> dispatch(Msg.Food.Open)
@@ -299,7 +310,7 @@ private fun SectionLink(section: TodaySection, model: Model, view: TodayView, op
 @Composable
 private fun HomeSection(
     section: TodaySection, model: Model, view: TodayView, dispatch: (Msg) -> Unit,
-    artwork: Boolean, morning: Boolean, plan: () -> Unit,
+    artwork: Boolean, morning: Boolean, plan: () -> Unit, adaptive: Boolean = false,
 ) {
     when (section) {
         TodaySection.GREETING -> TodayHeader(model, view, dispatch, artwork, level = false, top = false, edit = null)
@@ -333,7 +344,7 @@ private fun HomeSection(
         }
         TodaySection.WORKOUT -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when {
-                view.recap != null -> RecapFocus(model, view.recap, dispatch)
+                view.recap != null -> RecapFocus(view.recap, dispatch)
                 view.moment == TodayMoment.REST -> RestFocus(model, view.next, dispatch, plan)
                 view.visit != null -> VisitFocus(model, view.visit, view.moment == TodayMoment.READY, dispatch)
                 else -> NextCard(model, dispatch)
@@ -358,9 +369,10 @@ private fun HomeSection(
             view.visit?.let { VisitFocus(model, it, false, dispatch) }
         }
         TodaySection.OPEN -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            OpenDayFocus(model, view.next, dispatch, plan)
+            if (adaptive && view.next == null) RecoveryCard(model, dispatch)
+            else OpenDayFocus(model, view.next, dispatch, plan)
         }
-        TodaySection.PLANNER -> PlannerCard(model, dispatch)
+        TodaySection.PLANNER -> PlannerCard(model, dispatch, includeWeek = adaptive)
         TodaySection.WEEK -> WeekStrip(model, dispatch)
         TodaySection.FOOD -> FoodTodayCard(model, dispatch)
         TodaySection.WEIGH -> Column {
@@ -492,7 +504,8 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                 if (active == null) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f).clickable { expanded = !expanded }.heightIn(min = 48.dp)) {
+                        Column(Modifier.weight(1f).clickable(role = Role.Button) { expanded = !expanded }
+                            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }.heightIn(min = 48.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(next.name, Modifier.weight(1f, fill = false),
                                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
