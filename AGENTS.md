@@ -80,6 +80,10 @@ bin/check     # regression checks, JVM and screen tests, lint, debug build and j
 
 - **Cheap checks first.** A Stop hook (`.claude/hooks/stop-check.sh`) runs `bin/check` when the
   Android sources changed and refuses to end the turn on a failure.
+- **One push per ready change.** When several commits belong to the same requested
+  change, finish the local checks and review first, then push them together. A second
+  push can cancel verification after the first build has already used several runners.
+  Keep independent releases separate and honor explicit requests for intermediate pushes.
 - **Main stays green.** After a push, follow `Android APK` through publication. Check
   `bin/release-status <pushed-sha>` before saying a build is available. Fix a failed run before
   the next feature push.
