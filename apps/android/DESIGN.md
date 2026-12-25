@@ -98,11 +98,10 @@ when adding an exercise to a planned session.
 
 ## Exercise figures
 
-A WOD and a benchmark show the exercise moving. From 80 dp it is the modelled figure: white, the working muscles and the
-outlines in lime, equipment in graphite, on the figures' dark ground. Below 80 dp it is the flat strip, which stays
-readable in a list row. Use [ExerciseMotion](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/Motion.kt), which chooses by size.
-The figure stands still in the middle of the movement when paused, off screen or with the system's animations off.
-Every strip has a figure of the same name. Make new ones with the
+Use [ExerciseMotion](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/Motion.kt) for the same modelled
+figure at every size, including timer and WOD rows. In a running benchmark, centre the largest square that
+fits between the clocks and the exercise label. Keep the actions outside the scrolling content.
+The figure holds its first frame when paused, off screen or with system animations off. Make new figures with the
 [exercise-figures skill](../../.claude/skills/exercise-figures/SKILL.md), never from another product's clips.
 
 ## Food pictures

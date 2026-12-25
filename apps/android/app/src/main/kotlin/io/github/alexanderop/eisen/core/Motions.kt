@@ -1,14 +1,6 @@
 package io.github.alexanderop.eisen.core
 
-/*
- * Moving pictures of exercises: a figure doing one repetition, for the screens of a WOD. Each is a
- * strip of MOTION_FRAMES square frames side by side in the shared `motions` assets, drawn on the dark
- * colour MOTION_BACKGROUND. The same as the PWA's `domain/motions.ts`.
- *
- * Under the same name the `figures` assets hold the modelled figure for larger places. New ones: the
- * exercise-figures skill.
- */
-
+// Android plays the loops in figures/. The legacy strip constants describe the shared web assets.
 const val MOTION_FRAMES = 6
 
 /** How long one frame shows. One repetition takes six of these. */
@@ -19,7 +11,7 @@ const val MOTION_BACKGROUND = 0xFF0B0C0E
 /** The frame shown when the picture must not move: the middle of the movement. */
 const val MOTION_STILL_FRAME = 3
 
-/** Exercise id to the file name of its strip, without extension. Some exercises share one. */
+/** Exercise id to the file name of its figure, without extension. Some exercises share one. */
 val MOTIONS: Map<String, String> = mapOf(
     "burpee" to "burpee",
     "airSquat" to "air-squat",
@@ -50,5 +42,5 @@ val MOTIONS: Map<String, String> = mapOf(
     "toesToBar" to "toes-to-bar",
 )
 
-/** The strip of an exercise, or null when it has none. */
+/** The figure of an exercise, or null when it has none. */
 fun motionOf(exerciseId: String): String? = MOTIONS[exerciseId]

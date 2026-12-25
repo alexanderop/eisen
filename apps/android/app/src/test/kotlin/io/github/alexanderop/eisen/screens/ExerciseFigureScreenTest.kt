@@ -43,10 +43,10 @@ class ExerciseFigureScreenTest {
     }
 
     /** The loops that play now. */
-    private fun playing(view: View = app.screen.activity.window.decorView): Int = when (view) {
-        is ImageView -> if ((view.drawable as? AnimatedImageDrawable)?.isRunning == true) 1 else 0
-        is ViewGroup -> (0 until view.childCount).sumOf { playing(view.getChildAt(it)) }
-        else -> 0
+    private fun playing(view: View = app.screen.activity.window.decorView): List<ImageView> = when (view) {
+        is ImageView -> listOfNotNull(view.takeIf { (it.drawable as? AnimatedImageDrawable)?.isRunning == true })
+        is ViewGroup -> (0 until view.childCount).flatMap { playing(view.getChildAt(it)) }
+        else -> emptyList()
     }
 
     @Test fun `every figure is a loop the phone can play`() {
@@ -64,13 +64,18 @@ class ExerciseFigureScreenTest {
         screen.tap("Venus")
         val detail = shaded("venus-detail", from = 70, to = 210)
         assertTrue("$detail shaded pixels in the detail", detail > 3000)
-        assertEquals("loops in the detail", 3, playing())
+        assertEquals("loops in banner and exercise rows", 6, playing().size)
         screen.tap("Start")
         screen.later(10)
         val running = shaded("venus-running", from = 165, to = 440)
         assertTrue("$running shaded pixels while running", running > 6000)
-        assertEquals("loops while running", 1, playing())
+        val figure = playing().single()
+        assertTrue("figure fills the available width", figure.width >= screen.activity.window.decorView.width * .9f)
+        assertEquals("square figure", figure.width, figure.height)
+        screen.tap("Push-ups done →")
+        shaded("venus-situps", from = 165, to = 440)
+        assertEquals(figure.width, playing().single().width)
         screen.tap("Pause")
-        assertEquals("loops while paused", 0, playing())
+        assertEquals("loops while paused", 0, playing().size)
     }
 }

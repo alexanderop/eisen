@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -105,8 +104,6 @@ fun BenchmarkRun(
     val exercise = plan.exercise(index)
     BoxWithConstraints(modifier) {
         val compact = maxHeight < 600.dp
-        // The figure takes the height that the clock, the lines and the buttons leave, which is less with large text.
-        val figure = if (compact) 86.dp else (maxHeight - 460.dp * LocalDensity.current.fontScale).coerceIn(144.dp, 280.dp)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -115,7 +112,8 @@ fun BenchmarkRun(
                 Text("Round ${plan.round(index)} of ${plan.rounds}", fontWeight = FontWeight.Bold)
                 trailing()
             }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            // Measure the text first. Keep a minimum figure and allow scrolling on short displays.
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).height(IntrinsicSize.Min),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (previous.isNotEmpty()) Lane(plan, if (target == PaceTarget.BEST) "Best" else "Last time",
                     previous.count { it * 1000 <= elapsed }, false)
@@ -134,14 +132,16 @@ fun BenchmarkRun(
                         Text(formatClock(reference?.seconds ?: cap), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                ExerciseMotion(exercise, figure, playing = !paused)
+                Box(Modifier.weight(1f).height(86.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    ExerciseMotion(exercise, this@BoxWithConstraints.maxWidth, Modifier.aspectRatio(1f), playing = !paused)
+                }
                 Text(plan.line(index), Modifier.semantics { heading() }, fontSize = 28.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 val nextRound = if (!last && plan.round(index + 1) != plan.round(index)) "Round ${plan.round(index + 1)} · " else ""
                 Text(if (last) stringResource(R.string.ui_final_exercise) else "Next · $nextRound${plan.line(index + 1)}",
                     color = EisenColors.MutedForeground, textAlign = TextAlign.Center)
             }
-            SplitCue(plan, splits, previous, paused, elapsed)
+            if (previous.size == plan.steps) SplitCue(plan, splits, previous, paused, elapsed)
             if (!paused) Button(onClick = onStep, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
                 Text(if (last) "Finish ${plan.name}" else "${exercise.name} done →", fontWeight = FontWeight.Bold, fontSize = 19.sp)
             }
