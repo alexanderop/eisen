@@ -36,12 +36,13 @@ class TimedTest {
     @Test fun `the catalog ends each group's lifts with its holds`() {
         val timed = CATALOG.filter { it.timed }
         assertEquals(
-            listOf("wallSit", "gluteBridgeHold", "deadHang", "supermanHold", "farmersCarry", "plank", "sidePlank", "hollowHold", "lSit"),
+            listOf("wallSit", "gluteBridgeHold", "deadHang", "supermanHold", "farmersCarry", "plank", "sidePlank", "hollowHold", "lSit",
+                "kbSuitcaseMarch", "kbRackMarch", "kbOverheadMarch", "dbFarmerMarch", "bearHold", "hangingLHold", "flexedArmHang"),
             timed.map { it.id },
         )
-        // The movements of the WODs come after the holds, in the order the PWA lists them.
+        // The picker keeps timed holds together after the lifts in each group.
         for (group in GROUPS) {
-            val inGroup = CATALOG.filter { it.group == group }.let { it.take(it.indexOfLast { exercise -> exercise.timed } + 1) }
+            val inGroup = CATALOG.filter { it.group == group }
             assertEquals(group, inGroup.sortedBy { it.timed }, inGroup)
         }
         assertEquals(Exercise("farmersCarry", "Farmer's Carry", "Arms", Equipment.WEIGHT, 20.0, 2.0, "farmers-carry", timed = true), catalogExercise("farmersCarry"))

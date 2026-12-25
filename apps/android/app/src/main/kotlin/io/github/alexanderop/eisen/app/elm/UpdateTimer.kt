@@ -472,7 +472,7 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
             // Like a start: the run covers a rest begun meanwhile and a hold timer.
             val (stopped, stopCmds) = stopRest(model)
             stopped.withState { state -> state.copy(timerSessions = state.timerSessions.filter { it.id != finished.session.id }) }
-                .copy(timer = TimerState.Running(back), now = env.now) and
+                .copy(timer = TimerState.Running(back), pendingStart = null, now = env.now) and
                 stopCmds + listOf(Cmd.SaveTimer(back), schedule(model, back, env.now), Cmd.ShowTimer(timerNotice(back, env.now, model.state)))
         }
         Msg.Timer.Untap -> {

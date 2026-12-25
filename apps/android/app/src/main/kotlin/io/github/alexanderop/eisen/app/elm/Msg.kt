@@ -533,6 +533,7 @@ sealed interface Msg {
      * a draft or an item that is not there changes nothing.
      */
     sealed interface Wods : Msg {
+        data class Ideas(val action: IdeaAction) : Wods
         /** A chip over the benchmarks. */
         data class Filter(val filter: WodFilter) : Wods
 

@@ -274,9 +274,9 @@ fun wodItemSummary(item: WodItem, wod: Wod, unit: WeightUnit): String {
     return amount + load
 }
 
-/** The exercises the builder's picker starts on: the ones the benchmarks use, and the Conditioning group. */
+/** The exercises the builder's picker starts on: benchmarks, animated movements and conditioning. */
 val WOD_EXERCISES: Set<String> = WOD_LIBRARY.flatMap { wod -> wod.items.map { it.exerciseId } }.toSet() +
-    CATALOG.filter { it.group == "Conditioning" }.map { it.id }
+    CATALOG.filter { it.group == "Conditioning" || motionOf(it.id) != null }.map { it.id }
 
 /**
  * How well [name] matches what was typed: 0 when it starts a word ("run" in "Run"), 1 inside a word

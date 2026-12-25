@@ -36,7 +36,7 @@ data class Exercise(
     val start: Double,
     /** Weight in kg that a fully completed workout adds. */
     val increment: Double,
-    /** File name in the shared `exercises` assets, without extension. The lifter's own have none. */
+    /** Still asset name, or `figure:<name>` for the first frame of an animated figure. */
     val image: String? = null,
     /**
      * Held for time, like a plank. Every reps number of a timed exercise counts seconds instead.
@@ -59,7 +59,7 @@ private val M = Equipment.MACHINE
 private val W = Equipment.WEIGHT
 private val BW = Equipment.BODYWEIGHT
 
-val CATALOG: List<Exercise> = listOf(
+private val originalExercises = listOf(
     row("Legs", "hackSquat", "Hack Squat", M, 80, 5, "hack-squat"),
     row("Legs", "squat", "Squat", B, 60, 5, "squat"),
     row("Legs", "frontSquat", "Front Squat", B, 40, 2.5, "front-squat"),
@@ -145,6 +145,9 @@ val CATALOG: List<Exercise> = listOf(
     row("Conditioning", "sprint", "Sprint", BW, 0, 0, "sprint"),
     row("Conditioning", "rest", "Rest", BW, 0, 0, "rest"),
 )
+
+// Stable order within the repetition and hold sections of each group.
+val CATALOG: List<Exercise> = (originalExercises + additionalExercises).sortedBy { it.timed }
 
 private val BY_ID = CATALOG.associateBy { it.id }
 

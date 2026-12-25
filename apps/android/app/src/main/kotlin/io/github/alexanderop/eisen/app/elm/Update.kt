@@ -534,12 +534,12 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
     val nav = model.nav
     // The Timer tab tapped again while it shows: back to the top of its page. A builder with changes asks first.
     if (msg is Msg.Nav.SelectTab && msg.tab == Tab.TIMER && nav.tab == Tab.TIMER && model.timer == null) {
-        val top = model.wods { it.copy(detail = null) }.nav { it.copy(timerTop = it.timerTop + 1) }.copy(timerSetup = null, now = env.now)
+        val top = model.wods { it.copy(detail = null, ideas = it.ideas.copy(page = IdeaPage.CLOSED)) }.nav { it.copy(timerTop = it.timerTop + 1) }.copy(timerSetup = null, now = env.now)
         return if (model.wods.draft != null && nav.timerPage == TimerPage.WODS) wods(Msg.Wods.Leave, top, env) else top.only()
     }
     if (msg is Msg.Nav.ShowTimerPage) {
         // A named entry opens its list even after another tab hid a detail or setup.
-        val base = if (msg.root) model.copy(timerSetup = null).wods { it.copy(detail = null) } else model
+        val base = if (msg.root) model.copy(timerSetup = null).wods { it.copy(detail = null, ideas = it.ideas.copy(page = IdeaPage.CLOSED)) } else model
         if (msg.page == nav.timerPage) return base.only()
         return base.nav { it.copy(timerPage = msg.page) }.copy(now = env.now) and Cmd.SaveTimerPage(msg.page)
     }
@@ -583,6 +583,7 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
             // The builder asks before it loses changes; the detail goes back to the list.
             nav.tab == Tab.TIMER && nav.timerPage == TimerPage.WODS && model.wods.draft != null -> return wods(Msg.Wods.Leave, model, env)
             nav.tab == Tab.TIMER && nav.timerPage == TimerPage.WODS && model.wods.detail != null -> return wods(Msg.Wods.Close, model, env)
+            nav.tab == Tab.TIMER && nav.timerPage == TimerPage.WODS && model.wods.ideas.page != IdeaPage.CLOSED -> return ideaStep(IdeaAction.Back, model, env)
             nav.tab == Tab.TIMER -> nav.copy(tab = nav.timerOrigin, timerOrigin = Tab.WORKOUTS)
             nav.tab != Tab.HOME -> nav.copy(tab = Tab.HOME)
             else -> nav

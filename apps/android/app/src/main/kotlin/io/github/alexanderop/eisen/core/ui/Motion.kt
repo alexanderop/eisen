@@ -40,7 +40,7 @@ import io.github.alexanderop.eisen.core.MOTION_BACKGROUND
 import io.github.alexanderop.eisen.core.motionOf
 import kotlinx.coroutines.currentCoroutineContext
 
-private val stills = HashMap<String, ImageBitmap?>()
+private val stills = android.util.LruCache<String, ImageBitmap>(24)
 
 private val MotionShape = RoundedCornerShape(10.dp)
 
@@ -63,14 +63,12 @@ private fun figureSource(context: Context, name: String) = ImageDecoder.createSo
 
 /** The still picture of a figure, the first frame of its loop. Null when its file is not there. */
 @Composable
-private fun figureStill(name: String): ImageBitmap? {
+internal fun figureStill(name: String): ImageBitmap? {
     val context = LocalContext.current
     return remember(name) {
-        stills.getOrPut(name) {
-            runCatching {
-                ImageDecoder.decodeBitmap(figureSource(context, name)) { decoder, _, _ -> decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
-            }.getOrNull()?.apply { setHasMipMap(true) }?.asImageBitmap()
-        }
+        stills.get(name) ?: runCatching {
+            ImageDecoder.decodeBitmap(figureSource(context, name)) { decoder, _, _ -> decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
+        }.getOrNull()?.apply { setHasMipMap(true) }?.asImageBitmap()?.also { stills.put(name, it) }
     }
 }
 

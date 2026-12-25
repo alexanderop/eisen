@@ -394,6 +394,15 @@ class WodUpdateTest {
         assertTrue(undone.model.timer is TimerState.Running)
     }
 
+    @Test fun `undoing the finish drops a repeat that still waits for the notification question`() {
+        val waiting = startedWod("wod-grace").send(Msg.App.Foreground(false))
+            .send(Msg.Timer.Tap, now = STARTED_AT + 60_000).send(Msg.Timer.Again, now = STARTED_AT + 70_000)
+        assertNotNull(waiting.model.pendingStart)
+        val back = waiting.send(Msg.Timer.UndoFinish, now = STARTED_AT + 80_000)
+        assertEquals(STARTED_AT, back.model.timerRun?.startedAt)
+        assertNull(back.model.pendingStart)
+    }
+
     @Test fun `a run that is not a real result leaves the history with Undo and goes back to its WOD`() {
         val done = startedWod("wod-grace").send(Msg.Timer.Tap, now = STARTED_AT + 60_000)
         val session = (done.model.timer as TimerState.Finished).session

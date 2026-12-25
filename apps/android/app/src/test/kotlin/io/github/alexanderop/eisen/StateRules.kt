@@ -20,6 +20,15 @@ import org.junit.Assert.assertTrue
  * Each one stands for a kind of bug the app had, not for one case of it.
  */
 val STATE_RULES: Map<String, (Step, Msg, Step) -> Unit> = mapOf(
+    "finding a workout leaves the builder and saved library alone until save" to { before, msg, after ->
+        if (msg is Msg.Wods.Ideas) {
+            assertEquals(before.model.wods.builder, after.model.wods.builder)
+            if (msg.action !is IdeaAction.Save) assertEquals(before.state.wods, after.state.wods)
+            val ideas = after.model.wods.ideas
+            if (ideas.page == IdeaPage.PREVIEW) assertTrue(ideas.current != null)
+            if (ideas.kept != null) assertTrue(ideas.current?.items?.any { it.exerciseId == ideas.kept } == true)
+        }
+    },
     "rounds belong to the current guided step" to { before, _, after ->
         val live = after.state.liveTraining
         if (live != null) {

@@ -113,6 +113,8 @@ import io.github.alexanderop.eisen.feature.timer.boxing.ui.tint
 import io.github.alexanderop.eisen.feature.timer.wod.ui.WodBuilder
 import io.github.alexanderop.eisen.feature.timer.wod.ui.WodDetail
 import io.github.alexanderop.eisen.feature.timer.wod.ui.WodsPage
+import io.github.alexanderop.eisen.feature.timer.wod.ui.WorkoutIdeas
+import io.github.alexanderop.eisen.app.elm.IdeaPage
 
 /** What each mode is, in one line on its card. */
 @Composable
@@ -171,6 +173,7 @@ fun TimerScreen(model: Model, dispatch: (Msg) -> Unit) {
         setup != null -> TimerSetupScreen(model, setup, send)
         wods && draft != null -> WodBuilder(model, draft, dispatch)
         wods && detail != null -> WodDetail(model, detail, dispatch)
+        wods && model.wods.ideas.page != IdeaPage.CLOSED -> WorkoutIdeas(model, dispatch)
         // The WODs page scrolls its heading away, so a short screen has room for its cards under the search.
         wods -> WodsPage(model, wodsList, dispatch) { TimerHeading(model, dispatch) }
         else -> Column(Modifier.fillMaxSize()) {

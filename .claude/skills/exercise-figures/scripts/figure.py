@@ -142,7 +142,8 @@ def build(t):
         b.limb(heel, ball, [(0, .042), (1, .041)]); b.limb(ball, tip, [(0, .041), (1, .034)])
         ankles.append(ank)
         # arm: likewise a place in the world (hand) or a direction and reach from the shoulder (arm), by plant
-        sh = top + side * .188 - hi * .03; hx, hy, hz = g("hand"); deg, reach, ay = g("arm")
+        sh = top + side * .188 + hi * (move.get("shrug", 0) * t - .03)
+        hx, hy, hz = g("hand"); deg, reach, ay = g("arm")
         swing = sh + ray(deg) * reach * (UPPER + FORE); swing.y = s * ay
         el, wr = ik(sh, swing.lerp(V((hx, s * hy, hz)), g("plant")), UPPER, FORE, flip(g("elbow")))
         ad, fd = (el - sh).normalized(), (wr - el).normalized()
@@ -162,10 +163,11 @@ def build(t):
             hd = fd.lerp(V((1, 0, -.12)), g("flat")).normalized(); sd2 = (side - hd * side.dot(hd)).normalized()
             b.ell(wr + hd * .055 - V((0, 0, .016 * g("flat"))), hd, sd2, hd.cross(sd2), (.090, .048, .034)); palms.append(wr + hd * .06)
         fore.append(fd)
-    equip(b, p, palms, (fore[0] + fore[1]).normalized(), hip, ankles)
+    equip(b, p, palms, fore, hip, ankles)
     return b
 
-def equip(b, p, palms, fd, hip, ankles):
+def equip(b, p, palms, fore, hip, ankles):
+    fd = (fore[0] + fore[1]).normalized()
     have, c = move.get("props", ()), (palms[0] + palms[1]) / 2
     if "barbell" in have:                                      # always where the hands really are
         b.tube([c - Y * .74, c + Y * .74], .014, "steel")
@@ -175,6 +177,48 @@ def equip(b, p, palms, fd, hip, ankles):
         b.props.append(([k + v * .098 for v in BALL[0]], BALL[1], "steel")); b.ring(k, fd, .0985, .008, "edge")
         arc = [-Y * .062 + fd * .085, -Y * .070 + fd * .03, -Y * .050 + fd * .0, Y * .050 + fd * .0, Y * .070 + fd * .03, Y * .062 + fd * .085]
         b.tube([c + v for v in arc], .015, "steel")
+    if "kb-low" in have or "kb-right" in have or "kb-cradle" in have:
+        # The bell hangs from the grip. During the clean the handle rotates around the hand.
+        if "kb-right" in have:
+            c = palms[1]
+            roll, swing = map(math.radians, p["ball"])
+            down = V((math.sin(swing), -math.sin(roll) * math.cos(swing), -math.cos(roll) * math.cos(swing)))
+            across = V((0, math.cos(roll), -math.sin(roll)))
+            # At the rack and overhead the sphere rests against the outside of the forearm.
+            arm = fore[1]
+            if roll > 0:
+                outside = V((-.65, -1, 0))
+                normal = (outside - arm * arm.dot(outside)).normalized()
+                rack = normal * .866 - arm * .5
+                blend = min(1, math.degrees(roll) / 40) * max(0, min(1, (arm.z - .05) * 1.5))
+                down = down.lerp(rack, blend).normalized()
+                across = (across - down * down.dot(across)).normalized()
+        else:
+            down, across = V((0, 0, -1)), Y
+        if "kb-cradle" in have: c -= down * .15  # held at the sides of the sphere
+        k = c + down * .15
+        b.props.append(([k + v * .09 for v in BALL[0]], BALL[1], "steel"))
+        b.ring(k, down, .0905, .007, "edge")
+        arc = ((-.055, .09), (-.087, .035), (-.069, 0), (.069, 0), (.087, .035), (.055, .09))
+        b.tube([c + across * y + down * z for y, z in arc], .015, "steel")
+    if "db-pair" in have or "db-right" in have or "db-switch" in have:
+        # Neutral to pronated grips, with separate plate ends and a short handle.
+        turn = math.radians(p["ball"][0])
+        for i, hand in enumerate(palms):
+            if "db-right" in have and i == 0: continue
+            if "db-switch" in have and i != int(p["ball"][1] >= 0): continue
+            axis = V((math.cos(turn), (1 if i else -1) * math.sin(turn), 0))
+            arm = fore[i]
+            free = max(0, min(1, (hand.z - .16) / .40))
+            if move.get("neutral_grip"):
+                # The hand follows the curl. Plates stay level when planted on the floor.
+                neutral = V((-arm.z, 0, arm.x))
+                turned = neutral * math.cos(turn) + neutral.cross(arm) * ((1 if i else -1) * math.sin(turn))
+                axis = V((1, 0, 0)).lerp(turned, free).normalized()
+            elif "db-switch" in have or "db-right" in have:
+                axis = (axis - arm * arm.dot(axis) * free).normalized()
+            b.tube([hand - axis * .095, hand + axis * .095], .017, "steel")
+            for sign in (-1, 1): b.disc(hand + sign * .105 * axis, axis, .077, .062, "steel")
     if "ball" in have:
         k = V((p["ball"][0], 0, p["ball"][1]))
         b.props.append(([k + v * .15 for v in BALL[0]], BALL[1], "steel"))
@@ -198,6 +242,12 @@ def equip(b, p, palms, fd, hip, ankles):
             u = math.pi * i / 48; pts.append(c - Y * w * math.cos(u) * (1 - .25 * math.sin(u)) + a * .985 * math.sin(u) ** .7)
         b.tube(pts, .008, "edge", seg=8)
         for q in palms: b.tube([q - Y * .05, q + Y * .05], .016, "steel")
+    if "bench" in have:
+        b.block(-.87, .24, -.145, .145, .39, .45, "steel")
+        b.frame([V((x, y, .404)) for x, y in ((-.87, -.145), (.24, -.145), (.24, .145), (-.87, .145))], .007)
+        for x in (-.72, .12):
+            b.block(x - .04, x + .04, -.04, .04, .045, .39, "steel")
+            b.block(x - .05, x + .05, -.25, .25, 0, .05, "steel")
     if "rower" in have:
         b.block(-.98, .62, -.045, .045, .20, .25, "steel"); b.frame([V((-.98, -.047, .252)), V((.62, -.047, .252)), V((.62, .047, .252)), V((-.98, .047, .252))], .007)
         b.block(hip.x - .15, hip.x + .11, -.15, .15, .255, .295, "steel")

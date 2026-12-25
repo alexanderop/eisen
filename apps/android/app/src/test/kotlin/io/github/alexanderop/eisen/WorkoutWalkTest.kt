@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.app.elm.IdeaAction
+
 import io.github.alexanderop.eisen.app.elm.draft
 import io.github.alexanderop.eisen.app.elm.restScreen
 import io.github.alexanderop.eisen.app.elm.hold
@@ -305,6 +307,7 @@ internal fun randomMsg(model: Model, random: java.util.Random): Msg {
         { Msg.Timer.Tick },
         { Msg.Nav.ShowHistory(pick(HistoryView.entries)) },
         { Msg.Nav.ShowTimerPage(pick(TimerPage.entries)) },
+        { Msg.Wods.Ideas(pick(listOf(IdeaAction.Open, IdeaAction.Generate, IdeaAction.Back, IdeaAction.Previous, IdeaAction.Start))) },
         { Msg.Wods.Filter(pick(WodFilter.entries)) },
         {
             pick(

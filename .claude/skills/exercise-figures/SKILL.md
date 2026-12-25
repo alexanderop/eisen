@@ -15,7 +15,9 @@ Needs `brew install --cask blender` and `brew install ffmpeg webp`.
 
 ## Add a movement
 
-1. **Keys.** Add an `add("<name>", ...)` to [moves.py](scripts/moves.py). The top of the file explains every field.
+1. **Keys.** Add an `add("<name>", ...)` to the collection it belongs to: [body.py](scripts/body.py) for bodyweight and
+   core, [bells.py](scripts/bells.py) for kettlebells and dumbbells, [gym.py](scripts/gym.py) for barbells, the bench and
+   the pull-up bar. The benchmarks' own are in [moves.py](scripts/moves.py), whose top explains every field.
    Start from the closest existing movement. Two to four keys do for most. Later keys only name what changes.
    - Returns the way it came (squat, press): `back=True`, and the keys end in the middle of the repetition.
    - Goes around (run, burpee, clean): leave `back` out. The last key flows into the first.
@@ -24,7 +26,8 @@ Needs `brew install --cask blender` and `brew install ffmpeg webp`.
    - `still` is the moment (0..1) that identifies the exercise without motion. The file starts there.
    - `view=(around, above)` turns the camera, which frames the movement by itself. -50 looks from the front. Use about
      -110 when the glutes or hamstrings work and -128 for the back, so that the lit muscles face the camera.
-   - `props`: barbell, kettlebell, ball, target, box, wall, rig, rope, rower. With `grip=True` the hands close, and a
+   - `props`: barbell, kettlebell, ball, db-pair, db-right, db-switch, bench, target, box, wall, rig,
+     rope, rower. With `grip=True` the hands close, and a
      bar or bell follows them. New equipment goes in `equip` in [figure.py](scripts/figure.py): graphite with a lime edge.
 2. **Look.** Run `.claude/skills/exercise-figures/scripts/render --sheet <name>` and open the picture it prints. It
    takes about ten seconds. Check that:
@@ -35,10 +38,12 @@ Needs `brew install --cask blender` and `brew install ffmpeg webp`.
 3. **Render.** Run `scripts/render <name>` (without `--sheet`) for the finished loop in
    `apps/web/src/assets/figures/<name>.webp`: 480 px, 20 frames a second, usually 80 to 300 KB. Without a name it
    renders all of them, which takes several minutes. Run that in the background.
-4. **Connect.** Map the exercise id to the name in
-   [Motions.kt](../../../apps/android/app/src/main/kotlin/io/github/alexanderop/eisen/core/Motions.kt). Two exercises may
-   share a figure. For now each name also needs its flat six-frame strip in `assets/motions` and its line in
-   `apps/web/src/domain/motions.ts`: small tiles use the strip, and `MotionsTest` holds the three together.
+4. **Connect.** Add the exercise and its figure to
+   [AdditionalExercises.kt](../../../apps/android/app/src/main/kotlin/io/github/alexanderop/eisen/core/AdditionalExercises.kt),
+   its muscles to `Muscles.kt`, and its equipment, pattern and amount to
+   [Movements.kt](../../../apps/android/app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/wod/Movements.kt), so
+   that Find a workout can suggest it. `WorkoutIdeasTest` fails while one of them is missing. Two exercises may share a
+   figure. Only the benchmark movements in `Motions.kt` still have a flat strip in `assets/motions`.
 5. **Prove.** Run `bin/verify --class MotionsTest`, then look at the figure moving in the app: Train → Timer → a WOD with
    the exercise → tap its row. Follow [verify-eisen](../verify-eisen/SKILL.md) for the emulator.
 

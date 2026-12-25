@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.app.elm.IdeaAction
+
 import io.github.alexanderop.eisen.app.elm.activitySheet
 import io.github.alexanderop.eisen.app.elm.activitySheetFits
 import io.github.alexanderop.eisen.app.elm.draft
@@ -491,6 +493,7 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
     // A run carries a WOD exactly when it was started from one, and leaves the setups of the modes alone.
     if (run != null && run.id != step.model.timerRun?.id) {
         val expected = when {
+            msg is Msg.Wods.Ideas && msg.action == IdeaAction.Start -> step.model.wods.ideas.current?.let { findWod(step.state.wods, it.id) ?: it }
             msg is Msg.Wods.Start -> findWod(step.state.wods, msg.id)
             msg == Msg.Timer.Again -> (step.model.timer as? TimerState.Finished)?.wod?.let { findWod(step.state.wods, it.id) ?: it }
             msg == Msg.Timer.UndoFinish -> (step.model.timer as? TimerState.Finished)?.undo?.wod

@@ -43,6 +43,7 @@ internal fun wods(msg: Msg.Wods, model: Model, env: Env): Next {
     val wods = model.wods
     val draft = wods.draft
     return when (msg) {
+        is Msg.Wods.Ideas -> ideaStep(msg.action, model, env)
         is Msg.Wods.Filter -> if (msg.filter == wods.filter) model.only() else model.wods { it.copy(filter = msg.filter) }.only()
         is Msg.Wods.Open -> {
             if (findWod(model.state.wods, msg.id) == null || wods.detail == msg.id) return model.only()

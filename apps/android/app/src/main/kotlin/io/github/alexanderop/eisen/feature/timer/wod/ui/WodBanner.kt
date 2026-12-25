@@ -34,7 +34,7 @@ import io.github.alexanderop.eisen.core.ui.ExerciseTile
  * figure: check [bannerMotions] first. Decorative: the movements are named beside it.
  */
 @Composable
-fun WodBanner(wod: Wod, height: Dp, find: (String) -> Exercise?, modifier: Modifier = Modifier, playing: Boolean = false) {
+fun WodBanner(wod: Wod, height: Dp, find: (String) -> Exercise?, modifier: Modifier = Modifier, playing: Boolean = false, fillSlots: Boolean = false) {
     if (bannerMotions(wod).isEmpty()) return
     val slots = bannerSlots(wod).map { id -> id to motionOf(id) }
     BoxWithConstraints(
@@ -44,7 +44,7 @@ fun WodBanner(wod: Wod, height: Dp, find: (String) -> Exercise?, modifier: Modif
             .background(Color(MOTION_BACKGROUND))
             .clearAndSetSemantics { },
     ) {
-        val side = minOf(maxHeight, maxWidth / MAX_BANNER_FIGURES)
+        val side = minOf(maxHeight, maxWidth / (if (fillSlots) slots.size.coerceAtLeast(1) else MAX_BANNER_FIGURES))
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             for ((id, figure) in slots) {
                 if (figure != null) ExerciseFigure(figure, playing, Modifier.size(side))

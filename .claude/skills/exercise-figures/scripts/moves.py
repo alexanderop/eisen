@@ -217,3 +217,6 @@ add("row", ("back", "quads"), [
     (.55, dict(hip=(-.40, .40), lo=84, hi=80, neck=86, arm=(-12, .98, .11))),
     (1, dict(hip=(-.44, .40), lo=108, hi=110, neck=96, arm=(-52, .52, .12), elbow=(-1, .35, -.3)))], frames=26, back=True, grip=True, props=("rower",),
     mat=(-1.10, 1.20), mat_y=.36, view=(-62, 12))
+
+# Each collection registers additional movement keys.
+import body, bells, gym

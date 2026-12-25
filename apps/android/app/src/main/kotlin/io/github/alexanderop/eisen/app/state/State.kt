@@ -102,6 +102,7 @@ data class Settings(
     val trackRir: Boolean = true,
     /** The colour of buttons, rings and highlights. Older files have none: lime, the colour they had. */
     val accent: Accent = Accent.LIME,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val wodGear: Set<String> = emptySet(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val groupFoods: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val recognizeMeals: Boolean = true,
     /** How packaged foods are drawn. */

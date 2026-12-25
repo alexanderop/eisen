@@ -229,7 +229,7 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun chipColors() = FilterChipDefaults.filterChipColors(
+internal fun chipColors() = FilterChipDefaults.filterChipColors(
     containerColor = EisenColors.Muted,
     labelColor = EisenColors.MutedForeground,
     selectedContainerColor = EisenColors.Primary,
@@ -471,6 +471,7 @@ private fun WodsList(
         item(key = "heading") { Box(Modifier.bleed(16.dp)) { heading() } }
         // Cards scroll under it, so it has the page's ground.
         stickyHeader(key = "search") { pinned() }
+        item(key = "ideas") { IdeaEntry(model.wods.ideas.current != null, dispatch) }
         if (searching) {
             if (found.isEmpty()) item(key = "none") { NoMatch(noMatchText(model), chip = model.wods.filter != WodFilter.ALL, dispatch) }
             items(found, key = { "found:" + it.id }) { wod ->
@@ -734,7 +735,7 @@ internal fun WodDetail(model: Model, wod: Wod, dispatch: (Msg) -> Unit) {
 /** One movement of a WOD large: the figure doing it, its name and its line ("21 × Thruster 43kg"). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MotionSheet(exercise: Exercise, line: String, onClose: () -> Unit) {
+internal fun MotionSheet(exercise: Exercise, line: String, onClose: () -> Unit) {
     val sheet = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = EisenColors.Card) {

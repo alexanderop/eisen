@@ -22,14 +22,15 @@ class MotionsTest {
         assertEquals("pull-up", motionOf("pullups"))
         assertEquals("pull-up", motionOf("chinups"))
         assertEquals("run", motionOf("sprint"))
-        assertNull(motionOf("bench"))
+        assertEquals("bench-press", motionOf("bench"))
+        assertNull(motionOf("legExtension"))
         assertNull(motionOf("custom-1"))
     }
 
     @Test fun `the map and the numbers are the PWA's`() {
         val body = web.substringAfter("MOTIONS").substringAfter("{").substringBefore("}")
         val entries = Regex("""(\w+):\s*'([^']+)'""").findAll(body).associate { it.groupValues[1] to it.groupValues[2] }
-        assertEquals(entries, MOTIONS)
+        assertEquals(entries, MOTIONS - io.github.alexanderop.eisen.core.additionalFigures.keys)
         fun number(name: String) = Regex("""$name = '?([#\w]+)'?""").find(web)!!.groupValues[1]
         assertEquals(number("MOTION_FRAMES"), MOTION_FRAMES.toString())
         assertEquals(number("MOTION_FRAME_MS"), MOTION_FRAME_MS.toString())
@@ -44,14 +45,14 @@ class MotionsTest {
 
     @Test fun `every strip is there and six square frames wide`() {
         val folder = File("../../web/src/assets/motions")
-        for (file in MOTIONS.values.toSet().map { File(folder, "$it.webp") }) {
+        for (file in (MOTIONS - io.github.alexanderop.eisen.core.additionalFigures.keys).values.toSet().map { File(folder, "$it.webp") }) {
             assertTrue("${file.name} is there", file.exists())
             val (width, height) = webpSize(file.readBytes())
             assertEquals("${file.name} is $width×$height", height * MOTION_FRAMES, width)
         }
     }
 
-    @Test fun `every strip has a looping figure of the same name, and the skill can make each again`() {
+    @Test fun `every mapped exercise has a looping figure, and the skill can make each again`() {
         val names = MOTIONS.values.toSet()
         val files = File("../../web/src/assets/figures").listFiles().orEmpty().filter { it.extension == "webp" }
         assertEquals(names, files.map { it.nameWithoutExtension }.toSet())
@@ -61,8 +62,10 @@ class MotionsTest {
             assertEquals("${file.name} is square", width, height)
             assertTrue("${file.name} moves", String(bytes, 12, 4) == "VP8X" && bytes[20].toInt() and 0x02 != 0)
         }
-        val moves = File("../../../.claude/skills/exercise-figures/scripts/moves.py").readText()
-        assertEquals(names, Regex("""(?m)^add\("([a-z-]+)"""").findAll(moves).map { it.groupValues[1] }.toSet())
+        val scripts = File("../../../.claude/skills/exercise-figures/scripts")
+        val sources = listOf("moves", "bells", "body", "gym").joinToString("\n") { File(scripts, "$it.py").readText() }
+        val registered = Regex("""(?m)^(?:add|lift|march|bench_press)\("([a-z0-9-]+)"""").findAll(sources).map { it.groupValues[1] }.toSet()
+        assertEquals(names, registered)
     }
 
     /** The canvas size from a WebP header: lossy, lossless or extended. */

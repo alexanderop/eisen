@@ -40,7 +40,7 @@ val MOTIONS: Map<String, String> = mapOf(
     "standup" to "standup",
     "boxJump" to "box-jump",
     "toesToBar" to "toes-to-bar",
-)
+) + additionalFigures
 
 /** The figure of an exercise, or null when it has none. */
 fun motionOf(exerciseId: String): String? = MOTIONS[exerciseId]

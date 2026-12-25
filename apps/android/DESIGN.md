@@ -510,6 +510,21 @@ A negative time means faster. Keep the full numbers in the round review. Without
 show the known finish alone. Keep each workout in its own history and compare across both sources.
 Today resumes the same session through its existing control.
 
+### Find a workout
+
+Train → WODs → Find a workout opens the
+[idea generator](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/wod/ui/WorkoutIdeas.kt).
+Equipment is a hard limit and is remembered. What someone feels like today is a separate choice. Show one
+idea at a time. New idea draws again, Previous returns to the exact earlier idea and Keep holds one
+movement while the rest changes. Changing filters is a draft until Show ideas, so Back restores the idea.
+When nothing fits, say so and leave the filters as they are. Never loosen a filter silently.
+Start runs the idea without adding it to My WODs. Save asks for a name and opens the saved WOD.
+
+Every movement the generator can suggest has a 3D figure. Amounts are starting points for the chosen time.
+There is no Today card: an idea is a passing choice, and a saved or finished one already appears in
+the WOD library and Recently trained. See
+[WorkoutIdeasScreenTest](app/src/test/kotlin/io/github/alexanderop/eisen/screens/WorkoutIdeasScreenTest.kt).
+
 ### Launcher widgets
 
 The Android launcher has four separate opt-in surfaces, not another combined dashboard: Next workout

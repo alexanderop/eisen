@@ -223,6 +223,7 @@ private val images = HashMap<String, ImageBitmap?>()
 /** The picture of an exercise from the shared assets. Null when it has none. */
 @Composable
 fun exerciseBitmap(image: String?): ImageBitmap? {
+    if (image?.startsWith("figure:") == true) return figureStill(image.removePrefix("figure:"))
     if (image == null) return null
     val context = LocalContext.current
     return remember(image) {

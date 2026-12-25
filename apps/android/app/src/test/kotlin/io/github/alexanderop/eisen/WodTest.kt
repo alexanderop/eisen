@@ -84,7 +84,8 @@ class WodTest {
             assertTrue(id, id in ids)
         }
         assertEquals(
-            listOf("Burpee", "Box Jump", "Double-Under", "Wall Ball", "Run", "Row", "Climbers", "Jumping Jacks", "Jumps", "Standups", "Sprint", "Rest"),
+            listOf("Burpee", "Box Jump", "Double-Under", "Wall Ball", "Run", "Row", "Climbers", "Jumping Jacks", "Jumps", "Standups", "Sprint", "Rest",
+                "Devil Press", "Man Maker", "Pogo Jumps", "Plank Jacks", "Squat Thrust", "High Knees", "Butt Kicks", "March in Place", "Star Jumps", "Single-Under"),
             CATALOG.filter { it.group == "Conditioning" }.map { it.name },
         )
     }

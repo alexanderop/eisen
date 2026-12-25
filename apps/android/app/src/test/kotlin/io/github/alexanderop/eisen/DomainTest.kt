@@ -139,7 +139,9 @@ class DomainTest {
         assertEquals(CATALOG.size, CATALOG.map { it.image }.toSet().size)
         val folder = java.io.File("../../web/src/assets/exercises")
         for (exercise in CATALOG) {
-            val file = java.io.File(folder, "${exercise.image}.webp")
+            val image = requireNotNull(exercise.image)
+            val file = if (image.startsWith("figure:")) java.io.File(folder.parentFile, "figures/${image.removePrefix("figure:")}.webp")
+                else java.io.File(folder, "$image.webp")
             assertTrue(exercise.id, file.exists())
         }
     }

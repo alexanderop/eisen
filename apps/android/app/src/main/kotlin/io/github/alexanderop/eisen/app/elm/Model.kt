@@ -292,6 +292,7 @@ enum class WodFilter(val label: String) {
  * [suggesting]: the suggestions under the field are open; never without something typed.
  */
 data class WodsModel(
+    val ideas: IdeaBrowser = IdeaBrowser(),
     val filter: WodFilter = WodFilter.ALL,
     val detail: String? = null,
     val builder: Builder = Builder.Closed(),

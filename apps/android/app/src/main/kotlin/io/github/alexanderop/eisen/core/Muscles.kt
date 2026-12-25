@@ -46,6 +46,23 @@ private val uses = buildMap {
     assign("barbellCurl dumbbellCurl hammerCurl", "Elbow flexion", BICEPS, FOREARMS)
     assign("skullCrusher tricepsPushdown overheadTricepsExtension", "Elbow extension", TRICEPS)
     assign("hangingLegRaise situps abWheel cableCrunch egymAbdominalCrunch egymRotaryTorso plank sidePlank hollowHold lSit toesToBar", "Core", CORE)
+    // Additional movements
+    assign("kbDeadlift kbClean kbSnatch kbSuitcaseDeadlift kbSingleLegRdl kbSingleArmSwing kbGluteBridge dbRdl dbSnatch dbClean bodyweightBridge singleLegBridge bridgeMarch donkeyKick bodyweightGoodMorning sumoDeadlift sumoDeadliftHighPull powerClean goodMorning barbellGluteBridge snatchGripDeadlift", "Hip hinge", GLUTES, HAMSTRINGS)
+    assign("kbSumoHighPull", "High pull", UPPER_BACK, GLUTES)
+    assign("kbReverseLunge kbSplitSquat dbReverseLunge boxStepUp reverseLunge bodyweightSplitSquat barbellReverseLunge barbellSplitSquat", "Single leg", QUADS, GLUTES)
+    assign("kbPress kbPushPress kbCleanPress dbPushPress pikePushUp pushPress", "Vertical press", FRONT_DELTS, TRICEPS)
+    assign("kbFrontSquat kbThruster dbThruster dbFrontSquat boxSquat jumpSquat squatPulse overheadAirSquat sumoAirSquat overheadSquat medicineBallSquat", "Squat / press", QUADS, GLUTES)
+    assign("kbRow dbBentRow dbRenegadeRow pendlayRow", "Horizontal pull", UPPER_BACK, LATS, BICEPS)
+    assign("kbSuitcaseMarch kbRackMarch kbOverheadMarch dbFarmerMarch", "Loaded carry", CORE, FOREARMS)
+    assign("kbFloorPress dbFloorPress wallPushUp inclinePushUp declinePushUp kneePushUp widePushUp", "Horizontal press", CHEST, TRICEPS, FRONT_DELTS)
+    assign("kbSitUp hangingKneeRaise crunch toeTouchCrunch legRaise flutterKick bicycleCrunch vUp hollowRock deadBug tuckUp shoulderTap plankReach plankLegLift birdDog bearHold barbellRollout hangingLHold hangingBicycle kneesToElbows", "Core", CORE)
+    assign("kbPullover", "Pullover", LATS, CHEST)
+    assign("kbGobletCurl", "Elbow flexion", BICEPS, FOREARMS)
+    assign("dbFrontRaise", "Shoulder raise", FRONT_DELTS)
+    assign("scapularPullUp chestToBar flexedArmHang", "Vertical pull", LATS, BICEPS, UPPER_BACK)
+    assign("boxDip closeGripPushUp", "Elbow extension", TRICEPS, CHEST)
+    assign("superman proneSwimmer", "Back extension", LOWER_BACK, GLUTES)
+    assign("bodyweightCalfRaise barbellCalfRaise", "Calves", CALVES)
 }
 
 fun muscleUse(id: String): MuscleUse? = uses[id]

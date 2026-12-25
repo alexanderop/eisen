@@ -93,6 +93,22 @@ class LocalizedLayoutScreenTest {
         gone("Überspringen")
     }
 
+    @Test fun workoutIdeasFitWithTheirActions() = with(app.screen) {
+        tab("Training")
+        tap("WODs")
+        tap("Workout finden")
+        for (label in listOf("Was hast du da?", "Kettlebell", "Klimmzugstange", "12 min", "Ideen zeigen")) readable(label)
+        tap("Kettlebell")
+        tap("Kettlebell + Bodyweight")
+        tap("Ideen zeigen")
+        has("Idee 1")
+        for (label in listOf("Filter", "Neue Idee", "Behalten", "Als eigenes WOD speichern", "Starten")) readable(label)
+        tap("Neue Idee")
+        has("Idee 2")
+        tap("Vorherige")
+        has("Idee 1")
+    }
+
     @Test fun foodActionsUseTheSameNameAsTheHint() = with(app.screen) {
         tab("Essen")
         readable("Bewertungen")

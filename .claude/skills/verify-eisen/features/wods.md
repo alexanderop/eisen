@@ -21,6 +21,7 @@ comparison. See WodsScreenTest and SessionBuilderScreenTest for the automated ro
   result says by how much.
 - `wod-own` shows a WOD the lifter built, with its best.
 - `wod-end` ends a run without saving it.
+- `wod-ideas` finds a workout for the equipment at hand, keeps a movement, goes back and saves it.
 
 ## How to get to it (user POV)
 
@@ -47,6 +48,20 @@ eisenctl launch --state lifter
 eisenctl tab Train && eisenctl tap WODs && eisenctl wait "Benchmarks"
 eisenctl has "My WODs" "Best 7 rounds" "Best 7:42" && eisenctl shot 01-wods
 eisenctl tap "Garage burner" && eisenctl wait "Start" && eisenctl has "10 × Kettlebell Swing 16kg" "BEST" && eisenctl shot 02-own-wod
+eisenctl tap "Back to the WODs" && eisenctl wait "Benchmarks"
+```
+
+**Find a workout** (`wod-ideas`). `Find a workout` opens the equipment, the focus, the time and the format;
+`Show ideas` the first idea with its figures, `Keep` beside each movement, `Previous` and `New idea`.
+`Save as my WOD` asks for a name and opens the saved WOD.
+
+```sh
+eisenctl tap "Find a workout" && eisenctl wait "Show ideas" && eisenctl tap "Kettlebell" && eisenctl tap "Kettlebell \+ bodyweight" && eisenctl shot 02a-filters
+eisenctl tap "Show ideas" && eisenctl wait "Idea 1" && eisenctl shot 02b-idea
+eisenctl tap "Keep.*" && eisenctl tap "New idea" && eisenctl wait "Idea 2" && eisenctl has "Kept.*" && eisenctl shot 02c-kept
+eisenctl tap "Previous" && eisenctl wait "Idea 1"
+eisenctl tap "Save as my WOD" && eisenctl wait "Save to My WODs" && eisenctl tap "Save to My WODs" && eisenctl wait "Back to the WODs" && eisenctl shot 02d-saved
+jq -e '(.wods | length == 2) and (.settings.wodGear == ["KB"])' "$(eisenctl state 02e-idea-saved)"
 eisenctl tap "Back to the WODs" && eisenctl wait "Benchmarks"
 ```
 
