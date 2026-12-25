@@ -78,8 +78,16 @@ jobs:
           set +e
           timeout --signal=QUIT --kill-after=30s 8m ./gradlew :app:testDebugUnitTest --tests '*WellnessWidgetsTest' --console=plain --no-configuration-cache --init-script "$RUNNER_TEMP/widget-diagnostic.gradle"
           pure_status=$?
+          # Capture the actual test worker's stacks before a timeout kills it.
+          (sleep 120 & sleeper=$!; trap 'kill "$sleeper" 2>/dev/null || true; exit 0' TERM; wait "$sleeper" || exit 0
+            jps -l | while read -r pid name; do
+              case "$name" in *GradleWorkerMain*) jcmd "$pid" Thread.print -l || true ;; esac
+            done) &
+          watchdog=$!
           timeout --signal=QUIT --kill-after=30s 8m ./gradlew :app:testDebugUnitTest --tests '*WellnessWidgetScreenTest' --console=plain --no-configuration-cache --init-script "$RUNNER_TEMP/widget-diagnostic.gradle"
           screen_status=$?
+          kill "$watchdog" 2>/dev/null || true
+          wait "$watchdog" 2>/dev/null || true
           echo "Pure status=$pure_status, screen status=$screen_status"
           test "$pure_status" -eq 0 && test "$screen_status" -eq 0
       - name: Summarize test failures

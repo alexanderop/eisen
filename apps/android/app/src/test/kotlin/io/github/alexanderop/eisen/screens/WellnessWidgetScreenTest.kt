@@ -1,8 +1,9 @@
 package io.github.alexanderop.eisen.screens
 
-import android.widget.FrameLayout
 import android.content.Intent
+import android.widget.FrameLayout
 import android.widget.TextView
+import io.github.alexanderop.eisen.MainActivity
 import io.github.alexanderop.eisen.R
 import io.github.alexanderop.eisen.app.elm.wellnessWidgetContent
 import io.github.alexanderop.eisen.app.runtime.Eisen
@@ -19,7 +20,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
-import io.github.alexanderop.eisen.MainActivity
 
 /** Inflate the actual RemoteViews and exercise its launcher PendingIntent through MainActivity. */
 @RunWith(RobolectricTestRunner::class)
@@ -32,8 +32,17 @@ class WellnessWidgetScreenTest {
         ReflectionHelpers.callInstanceMethod<Void>(activity, "onNewIntent", ReflectionHelpers.ClassParameter.from(Intent::class.java, intent))
     }
 
+    private fun awaitHome() {
+        println("[widget test] await saved Home")
+        screen.has("Today", "2,400 kcal left")
+        println("[widget test] Home ready")
+    }
+
     @Test fun caloriesWidgetOpensTodaysAddFoodAndBackKeepsTheDiary() {
-        screen.activityRule.scenario.onActivity { activity ->
+        awaitHome()
+        screen.runOnUiThread {
+            println("[widget test] inflate calories")
+            val activity = screen.activity
             val views = wellnessViews(activity, WellnessDestination.ADD_FOOD, wellnessWidgetContent(Eisen.model))
             val tile = views.apply(activity, FrameLayout(activity))
             assertEquals("2,400 kcal left", tile.findViewById<TextView>(R.id.wellness_primary).text.toString())
@@ -41,22 +50,35 @@ class WellnessWidgetScreenTest {
             assertTrue(tile.performClick())
             val intent = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
             assertEquals(WellnessDestination.ADD_FOOD.action, intent.action)
+            println("[widget test] deliver calories")
             deliver(activity, intent)
         }
+        println("[widget test] verify add food")
         screen.has("Add food", "Search foods")
         screen.back()
         screen.has("2,400 kcal left", "Add food")
     }
 
-    @Test fun bodyAndWeekOpenExistingDestinationsAndIgnoreRestoredIntents() {
-        screen.activityRule.scenario.onActivity { activity ->
+    @Test fun bodyOpensExistingDestinationAndIgnoresRestoredIntents() {
+        awaitHome()
+        screen.runOnUiThread {
+            println("[widget test] deliver body")
+            val activity = screen.activity
             assertTrue(WellnessWidgetLaunch.messages(WellnessWidgetLaunch.intent(activity, WellnessDestination.BODY), restored = true).isEmpty())
             deliver(activity, WellnessWidgetLaunch.intent(activity, WellnessDestination.BODY))
         }
+        println("[widget test] verify body")
         screen.has("Body", "Log weight")
-        screen.activityRule.scenario.onActivity { activity ->
+    }
+
+    @Test fun weekOpensExistingPlanner() {
+        awaitHome()
+        screen.runOnUiThread {
+            println("[widget test] deliver week")
+            val activity = screen.activity
             deliver(activity, WellnessWidgetLaunch.intent(activity, WellnessDestination.WEEK))
         }
+        println("[widget test] verify week")
         screen.has("Week planner", "New plan")
     }
 }
