@@ -53,10 +53,10 @@ sealed interface Cmd {
     data class Health(val job: HealthJob) : Cmd
 
     /**
-     * Redraws the home-screen widget with [widget] and republishes [shortcuts]. Sent only when one of
-     * them changed, see [widgetContent] and [shortcutsOf]. The adapter waits for a pause in the taps.
+     * Redraws the home-screen widgets with [widget] and [wellness] and republishes [shortcuts].
+     * Sent only when one changed, including a new local day. The adapter waits for a pause in the taps.
      */
-    data class RefreshHomeSurfaces(val widget: WidgetContent, val shortcuts: List<ShortcutSpec>) : Cmd
+    data class RefreshHomeSurfaces(val widget: WidgetContent, val shortcuts: List<ShortcutSpec>, val wellness: WellnessWidgets) : Cmd
 
     /** Reads a picked file and answers with [Msg.Data.BackupRead]. */
     data class ReadBackup(val uri: String, val id: String) : Cmd

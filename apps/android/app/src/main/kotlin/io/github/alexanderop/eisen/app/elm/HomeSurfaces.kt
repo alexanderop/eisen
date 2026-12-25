@@ -9,8 +9,8 @@ import io.github.alexanderop.eisen.feature.workout.targetText
 import io.github.alexanderop.eisen.feature.workout.goalText
 
 /*
- * What the app shows outside itself: the "Next workout" home-screen widget and the launcher
- * shortcuts. Both follow the saved state only, so `update` compares them before and after a change
+ * What the app shows outside itself: the home-screen widgets and the launcher
+ * shortcuts. All follow saved state and the local calendar, so `update` compares them before and after a change
  * and asks for a redraw (Cmd.RefreshHomeSurfaces) only when they differ. The widget and shortcut
  * adapters draw exactly this and decide nothing.
  */
@@ -92,5 +92,6 @@ fun shortcutsOf(state: AppState): List<ShortcutSpec> {
     }
 }
 
-/** The redraw of the widget and the shortcuts for [state]. */
-fun refreshHomeSurfaces(state: AppState): Cmd.RefreshHomeSurfaces = Cmd.RefreshHomeSurfaces(widgetContent(state), shortcutsOf(state))
+/** The redraw of the widgets and shortcuts for the dated model. */
+fun refreshHomeSurfaces(model: Model): Cmd.RefreshHomeSurfaces =
+    Cmd.RefreshHomeSurfaces(widgetContent(model.state), shortcutsOf(model.state), wellnessWidgetContent(model))

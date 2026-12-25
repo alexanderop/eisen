@@ -12,4 +12,34 @@
     <string name="widget_preview_bench_weight">62,5 kg</string>
     <string name="widget_preview_row_weight">60 kg</string>
     <string name="widget_preview_more">+2 weitere</string>
+    <string name="widget_nutrition_label">Kalorien &amp; Protein heute</string>
+    <string name="widget_nutrition_description">Verbleibende Kalorien und Protein. Tippen, um Essen zu erfassen.</string>
+    <string name="widget_weight_label">Gewichtstrend</string>
+    <string name="widget_weight_description">Sieh die Änderung in sieben Tagen, dein Ziel und die verbleibende Zeit.</string>
+    <string name="widget_week_label">Diese Woche</string>
+    <string name="widget_week_description">Training und Tage am Kalorienziel. Tippen für den Wochenplan.</string>
+    <string name="widget_kcal_logged">%1$,d kcal erfasst</string>
+    <string name="widget_kcal_over">%1$,d kcal darüber</string>
+    <string name="widget_kcal_left">%1$,d kcal übrig</string>
+    <string name="widget_protein_logged">%1$d g Protein erfasst</string>
+    <string name="widget_protein_met">%1$d g Protein · Ziel erreicht</string>
+    <string name="widget_protein_left">%1$d g Protein übrig</string>
+    <string name="widget_log_food">Essen erfassen →</string>
+    <string name="widget_no_weight">Noch kein Gewicht</string>
+    <string name="widget_weight_change">%1$s in 7 Tagen</string>
+    <string name="widget_no_weight_trend">Weitere Messungen für die 7-Tage-Änderung nötig</string>
+    <string name="widget_goal_reached">Erreicht</string>
+    <string name="widget_goal_deadline_passed">Zieldatum verstrichen</string>
+    <string name="widget_goal_due_today">Ziel heute</string>
+    <string name="widget_goal_percent">Ziel %1$s · %2$d%%</string>
+    <string name="widget_goal_weight">Ziel %1$s</string>
+    <string name="widget_weight_details">Gewicht und Ziel ansehen →</string>
+    <string name="widget_workouts_count">%1$d/%2$d Trainings</string>
+    <string name="widget_calorie_days">%1$d/7 Tage am Kalorienziel</string>
+    <string name="widget_no_calorie_target">Kalorienziel unter Ernährung setzen</string>
+    <string name="widget_week_details">Wochenplan öffnen →</string>
+    <plurals name="widget_days_left">
+        <item quantity="one">Noch %d Tag</item>
+        <item quantity="other">Noch %d Tage</item>
+    </plurals>
 </resources>

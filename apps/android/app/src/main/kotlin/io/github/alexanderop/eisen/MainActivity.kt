@@ -136,6 +136,7 @@ import io.github.alexanderop.eisen.feature.workout.ui.NextLoads
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutSessionHost
 import io.github.alexanderop.eisen.feature.workout.ui.WorkoutsScreen
 import io.github.alexanderop.eisen.feature.home.platform.WorkoutLaunch
+import io.github.alexanderop.eisen.feature.home.platform.WellnessWidgetLaunch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -183,6 +184,7 @@ class MainActivity : ComponentActivity() {
         }
         // The widget or a launcher shortcut may have opened the app to start a workout.
         WorkoutLaunch.message(intent, restored = savedInstanceState != null)?.let(Eisen.dispatch)
+        WellnessWidgetLaunch.messages(intent, restored = savedInstanceState != null).forEach(Eisen.dispatch)
         setContent {
             EisenTheme(Eisen.model.state.settings.accent) {
                 CompositionLocalProvider(
@@ -218,6 +220,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         WorkoutLaunch.message(intent, restored = false)?.let(Eisen.dispatch)
+        WellnessWidgetLaunch.messages(intent, restored = false).forEach(Eisen.dispatch)
     }
 
     override fun onStart() {

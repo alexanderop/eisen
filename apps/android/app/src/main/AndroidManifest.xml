@@ -73,6 +73,27 @@
                 android:resource="@xml/widget_next_workout_info" />
         </receiver>
 
+        <receiver android:name=".widget.NutritionWidget" android:exported="false" android:label="@string/widget_nutrition_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_nutrition_info" />
+        </receiver>
+
+        <receiver android:name=".widget.BodyWidget" android:exported="false" android:label="@string/widget_weight_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_weight_info" />
+        </receiver>
+
+        <receiver android:name=".widget.WeeklyGoalsWidget" android:exported="false" android:label="@string/widget_week_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_week_info" />
+        </receiver>
+
         <service
             android:name=".feature.workout.platform.RestService"
             android:exported="false"

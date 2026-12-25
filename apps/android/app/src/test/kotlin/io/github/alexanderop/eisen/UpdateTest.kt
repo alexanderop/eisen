@@ -456,7 +456,7 @@ class UpdateTest {
         assertEquals(freshState(), model.state)
         assertEquals(Session.Idle, model.session)
         assertEquals(7_000, model.now)
-        assertEquals(listOf(refreshHomeSurfaces(freshState())), cmds)
+        assertEquals(listOf(refreshHomeSurfaces(model)), cmds)
     }
 
     @Test fun `the summary is dismissed, warmups ticked and the reps entry closed`() {
@@ -644,7 +644,7 @@ class UpdateTest {
 
         val (gone, stale) = init(Flags(freshState(), rest, healthEnabled = true, notifications = Notifications(true, true)))
         assertNull(gone.rest)
-        assertEquals(stopRest + Cmd.Health(HealthJob.CheckPermission(PermissionCheck.STARTUP)) + refreshHomeSurfaces(freshState()), stale)
+        assertEquals(stopRest + Cmd.Health(HealthJob.CheckPermission(PermissionCheck.STARTUP)) + refreshHomeSurfaces(gone), stale)
     }
 
     // Restart: `init` is pure, so for every state that survives the end of the process one test says what it
@@ -663,7 +663,7 @@ class UpdateTest {
         val (back, cmds) = init(Flags(resting.state, rest, healthEnabled = false, notifications = Notifications(true, true), now = now))
         assertEquals(rest, back.rest)
         assertEquals(
-            listOf(Cmd.ScheduleRestAlarms(tenAt = rest.endsAt - 10_000, overAt = rest.endsAt), Cmd.ShowRestCountdown(restCountdown(rest, now)), refreshHomeSurfaces(resting.state)),
+            listOf(Cmd.ScheduleRestAlarms(tenAt = rest.endsAt - 10_000, overAt = rest.endsAt), Cmd.ShowRestCountdown(restCountdown(rest, now)), refreshHomeSurfaces(back)),
             cmds,
         )
         assertHarmless(cmds)
@@ -683,11 +683,11 @@ class UpdateTest {
         val rest = resting.model.rest!!
         val (over, cmds) = init(Flags(resting.state, rest, healthEnabled = false, notifications = Notifications(true, true), now = rest.endsAt + 60_000))
         assertEquals(rest, over.rest)
-        assertEquals(listOf(Cmd.HideRestCountdown, Cmd.ShowRestOver(restOver(rest)), refreshHomeSurfaces(resting.state)), cmds)
+        assertEquals(listOf(Cmd.HideRestCountdown, Cmd.ShowRestOver(restOver(rest)), refreshHomeSurfaces(over)), cmds)
         assertHarmless(cmds)
         // Without notifications only the countdown goes.
-        val (_, quiet) = init(Flags(resting.state, rest, healthEnabled = false, notifications = Notifications(false, true), now = rest.endsAt + 60_000))
-        assertEquals(listOf(Cmd.HideRestCountdown, refreshHomeSurfaces(resting.state)), quiet)
+        val (quietModel, quiet) = init(Flags(resting.state, rest, healthEnabled = false, notifications = Notifications(false, true), now = rest.endsAt + 60_000))
+        assertEquals(listOf(Cmd.HideRestCountdown, refreshHomeSurfaces(quietModel)), quiet)
     }
 
     @Test fun `restart with a rest kept by build 19 goes on without knowing its set`() {
@@ -719,7 +719,7 @@ class UpdateTest {
         val (back, cmds) = init(Flags(running, savedRest = null, healthEnabled = false, notifications = Notifications(true, true)))
         assertTrue(back.nav.workoutOpen)
         assertEquals(running.active, back.session.active)
-        assertEquals(listOf(refreshHomeSurfaces(running)), cmds)
+        assertEquals(listOf(refreshHomeSurfaces(back)), cmds)
         assertNull(back.overlay)
 
         val draft = WodDraft(WOD_LIBRARY.first(), WOD_LIBRARY.first())
