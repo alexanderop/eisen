@@ -534,12 +534,27 @@ the WOD library and Recently trained. See
 
 ### Launcher widgets
 
-The Android launcher has four separate opt-in surfaces, not another combined dashboard: Next workout
-(the existing Start/Resume widget), Calories & protein (today's remaining targets; tap opens today's add-food
-screen), Weight trend (smoothed weight, measured seven-day change, configured target and time left; tap opens
-Progress › Body), and This week (completed workouts against the configured weekly goal and logged days on
-their own calorie targets; tap opens the week planner). With no target, show what is logged or a setup hint,
-never a fictitious goal. No new Today cards are needed: these actions and figures already have their own
-Today/Food/Progress/Planner cards. The smaller launcher summaries use one top-level action rather than
-replicating the controls of those screens. The launcher owns sizing and widget removal; a widget does not
-write a log entry, and tapping one during a workout leaves the workout running.
+Four opt-in widgets, each a fact of Today with the picture Today uses for it. `widget/WidgetKit.kt` holds what they
+share. Every one has three layouts, chosen from the room the launcher gives, and falls back to the lower one when a
+large font needs the height.
+
+| Widget | Full (4×2) | Medium (2×2) | Simple (one row) |
+|---|---|---|---|
+| Calories & protein | calorie ring, protein bar, eaten, **+** | ring, protein left | small ring, calories left |
+| Weight trend | weight, 7-day change, 30-day line, goal and time left, **+** | weight, change, line | weight, change |
+| This week | workouts, seven day circles, calorie days | workouts, one piece per workout, calorie days | workouts, pieces |
+| Next workout | figure, lifts that fit, Start or Resume | figure and its lift, Start; a ring of sets while running | the whole widget is Start or Resume |
+
+- **Taps.** A widget with a **+** logs from it and opens the matching screen elsewhere: today's diary, Progress › Body.
+  Calories without a **+** opens Add food, as the widget did before it had one. Without any weight the whole weight
+  widget opens the weigh-in. This week opens the week planner. Nothing is logged until the user saves, and a tap
+  during a workout leaves it running.
+- **Icons.** The **+** is bare, with its name for TalkBack. Start and Resume keep the word: they are the main button.
+- **States.** Over the calorie goal the ring closes in the warning colour. With no goal there is no ring and no bar,
+  only what is logged. The weight line ends at the last weigh-in. A weekly goal above ten is a plain bar.
+- **Text** shrinks before it ends in dots, and a line that still does not fit is left out.
+  `WidgetLayoutScreenTest` holds that for every widget, size, language and font scale and leaves pictures in
+  `app/build/widgets`.
+- **The picker** shows the real widgets with sample data, never the lifter's own (`WidgetPreviews`).
+
+No Today cards are needed: these facts already have theirs. The launcher owns placing, sizing and removal.

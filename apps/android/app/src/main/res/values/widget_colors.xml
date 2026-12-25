@@ -2,7 +2,11 @@
     <!-- The app's EisenColors, for the home-screen widget that cannot use Compose. -->
     <color name="widget_card">#15171B</color>
     <color name="widget_text">#F4F5F7</color>
-    <color name="widget_muted">#8D939F</color>
+    <color name="widget_muted">#A4ABB7</color>
+    <color name="widget_track">#2B2F37</color>
+    <color name="widget_warn">#FFB020</color>
+    <!-- The ground the exercise figures are rendered on (MOTION_BACKGROUND). -->
+    <color name="widget_figure_ground">#0B0C0E</color>
     <color name="widget_lime">#C8F031</color>
     <color name="widget_on_lime">#11140A</color>
     <color name="widget_pressed">#33000000</color>

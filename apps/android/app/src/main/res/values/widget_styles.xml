@@ -1,0 +1,47 @@
+<resources>
+    <!-- Sizes are set in code, from the room the launcher gives (WidgetKit.kt). -->
+    <style name="WidgetText">
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="WidgetValue" parent="WidgetText">
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textFontWeight">800</item>
+        <item name="android:textSize">22sp</item>
+    </style>
+    <style name="WidgetFact" parent="WidgetText">
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="WidgetLabel" parent="WidgetText">
+        <item name="android:textColor">@color/widget_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="WidgetPlus">
+        <item name="android:background">@drawable/widget_button</item>
+        <item name="android:src">@drawable/widget_plus</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="WidgetButton" parent="WidgetText">
+        <item name="android:background">@drawable/widget_button</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+        <item name="android:textColor">@color/widget_on_lime</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="WidgetBar" parent="@android:style/Widget.Material.ProgressBar.Horizontal">
+        <item name="android:progressDrawable">@drawable/widget_progress</item>
+        <item name="android:minHeight">8dp</item>
+        <item name="android:maxHeight">8dp</item>
+        <item name="android:max">1000</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+</resources>

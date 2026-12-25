@@ -132,7 +132,7 @@ the `Sub`s that `subscriptions` asks for. The clock and `UUID` are read only her
 | `feature/timer/platform/` | the interval timer's service, notification, voice and beeps (`TimerSystem`, `TimerSounds`) |
 | `feature/health/platform/HealthSync.kt` | Health Connect |
 | `feature/food/platform/` | Open Food Facts (`OpenFoodFactsClient`, its jobs in `FoodRequests`), the barcode scanner, the label and dish readers |
-| `feature/home/platform/`, `widget/` | the launcher shortcuts and the debounce of widget and shortcuts (`HomeSurfaces`); the widget itself (`widget/NextWorkoutWidget`) |
+| `feature/home/platform/`, `widget/` | the launcher shortcuts and the debounce of widget and shortcuts (`HomeSurfaces`); the widgets themselves (`widget/NextWorkoutWidget`, `widget/WellnessWidget`), what they draw with (`widget/WidgetKit.kt`) and the pictures of the widget picker (`WidgetPreviews`) |
 | `MainActivity` | the one-shot `UiEvent`s: haptics, permission dialogs, the share sheet |
 
 An adapter does what its Cmd says and nothing else. If it needs an `if` that decides behaviour (which

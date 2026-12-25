@@ -7,6 +7,7 @@ import android.util.Log
 import io.github.alexanderop.eisen.app.elm.Cmd
 import io.github.alexanderop.eisen.widget.NextWorkoutWidget
 import io.github.alexanderop.eisen.widget.WellnessWidget
+import io.github.alexanderop.eisen.widget.WidgetPreviews
 
 /**
  * Redraws the home-screen widget and republishes the launcher shortcuts with what
@@ -40,6 +41,7 @@ object HomeSurfaces {
         // Neither is worth crashing the app over: a launcher can refuse shortcuts, a host can be gone.
         runCatching { NextWorkoutWidget.updateAll(context, cmd.widget) }.onFailure { Log.w("Eisen", "Widget update failed", it) }
         runCatching { WellnessWidget.updateAll(context, cmd.wellness) }.onFailure { Log.w("Eisen", "Wellness widgets update failed", it) }
+        runCatching { WidgetPreviews.publish(context, cmd.widget.accent) }.onFailure { Log.w("Eisen", "Widget previews failed", it) }
         runCatching { Shortcuts.sync(context, cmd.shortcuts) }.onFailure { Log.w("Eisen", "Shortcut update failed", it) }
     }
 }

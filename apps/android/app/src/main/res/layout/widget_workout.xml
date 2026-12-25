@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The next or running workout: the figure of its lift, the lifts that fit and the button. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_background" android:clipToOutline="true" android:orientation="horizontal">
+  <FrameLayout android:id="@+id/widget_art_panel" android:layout_width="122dp" android:layout_height="match_parent" android:background="@color/widget_figure_ground">
+    <ImageView android:id="@+id/widget_art" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitCenter"/>
+  </FrameLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:padding="@dimen/widget_padding" android:orientation="vertical">
+    <TextView style="@style/WidgetValue" android:id="@+id/widget_name" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <TextView style="@style/WidgetLabel" android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <ProgressBar style="@style/WidgetBar" android:id="@+id/widget_bar" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="6dp" android:layout_marginBottom="4dp"/>
+    <LinearLayout android:id="@+id/widget_rows" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="2dp" android:orientation="vertical"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+      <TextView style="@style/WidgetLabel" android:id="@+id/widget_more" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp"/>
+      <TextView style="@style/WidgetButton" android:id="@+id/widget_button" android:layout_width="wrap_content" android:layout_height="@dimen/widget_action"/>
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

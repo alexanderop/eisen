@@ -12,6 +12,9 @@ enum class WellnessDestination(val action: String) {
     ADD_FOOD("io.github.alexanderop.eisen.WIDGET_ADD_FOOD"),
     BODY("io.github.alexanderop.eisen.WIDGET_BODY"),
     WEEK("io.github.alexanderop.eisen.WIDGET_WEEK"),
+    // The place in this list is part of the request code of a placed widget: add at the end.
+    FOOD("io.github.alexanderop.eisen.WIDGET_FOOD"),
+    WEIGH_IN("io.github.alexanderop.eisen.WIDGET_WEIGH_IN"),
 }
 
 object WellnessWidgetLaunch {
@@ -28,6 +31,8 @@ object WellnessWidgetLaunch {
             WellnessDestination.ADD_FOOD -> listOf(Msg.Food.Open, Msg.Food.OpenAdd)
             WellnessDestination.BODY -> listOf(Msg.Nav.OpenProgress, Msg.Nav.ShowHistory(HistoryView.WEIGHT))
             WellnessDestination.WEEK -> listOf(Msg.Nav.ShowTrain(TrainPage.PLAN))
+            WellnessDestination.FOOD -> listOf(Msg.Food.Open)
+            WellnessDestination.WEIGH_IN -> listOf(Msg.Nav.OpenProgress, Msg.Nav.ShowHistory(HistoryView.WEIGHT), Msg.Weight.Open())
         }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.feature.workout.ExerciseLog
 import io.github.alexanderop.eisen.feature.workout.ExerciseProgress
 import io.github.alexanderop.eisen.feature.workout.Routine
 import io.github.alexanderop.eisen.feature.workout.Slot
@@ -76,6 +77,21 @@ class HomeSurfacesTest {
         assertEquals(1, content.logged)
         assertEquals(content.rows.sumOf { it.sets }, content.total)
         assertTrue(content.canStart)
+    }
+
+    @Test fun `the widget pictures the lift that is up`() {
+        val content = widgetContent(fresh)
+        val names = content.rows.map { it.name }
+        assertEquals("The lift that is named is the one in the picture", "bench-press", content.figure)
+        assertEquals("Bench Press", content.pictured?.name)
+        assertTrue("Bench Press" in names)
+        val workout = started().state.active!!
+        val lifts = listOf(workout.exercises[0].copy(id = "deadlift"), workout.exercises[1].copy(id = "pushups"))
+        fun figureOf(exercises: List<ExerciseLog>) = widgetContent(fresh.copy(active = workout.copy(exercises = exercises))).figure
+        assertEquals("deadlift", figureOf(lifts))
+        val firstDone = listOf(lifts[0].copy(sets = lifts[0].sets.map { 5 }), lifts[1])
+        assertEquals("push-up", figureOf(firstDone))
+        assertNull(widgetContent(fresh.copy(routines = emptyList())).figure)
     }
 
     @Test fun `a workout without exercises cannot start, and no workout at all still draws`() {

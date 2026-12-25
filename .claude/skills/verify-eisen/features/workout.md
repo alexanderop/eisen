@@ -60,7 +60,7 @@ eisenctl doctor && eisenctl cleanup
 
 - Home tab: the button `Start workout` under the next workout. With one running: `Resume`.
 - Train tab: `Start workout` in the card at the top. See `navigation.md` for direct starts.
-- The home-screen widget and the launcher shortcut "Resume workout" (not mapped yet).
+- The home-screen widgets on a real launcher (`WidgetLayoutScreenTest` draws them) and the launcher shortcut "Resume workout" (not mapped yet).
 
 ## Driving it with eisenctl
 

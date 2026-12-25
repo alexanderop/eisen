@@ -32,6 +32,8 @@ class WellnessWidgetsTest {
         assertNull(widget.body.weekChangeKg)
         assertNull(widget.body.goalKg)
         assertNull(widget.week.calorieDays)
+        assertTrue(widget.body.line.isEmpty())
+        assertEquals(listOf(4), widget.week.days.indices.filter { widget.week.days[it].today })
     }
 
     @Test fun dailyTotalsIncludeTheWorkoutBonusAndOnlyTodaysLog() {
@@ -70,6 +72,11 @@ class WellnessWidgetsTest {
         assertNotNull(body.percent)
         val later = snapshot(Model(state, now = now + 8 * 86400000L)).body
         assertNull(later.weekChangeKg)
+        // The line starts at the first weigh-in and stops at the last one instead of running on flat.
+        assertEquals(9, body.line.size)
+        assertEquals(body.trendKg, body.line.last())
+        assertEquals(17, later.line.size)
+        assertEquals(List(8) { null }, later.line.takeLast(8))
     }
 
     @Test fun foregroundAfterMidnightRefreshesEvenWithoutEditingTheLog() {

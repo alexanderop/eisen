@@ -2,6 +2,8 @@ package io.github.alexanderop.eisen.screens
 
 import android.content.Intent
 import android.os.SystemClock
+import android.util.SizeF
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.alexanderop.eisen.MainActivity
@@ -57,11 +59,13 @@ class WellnessWidgetScreenTest {
     }
 
     @Test fun caloriesWidgetOpensTodaysAddFoodAndBackKeepsTheDiary() {
-        val views = wellnessViews(context, WellnessDestination.ADD_FOOD, wellnessWidgetContent(Eisen.model))
+        val views = wellnessViews(context, WellnessDestination.ADD_FOOD, wellnessWidgetContent(Eisen.model), SizeF(340f, 160f))
         val tile = views.apply(context, FrameLayout(context))
-        assertEquals("2,400 kcal left", tile.findViewById<TextView>(R.id.wellness_primary).text.toString())
-        assertEquals("160 g protein left", tile.findViewById<TextView>(R.id.wellness_secondary).text.toString())
+        assertEquals("2,400", tile.findViewById<TextView>(R.id.widget_value).text.toString())
+        assertEquals("0 / 160 g", tile.findViewById<TextView>(R.id.widget_protein_value).text.toString())
         assertTrue(tile.performClick())
+        assertEquals(WellnessDestination.FOOD.action, shadowOf(context).nextStartedActivity.action)
+        assertTrue(tile.findViewById<View>(R.id.widget_plus).performClick())
         val intent = shadowOf(context).nextStartedActivity
         assertEquals(WellnessDestination.ADD_FOOD.action, intent.action)
         val diary = Eisen.model.state.foodLog
@@ -90,6 +94,27 @@ class WellnessWidgetScreenTest {
             controller.newIntent(WellnessWidgetLaunch.intent(context, WellnessDestination.WEEK))
             assertEquals(Tab.WORKOUTS, Eisen.model.nav.tab)
             assertEquals(TrainPage.PLAN, Eisen.model.nav.trainPage)
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test fun theWeightButtonOpensTheWeighInAndClosingItLogsNothing() {
+        val small = wellnessViews(context, WellnessDestination.BODY, wellnessWidgetContent(Eisen.model), SizeF(160f, 160f)).apply(context, FrameLayout(context))
+        assertTrue(small.performClick())
+        val intent = shadowOf(context).nextStartedActivity
+        assertEquals("Without a weight the whole widget logs one", WellnessDestination.WEIGH_IN.action, intent.action)
+        val weights = Eisen.model.state.weights
+        val controller = Robolectric.buildActivity(MainActivity::class.java, intent).create()
+        try {
+            assertEquals(HistoryView.WEIGHT, Eisen.model.nav.history)
+            assertNotNull(Eisen.model.weight.sheet)
+            Eisen.dispatch(Msg.Weight.Close)
+            assertNull(Eisen.model.weight.sheet)
+            assertEquals(weights, Eisen.model.state.weights)
+            controller.newIntent(WellnessWidgetLaunch.intent(context, WellnessDestination.FOOD))
+            assertEquals(Tab.FOOD, Eisen.model.nav.tab)
+            assertNull(Eisen.model.food.add)
         } finally {
             controller.destroy()
         }
