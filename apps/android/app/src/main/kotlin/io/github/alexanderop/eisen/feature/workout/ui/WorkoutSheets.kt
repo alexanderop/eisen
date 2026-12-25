@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -230,7 +230,7 @@ private fun SheetRow(label: String, control: @Composable () -> Unit) {
 
 @Composable
 internal fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.fillMaxWidth().height(52.dp), shapes = pressShapes(14.dp)) {
+    Button(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 52.dp), shapes = pressShapes(14.dp)) {
         Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
@@ -239,7 +239,7 @@ internal fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick:
 internal fun SecondaryButton(text: String, modifier: Modifier = Modifier, contentColor: Color = EisenColors.Foreground, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         shapes = pressShapes(14.dp),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = contentColor),
     ) {

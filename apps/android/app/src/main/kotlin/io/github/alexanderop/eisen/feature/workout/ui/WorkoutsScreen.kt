@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.LabeledControl
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
@@ -298,7 +299,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
 
         Button(
             onClick = { focus.clearFocus(); picking = true },
-            modifier = Modifier.fillMaxWidth().height(ButtonHeight),
+            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight),
             shape = MaterialTheme.shapes.medium,
         ) {
             LeadingIcon(Icons.AddExercise)
@@ -466,14 +467,12 @@ private fun SlotCard(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.shared_sets), modifier = Modifier.weight(1f), color = EisenColors.MutedForeground)
+                LabeledControl(stringResource(R.string.shared_sets)) {
                     IntStepper(slot.sets, { update(slot.copy(sets = it)) }, label = "sets", min = 1, max = MAX_SETS)
                 }
                 // A timed exercise is held for seconds instead of done for reps.
                 val timed = exercise?.timed == true
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (timed) stringResource(R.string.shared_hold) else stringResource(R.string.shared_reps), modifier = Modifier.weight(1f), color = EisenColors.MutedForeground)
+                LabeledControl(if (timed) stringResource(R.string.shared_hold) else stringResource(R.string.shared_reps)) {
                     val reps = slot.reps
                     when {
                         reps == null -> Text(if (timed) stringResource(R.string.ui_as_long_as_possible) else stringResource(R.string.ui_as_many_as_possible), fontWeight = FontWeight.Bold)
@@ -493,8 +492,7 @@ private fun SlotCard(
                 if (exercise != null) {
                     val equipment = exercise.equipment
                     val body = equipment == Equipment.BODYWEIGHT
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (body) stringResource(R.string.shared_added_weight) else stringResource(R.string.shared_weight), Modifier.weight(1f), color = EisenColors.MutedForeground)
+                    LabeledControl(if (body) stringResource(R.string.shared_added_weight) else stringResource(R.string.shared_weight)) {
                         if (body) AddedWeightStepper(weight, onLoad, unit)
                         else Stepper(
                             value = weight, onValueChange = onLoad, label = "weight",

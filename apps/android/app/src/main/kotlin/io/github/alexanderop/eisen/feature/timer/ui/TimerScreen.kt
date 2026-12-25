@@ -386,7 +386,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                     when (mode) {
                         TimerMode.TABATA -> {
                             SecondsWheel(stringResource(R.string.ui_work), config.work, timerWheelSeconds(5, 600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
-                            SecondsWheel(stringResource(R.string.ui_rest), config.rest, timerWheelSeconds(5, 300, config.rest), row, Modifier.weight(1f), editing) { v -> edit { it.copy(rest = v) } }
+                            SecondsWheel(stringResource(R.string.shared_rest), config.rest, timerWheelSeconds(5, 300, config.rest), row, Modifier.weight(1f), editing) { v -> edit { it.copy(rest = v) } }
                             if (editing.value == null) RoundsWheel(config.rounds, row, Modifier.weight(1f)) { v -> edit { it.copy(rounds = v) } }
                         }
                         TimerMode.EMOM -> {

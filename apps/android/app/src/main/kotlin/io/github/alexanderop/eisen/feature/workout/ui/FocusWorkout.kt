@@ -148,7 +148,7 @@ internal fun FocusWorkout(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!compact) summaryIcon?.let { LeadingIcon(it, EisenColors.MutedForeground) }
                             Text(summary, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium,
-                                maxLines = if (compact && !large) 1 else 3, overflow = TextOverflow.Ellipsis)
+                                maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                         if (log.id in records) Text(stringResource(R.string.shared_new_record), fontWeight = FontWeight.Bold)
                     }

@@ -415,7 +415,7 @@ internal fun ShareButton(workout: Workout, history: List<Workout>) {
     var sharing by rememberSaveable { mutableStateOf(false) }
     FilledTonalButton(
         onClick = { sharing = true },
-        modifier = Modifier.fillMaxWidth().height(ButtonHeight),
+        modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight),
         shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
     ) {
@@ -565,7 +565,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                     }
                 }
             }
-            val button = inset.fillMaxWidth().height(ButtonHeight)
+            val button = inset.fillMaxWidth().heightIn(min = ButtonHeight)
             if (active != null) {
                 Button(onClick = { dispatch(Msg.Nav.OpenWorkout) }, modifier = button, shape = MaterialTheme.shapes.medium) {
                     LeadingIcon(Icons.Resume)

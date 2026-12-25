@@ -13,7 +13,6 @@
     <string name="ui_add_beside">Daneben hinzufügen</string>
     <string name="ui_add_card">Karte hinzufügen</string>
     <string name="ui_add_exercises_to_this_routine_in_train">Füge unter „Training“ Übungen zu dieser Routine hinzu.</string>
-    <string name="ui_add_food">Lebensmittel hinzufügen</string>
     <string name="ui_add_intervals">Intervalle hinzufügen</string>
     <string name="ui_add_movement">Bewegung hinzufügen</string>
     <string name="ui_add_sport">Sport hinzufügen</string>
@@ -236,7 +235,7 @@
     <string name="ui_finished_workouts_what_you_eat_and_your_weight_show_up_in_google">Abgeschlossene Trainings, Ernährung und Gewicht erscheinen in Google Fit, Samsung Health und anderen Apps.</string>
     <string name="ui_first_name_optional">Vorname (optional)</string>
     <string name="ui_food">Essen</string>
-    <string name="ui_food_grades">Lebensmittelbewertungen</string>
+    <string name="ui_food_grades">Bewertungen</string>
     <string name="ui_food_picture_style">Bildstil für Lebensmittel</string>
     <string name="ui_food_pictures">Lebensmittelbilder</string>
     <string name="ui_food_today">Lebensmittel heute</string>
@@ -625,7 +624,7 @@
     <string name="ui_similar_portions_around_the_same_time_on_at_least_3_of_the_last_4">Ähnliche Portionen rund um die gleiche Zeit an mindestens 3 der letzten 4 passenden Wochentage. Du entscheidest, was eingetragen wird.</string>
     <string name="ui_skip">Überspringen</string>
     <string name="ui_skip_activity">Aktivitäten überspringen</string>
-    <string name="ui_skip_rest">Pause überspringen</string>
+    <string name="ui_skip_rest">Überspringen</string>
     <string name="ui_skipped">Übersprungen</string>
     <string name="ui_smaller_portion">Kleinere Portion</string>
     <string name="ui_smoothed_trend">Geglätteter Trend</string>
@@ -871,11 +870,13 @@
     <string name="ui_timers">Timer</string>
     <string name="ui_saved_timers">Gespeicherte Timer</string>
     <string name="ui_work">Belastung</string>
-    <string name="ui_rest">Pause</string>
     <string name="ui_every">Alle</string>
     <string name="ui_update_preset">Vorlage aktualisieren</string>
     <string name="ui_saved">Gespeichert</string>
     <string name="ui_in_your_saved_timers">Unter deinen gespeicherten Timern</string>
     <string name="ui_save_as_preset">Als Vorlage speichern</string>
     <string name="ui_start_it_again_in_one_tap">Mit einem Tipp erneut starten</string>
+    <!-- Compact table heading. TalkBack uses shared_reps. -->
+    <string name="ui_reps_column">Wdh.</string>
+    <string name="ui_set_column">Satz</string>
 </resources>

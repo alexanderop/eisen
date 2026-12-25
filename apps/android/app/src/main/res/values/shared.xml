@@ -6,6 +6,7 @@
     <string name="shared_add_after_all_holds">Add after all holds</string>
     <string name="shared_add_after_all_reps">Add after all reps</string>
     <string name="shared_add_exercise">Add exercise</string>
+    <string name="shared_add_food">Add food</string>
     <string name="shared_add_set">Add set</string>
     <string name="shared_add_step">Add step</string>
     <string name="shared_add_to_plan">Add to plan</string>
@@ -149,4 +150,5 @@
     <string name="shared_weight">Weight</string>
     <string name="shared_what_you_logged_of_it_keeps_its_numbers">What you logged of it keeps its numbers.</string>
     <string name="shared_working_weights">Working weights</string>
+    <string name="shared_rest">Rest</string>
 </resources>

@@ -13,7 +13,6 @@
     <string name="ui_add_beside">Add beside</string>
     <string name="ui_add_card">Add card</string>
     <string name="ui_add_exercises_to_this_routine_in_train">Add exercises to this routine in Train.</string>
-    <string name="ui_add_food">Add food</string>
     <string name="ui_add_intervals">Add intervals</string>
     <string name="ui_add_movement">Add movement</string>
     <string name="ui_add_sport">Add sport</string>
@@ -871,11 +870,13 @@
     <string name="ui_timers">Timers</string>
     <string name="ui_saved_timers">Saved timers</string>
     <string name="ui_work">Work</string>
-    <string name="ui_rest">Rest</string>
     <string name="ui_every">Every</string>
     <string name="ui_update_preset">Update preset</string>
     <string name="ui_saved">Saved</string>
     <string name="ui_in_your_saved_timers">In your saved timers</string>
     <string name="ui_save_as_preset">Save as preset</string>
     <string name="ui_start_it_again_in_one_tap">Start it again in one tap</string>
+    <!-- Compact table heading. TalkBack uses shared_reps. -->
+    <string name="ui_reps_column">Reps</string>
+    <string name="ui_set_column">Set</string>
 </resources>

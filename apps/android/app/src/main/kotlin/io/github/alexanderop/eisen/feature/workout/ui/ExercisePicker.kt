@@ -370,7 +370,7 @@ private fun ColumnScope.PickList(
             val typed = query.trim()
             FilledTonalButton(
                 onClick = onCreate,
-                modifier = Modifier.fillMaxWidth().height(ButtonHeight),
+                modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight),
                 shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
             ) {
@@ -557,14 +557,14 @@ private fun CreateForm(
                 onCreate()
             },
             enabled = canCreate,
-            modifier = Modifier.fillMaxWidth().height(ButtonHeight),
+            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight),
             shape = MaterialTheme.shapes.medium,
         ) {
             Text(createLabel, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         FilledTonalButton(
             onClick = onBack,
-            modifier = Modifier.fillMaxWidth().height(ButtonHeight),
+            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight),
             shape = MaterialTheme.shapes.medium,
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
         ) {

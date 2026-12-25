@@ -253,6 +253,11 @@ arguments or plurals for variable text.
 
 ### Log a set
 
+Use [LabeledControl](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/LabeledControl.kt)
+for a label beside a stepper or Plates. Let the control move below the label when they cannot
+fit together. Give text buttons a minimum height so a second line remains visible. In the set
+table, use the compact column label with the full accessible name. Keep the full label in forms.
+
 [Focus](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/FocusWorkout.kt) uses the shared numeric steppers
 [inline](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/SetInputs.kt) so the Log button can show the actual result
 before the lifter commits. Reps can exceed the target up to 100. Zero records an attempt. When weight changes and more sets remain, the checkbox starts

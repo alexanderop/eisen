@@ -116,7 +116,7 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
     val compact = maxHeight < 420.dp || largeText()
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
         CenterAlignedTopAppBar(
-            title = { Text(stringResource(R.string.ui_add_food), fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }) },
+            title = { Text(stringResource(R.string.shared_add_food), fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }) },
             navigationIcon = {
                 ActionIcon(Icons.Back, stringResource(R.string.shared_back), onClick = { dispatch(Msg.Food.CloseAdd) })
             },

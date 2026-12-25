@@ -91,7 +91,9 @@ internal fun FocusSets(log: ExerciseLog, unit: WeightUnit, next: Int, ratings: B
     val showRir = ratings && !log.timed && log.targetReps != null
     val bodyweight = log.equipment == Equipment.BODYWEIGHT
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SetColumns("Set", unit.label, if (log.timed) stringResource(R.string.shared_time) else stringResource(R.string.shared_reps), if (showRir) "RIR" else null,
+        SetColumns(stringResource(R.string.ui_set_column), unit.label,
+            stringResource(if (log.timed) R.string.shared_time else R.string.ui_reps_column), if (showRir) "RIR" else null,
+            targetDescription = if (log.timed) null else stringResource(R.string.shared_reps),
             modifier = Modifier.heightIn(min = 26.dp), heading = true)
         log.sets.forEachIndexed { i, reps ->
             val rir = rirOf(log, i)?.takeIf { showRir }
@@ -127,28 +129,28 @@ internal fun FocusSets(log: ExerciseLog, unit: WeightUnit, next: Int, ratings: B
 @Composable
 private fun SetColumns(
     number: String, load: String, target: String, rir: String?, modifier: Modifier = Modifier,
-    heading: Boolean = false, current: Boolean = false, logged: Boolean = false, missed: Boolean = false,
+    targetDescription: String? = null, heading: Boolean = false, current: Boolean = false, logged: Boolean = false, missed: Boolean = false,
 ) {
     val color = if (heading) EisenColors.MutedForeground else LocalContentColor.current
     Row(modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         @Composable
-        fun Cell(text: String, weight: Float) {
-            Text(text, Modifier.weight(weight), textAlign = TextAlign.Center, color = color, maxLines = 1,
+        fun Cell(text: String, weight: Float, description: String? = null) {
+            val label = if (description == null) Modifier else Modifier.semantics { contentDescription = description }
+            Text(text, Modifier.weight(weight).then(label), textAlign = TextAlign.Center, color = color, maxLines = 1,
                 fontWeight = if (heading) FontWeight.Medium else FontWeight.Bold, style = TabularNumbers,
                 autoSize = TextAutoSize.StepBased(10.sp, if (heading) 14.sp else 19.sp))
         }
         Row(Modifier.weight(1.25f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(number, color = color, fontSize = if (heading) 14.sp else 17.sp, fontWeight = FontWeight.Bold)
-            if (current) Text(stringResource(R.string.ui_next), color = color, maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 13.sp))
+            if (current && !largeText()) Text(stringResource(R.string.ui_next), color = color, maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 13.sp))
             if (missed) Text("!", fontWeight = FontWeight.Bold)
             if (logged && !missed) Icon(Icons.Check, null, Modifier.size(16.dp), tint = color)
         }
         Cell(load, 1.2f)
-        Cell(target, 1f)
+        Cell(target, 1f, targetDescription)
         if (rir != null) Cell(rir, .8f)
-        if (logged) Text(stringResource(R.string.shared_edit), color = EisenColors.Foreground, style = MaterialTheme.typography.labelLarge)
-        else Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
-            if (!heading) Icon(Icons.ChevronRight, null, Modifier.size(20.dp), tint = color)
+        Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
+            if (!heading) Icon(if (logged) Icons.Pencil else Icons.ChevronRight, null, Modifier.size(20.dp), tint = color)
         }
     }
 }

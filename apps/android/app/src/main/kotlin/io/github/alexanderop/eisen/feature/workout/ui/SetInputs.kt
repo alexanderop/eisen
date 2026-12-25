@@ -39,8 +39,7 @@ internal fun SetInputs(log: ExerciseLog, draft: SetDraft, model: Model, plates: 
     val target = log.targetReps?.let { if (log.repFloor == null) counted(it, "rep") else "${log.repFloor}–${counted(it, "rep")}" } ?: "max reps"
     val wide = !largeText()
     val weightLabel = (if (added) "Added" else stringResource(R.string.shared_weight)) + " (${unit.label})"
-    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(weightLabel, Modifier.weight(1f))
+    LabeledControl(weightLabel, color = EisenColors.Foreground) {
         if (isPlateLoaded(log.equipment)) {
             TextButton(onClick = plates, colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Foreground)) {
                 LeadingIcon(Icons.Workouts)

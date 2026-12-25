@@ -261,13 +261,13 @@ private fun VisitCard(model: Model, visit: PlannedVisit, dispatch: (Msg) -> Unit
 }
 
 @Composable
-private fun WorkoutCard(model: Model, routine: Routine, label: String, title: String, edit: () -> Unit, start: (() -> Unit)?, editLabel: String = "Edit routine") {
+private fun WorkoutCard(model: Model, routine: Routine, label: String, title: String, edit: () -> Unit, start: (() -> Unit)?, editLabel: String = stringResource(R.string.ui_edit_routine)) {
     var all by rememberSaveable { mutableStateOf(false) }
     val lifts = routine.slots.mapNotNull { slot -> findExercise(model, slot.exerciseId)?.let { slot to it } }
     HeroCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow(label, Modifier.weight(1f), color = EisenColors.Primary)
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                Eyebrow(label, color = EisenColors.Primary)
                 TextButton(onClick = edit) { Text(editLabel) }
             }
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
@@ -346,7 +346,7 @@ private fun Day(day: TrainDay, modifier: Modifier) {
             contentAlignment = Alignment.Center,
         ) {
             if (day.trained) Icon(Icons.Check, null, Modifier.size(18.dp), tint = EisenColors.OnPrimary)
-            else Text("${day.date}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            else Text("${day.date}", fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

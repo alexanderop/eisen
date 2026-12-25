@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.settings.ui
 
+import androidx.compose.ui.platform.LocalWindowInfo
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.MaterialTheme
@@ -619,7 +620,7 @@ private fun SettingRow(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
-    val stacked = largeText() && value != null
+    val stacked = value != null && (largeText() || LocalWindowInfo.current.containerDpSize.width < 360.dp)
     val supporting = listOfNotNull(value?.takeIf { stacked }, description).joinToString("\n")
     val action = if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier
     ListItem(

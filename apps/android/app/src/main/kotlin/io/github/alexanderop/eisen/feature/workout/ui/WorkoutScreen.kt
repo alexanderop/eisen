@@ -1,5 +1,10 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.ActionIcon
@@ -33,7 +38,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,7 +47,6 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -102,7 +105,6 @@ import io.github.alexanderop.eisen.app.elm.liveRecords
 
 private enum class Mode(val label: Int) { FOCUS(R.string.ui_focus), WORKOUT(R.string.ui_workout), WARMUP(R.string.shared_warmup) }
 
-private val ChevronLeft = pathIcon("ChevronLeft", "m15 18-6-6 6-6")
 private val MoreVertical = pathIcon(
     "MoreVertical",
     "M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
@@ -223,15 +225,10 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 }
             }
         } else Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
-            CenterAlignedTopAppBar(
-                title = { Text(workout.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
-                navigationIcon = {
-                    TextButton(onClick = { dispatch(Msg.Nav.CloseWorkout) }) {
-                        Icon(ChevronLeft, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Text(stringResource(R.string.shared_back), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                },
-                actions = {
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    ActionIcon(Icons.Back, stringResource(R.string.shared_back), onClick = { dispatch(Msg.Nav.CloseWorkout) })
+                    Spacer(Modifier.weight(1f))
                     TextButton(onClick = { send(WorkoutEvent.RequestFinish) }) {
                         LeadingIcon(Icons.Finish)
                         Text(stringResource(R.string.shared_finish), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -254,9 +251,13 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                             )
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = EisenColors.Background),
-            )
+                }
+                Text(
+                    workout.name, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
 
             // The rest timer hangs below the header, at the top of the screen and away from the thumb.
             Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {

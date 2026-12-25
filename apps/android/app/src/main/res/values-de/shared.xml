@@ -6,6 +6,7 @@
     <string name="shared_add_after_all_holds">Nach allen Halteübungen hinzufügen</string>
     <string name="shared_add_after_all_reps">Nach allen Wiederholungen hinzufügen</string>
     <string name="shared_add_exercise">Übung hinzufügen</string>
+    <string name="shared_add_food">Lebensmittel hinzufügen</string>
     <string name="shared_add_set">Satz hinzufügen</string>
     <string name="shared_add_step">Schritt hinzufügen</string>
     <string name="shared_add_to_plan">Zum Plan hinzufügen</string>
@@ -41,7 +42,7 @@
     <string name="shared_end">Ende</string>
     <string name="shared_erase_all_data">Alle Daten löschen</string>
     <string name="shared_exercises">Übungen</string>
-    <string name="shared_finish">Fertigstellen</string>
+    <string name="shared_finish">Beenden</string>
     <string name="shared_finish_workout">Workout beenden</string>
     <string name="shared_full_screen_rest_timer">Pausentimer im Vollbild</string>
     <string name="shared_goal">Ziel</string>
@@ -82,7 +83,7 @@
     <string name="shared_off">Aus</string>
     <string name="shared_open_planned_session">Geplante Sitzung öffnen</string>
     <string name="shared_open_timer">Timer öffnen</string>
-    <string name="shared_pause">Pause</string>
+    <string name="shared_pause">Pausieren</string>
     <string name="shared_paused">Pausiert</string>
     <string name="shared_pick_date">Datum auswählen</string>
     <string name="shared_plan_a_session">Eine Sitzung planen</string>
@@ -149,4 +150,5 @@
     <string name="shared_weight">Gewicht</string>
     <string name="shared_what_you_logged_of_it_keeps_its_numbers">Bereits eingetragene Werte bleiben erhalten.</string>
     <string name="shared_working_weights">Arbeitsgewichte</string>
+    <string name="shared_rest">Pause</string>
 </resources>
