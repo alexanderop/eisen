@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.core.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,7 +41,7 @@ internal fun clockLabel(minute: Int) = rememberClockFormat()(minute)
 internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, onChange: (Int) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     if (minute == null) {
-        TextButton(onClick = { picking = true }) { Text("Set a time") }
+        TextButton(onClick = { picking = true }) { Text(stringResource(R.string.ui_set_a_time)) }
     } else {
         val shown = clockLabel(minute)
         Surface(
@@ -75,13 +77,13 @@ private fun TimeDialog(initial: Int, dismiss: () -> Unit, clear: (() -> Unit)? =
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Select time", Modifier.fillMaxWidth().padding(start = 12.dp), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.ui_select_time), Modifier.fillMaxWidth().padding(start = 12.dp), style = MaterialTheme.typography.titleLarge)
                 if (clear != null) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (hour in listOf(8, 10, 12, 16, 18, 19)) {
                             TextButton(onClick = { confirm(hour * 60) }) { Text(clockLabel(hour * 60)) }
                         }
-                        TextButton(onClick = clear) { Text("Any time") }
+                        TextButton(onClick = clear) { Text(stringResource(R.string.ui_any_time)) }
                     }
                 }
                 val colors = TimePickerDefaults.colors(
@@ -92,9 +94,9 @@ private fun TimeDialog(initial: Int, dismiss: () -> Unit, clear: (() -> Unit)? =
                 if (typing) TimeInput(state)
                 else TimePicker(state, colors = colors, layoutType = TimePickerLayoutType.Vertical)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    TextButton(onClick = { typing = !typing }) { Text(if (typing) "Clock" else "Keyboard") }
-                    TextButton(onClick = dismiss) { Text("Cancel") }
-                    TextButton(onClick = { confirm(state.hour * 60 + state.minute) }) { Text("Set time") }
+                    TextButton(onClick = { typing = !typing }) { Text(if (typing) stringResource(R.string.ui_clock) else stringResource(R.string.ui_keyboard)) }
+                    TextButton(onClick = dismiss) { Text(stringResource(R.string.ui_cancel)) }
+                    TextButton(onClick = { confirm(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.ui_set_time)) }
                 }
             }
         }

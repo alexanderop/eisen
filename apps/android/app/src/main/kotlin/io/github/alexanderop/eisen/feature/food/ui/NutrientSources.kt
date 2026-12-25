@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -74,7 +76,7 @@ internal fun SourceDetail(model: Model, end: String, nutrient: Nutrient, onSelec
             Text("${top.label} supplied ${sources.share(0)} of your logged $label.")
         }
     }
-    Text("Share of total", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.ui_share_of_total), style = MaterialTheme.typography.titleMedium)
     mix.parts.forEachIndexed { index, part ->
         val open = selected == part.label
         Column(Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -91,7 +93,7 @@ internal fun SourceDetail(model: Model, end: String, nutrient: Nutrient, onSelec
                     Text(nutrient.amount(value))
                 }
             }
-            TextButton(onClick = { selected = null }) { Text("Close breakdown") }
+            TextButton(onClick = { selected = null }) { Text(stringResource(R.string.ui_close_breakdown)) }
         }
         HorizontalDivider(color = EisenColors.Border)
     }

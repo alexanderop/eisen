@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,25 +43,25 @@ internal fun DishSheet(model: Model, step: DishStep, dispatch: (Msg) -> Unit, cl
         when (step) {
             DishStep.Choose -> when (model.food.dishAi) {
                 DishAi.READY -> {
-                    Text("The whole plate from above, in good light. This phone names the foods and guesses their amounts; you correct them on the plate. The photo is thrown away.")
-                    PrimaryButton("Take a photo") { dispatch(Msg.Food.ChoosePhoto(PhotoSource.CAMERA)) }
-                    SecondaryButton("Choose a photo") { dispatch(Msg.Food.ChoosePhoto(PhotoSource.PICKER)) }
+                    Text(stringResource(R.string.ui_the_whole_plate_from_above_in_good_light_this_phone_names_the_foo))
+                    PrimaryButton(stringResource(R.string.ui_take_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.CAMERA)) }
+                    SecondaryButton(stringResource(R.string.ui_choose_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.PICKER)) }
                 }
                 DishAi.DOWNLOADING -> {
                     Waiting("Downloading Gemini Nano…")
-                    Text("Android downloads it once. You can close this and come back.", color = EisenColors.MutedForeground)
+                    Text(stringResource(R.string.ui_android_downloads_it_once_you_can_close_this_and_come_back), color = EisenColors.MutedForeground)
                 }
                 DishAi.DOWNLOADABLE, DishAi.MISSING -> {
-                    Text("This needs Gemini Nano, the model Android runs on this phone. Android downloads it once, best on Wi-Fi; after that a photo never leaves the phone.")
-                    PrimaryButton("Download", enabled = model.food.dishAi == DishAi.DOWNLOADABLE) { dispatch(Msg.Food.DownloadDishAi) }
+                    Text(stringResource(R.string.ui_this_needs_gemini_nano_the_model_android_runs_on_this_phone_andro))
+                    PrimaryButton(stringResource(R.string.ui_download), enabled = model.food.dishAi == DishAi.DOWNLOADABLE) { dispatch(Msg.Food.DownloadDishAi) }
                 }
             }
             is DishStep.Waiting -> Waiting(if (step.source == PhotoSource.CAMERA) "Waiting for the camera…" else "Waiting for the photo…")
             DishStep.Reading -> Waiting("Looking at the photo…")
             is DishStep.Found -> Found(model, step, dispatch)
             DishStep.NothingFound -> {
-                Text("No food found on this photo. The whole plate from above, in good light, reads best.")
-                PrimaryButton("Try again") { dispatch(Msg.Food.RetryPhoto) }
+                Text(stringResource(R.string.ui_no_food_found_on_this_photo_the_whole_plate_from_above_in_good_li))
+                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.RetryPhoto) }
             }
             is DishStep.Failed -> {
                 Text(
@@ -69,7 +71,7 @@ internal fun DishSheet(model: Model, step: DishStep, dispatch: (Msg) -> Unit, cl
                         DishFailure.MODEL -> "The phone's model gave no answer. It may be busy: try again in a moment."
                     },
                 )
-                PrimaryButton("Try again") { dispatch(Msg.Food.RetryPhoto) }
+                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.RetryPhoto) }
             }
         }
     }
@@ -99,7 +101,7 @@ private fun Found(model: Model, found: DishStep.Found, dispatch: (Msg) -> Unit) 
         }
     }
     if (found.missing.isNotEmpty()) {
-        Eyebrow("Not on this phone")
+        Eyebrow(stringResource(R.string.ui_not_on_this_phone))
         Text(
             if (found.items.isEmpty()) "The phone knows no food by these names. Search for one."
             else "Search for one: the foods above go onto the plate first.",
@@ -110,12 +112,12 @@ private fun Found(model: Model, found: DishStep.Found, dispatch: (Msg) -> Unit) 
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                     TextButton(onClick = { dispatch(Msg.Food.SearchDish(name)) }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Search $name" }) {
-                        Text("Search", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.ui_search), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
     }
     if (found.items.isNotEmpty()) PrimaryButton("Put ${counted(found.items.size, "food")} on the plate · ${kcalText(plateTotals(found.items).kcal)} kcal") { dispatch(Msg.Food.PutDish) }
-    SecondaryButton("Another photo") { dispatch(Msg.Food.RetryPhoto) }
+    SecondaryButton(stringResource(R.string.ui_another_photo)) { dispatch(Msg.Food.RetryPhoto) }
 }

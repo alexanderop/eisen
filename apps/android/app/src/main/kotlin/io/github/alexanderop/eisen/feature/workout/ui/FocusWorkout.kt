@@ -1,5 +1,8 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -97,12 +100,12 @@ internal fun FocusWorkout(
         .then(if (panel != null) Modifier.clearAndSetSemantics { } else Modifier)) {
         val large = largeText()
         Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            ActionIcon(Icons.ChevronDown, "Hide workout", onClick = { dispatch(Msg.Nav.CloseWorkout) }, tint = EisenColors.Foreground)
+            ActionIcon(Icons.ChevronDown, stringResource(R.string.ui_hide_workout), onClick = { dispatch(Msg.Nav.CloseWorkout) }, tint = EisenColors.Foreground)
             if (large) Spacer(Modifier.weight(1f)) else {
                 Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Elapsed(model.now, workout.startedAt)
             }
-            TextButton(onClick = { panel = Panel.REVIEW }) { LeadingIcon(Icons.Finish); Text("Finish", fontWeight = FontWeight.Bold) }
+            TextButton(onClick = { panel = Panel.REVIEW }) { LeadingIcon(Icons.Finish); Text(stringResource(R.string.ui_finish), fontWeight = FontWeight.Bold) }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
             val compact = maxHeight < 680.dp || largeText()
@@ -116,14 +119,14 @@ internal fun FocusWorkout(
                             fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
                         var summaryIcon: ImageVector? = null
                         val summary = when {
-                            fresh && !log.timed -> if (log.equipment == Equipment.BODYWEIGHT) "Adjust reps to match your set" else "Check your weight and adjust reps"
-                            rest != null && firstRest -> "You can edit your set during rest"
-                            next < 0 && model.state.history.isEmpty() && logs.count { isDone(it) } == 1 -> "Continue or add another set"
+                            fresh && !log.timed -> if (log.equipment == Equipment.BODYWEIGHT) stringResource(R.string.ui_adjust_reps_to_match_your_set) else stringResource(R.string.ui_check_your_weight_and_adjust_reps)
+                            rest != null && firstRest -> stringResource(R.string.ui_you_can_edit_your_set_during_rest)
+                            next < 0 && model.state.history.isEmpty() && logs.count { isDone(it) } == 1 -> stringResource(R.string.ui_continue_or_add_another_set)
                             previous != null && !log.timed -> {
                                 val load = fmtLoad(log.equipment, log.weightAt(previous), unit)
                                 "Last set · $load × ${counted(requireNotNull(log.sets[previous]), "rep")}"
                             }
-                            log.light -> "Lighter session · Usual plan resumes next time"
+                            log.light -> stringResource(R.string.ui_lighter_session_usual_plan_resumes_next_time)
                             log.repFloor != null -> "${counted(log.sets.size, "set")} · ${log.goalText()} per set"
                             history != null -> {
                                 summaryIcon = Icons.Previous
@@ -131,11 +134,11 @@ internal fun FocusWorkout(
                             }
                             !log.timed && log.equipment != Equipment.BODYWEIGHT && previous == null -> {
                                 summaryIcon = Icons.First
-                                "First time · Check your weight"
+                                stringResource(R.string.ui_first_time_check_your_weight)
                             }
                             log.timed -> targetText(log.targetReps, true)
-                            workout.routineId == FREE_WORKOUT -> "Log the reps you completed"
-                            log.targetReps == null -> "Max reps"
+                            workout.routineId == FREE_WORKOUT -> stringResource(R.string.ui_log_the_reps_you_completed)
+                            log.targetReps == null -> stringResource(R.string.ui_max_reps)
                             else -> "${counted(log.sets.size, "set")} · ${counted(log.targetReps, "rep")}"
                         }
                         if (large) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -147,7 +150,7 @@ internal fun FocusWorkout(
                             Text(summary, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium,
                                 maxLines = if (compact && !large) 1 else 3, overflow = TextOverflow.Ellipsis)
                         }
-                        if (log.id in records) Text("New record", fontWeight = FontWeight.Bold)
+                        if (log.id in records) Text(stringResource(R.string.ui_new_record), fontWeight = FontWeight.Bold)
                     }
                     if (!large && image != null) ExerciseTile(image, log.name, size = if (compact) 52.dp else 72.dp)
                 }
@@ -173,7 +176,7 @@ internal fun FocusWorkout(
                         if (next < 0 && workout.routineId == FREE_WORKOUT) {
                             TextButton(onClick = onAdd, colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Foreground)) {
                                 LeadingIcon(Icons.AddExercise)
-                                Text("Add exercise")
+                                Text(stringResource(R.string.ui_add_exercise))
                             }
                         }
                     }
@@ -183,13 +186,13 @@ internal fun FocusWorkout(
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (previous != null && !inline) {
-                FocusAction("Edit set ${previous + 1}", Modifier.weight(1f)) { edit(previous) }
+                FocusAction(stringResource(R.string.ui_edit_set_1_s, previous + 1), Modifier.weight(1f)) { edit(previous) }
             }
             val title = when {
-                rest != null -> "End rest"
-                next < 0 -> following?.let { "Next · ${it.name}" } ?: "Review workout"
-                log.timed -> "Start hold"
-                else -> "Log ${fmtLoad(log.equipment, draft.weight, unit)} × ${counted(draft.reps, "rep")}"
+                rest != null -> stringResource(R.string.ui_end_rest)
+                next < 0 -> following?.let { stringResource(R.string.ui_next_1_s, it.name) } ?: stringResource(R.string.ui_review_workout)
+                log.timed -> stringResource(R.string.ui_start_hold)
+                else -> pluralStringResource(R.plurals.log_reps, draft.reps, fmtLoad(log.equipment, draft.weight, unit), draft.reps)
             }
             Button(
                 onClick = ::primary, modifier = Modifier.weight(1.15f).heightIn(min = 56.dp),
@@ -224,7 +227,7 @@ internal fun FocusWorkout(
                     send(WorkoutEvent.TapSet(index, set))
                 } else edit(set)
             }
-            if (log.sets.size < MAX_SETS) SecondaryButton("Add set") {
+            if (log.sets.size < MAX_SETS) SecondaryButton(stringResource(R.string.ui_add_set)) {
                 close()
                 send(WorkoutEvent.AddSet(log.id))
             }
@@ -265,7 +268,7 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
     if (next < 0) {
         Text(if (log.timed) holdText(longestHold(log)) else "${counted(log.sets.size, "set")} · ${counted(totalReps(log), "rep")}",
             style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(vertical = 8.dp))
-        if (following == null) Hint("All exercises complete")
+        if (following == null) Hint(stringResource(R.string.ui_all_exercises_complete))
         return
     }
     val body = log.equipment == Equipment.BODYWEIGHT
@@ -287,7 +290,7 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
     ) {
         Text(metric, fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = TextAutoSize.StepBased(16.sp, 50.sp))
     }
-    Hint("Tap Start hold when ready")
+    Hint(stringResource(R.string.ui_tap_start_hold_when_ready))
 }
 
 @Composable
@@ -296,7 +299,7 @@ private fun InlineClock(rest: RestState, now: Long, next: Int, log: ExerciseLog,
     val logged = rest.set?.let { log.sets.getOrNull(it) }
     val missed = logged != null && log.targetReps != null && logged < log.minimumReps
     if (missed) Text(rest.note, style = MaterialTheme.typography.bodyMedium, color = EisenColors.Foreground)
-    else Text("REST REMAINING", fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+    else Text(stringResource(R.string.ui_rest_remaining), fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         RestAdjustment(false) { dispatch(Msg.Rest.Shorten) }
         Text(formatClock(remaining), Modifier.weight(1f), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
@@ -305,7 +308,7 @@ private fun InlineClock(rest: RestState, now: Long, next: Int, log: ExerciseLog,
     }
     val total = (rest.endsAt - rest.startedAt).coerceAtLeast(1)
     ProgressTrack((rest.endsAt - now).toFloat() / total, EisenColors.Foreground, height = 4.dp)
-    val upcoming = if (log.sets.count { it == null } == 1) "Final set" else "Set ${next + 1}"
+    val upcoming = if (log.sets.count { it == null } == 1) stringResource(R.string.ui_final_set) else stringResource(R.string.ui_set_1_s, next + 1)
     Text("Next up · $upcoming · ${fmtLoad(log.equipment, log.weight, unit)} × ${log.goalText()}",
         Modifier.padding(top = if (compact) 3.dp else 6.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
 }

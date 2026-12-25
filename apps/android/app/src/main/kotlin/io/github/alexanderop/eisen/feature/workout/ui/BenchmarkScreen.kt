@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -28,7 +30,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun PacePicker(target: PaceTarget, choose: (PaceTarget) -> Unit) {
-    Text("Compare with", fontWeight = FontWeight.Bold)
+    Text(stringResource(R.string.ui_compare_with), fontWeight = FontWeight.Bold)
     ChoiceGroup(PaceTarget.entries, target, { it.label }, choose)
 }
 
@@ -117,7 +119,7 @@ fun BenchmarkRun(
                 Lane(plan, "Today", index, true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (paused) "Paused" else "Elapsed", color = EisenColors.MutedForeground)
+                        Text(if (paused) stringResource(R.string.ui_paused) else stringResource(R.string.ui_elapsed), color = EisenColors.MutedForeground)
                         Text(formatClock((elapsed / 1000).toInt()), fontSize = 38.sp, fontWeight = FontWeight.Black)
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
@@ -133,7 +135,7 @@ fun BenchmarkRun(
                 Text(plan.line(index), Modifier.semantics { heading() }, fontSize = 28.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 val nextRound = if (!last && plan.round(index + 1) != plan.round(index)) "Round ${plan.round(index + 1)} · " else ""
-                Text(if (last) "Final exercise" else "Next · $nextRound${plan.line(index + 1)}",
+                Text(if (last) stringResource(R.string.ui_final_exercise) else "Next · $nextRound${plan.line(index + 1)}",
                     color = EisenColors.MutedForeground, textAlign = TextAlign.Center)
             }
             SplitCue(plan, splits, previous, paused, elapsed)
@@ -141,9 +143,9 @@ fun BenchmarkRun(
                 Text(if (last) "Finish ${plan.name}" else "${exercise.name} done →", fontWeight = FontWeight.Bold, fontSize = 19.sp)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!paused && index > 0) FilledTonalButton(onClick = undo, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Undo") }
+                if (!paused && index > 0) FilledTonalButton(onClick = undo, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_undo)) }
                 FilledTonalButton(onClick = pause, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(if (paused) "Resume" else "Pause")
+                    Text(if (paused) stringResource(R.string.ui_resume) else stringResource(R.string.ui_pause))
                 }
             }
         }
@@ -161,7 +163,7 @@ fun SplitReview(plan: BenchmarkPlan, splits: List<Double>, reference: PaceRun?, 
             val label = if (target == PaceTarget.BEST) "personal best" else "last time"
             Text(if (diff == 0) "Same time as $label" else "${differenceText(diff)} than $label", fontWeight = FontWeight.Bold)
         }
-        Text("Exercise times by round", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ui_exercise_times_by_round), style = MaterialTheme.typography.titleMedium)
         ChoiceGroup((1..plan.rounds).toList(), round, { "R$it" }, { round = it })
         plan.moves.indices.forEach { i ->
             val index = (round - 1) * plan.moves.size + i

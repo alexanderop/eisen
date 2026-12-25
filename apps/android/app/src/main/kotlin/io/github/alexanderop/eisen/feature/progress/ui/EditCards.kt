@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,7 +30,7 @@ private fun ProgressCards.suggestions(draft: List<String>): List<ProgressCard> {
 
 @Composable
 private fun QuickAdd(suggestions: List<ProgressCard>, add: (ProgressCard) -> Unit) {
-    Eyebrow("Quick add", Modifier.padding(start = 16.dp, top = 24.dp, bottom = 10.dp))
+    Eyebrow(stringResource(R.string.ui_quick_add), Modifier.padding(start = 16.dp, top = 24.dp, bottom = 10.dp))
     ChipRow {
         items(suggestions) { card ->
             EisenCard(Modifier.width(if (largeText()) 240.dp else 164.dp), onClick = { add(card) }) {
@@ -73,9 +75,9 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
             fontWeight = FontWeight.Bold)
     }
     OutlinedTextField(query, ::updateQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
-        label = { Text("Search cards and exercises") },
+        label = { Text(stringResource(R.string.ui_search_cards_and_exercises)) },
         leadingIcon = { Icon(Icons.Search, null) },
-        trailingIcon = if (query.isEmpty()) null else ({ ActionIcon(Icons.Close, "Clear search", onClick = { updateQuery("") }) }))
+        trailingIcon = if (query.isEmpty()) null else ({ ActionIcon(Icons.Close, stringResource(R.string.ui_clear_search), onClick = { updateQuery("") }) }))
     if (family == null) {
         val shelves = CardShelf.entries
         ChipRow(selected = shelves.indexOf(shelf)) {
@@ -89,7 +91,7 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
             if (family == null && shelf == CardShelf.ALL && query.isBlank() && suggestions.isNotEmpty()) item {
                 QuickAdd(suggestions) { add(it.key) }
             }
-            if (home.isNotEmpty()) item { Eyebrow("Today") }
+            if (home.isNotEmpty()) item { Eyebrow(stringResource(R.string.ui_today)) }
             items(home) { section ->
                 EisenCard(Modifier.fillMaxWidth(), onClick = { add(section.key) }) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -103,7 +105,7 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
                 }
             }
             if (groups.isEmpty() && home.isEmpty()) item {
-                Text("No matching cards to add.")
+                Text(stringResource(R.string.ui_no_matching_cards_to_add))
                 TextButton(onClick = { updateQuery(""); shelf = CardShelf.ALL; choosing = null }) { Text("Browse all cards") }
             }
             for ((group, choices) in groups) {

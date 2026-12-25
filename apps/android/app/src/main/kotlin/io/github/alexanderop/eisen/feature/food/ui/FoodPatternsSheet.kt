@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,10 +28,10 @@ internal fun PatternPrompt(pattern: FoodPattern, open: () -> Unit, dismiss: () -
             Column(Modifier.weight(1f)) {
                 Text("Schedule ${pattern.food.name}?", fontWeight = FontWeight.Bold)
                 Text("Logged on ${pattern.days} of the last 28 days", color = EisenColors.MutedForeground, fontSize = 14.sp)
-                Text("Review food patterns", color = EisenColors.Primary, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.ui_review_food_patterns), color = EisenColors.Primary, fontWeight = FontWeight.SemiBold)
             }
         }
-        ActionIcon(Icons.Close, "Dismiss food patterns", onClick = dismiss, tint = EisenColors.MutedForeground)
+        ActionIcon(Icons.Close, stringResource(R.string.ui_dismiss_food_patterns), onClick = dismiss, tint = EisenColors.MutedForeground)
     }
 }
 
@@ -37,17 +39,17 @@ internal fun PatternPrompt(pattern: FoodPattern, open: () -> Unit, dismiss: () -
 internal fun FoodPatternsSheet(patterns: List<FoodPattern>, full: Boolean, close: () -> Unit,
                                review: (String) -> Unit, schedules: () -> Unit) {
     FoodSheet("Food patterns", close) {
-        Text("Last 28 days through yesterday · Manual logs only", color = EisenColors.MutedForeground)
+        Text(stringResource(R.string.ui_last_28_days_through_yesterday_manual_logs_only), color = EisenColors.MutedForeground)
         if (patterns.isEmpty()) {
-            Text("No repeats yet", fontWeight = FontWeight.Bold)
-            Text("Foods appear here after you log them on three different days. Scheduled entries don’t count.")
+            Text(stringResource(R.string.ui_no_repeats_yet), fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.ui_foods_appear_here_after_you_log_them_on_three_different_days_sche))
         }
         val (ready, other) = patterns.partition { it.schedule != null }
         if (ready.isNotEmpty()) {
-            Eyebrow("Worth scheduling")
-            Text("Similar portions around the same time on at least 3 of the last 4 matching weekdays. You choose what gets logged.",
+            Eyebrow(stringResource(R.string.ui_worth_scheduling))
+            Text(stringResource(R.string.ui_similar_portions_around_the_same_time_on_at_least_3_of_the_last_4),
                 color = EisenColors.MutedForeground, fontSize = 14.sp)
-            if (full) Text("Schedule limit reached. Manage your schedules to make room.")
+            if (full) Text(stringResource(R.string.ui_schedule_limit_reached_manage_your_schedules_to_make_room))
             for (pattern in ready) {
                 val draft = pattern.schedule ?: continue
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(EisenColors.Muted).padding(14.dp),
@@ -56,12 +58,12 @@ internal fun FoodPatternsSheet(patterns: List<FoodPattern>, full: Boolean, close
                     val total = 4 * draft.weekdays.size
                     ProgressTrack(draft.matches.toFloat() / total)
                     Text("${draft.matches} of $total days matched this schedule", fontSize = 14.sp)
-                    if (!full) SecondaryButton("Review schedule") { review(pattern.food.id) }
+                    if (!full) SecondaryButton(stringResource(R.string.ui_review_schedule)) { review(pattern.food.id) }
                 }
             }
         }
         if (other.isNotEmpty()) {
-            Eyebrow("Also logged often")
+            Eyebrow(stringResource(R.string.ui_also_logged_often))
             for (pattern in other) {
                 val existing = pattern.existing
                 val status = when {
@@ -72,7 +74,7 @@ internal fun FoodPatternsSheet(patterns: List<FoodPattern>, full: Boolean, close
                 PatternName(pattern, "${pattern.days} days$status")
             }
         }
-        SecondaryButton("Manage schedules", schedules)
+        SecondaryButton(stringResource(R.string.ui_manage_schedules), schedules)
     }
 }
 

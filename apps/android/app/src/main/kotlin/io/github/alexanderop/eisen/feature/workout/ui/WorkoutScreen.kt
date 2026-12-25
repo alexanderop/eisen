@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
@@ -98,7 +100,7 @@ import io.github.alexanderop.eisen.core.ui.rememberLazyReorderState
 import io.github.alexanderop.eisen.core.ui.ConfettiBurst
 import io.github.alexanderop.eisen.app.elm.liveRecords
 
-private enum class Mode(val label: String) { FOCUS("Focus"), WORKOUT("Workout"), WARMUP("Warmup") }
+private enum class Mode(val label: Int) { FOCUS(R.string.ui_focus), WORKOUT(R.string.ui_workout), WARMUP(R.string.ui_warmup) }
 
 private val ChevronLeft = pathIcon("ChevronLeft", "m15 18-6-6 6-6")
 private val MoreVertical = pathIcon(
@@ -226,23 +228,23 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 navigationIcon = {
                     TextButton(onClick = { dispatch(Msg.Nav.CloseWorkout) }) {
                         Icon(ChevronLeft, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Text("Back", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.ui_back), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 },
                 actions = {
                     TextButton(onClick = { send(WorkoutEvent.RequestFinish) }) {
                         LeadingIcon(Icons.Finish)
-                        Text("Finish", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.ui_finish), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Box {
-                        ActionIcon(MoreVertical, "More options", onClick = { menuOpen = true }, glyph = Modifier.size(20.dp))
+                        ActionIcon(MoreVertical, stringResource(R.string.ui_more_options), onClick = { menuOpen = true }, glyph = Modifier.size(20.dp))
                         DropdownMenu(
                             expanded = menuOpen,
                             onDismissRequest = { menuOpen = false },
                             containerColor = EisenColors.Muted,
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Discard workout", fontWeight = FontWeight.SemiBold) },
+                                text = { Text(stringResource(R.string.ui_discard_workout), fontWeight = FontWeight.SemiBold) },
                                 onClick = {
                                     menuOpen = false
                                     send(WorkoutEvent.RequestDiscard)
@@ -322,15 +324,15 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                             }
                         }
                         item(key = "add") {
-                            SecondaryButton("Add exercise", Modifier.animateItem()) { picking = true }
+                            SecondaryButton(stringResource(R.string.ui_add_exercise), Modifier.animateItem()) { picking = true }
                         }
                         if (doneCount == ordered.size) {
                             item(key = "finish") {
-                                PrimaryButton("Finish workout", Modifier.animateItem(), onClick = { send(WorkoutEvent.RequestFinish) })
+                                PrimaryButton(stringResource(R.string.ui_finish_workout), Modifier.animateItem(), onClick = { send(WorkoutEvent.RequestFinish) })
                             }
                         }
                         item(key = "hint") {
-                            Hint("Tap a set when you finish it. Tap again for every rep you missed.", Modifier.animateItem())
+                            Hint(stringResource(R.string.ui_tap_a_set_when_you_finish_it_tap_again_for_every_rep_you_missed), Modifier.animateItem())
                         }
                     } else {
                         warmupItems(
@@ -432,22 +434,22 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
         AlertDialog(
             onDismissRequest = { send(WorkoutEvent.Cancel) },
             containerColor = EisenColors.Card,
-            title = { Text(if (nothingLogged) "Nothing logged" else "Finish early?") },
+            title = { Text(if (nothingLogged) stringResource(R.string.ui_nothing_logged) else stringResource(R.string.ui_finish_early)) },
             text = {
                 Text(
-                    if (nothingLogged) "This workout has no sets. It will not be saved."
-                    else "Some sets are not logged. Exercises you started keep their weight next time. Exercises you did not start are skipped.",
+                    if (nothingLogged) stringResource(R.string.ui_this_workout_has_no_sets_it_will_not_be_saved)
+                    else stringResource(R.string.ui_some_sets_are_not_logged_exercises_you_started_kee),
                     color = EisenColors.MutedForeground,
                 )
             },
             confirmButton = {
                 TextButton(onClick = { send(WorkoutEvent.Confirm) }) {
-                    if (nothingLogged) Text("Discard workout", color = EisenColors.Destructive, fontWeight = FontWeight.Bold)
-                    else { LeadingIcon(Icons.Finish); Text("Finish workout", fontWeight = FontWeight.Bold) }
+                    if (nothingLogged) Text(stringResource(R.string.ui_discard_workout), color = EisenColors.Destructive, fontWeight = FontWeight.Bold)
+                    else { LeadingIcon(Icons.Finish); Text(stringResource(R.string.ui_finish_workout), fontWeight = FontWeight.Bold) }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { send(WorkoutEvent.Cancel) }) { Text("Keep going", color = EisenColors.Foreground) }
+                TextButton(onClick = { send(WorkoutEvent.Cancel) }) { Text(stringResource(R.string.ui_keep_going), color = EisenColors.Foreground) }
             },
         )
     }
@@ -499,7 +501,8 @@ private fun followSettled(listState: LazyListState, settling: String?, top: Stri
 
 @Composable
 private fun ModeSwitch(mode: Mode, onChange: (Mode) -> Unit) {
-    ChoiceGroup(Mode.entries, mode, { it.label }, onChange, fontSize = 14.sp)
+    val labels = Mode.entries.associateWith { stringResource(it.label) }
+    ChoiceGroup(Mode.entries, mode, labels::getValue, onChange, fontSize = 14.sp)
 }
 
 @Composable
@@ -509,7 +512,7 @@ internal fun Hint(text: String, modifier: Modifier = Modifier) {
 
 private fun LazyListScope.warmupItems(logs: List<ExerciseLog>, settings: Settings, done: Set<String>, onToggle: (key: String) -> Unit) {
     if (logs.isEmpty()) {
-        item(key = "warmup-hint") { Hint("Warmup sets are worked out for barbell and plate machine exercises.") }
+        item(key = "warmup-hint") { Hint(stringResource(R.string.ui_warmup_sets_are_worked_out_for_barbell_and_plate_machine_exercise)) }
     }
     for (log in logs) {
         item(key = "warmup-${log.id}") { WarmupCard(log, settings, done, onToggle) }

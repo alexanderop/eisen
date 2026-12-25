@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,7 +67,7 @@ internal fun FollowThroughDetail(insight: FollowThrough) {
         description = { if (it) "Previous 28 days" else "Last 28 days" })
     val period = if (earlier) insight.previous else insight.current
     val fraction = period.fraction
-    if (fraction == null) EmptyPanel("No visits due", if (earlier) "Nothing was planned for ${period.label}."
+    if (fraction == null) EmptyPanel(stringResource(R.string.ui_no_visits_due), if (earlier) "Nothing was planned for ${period.label}."
         else "Planned visits count here once their day has passed or you complete them.")
     else {
         val percent = "${(fraction * 100).roundToInt()}%"

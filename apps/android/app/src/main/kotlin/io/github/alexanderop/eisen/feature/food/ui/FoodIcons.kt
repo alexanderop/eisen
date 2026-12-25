@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -337,12 +338,12 @@ internal fun IconPickerSheet(selected: FoodIcon, onPick: (FoodIcon) -> Unit, onC
         OutlinedTextField(
             value = query,
             onValueChange = { query = it.take(MAX_FOOD_NAME) },
-            label = { Text("Find a picture") },
+            label = { Text(stringResource(R.string.ui_find_a_picture)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         val pictures = matchingPictures(query)
-        if (pictures.isEmpty()) Text("No matching pictures", color = EisenColors.MutedForeground)
+        if (pictures.isEmpty()) Text(stringResource(R.string.ui_no_matching_pictures), color = EisenColors.MutedForeground)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // As many columns of about 80 dp as fit, three at least.
             val columns = (maxWidth / CellWidth).toInt().coerceIn(MIN_COLUMNS, MAX_COLUMNS)

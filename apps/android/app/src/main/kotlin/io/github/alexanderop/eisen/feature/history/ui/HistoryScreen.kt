@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.PeriodNavigation
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.feature.workout.withSetWeight
@@ -129,16 +131,16 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             Modifier.fillMaxWidth().padding(start = ScreenInset, end = 8.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ScreenTitle("Progress", Modifier.weight(1f))
+            ScreenTitle(stringResource(R.string.ui_progress), Modifier.weight(1f))
             ActionIcon(
                 MedalIcon,
-                "Medals",
+                stringResource(R.string.ui_medals),
                 onClick = { dispatch(Msg.Nav.OpenMedals) },
                 tint = if (model.nav.history == HistoryView.MEDALS) EisenColors.Primary else EisenColors.Foreground,
             )
             ActionIcon(
                 ShareIcon,
-                "Share recap",
+                stringResource(R.string.ui_share_recap),
                 onClick = {
                     if (weekly) period = RecapPeriod.WEEK
                     sharing = true
@@ -165,17 +167,17 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
 @Composable
 private fun ViewSwitch(view: HistoryView, onChange: (HistoryView) -> Unit) {
     val views = listOf(
-        HistoryView.OVERVIEW to "Overview",
-        HistoryView.STRENGTH to "Strength",
-        HistoryView.ACTIVITIES to "Activities",
-        HistoryView.WEIGHT to "Body",
-        HistoryView.LOG to "History",
+        HistoryView.OVERVIEW to stringResource(R.string.ui_overview),
+        HistoryView.STRENGTH to stringResource(R.string.ui_strength),
+        HistoryView.ACTIVITIES to stringResource(R.string.ui_activities),
+        HistoryView.WEIGHT to stringResource(R.string.ui_body),
+        HistoryView.LOG to stringResource(R.string.ui_history),
     )
     val tab = if (view == HistoryView.PROGRESS) HistoryView.LOG else view
     if (tab == HistoryView.MEDALS) {
         TextButton(onClick = { onChange(HistoryView.OVERVIEW) }) {
             Icon(Icons.ChevronLeft, null)
-            Text("Overview")
+            Text(stringResource(R.string.ui_overview))
         }
     } else if (largeText()) {
         FlowRow(Modifier.padding(horizontal = ScreenInset), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -224,7 +226,7 @@ internal fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () -
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            ActionIcon(Icons.Close, "Close", onClick = { closeThen(onClose) })
+            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = { closeThen(onClose) })
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp),
@@ -258,7 +260,7 @@ internal fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () -
                         if (log.equipment == Equipment.BODYWEIGHT) {
                             Column(Modifier.weight(1f)) {
                                 Text(log.name, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text("Added weight", fontSize = 13.sp, color = EisenColors.MutedForeground)
+                                Text(stringResource(R.string.ui_added_weight), fontSize = 13.sp, color = EisenColors.MutedForeground)
                             }
                             AddedWeightStepper(
                                 value = log.weight,
@@ -337,14 +339,14 @@ internal fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () -
                 }
             }
             Button(onClick = { closeThen(onSave) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text("Save changes", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.ui_save_changes), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             FilledTonalButton(
                 onClick = { closeThen(onClose) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
             ) {
-                Text("Cancel", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.ui_cancel), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }

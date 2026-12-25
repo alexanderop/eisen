@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,7 +39,7 @@ internal fun WeekPicker(week: ProgressWeek, offset: Int, change: (Int) -> Unit, 
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             LeadingIcon(Icons.Calendar, EisenColors.MutedForeground)
             Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
-            Icon(Icons.ChevronDown, "Choose week", Modifier.size(19.dp))
+            Icon(Icons.ChevronDown, stringResource(R.string.ui_choose_week), Modifier.size(19.dp))
         }
     }
 }
@@ -62,7 +64,7 @@ internal fun ProgressHero(model: Model, week: ProgressWeek, show: (String) -> Un
         Column {
             Row(Modifier.fillMaxWidth().padding(end = 6.dp)) {
                 Column(Modifier.weight(1f).clickable { show("goals") }.padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
-                    Text(if (current) "WEEKLY GOAL" else "WEEK IN REVIEW", fontSize = 11.sp,
+                    Text(if (current) stringResource(R.string.ui_weekly_goal) else stringResource(R.string.ui_week_in_review), fontSize = 11.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, color = Color(0xffd9e8e8))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                         Text("$done", fontSize = 32.sp, lineHeight = 39.sp, fontWeight = FontWeight.ExtraBold)

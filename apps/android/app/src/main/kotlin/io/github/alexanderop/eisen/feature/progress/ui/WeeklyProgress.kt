@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -37,14 +39,14 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                                 Column(Modifier.weight(1.3f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         LeadingIcon(Icons.Workouts, EisenColors.MutedForeground)
-                                        Text("Volume lifted", style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+                                        Text(stringResource(R.string.ui_volume_lifted), style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
                                     }
                                     Text("$volume ${week.report.unit.label}", style = MaterialTheme.typography.titleLarge)
                                 }
                                 Column(Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         LeadingIcon(Icons.Sets, EisenColors.MutedForeground)
-                                        Text("Working sets", style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+                                        Text(stringResource(R.string.ui_working_sets), style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
                                     }
                                     Text(week.report.sets.toString(), style = MaterialTheme.typography.titleLarge)
                                 }
@@ -53,7 +55,7 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                         }
                         WeekHeading("Exercises", "Latest attempt")
                     }
-                    if (week.lifts.isEmpty()) Text("No sets logged this week.", color = EisenColors.MutedForeground)
+                    if (week.lifts.isEmpty()) Text(stringResource(R.string.ui_no_sets_logged_this_week), color = EisenColors.MutedForeground)
                     else {
                         Results(week.lifts, week.first, show, details = true)
                         NextLiftCard(week, show)
@@ -130,9 +132,9 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
 
 @Composable
 private fun EmptyWeek(dispatch: (Msg) -> Unit) {
-    EmptyPanel("No sessions yet", "Finish a workout, run a timer or log an activity to see your results.") {
-        TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text("View routines") }
-        TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text("Open timer") }
+    EmptyPanel(stringResource(R.string.ui_no_sessions_yet), stringResource(R.string.ui_finish_a_workout_run_a_timer_or_log_an_activity_to_see_your_resul)) {
+        TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.ui_view_routines)) }
+        TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text(stringResource(R.string.ui_open_timer)) }
     }
 }
 

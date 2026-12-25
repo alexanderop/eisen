@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +56,7 @@ internal fun MixCard(card: ProgressCard, mix: CardMix) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CardTitle(card)
         if (mix.total == 0.0) {
-            Text(if (card.group == CardGroup.FOOD) "No protein logged" else "No training time logged")
+            Text(if (card.group == CardGroup.FOOD) stringResource(R.string.ui_no_protein_logged) else stringResource(R.string.ui_no_training_time_logged))
         } else {
             val stacked = largeText()
             val chart = @Composable {

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -34,8 +36,8 @@ internal fun PlanSession(model: Model, edit: SessionEdit, dispatch: (Msg) -> Uni
     DetailHeader(planDayLabel(edit.day), back)
     Text(if (moving) "Move from ${planDayLabel(source?.entry?.day ?: edit.day)}"
         else "This session only", style = MaterialTheme.typography.titleLarge)
-    Text("Your saved routines and other dates stay the same.", color = EisenColors.MutedForeground)
-    OutlinedTextField(name, { name = it.take(MAX_ACTIVITY_NAME) }, label = { Text("Session name") },
+    Text(stringResource(R.string.ui_your_saved_routines_and_other_dates_stay_the_same), color = EisenColors.MutedForeground)
+    OutlinedTextField(name, { name = it.take(MAX_ACTIVITY_NAME) }, label = { Text(stringResource(R.string.ui_session_name)) },
         singleLine = true, modifier = Modifier.fillMaxWidth())
     if (lift != null) {
         LiftDraft(model, lift) { draft = draft.copy(lift = it) }
@@ -54,7 +56,7 @@ internal fun PlanSession(model: Model, edit: SessionEdit, dispatch: (Msg) -> Uni
     if (moving) TextButton(onClick = {
         dispatch(Msg.Planning.Schedule(edit.day, target, 0, minute))
         back()
-    }, enabled = valid) { Text("Copy instead · keep both dates") }
+    }, enabled = valid) { Text(stringResource(R.string.ui_copy_instead_keep_both_dates)) }
 }
 
 @Composable
@@ -70,18 +72,18 @@ private fun LiftDraft(model: Model, routine: Routine, update: (Routine) -> Unit)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ExerciseTile(exercise?.image, exercise?.name.orEmpty())
                         Text(exercise?.name ?: "Unavailable", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { update(routine.copy(slots = slots - slot)) }) { Text("Remove") }
+                        TextButton(onClick = { update(routine.copy(slots = slots - slot)) }) { Text(stringResource(R.string.ui_remove)) }
                     }
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                        Text("Sets")
+                        Text(stringResource(R.string.ui_sets))
                         IntStepper(slot.sets, { change(slot.copy(sets = it)) }, "sets", min = 1, max = MAX_SETS)
                     }
                     val timed = exercise?.timed == true
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                        Text(if (timed) "Hold" else "Reps")
+                        Text(if (timed) stringResource(R.string.ui_hold) else stringResource(R.string.ui_reps))
                         val reps = slot.reps
                         if (reps == null) TextButton(onClick = { change(slot.copy(reps = if (timed) DEFAULT_HOLD_SECONDS else 5)) }) {
-                            Text("Max · set a target")
+                            Text(stringResource(R.string.ui_max_set_a_target))
                         } else IntStepper(reps, { change(slot.copy(reps = it)) }, if (timed) "seconds" else "reps",
                             min = if (timed) MIN_HOLD_SECONDS else 1, max = if (timed) MAX_HOLD_SECONDS else MAX_REPS,
                             step = if (timed) HOLD_STEP_SECONDS else 1)
@@ -90,7 +92,7 @@ private fun LiftDraft(model: Model, routine: Routine, update: (Routine) -> Unit)
             }
         }
     }
-    OutlinedTextField(search, { search = it }, label = { Text("Find an exercise") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(search, { search = it }, label = { Text(stringResource(R.string.ui_find_an_exercise)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     val matches = exercises(model).filter { exercise ->
         exercise.name.contains(search.trim(), ignoreCase = true) && slots.none { it.exerciseId == exercise.id }
     }
@@ -117,7 +119,7 @@ private fun ActivityBlocks(model: Model, session: ActivityRoutine, update: (Acti
             TextButton(onClick = {
                 update(session.copy(blocks = blocks.toMutableList().apply { add(at.coerceAtMost(size), block) }))
                 removed = null
-            }) { Text("Undo") }
+            }) { Text(stringResource(R.string.ui_undo)) }
         }
     }
     if (blocks.isNotEmpty()) {
@@ -157,8 +159,8 @@ private fun ActivityBlocks(model: Model, session: ActivityRoutine, update: (Acti
             }
         }
     }
-    if (session.minutes > MAX_ACTIVITY_MINUTES) Text("Shorten the session to 24 hours or less.", color = EisenColors.Warn)
-    Eyebrow("Add activity")
+    if (session.minutes > MAX_ACTIVITY_MINUTES) Text(stringResource(R.string.ui_shorten_the_session_to_24_hours_or_less), color = EisenColors.Warn)
+    Eyebrow(stringResource(R.string.ui_add_activity))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         sportOptions(model).forEach { option ->
             val block = option.activity?.blocks?.firstOrNull() ?: return@forEach

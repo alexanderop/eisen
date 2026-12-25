@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.RemoveGoal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -97,9 +99,9 @@ internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Weight", fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
+            Text(stringResource(R.string.ui_weight), fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
             if (card == null) {
-                Text("Log your weight on a few mornings to see your trend.", color = EisenColors.MutedForeground, fontSize = 14.sp)
+                Text(stringResource(R.string.ui_log_your_weight_on_a_few_mornings_to_see_your_trend), color = EisenColors.MutedForeground, fontSize = 14.sp)
             } else {
                 Column(Modifier.clearAndSetSemantics { contentDescription = card.label }) {
                     val change = card.change
@@ -115,7 +117,7 @@ internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
         }
         val today = card?.loggedToday == true
         TextButton(onClick = onLog, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = if (today) "Change today's weight" else "Log weight" }) {
-            Text(if (today) "Change" else "Log", fontWeight = FontWeight.SemiBold)
+            Text(if (today) stringResource(R.string.ui_change) else stringResource(R.string.ui_log), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -132,7 +134,7 @@ internal fun CheckInCard(checkIn: CheckIn.Shown, unit: WeightUnit, dispatch: (Ms
     val start = burnTryStart(offer.burn ?: Estimate.Learning(0), unit)
     EisenCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Eyebrow("Weekly check-in", color = EisenColors.Primary)
+            Eyebrow(stringResource(R.string.ui_weekly_check_in), color = EisenColors.Primary)
             CheckInBody(view, start, unit)
             noteText(offer.note)?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 13.sp) }
             Text(LOGGED_DAY_NOTE, color = EisenColors.MutedForeground, fontSize = 13.sp)
@@ -166,9 +168,9 @@ fun WeightSheet(model: Model, dispatch: (Msg) -> Unit) {
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         view.logged?.let { Text("Logged $it on this day. Save replaces it.", color = EisenColors.MutedForeground) }
-        Text("One weight a day. The same time each morning reads best.", color = EisenColors.MutedForeground, fontSize = 13.sp)
+        Text(stringResource(R.string.ui_one_weight_a_day_the_same_time_each_morning_reads_best), color = EisenColors.MutedForeground, fontSize = 13.sp)
         PrimaryButton("Save ${entryNumberText(sheet.value)} ${unit.label}") { dispatch(Msg.Weight.Save) }
-        if (view.logged != null) SecondaryButton("Delete") { dispatch(Msg.Weight.Delete) }
+        if (view.logged != null) SecondaryButton(stringResource(R.string.ui_delete)) { dispatch(Msg.Weight.Delete) }
     }
 }
 
@@ -247,7 +249,7 @@ fun TargetSheet(model: Model, dispatch: (Msg) -> Unit) {
         if (view.hasTarget) RemoveGoal("Remove weight goal", "weight goal") {
             dispatch(Msg.Weight.ClearTarget)
         }
-        Text("The Monday check-in keeps the calories right as your burn changes.", Modifier.fillMaxWidth(), color = EisenColors.MutedForeground, fontSize = 13.sp, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.ui_the_monday_check_in_keeps_the_calories_right_as_your_burn_changes), Modifier.fillMaxWidth(), color = EisenColors.MutedForeground, fontSize = 13.sp, textAlign = TextAlign.Center)
     }
     if (picking) DayPickerDialog(day, view.firstDay, view.lastDay, onPick = { day = it }, onDismiss = { picking = false })
 }

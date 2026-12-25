@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.shell.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -47,7 +49,7 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
     Box(modifier, contentAlignment = Alignment.Center) {
         ActionIcon(
             Icons.Plus,
-            "Quick actions",
+            stringResource(R.string.ui_quick_actions),
             onClick = { open = true },
             button = Modifier.size(56.dp),
             glyph = Modifier.size(32.dp),
@@ -61,9 +63,9 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
 
     ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-            Text("Quick actions", Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.ui_quick_actions), Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             if (model.liveMinimised) {
-                Action(Icons.Resume, "Resume session") {
+                Action(Icons.Resume, stringResource(R.string.ui_resume_session)) {
                     open = false
                     dispatch(Msg.Live.Return)
                 }
@@ -74,7 +76,7 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                 val option = visit?.option
                 val routine = nextRoutine(model)
                 when {
-                    active -> Action(Icons.Resume, "Resume workout") {
+                    active -> Action(Icons.Resume, stringResource(R.string.ui_resume_workout)) {
                         open = false
                         dispatch(Msg.Nav.OpenWorkout)
                     }
@@ -85,46 +87,46 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                     }
                     visit != null && option != null -> {
                         val ready = today.moment == TodayMoment.READY && option.target.cardio == null
-                        val verb = if (option.target.strength || ready) "Start" else "Open"
+                        val verb = if (option.target.strength || ready) stringResource(R.string.ui_start) else stringResource(R.string.ui_open)
                         Action(Icons.Workouts, "$verb ${option.title}") {
                             open = false
                             dispatch(Msg.Planning.Start(visit.occurrence, directly = ready))
                         }
                     }
                     routine.slots.any { findExercise(model, it.exerciseId) != null } ->
-                        Action(Icons.Workouts, "Start ${routine.name}") {
+                        Action(Icons.Workouts, stringResource(R.string.ui_start_1_s, routine.name)) {
                             open = false
                             dispatch(Msg.Workout(WorkoutEvent.Start))
                         }
                 }
-                if (!active) Action(Icons.Workouts, "Start empty workout") {
+                if (!active) Action(Icons.Workouts, stringResource(R.string.ui_start_empty_workout)) {
                     open = false
                     dispatch(Msg.Routines.PickFirst(true))
                 }
-                if (!active) Action(Icons.Plan, "Plan a session") {
+                if (!active) Action(Icons.Plan, stringResource(R.string.ui_plan_a_session)) {
                     open = false
                     dispatch(Msg.Activities.Plan)
                 }
-                Action(Icons.Activity, "Log activity") {
+                Action(Icons.Activity, stringResource(R.string.ui_log_activity)) {
                     open = false
                     dispatch(Msg.Activities.Open)
                 }
-                Action(Icons.Timer, "Choose timer") {
+                Action(Icons.Timer, stringResource(R.string.ui_choose_timer)) {
                     open = false
                     if (model.nav.tab != Tab.TIMER) dispatch(Msg.Nav.SelectTab(Tab.TIMER))
                     dispatch(Msg.Nav.ShowTimerPage(TimerPage.TIMERS))
                 }
             }
             val logged = weighedToday(model)
-            Action(Icons.Scale, if (logged) "Update weight" else "Log weight") {
+            Action(Icons.Scale, if (logged) stringResource(R.string.ui_update_weight) else stringResource(R.string.ui_log_weight)) {
                 open = false
                 dispatch(Msg.Weight.Open())
             }
-            Action(sportIcon("Walking"), "Log steps") {
+            Action(sportIcon("Walking"), stringResource(R.string.ui_log_steps)) {
                 open = false
                 logSteps = true
             }
-            Action(Icons.Food, "Log food") {
+            Action(Icons.Food, stringResource(R.string.ui_log_food)) {
                 open = false
                 dispatch(Msg.Food.OpenAdd)
             }

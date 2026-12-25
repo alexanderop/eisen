@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +37,7 @@ internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Un
             }
             Text(label, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
             if (shake) TextButton(onClick = { editing = true }, contentPadding = PaddingValues(0.dp)) {
-                Text("Adjust")
+                Text(stringResource(R.string.ui_adjust))
             }
         }
         FilledTonalButton(
@@ -48,7 +50,7 @@ internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Un
                     else -> dispatch(Msg.Food.OpenAdd)
                 }
             },
-        ) { Text(if (logged != null) "Undo" else if (shake) "Log shake" else "Log food") }
+        ) { Text(if (logged != null) stringResource(R.string.ui_undo) else if (shake) stringResource(R.string.ui_log_shake) else stringResource(R.string.ui_log_food)) }
     }
     if (!editing || usual == null || logged != null) return
     var halves by rememberSaveable(usual.preference.ids) { mutableIntStateOf(2) }
@@ -62,16 +64,16 @@ internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Un
                 Text("${item.name} · ${item.amount?.let { amountText(it, item.unit) }.orEmpty()}", color = EisenColors.MutedForeground)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                ActionIcon(Icons.Minus, "Smaller portion", onClick = { halves-- }, enabled = finishPortion(usual, halves - 1) != null)
+                ActionIcon(Icons.Minus, stringResource(R.string.ui_smaller_portion), onClick = { halves-- }, enabled = finishPortion(usual, halves - 1) != null)
                 Text("${formatNumber(halves / 2.0)} × usual", fontWeight = FontWeight.Bold)
-                ActionIcon(Icons.Plus, "Larger portion", onClick = { halves++ }, enabled = finishPortion(usual, halves + 1) != null)
+                ActionIcon(Icons.Plus, stringResource(R.string.ui_larger_portion), onClick = { halves++ }, enabled = finishPortion(usual, halves + 1) != null)
             }
             Text("${kcalText(totals.kcal)} kcal · ${gramsText(totals.protein)} protein")
             Text(afterMeal(foodToday(model), totals), color = EisenColors.MutedForeground)
             Button(onClick = {
                 editing = false
                 dispatch(Msg.Home.LogFinishMeal(usual.preference.ids, halves))
-            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Log meal") }
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_log_meal)) }
         }
     }
 }

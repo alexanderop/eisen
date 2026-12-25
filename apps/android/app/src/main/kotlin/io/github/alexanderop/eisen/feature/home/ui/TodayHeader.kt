@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -24,26 +25,25 @@ import io.github.alexanderop.eisen.feature.awards.ui.LevelChip
 import io.github.alexanderop.eisen.feature.workout.activityDuration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit, level: Boolean = true, edit: (() -> Unit)? = null) {
     var planner by rememberSaveable { mutableStateOf(false) }
     val day = LocalDate.ofEpochDay(planningToday(model))
-    val format = if (edit == null) "EEEE, MMM d" else "MMM d"
+    val format = stringResource(if (edit == null) R.string.ui_eeee_mmm_d else R.string.ui_mmm_d)
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 TextButton(onClick = { planner = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                    Text(day.format(DateTimeFormatter.ofPattern(format, Locale.ENGLISH)),
+                    Text(day.format(DateTimeFormatter.ofPattern(format, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])),
                         Modifier.weight(1f, fill = false), color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Icon(Icons.ChevronDown, "Week planner", Modifier.size(18.dp), tint = Color.White)
+                    Icon(Icons.ChevronDown, stringResource(R.string.ui_week_planner), Modifier.size(18.dp), tint = Color.White)
                 }
             }
             if (level) LevelChip(model, dispatch)
-            if (edit != null) ActionIcon(Icons.Pencil, "Edit cards", onClick = edit, tint = Color.White)
-            ActionIcon(Icons.Gear, "Settings", onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }, tint = Color.White)
+            if (edit != null) ActionIcon(Icons.Pencil, stringResource(R.string.ui_edit_cards), onClick = edit, tint = Color.White)
+            ActionIcon(Icons.Gear, stringResource(R.string.ui_settings), onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }, tint = Color.White)
         }
     }
     if (planner) {
@@ -69,20 +69,20 @@ internal fun TodayHeader(
     }
     val name = model.state.greetingName.takeIf { it.isNotBlank() }?.let { ", $it" }.orEmpty()
     val title = when (moment) {
-        TodayMoment.REST -> "Rest day."
-        TodayMoment.ACTIVE -> "In progress"
-        TodayMoment.READY -> "Ready to train?"
-        TodayMoment.FINISHED -> "Nice work$name."
+        TodayMoment.REST -> stringResource(R.string.ui_rest_day)
+        TodayMoment.ACTIVE -> stringResource(R.string.ui_in_progress)
+        TodayMoment.READY -> stringResource(R.string.ui_ready_to_train)
+        TodayMoment.FINISHED -> stringResource(R.string.ui_nice_work_1_s, name)
         TodayMoment.PLAN -> when {
-            minute < 720 -> if (name.isEmpty()) "Good morning." else "Morning$name."
-            minute < 1020 -> "Good afternoon$name."
-            else -> "Good evening$name."
+            minute < 720 -> if (name.isEmpty()) stringResource(R.string.ui_good_morning) else stringResource(R.string.ui_morning_1_s, name)
+            minute < 1020 -> stringResource(R.string.ui_good_afternoon_1_s, name)
+            else -> stringResource(R.string.ui_good_evening_1_s, name)
         }
     }
     val time = view.visit?.occurrence?.entry?.minute
     val description = when (moment) {
-        TodayMoment.PLAN -> time?.let { "Your session is at ${clockLabel(it)}." }
-        TodayMoment.REST -> view.yesterday?.let { "You trained for ${activityDuration(it.seconds)} yesterday." }
+        TodayMoment.PLAN -> time?.let { stringResource(R.string.ui_your_session_is_at_1_s, clockLabel(it)) }
+        TodayMoment.REST -> view.yesterday?.let { stringResource(R.string.ui_you_trained_for_1_s_yesterday, activityDuration(it.seconds)) }
         TodayMoment.FINISHED -> view.recap?.title
         else -> null
     }

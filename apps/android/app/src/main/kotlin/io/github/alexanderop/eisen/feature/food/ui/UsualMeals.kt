@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
@@ -89,25 +91,25 @@ internal fun UsualMeals(model: Model, meals: List<UsualMeal>, dispatch: (Msg) ->
                             "${item.amount?.let { amountText(it, item.unit) }.orEmpty()} ${item.name}"
                         }, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                             color = EisenColors.MutedForeground)
-                        Text("Adjust", color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.ui_adjust), color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 if (usual == first && !largeText()) {
                     FilledTonalButton(onClick = { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) },
                         contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Log meal")
+                        Text(stringResource(R.string.ui_log_meal))
                     }
                 } else if (usual != first) {
                     TextButton(onClick = { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) },
                         modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Log ${meal.name}" }) {
-                        Text("Log")
+                        Text(stringResource(R.string.ui_log))
                     }
                     UsualOptions(usual, dispatch)
                 }
             }
             if (usual.changed.isNotEmpty()) TextButton(onClick = { dispatch(Msg.Food.Usual(ids, UsualAction.PORTIONS)) },
                 modifier = Modifier.heightIn(min = 48.dp)) { Text(portionsLabel(usual)) }
-            if (usual == first && largeText()) SecondaryButton("Log meal") { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) }
+            if (usual == first && largeText()) SecondaryButton(stringResource(R.string.ui_log_meal)) { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) }
         }
         Spacer(Modifier.height(6.dp))
     }
@@ -125,16 +127,16 @@ private fun UsualOptions(usual: UsualMeal, dispatch: (Msg) -> Unit) {
     Box {
         ActionIcon(More, "Options for ${usual.meal.name}", onClick = { menu = true }, tint = EisenColors.MutedForeground)
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text("Why this meal?") }, onClick = { menu = false; why = true })
-            DropdownMenuItem(text = { Text(if (pref.preferred) "Remove priority" else "I eat this regularly") }, onClick = { act(UsualAction.PREFER) })
-            DropdownMenuItem(text = { Text("Change usual portions") }, onClick = { act(UsualAction.ADJUST) })
-            DropdownMenuItem(text = { Text("Don't suggest again") }, onClick = { act(UsualAction.HIDE) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.ui_why_this_meal)) }, onClick = { menu = false; why = true })
+            DropdownMenuItem(text = { Text(if (pref.preferred) stringResource(R.string.ui_remove_priority) else "I eat this regularly") }, onClick = { act(UsualAction.PREFER) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.ui_change_usual_portions)) }, onClick = { act(UsualAction.ADJUST) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.ui_don_t_suggest_again)) }, onClick = { act(UsualAction.HIDE) })
         }
     }
     if (why) AlertDialog(
         onDismissRequest = { why = false },
-        title = { Text("Why this meal?") },
+        title = { Text(stringResource(R.string.ui_why_this_meal)) },
         text = { Text("You logged this or a similar meal on ${explanation(usual)} in the past four weeks. Recent meals and your training times help decide what comes first.${skipsText(usual.skips)} This stays on your phone.") },
-        confirmButton = { TextButton(onClick = { why = false }) { Text("Got it") } },
+        confirmButton = { TextButton(onClick = { why = false }) { Text(stringResource(R.string.ui_got_it)) } },
     )
 }

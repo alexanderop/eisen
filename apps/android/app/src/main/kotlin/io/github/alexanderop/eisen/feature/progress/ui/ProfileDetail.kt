@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,7 +19,7 @@ internal fun ProfileDetail(model: Model, profile: StrengthProfile, dispatch: (Ms
     ChoiceGroup(listOf(false, true), compare, { if (it) "Competition" else "My progress" }, { compare = it })
     if (compare) Competition(model, profile, dispatch) else {
         InsightSection("Strength by movement")
-        if (profile.lifts.isEmpty()) EmptyPanel("No recent weighted sets", "Log 1–10 reps with weight to start your profile.")
+        if (profile.lifts.isEmpty()) EmptyPanel(stringResource(R.string.ui_no_recent_weighted_sets), stringResource(R.string.ui_log_1_10_reps_with_weight_to_start_your_profile))
         else {
             Caption("Best estimated one-rep max · Last 28 days vs previous 28. For machines, use the same setup each time.")
             val strongest = profile.changing.firstOrNull { (it.change ?: 0) > 0 && minOf(it.previousCount, it.recentCount) >= 2 }
@@ -65,9 +67,9 @@ private fun Competition(model: Model, profile: StrengthProfile, dispatch: (Msg) 
         val sample = competitionSample(key)
         if (sample == null && sex != null && age != null && band != null) Caption("Fewer than 100 lifters in this group. No comparison available.")
         Button(enabled = sample != null, onClick = { dispatch(Msg.Home.StrengthReference(key)); editing = false }) {
-            Text("Compare lifts")
+            Text(stringResource(R.string.ui_compare_lifts))
         }
-        if (saved != null) TextButton(onClick = { editing = false }) { Text("Cancel") }
+        if (saved != null) TextButton(onClick = { editing = false }) { Text(stringResource(R.string.ui_cancel)) }
     } else if (saved != null) {
         val category = if (saved.first() == 'M') "Men" else "Women"
         InsightSection("$category · ${competitionAges[saved[1].digitToInt()]} · ${competitionWeights[saved[2].digitToInt()]} kg")
@@ -91,8 +93,8 @@ private fun Competition(model: Model, profile: StrengthProfile, dispatch: (Msg) 
             InsightSection("Similar bench results")
             Caption("Of ${it.size} lifters who benched ${formatNumber(it.benchKg - 5)}–${formatNumber(it.benchKg + 5)} kg, the middle half squatted ${formatNumber(it.lower)}–${formatNumber(it.upper)} kg.")
         }
-        OutlinedButton(onClick = { editing = true }) { Text("Change group") }
-        TextButton(onClick = { dispatch(Msg.Home.StrengthReference(null)) }) { Text("Turn off comparisons") }
+        OutlinedButton(onClick = { editing = true }) { Text(stringResource(R.string.ui_change_group)) }
+        TextButton(onClick = { dispatch(Msg.Home.StrengthReference(null)) }) { Text(stringResource(R.string.ui_turn_off_comparisons)) }
     }
     Caption("OpenPowerlifting · Tested raw full meets at IPF affiliates, 2022–25. Latest result per lifter in each group. Gym estimates can differ from judged singles. Rankings describe lifts, not muscle balance.")
 }

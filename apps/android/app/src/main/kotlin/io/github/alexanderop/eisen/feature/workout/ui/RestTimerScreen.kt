@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.feature.workout.rirDescription
 import androidx.compose.animation.core.Animatable
@@ -367,7 +369,7 @@ private class RestParts(
                     fontWeight = FontWeight.ExtraBold,
                 )
                 // A set starts with the rating of the set before: the line says how to say otherwise.
-                Text(if (chosen == null) "How many more could you have done?" else "Same as marked? Tap another number to change it.", color = EisenColors.MutedForeground, fontSize = if (compact) 13.sp else 15.sp)
+                Text(if (chosen == null) stringResource(R.string.ui_how_many_more_could_you_have_done) else stringResource(R.string.ui_same_as_marked_tap_another_number_to_change_it), color = EisenColors.MutedForeground, fontSize = if (compact) 13.sp else 15.sp)
             }
             Row(
                 Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "Reps in reserve" },
@@ -425,7 +427,7 @@ private class RestParts(
                 .padding(if (compact) 10.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
         ) {
-            Text("What did you lift?", color = EisenColors.Foreground, fontSize = if (compact) 17.sp else 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.ui_what_did_you_lift), color = EisenColors.Foreground, fontSize = if (compact) 17.sp else 20.sp, fontWeight = FontWeight.ExtraBold)
             // A set with a target gets number keys instead of the reps wheel; they take the width they need.
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val target = log.targetReps.takeIf { !log.timed }
@@ -563,7 +565,7 @@ private class RestParts(
             modifier = Modifier.fillMaxWidth().padding(top = gap).height(buttonHeight),
             shapes = pressShapes(16.dp),
         ) {
-            Text(if (rest == null) "Done" else "Next set", fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(if (rest == null) stringResource(R.string.ui_done) else stringResource(R.string.ui_next_set), fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
     }
 }

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.TextAutoSize
@@ -32,7 +34,7 @@ internal fun ExerciseProgress(logs: List<ExerciseLog>, index: Int, following: Ex
             Icon(Icons.History, null, Modifier.size(20.dp))
             Column(Modifier.weight(1f)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("All exercises", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.ui_all_exercises), fontWeight = FontWeight.Bold)
                     Text("${index + 1} of ${logs.size}", color = EisenColors.MutedForeground)
                 }
                 if (following != null && null in logs[index].sets) Text("Next · ${following.name}", style = MaterialTheme.typography.bodyMedium,
@@ -60,7 +62,7 @@ internal fun SetProgress(log: ExerciseLog, next: Int, resting: Boolean, open: ()
         }
         TextButton(onClick = open, colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Foreground)) {
             LeadingIcon(Icons.Sets)
-            Text("View sets")
+            Text(stringResource(R.string.ui_view_sets))
         }
     }
     if (resting) return
@@ -137,14 +139,14 @@ private fun SetColumns(
         }
         Row(Modifier.weight(1.25f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(number, color = color, fontSize = if (heading) 14.sp else 17.sp, fontWeight = FontWeight.Bold)
-            if (current) Text("Next", color = color, maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 13.sp))
+            if (current) Text(stringResource(R.string.ui_next), color = color, maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 13.sp))
             if (missed) Text("!", fontWeight = FontWeight.Bold)
             if (logged && !missed) Icon(Icons.Check, null, Modifier.size(16.dp), tint = color)
         }
         Cell(load, 1.2f)
         Cell(target, 1f)
         if (rir != null) Cell(rir, .8f)
-        if (logged) Text("Edit", color = EisenColors.Foreground, style = MaterialTheme.typography.labelLarge)
+        if (logged) Text(stringResource(R.string.ui_edit), color = EisenColors.Foreground, style = MaterialTheme.typography.labelLarge)
         else Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
             if (!heading) Icon(Icons.ChevronRight, null, Modifier.size(20.dp), tint = color)
         }

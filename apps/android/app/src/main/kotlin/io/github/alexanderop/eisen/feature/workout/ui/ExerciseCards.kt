@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.feature.workout.completedLoad
 import io.github.alexanderop.eisen.core.counted
@@ -193,7 +195,7 @@ internal fun ExerciseCard(
                 ) {
                     if (!item.done && !first) ExerciseTile(image, log.name, size = 40.dp)
                     Column(Modifier.weight(1f)) {
-                        Text(if (item.done) "Sets" else log.name, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text(if (item.done) stringResource(R.string.ui_sets) else log.name, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         if (record && !item.done) RecordBadge("New record")
                         Text(
                             buildAnnotatedString {
@@ -210,7 +212,7 @@ internal fun ExerciseCard(
                 }
                 SetsGrid(log, lastSets, showRir, onTap, holds)
                 if (log.sets.size < MAX_SETS) {
-                    androidx.compose.material3.TextButton(onClick = onAddSet) { LeadingIcon(Icons.AddSet); Text("Add set") }
+                    androidx.compose.material3.TextButton(onClick = onAddSet) { LeadingIcon(Icons.AddSet); Text(stringResource(R.string.ui_add_set)) }
                 }
                 if (hint) {
                     Text(HOLD_HINT, color = EisenColors.MutedForeground, fontSize = 13.sp)
@@ -360,7 +362,7 @@ internal fun WarmupCard(
                 Text("Work set ${fmt(log.weight, unit)}", color = EisenColors.MutedForeground)
             }
             if (sets.isEmpty()) {
-                Text("No warmup needed at this weight.", color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_no_warmup_needed_at_this_weight), color = EisenColors.MutedForeground)
             } else {
                 Column {
                     sets.forEachIndexed { k, set ->
@@ -454,7 +456,7 @@ internal fun DeferSwipe(enabled: Boolean, onDefer: () -> Unit, content: @Composa
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
                     LeadingIcon(Icons.Later, MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text("Do later", color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.ui_do_later), color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold)
                 }
             }
         },

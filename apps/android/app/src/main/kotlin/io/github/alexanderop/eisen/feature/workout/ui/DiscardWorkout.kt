@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.feature.workout.minimumReps
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -89,7 +91,7 @@ private fun DiscardWorkoutSheet(workout: Workout, now: Long, onDiscard: () -> Un
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Discard this workout?", Modifier.semantics { heading() }, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.ui_discard_this_workout), Modifier.semantics { heading() }, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             Text(summary(workout, now), fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Column {
                 logged.forEachIndexed { index, log ->
@@ -111,9 +113,9 @@ private fun DiscardWorkoutSheet(workout: Workout, now: Long, onDiscard: () -> Un
             ) {
                 Icon(Icons.Trash, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Discard workout", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.ui_discard_workout), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
-            SecondaryButton("Keep going") { close(onKeep) }
+            SecondaryButton(stringResource(R.string.ui_keep_going)) { close(onKeep) }
         }
     }
 }

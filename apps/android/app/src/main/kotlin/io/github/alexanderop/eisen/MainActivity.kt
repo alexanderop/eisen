@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.feature.food.ui.LocalFoodPictures
 import io.github.alexanderop.eisen.feature.shell.ui.QuickActions
 import io.github.alexanderop.eisen.feature.shell.ui.SettingsPage
@@ -196,16 +197,16 @@ class MainActivity : ComponentActivity() {
                         val problem = (status as? StorageStatus.ReadFailed)?.reason
                         AlertDialog(
                             onDismissRequest = {},
-                            title = { Text(if (problem == null) "Changes not saved" else "Cannot open your data") },
+                            title = { Text(if (problem == null) stringResource(R.string.ui_changes_not_saved) else stringResource(R.string.ui_cannot_open_your_data)) },
                             text = {
                                 Text(when (problem) {
-                                    null -> "Keep Eisen open. Free up storage and retry to save your changes."
-                                    ReadProblem.NEWER_VERSION -> "Update Eisen to open this newer data. Your file is untouched."
-                                    ReadProblem.DAMAGED -> "Your saved data looks damaged. Eisen left the original file untouched."
-                                    ReadProblem.STORAGE -> "Your files have been left in place. Check your storage and try again."
+                                    null -> stringResource(R.string.ui_keep_eisen_open_free_up_storage_and_retry_to_save_)
+                                    ReadProblem.NEWER_VERSION -> stringResource(R.string.ui_update_eisen_to_open_this_newer_data_your_file_is_)
+                                    ReadProblem.DAMAGED -> stringResource(R.string.ui_your_saved_data_looks_damaged_eisen_left_the_origi)
+                                    ReadProblem.STORAGE -> stringResource(R.string.ui_your_files_have_been_left_in_place_check_your_stor)
                                 })
                             },
-                            confirmButton = { TextButton(onClick = Eisen::retryStorage) { Text("Retry") } },
+                            confirmButton = { TextButton(onClick = Eisen::retryStorage) { Text(stringResource(R.string.ui_retry)) } },
                         )
                     }
                 }
@@ -246,14 +247,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val Tab.label: String
+private val Tab.label: Int
     get() = when (this) {
-        Tab.HOME -> "Today"
-        Tab.WORKOUTS -> "Train"
-        Tab.TIMER -> "Timer"
-        Tab.FOOD -> "Food"
-        Tab.HISTORY -> "Progress"
-        Tab.SETTINGS -> "Settings"
+        Tab.HOME -> R.string.ui_today
+        Tab.WORKOUTS -> R.string.ui_train
+        Tab.TIMER -> R.string.ui_timer
+        Tab.FOOD -> R.string.ui_food
+        Tab.HISTORY -> R.string.ui_progress
+        Tab.SETTINGS -> R.string.ui_settings
     }
 
 private val Tab.icon: ImageVector
@@ -373,7 +374,7 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
                         selected = selected == item,
                         onClick = { dispatch(Msg.Nav.SelectTab(item)) },
                         icon = { Icon(item.icon, null) },
-                        label = { Text(item.label) },
+                        label = { Text(stringResource(item.label)) },
                     )
                 }
             }
@@ -435,7 +436,7 @@ private fun DestinationBar(model: Model, selected: Tab, stacked: Boolean, dispat
                                 horizontalArrangement = Arrangement.Center,
                             ) {
                                 LeadingIcon(item.icon, if (current) EisenColors.Primary else EisenColors.MutedForeground)
-                                Text(item.label, style = MaterialTheme.typography.labelLarge,
+                                Text(stringResource(item.label), style = MaterialTheme.typography.labelLarge,
                                     textDecoration = if (current) TextDecoration.Underline else null,
                                     color = if (current) EisenColors.Primary else EisenColors.Foreground)
                             }
@@ -453,7 +454,7 @@ private fun DestinationBar(model: Model, selected: Tab, stacked: Boolean, dispat
                 selected = selected == item,
                 onClick = { dispatch(Msg.Nav.SelectTab(item)) },
                 icon = { Icon(item.icon, null) },
-                label = { Text(item.label) },
+                label = { Text(stringResource(item.label)) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = EisenColors.OnPrimary,
                     selectedTextColor = EisenColors.Primary,
@@ -488,12 +489,12 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
         }
         AlertDialog(
             onDismissRequest = { answer(ask = false) },
-            title = { Text("Show timers on your lock screen?") },
-            text = { Text("Allow notifications to follow rest and training timers outside Eisen. Your timer keeps running either way.") },
+            title = { Text(stringResource(R.string.ui_show_timers_on_your_lock_screen)) },
+            text = { Text(stringResource(R.string.ui_allow_notifications_to_follow_rest_and_training_timers_outside_ei)) },
             confirmButton = {
-                TextButton(onClick = { answer(ask = true) }) { Text("Continue") }
+                TextButton(onClick = { answer(ask = true) }) { Text(stringResource(R.string.ui_continue)) }
             },
-            dismissButton = { TextButton(onClick = { answer(ask = false) }) { Text("Not now") } },
+            dismissButton = { TextButton(onClick = { answer(ask = false) }) { Text(stringResource(R.string.ui_not_now)) } },
         )
     }
     val health = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->

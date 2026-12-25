@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * The release journey (`eisenctl release-smoke`) runs only in CI, on the signed APK, after a push. It finds what to tap
@@ -59,7 +60,31 @@ class SmokeHandlesTest {
     /** eisenctl's handle as a sample text: `\+` and `\\+` are a plus, `.*` some text. */
     private fun sample(handle: String): String = handle.replace(Regex("""\\+([+?()])"""), "$1").replace(".*", "7")
 
-    private fun known(handle: String): Boolean = sample(handle).let { text -> appStrings.any { it.matches(text) } }
+    private fun labels(directory: String): Map<String, String> {
+        val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        val strings = parser.parse(File("src/main/res/$directory/interface.xml")).getElementsByTagName("string")
+        return (0 until strings.length).associate { index ->
+            val node = strings.item(index)
+            node.attributes.getNamedItem("name").nodeValue to node.textContent.trim('"').replace("\\'", "'")
+        }
+    }
+
+    private val english = labels("values")
+
+    private fun known(handle: String): Boolean = sample(handle).let { text ->
+        text in english.values || appStrings.any { it.matches(text) }
+    }
+
+    @Test fun `German interface has the same messages and format arguments as English`() {
+        val german = labels("values-de")
+        assertEquals(english.keys, german.keys)
+        val argument = Regex("""%[0-9]+[$][a-zA-Z]""")
+        fun arguments(text: String) = argument.findAll(text).map { it.value }.sorted().toList()
+        english.forEach { (key, text) ->
+            assertTrue(key, german.getValue(key).isNotBlank())
+            assertEquals(key, arguments(text), arguments(german.getValue(key)))
+        }
+    }
 
     @Test fun `every text the release journey looks for is a string of the app`() {
         val handles = handles()

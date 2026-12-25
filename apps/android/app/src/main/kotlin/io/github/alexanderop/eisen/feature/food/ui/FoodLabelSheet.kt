@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -78,7 +80,7 @@ internal fun PortionMacros(food: Food, entry: FoodEntry, knownProtein: Boolean) 
         Text("${kcalText(entry.kcal)} kcal · ${amountText(entry.amount ?: 0.0, food.unit)}", fontWeight = FontWeight.Bold)
         if (shares != null) {
             MacroBar(shares, colors)
-            Text("Estimated share of macro calories", color = EisenColors.MutedForeground, fontSize = 13.sp)
+            Text(stringResource(R.string.ui_estimated_share_of_macro_calories), color = EisenColors.MutedForeground, fontSize = 13.sp)
         }
         listOf("Protein", "Carbs", "Fat").forEachIndexed { i, name ->
             val amount = grams[i]?.let { "${numberText(it)} g" } ?: "unknown"
@@ -127,7 +129,7 @@ internal fun LabelCheck(label: FoodLabel?, open: () -> Unit) {
         if (counts.isNotEmpty()) Text(counts.joinToString(" · "), fontSize = 14.sp)
         if (grade != null) Text("A is best for these three values only.", color = EisenColors.MutedForeground, fontSize = 13.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (grade != null) Text(if (label.source == LabelSource.REVIEWED) "Label checked" else "Automatic", color = EisenColors.MutedForeground)
+            if (grade != null) Text(if (label.source == LabelSource.REVIEWED) stringResource(R.string.ui_label_checked) else stringResource(R.string.ui_automatic), color = EisenColors.MutedForeground)
             Text(title, color = EisenColors.Primary, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -140,7 +142,7 @@ internal fun LabelSheet(food: Food, label: FoodLabel?, dispatch: (Msg) -> Unit, 
     FoodSheet(if (label?.grade == null) "Why no grade?" else "How we got this grade", close) {
         Text(food.name, fontWeight = FontWeight.Bold)
         comparison()
-        if (label != null) LabelExplanation(food, label) else Text("No nutrition label available for this product.")
+        if (label != null) LabelExplanation(food, label) else Text(stringResource(R.string.ui_no_nutrition_label_available_for_this_product))
         val action = when {
             label.needsGrade() -> "Request a grade"
             label?.source == LabelSource.REVIEWED -> "Report a label change"
@@ -203,17 +205,17 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
         }
         if (label.points != null) {
             Text("Eisen grade ${label.grade} · Points: ${label.points}", fontWeight = FontWeight.Bold)
-        } else Text("All three values are needed. Missing values don’t count as zero.")
-        Text("UK front-of-pack thresholds · Eisen gives low 0 points, medium 1 and high 4.")
+        } else Text(stringResource(R.string.ui_all_three_values_are_needed_missing_values_don_t_count_as_zero))
+        Text(stringResource(R.string.ui_uk_front_of_pack_thresholds_eisen_gives_low_0_points_medium_1_and))
         Text("A (best) 0 · B 1 · C 2–3 · D 4–5 · E 6+")
-        Text("Compare similar foods. This check leaves out protein, fibre, additives and processing. It cannot tell you overall food quality.")
+        Text(stringResource(R.string.ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv))
     }
-    Text("Macro percentages estimate the share of energy from protein, carbs and fat using 4, 4 and 9 kcal per gram. The label total can differ.")
+    Text(stringResource(R.string.ui_macro_percentages_estimate_the_share_of_energy_from_protein_carbs))
     if (label.ingredients != null || label.additives != null || label.ingredientText != null || label.processing != null) {
-        Text("Open Food Facts · product details", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.ui_open_food_facts_product_details), fontWeight = FontWeight.Bold)
         Text("Ingredients: ${label.ingredients ?: "unknown"} · Additives: ${label.additives ?: "unknown"}")
         label.processing?.let { Text("Processing · NOVA group $it of 4") }
         label.ingredientText?.let { Text(it) }
-        Text("Check the package for allergens and the current recipe.", color = EisenColors.MutedForeground)
+        Text(stringResource(R.string.ui_check_the_package_for_allergens_and_the_current_recipe), color = EisenColors.MutedForeground)
     }
 }

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,9 +43,9 @@ internal fun NextLoads(model: Model, dispatch: (Msg) -> Unit) {
     val unit = workout.unit
     var editing by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
     var rules by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
-    Text("Next weights", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.ui_next_weights), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
     if (model.state.history.none { it.id != workout.id && it.routineId == workout.routineId }) {
-        Text("Eisen plans small increases when you meet every target. Larger jumps and resets are optional. Choose Manual under Progression to set your own weights.",
+        Text(stringResource(R.string.ui_eisen_plans_small_increases_when_you_meet_every_target_larger_jum),
             color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
     }
     for (change in changes.sortedBy { it.offer == null }) {
@@ -64,7 +66,7 @@ internal fun NextLoads(model: Model, dispatch: (Msg) -> Unit) {
                 if (change.undo != null) SecondaryButton("Undo · ${fmt(change.undo.weight, unit)}") { select(null) }
                 if (why) {
                     HorizontalDivider(color = EisenColors.Border)
-                    Text("Today · " + log.sets.mapIndexed { i, reps ->
+                    Text(stringResource(R.string.ui_today_alt) + log.sets.mapIndexed { i, reps ->
                         reps?.let { "${setText(it, log.timed)} × ${fmt(log.weightAt(i), unit)}" } ?: "–"
                     }.joinToString("  /  "), style = MaterialTheme.typography.bodySmall)
                     Text("Target · ${log.sets.size} × ${log.goalText()} at ${fmt(log.weight, unit)}", color = EisenColors.MutedForeground)
@@ -74,9 +76,9 @@ internal fun NextLoads(model: Model, dispatch: (Msg) -> Unit) {
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { why = !why }) { Text(if (why) "Hide details" else "Why this weight?") }
-                    TextButton(onClick = { editing = log.id }) { Text("Adjust once") }
-                    if (slot != null) TextButton(onClick = { rules = log.id }) { Text("Progression") }
+                    TextButton(onClick = { why = !why }) { Text(if (why) stringResource(R.string.ui_hide_details) else stringResource(R.string.ui_why_this_weight)) }
+                    TextButton(onClick = { editing = log.id }) { Text(stringResource(R.string.ui_adjust_once)) }
+                    if (slot != null) TextButton(onClick = { rules = log.id }) { Text(stringResource(R.string.ui_progression)) }
                 }
             }
         }
@@ -88,12 +90,12 @@ internal fun NextLoads(model: Model, dispatch: (Msg) -> Unit) {
             val step = stepFor(log.equipment, unit)
             WorkoutSheet("Adjust next weight", { editing = null }) {
                 Text("${log.name} · ${unit.label}", fontWeight = FontWeight.Bold)
-                Text("Your rules and today’s sets stay the same.")
+                Text(stringResource(R.string.ui_your_rules_and_today_s_sets_stay_the_same))
                 Stepper(weight, { weight = it }, step, "next weight", min = maxOf(step, emptyWeightFor(log.equipment, model.settings)),
                     max = MAX_WEIGHT, large = true)
                 if (isPlateLoaded(log.equipment)) Text(platesText(weight, log.equipment, model.settings))
                 PrimaryButton("Use ${fmt(weight, unit)}") { editing = null; select(weight) }
-                SecondaryButton("Cancel") { editing = null }
+                SecondaryButton(stringResource(R.string.ui_cancel)) { editing = null }
             }
         }
     }

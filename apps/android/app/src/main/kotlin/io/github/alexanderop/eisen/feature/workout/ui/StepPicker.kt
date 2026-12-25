@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -76,7 +78,7 @@ internal fun StepPicker(
     }
     WorkoutSheet(if (state.liveTraining == null) "Add steps" else "Add next", close) {
         OutlinedTextField(query, { query = it.take(80) }, Modifier.fillMaxWidth(),
-            label = { Text("Search workouts and activities") }, singleLine = true)
+            label = { Text(stringResource(R.string.ui_search_workouts_and_activities)) }, singleLine = true)
         val categories = listOf("All", "Recent", "Saved", "Strength", "Cardio", "WODs", "Timers", "Recovery")
         ChipRow(contentPadding = PaddingValues(0.dp), selected = categories.indexOf(category)) {
             items(categories.size) { i ->
@@ -85,25 +87,25 @@ internal fun StepPicker(
             }
         }
         if (steps.isNotEmpty()) {
-            Text("Selected · " + steps.joinToString(" → ", limit = 5) { it.sport }, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_selected_alt) + steps.joinToString(" → ", limit = 5) { it.sport }, style = MaterialTheme.typography.bodyMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { add(steps) }, enabled = left >= 0 && validBlocks(steps), modifier = Modifier.weight(1f)) {
                     Text("Add ${counted(steps.size, "step")}")
                 }
-                ActionIcon(Icons.Undo, "Undo last selection", onClick = { selected = selected.dropLast(1) })
+                ActionIcon(Icons.Undo, stringResource(R.string.ui_undo_last_selection), onClick = { selected = selected.dropLast(1) })
             }
-            if (left < 0) Text("This exceeds the 24-hour session limit.", color = EisenColors.Warn)
+            if (left < 0) Text(stringResource(R.string.ui_this_exceeds_the_24_hour_session_limit), color = EisenColors.Warn)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(onClick = { creating = true }, enabled = left >= 60) { Text("Create workout") }
+            FilledTonalButton(onClick = { creating = true }, enabled = left >= 60) { Text(stringResource(R.string.ui_create_workout)) }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = close) { Text("Cancel") }
+            TextButton(onClick = close) { Text(stringResource(R.string.ui_cancel)) }
         }
         if (results.isEmpty() && custom != null) {
             OutlinedButton(onClick = { add(steps + ActivityBlock(custom, minOf(15, left / 60), mode = TrainingMode.COUNTDOWN)) }) {
                 Text("Add activity · $custom")
             }
-        } else if (results.isEmpty()) Text("No matches. Try another name or create a workout.", color = EisenColors.MutedForeground)
+        } else if (results.isEmpty()) Text(stringResource(R.string.ui_no_matches_try_another_name_or_create_a_workout), color = EisenColors.MutedForeground)
         key(category, query) {
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 350.dp)) {
                 itemsIndexed(results) { _, (index, item) ->
@@ -138,33 +140,33 @@ private fun CircuitEditor(room: Int, close: () -> Unit, add: (ActivityBlock) -> 
     var reviewed by rememberSaveable { mutableStateOf(false) }
     val parsed = remember(text) { describeCircuit(text) }
     WorkoutSheet("Create workout", close) {
-        Text("Describe a circuit", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ui_describe_a_circuit), style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(text, { text = it.take(600); reviewed = false }, Modifier.fillMaxWidth(),
-            minLines = 2, label = { Text("Rounds or AMRAP") })
+            minLines = 2, label = { Text(stringResource(R.string.ui_rounds_or_amrap)) })
         if (text.isBlank() || parsed == null) {
-            if (text.isNotBlank()) Text("Include a count for each exercise, or try an example.", color = EisenColors.Warn)
+            if (text.isNotBlank()) Text(stringResource(R.string.ui_include_a_count_for_each_exercise_or_try_an_example), color = EisenColors.Warn)
             listOf("3 rounds of 10 push-ups, 15 squats", "Like Venus, 3 rounds, replace sit-ups with lunges",
                 "12 min AMRAP: 5 pull-ups, 10 squats").forEach { example ->
                 OutlinedButton(onClick = { text = example; reviewed = false }) { Text(example) }
             }
         }
         if (parsed != null && !reviewed) {
-            Button(onClick = { minutes = parsed.seconds / 60; reviewed = true }) { Text("Generate draft") }
+            Button(onClick = { minutes = parsed.seconds / 60; reviewed = true }) { Text(stringResource(R.string.ui_generate_draft)) }
         }
         if (parsed != null && reviewed) {
-            OutlinedTextField(name, { name = it.take(MAX_ACTIVITY_NAME) }, Modifier.fillMaxWidth(), label = { Text("Workout name") }, singleLine = true)
+            OutlinedTextField(name, { name = it.take(MAX_ACTIVITY_NAME) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ui_workout_name)) }, singleLine = true)
             Text(parsed.summary(), style = MaterialTheme.typography.titleMedium)
             parsed.lines.forEach { Text(it) }
             if (parsed.format == "For Time") {
-                Text("Time cap")
+                Text(stringResource(R.string.ui_time_cap))
                 IntStepper(minutes, { minutes = it }, "Time cap in minutes", min = 1, max = 60, format = { "$it min" })
             }
             val result = guidedBlock(name, parsed.copy(seconds = minutes * 60, work = minutes * 60))
-            if (result.durationSeconds > room) Text("This exceeds the time left in your session.", color = EisenColors.Warn)
+            if (result.durationSeconds > room) Text(stringResource(R.string.ui_this_exceeds_the_time_left_in_your_session), color = EisenColors.Warn)
             Button(onClick = { add(result) }, enabled = result.durationSeconds <= room && validActivityName(name.trim()),
-                modifier = Modifier.fillMaxWidth()) { Text("Add to session") }
+                modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_to_session)) }
         }
-        TextButton(onClick = close) { Text("Cancel") }
+        TextButton(onClick = close) { Text(stringResource(R.string.ui_cancel)) }
     }
 }
 
@@ -187,9 +189,9 @@ internal fun CardioIntervals(model: Model, room: Int, existing: ActivityBlock?, 
                 FilterChip(sport == label, onClick = { sport = label }, label = { Text(label) })
             }
         }
-        Text("Session length", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ui_session_length), style = MaterialTheme.typography.titleMedium)
         IntStepper(total, { total = it }, "Session minutes", min = 1, max = 1440, format = { "$it min" })
-        Text("Warm-up", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ui_warm_up), style = MaterialTheme.typography.titleMedium)
         IntStepper(warm, { warm = it }, "Warm-up minutes", min = 0, max = 1440, format = { "$it min" })
         HorizontalDivider()
         Text("Intervals · ${activityDuration(middle)}", style = MaterialTheme.typography.titleMedium)
@@ -208,12 +210,12 @@ internal fun CardioIntervals(model: Model, room: Int, existing: ActivityBlock?, 
         if (left < 0) Text("Allow at least ${activityDuration(warm * 60 + middle)} or shorten a step.", color = EisenColors.Warn)
         else {
             Text("Cooldown · ${activityDuration(left)}", style = MaterialTheme.typography.titleLarge, color = EisenColors.Rest)
-            Text("Switches automatically. No rest after the final effort.", color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.ui_switches_automatically_no_rest_after_the_final_effort), color = EisenColors.MutedForeground)
         }
-        if (total * 60 > room) Text("This exceeds the 24-hour session limit.", color = EisenColors.Warn)
+        if (total * 60 > room) Text(stringResource(R.string.ui_this_exceeds_the_24_hour_session_limit), color = EisenColors.Warn)
         Button(onClick = { add(guidedBlock(sport, guide)) }, enabled = guide.valid() && total * 60 <= room,
-            modifier = Modifier.fillMaxWidth()) { Text(if (existing == null) "Add intervals" else "Apply intervals") }
-        TextButton(onClick = close) { Text("Cancel") }
+            modifier = Modifier.fillMaxWidth()) { Text(if (existing == null) stringResource(R.string.ui_add_intervals) else stringResource(R.string.ui_apply_intervals)) }
+        TextButton(onClick = close) { Text(stringResource(R.string.ui_cancel)) }
     }
 }
 
@@ -226,8 +228,8 @@ internal fun GuidedStepEditor(block: ActivityBlock, room: Int, apply: (ActivityB
     var seconds by rememberSaveable { mutableIntStateOf(guide.work) }
     if (guide.lines.isNotEmpty()) {
         OutlinedTextField(lines, { lines = it.take(10000) }, Modifier.fillMaxWidth(),
-            label = { Text(if (guide.format == "Strength") "Exercises and targets" else "Movements") },
-            supportingText = { Text("One per line · Changes apply only to this session") })
+            label = { Text(if (guide.format == "Strength") stringResource(R.string.ui_exercises_and_targets) else stringResource(R.string.ui_movements)) },
+            supportingText = { Text(stringResource(R.string.ui_one_per_line_changes_apply_only_to_this_session)) })
     }
     if (guide.countRounds && guide.work > 0) {
         if (guide.format == "For Time" && guide.scheme.isEmpty() && guide.lines.isNotEmpty()) {
@@ -242,9 +244,9 @@ internal fun GuidedStepEditor(block: ActivityBlock, room: Int, apply: (ActivityB
         work = seconds, seconds = if (guide.countRounds && seconds > 0) seconds else guide.seconds)
     if (edited != guide) {
         val valid = edited.valid() && edited.seconds <= room && (guide.lines.isEmpty() || edited.lines.isNotEmpty())
-        if (!valid) Text("Check the session length and movement list.", color = EisenColors.Warn)
+        if (!valid) Text(stringResource(R.string.ui_check_the_session_length_and_movement_list), color = EisenColors.Warn)
         Button(onClick = { apply(guidedBlock(block.sport, edited)) }, enabled = valid, modifier = Modifier.fillMaxWidth()) {
-            Text("Apply changes")
+            Text(stringResource(R.string.ui_apply_changes))
         }
     }
 }

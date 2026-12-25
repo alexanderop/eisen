@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Box
@@ -227,7 +229,7 @@ internal fun HomeScreen(
                                         key.isEmpty() -> EmptyTodaySlot()
                                         editing != null -> {
                                             val summary = when {
-                                                !visible(key) -> "Hidden today"
+                                                !visible(key) -> stringResource(R.string.ui_hidden_today)
                                                 section != null -> sectionTile(model, view, section, rememberClockFormat()).let {
                                                     if (section == TodaySection.FOOD) "${it.value} ${it.hint}" else "${it.value} · ${it.hint}"
                                                 }
@@ -260,7 +262,7 @@ internal fun HomeScreen(
         if (layout != null && add != null) item {
             TextButton(onClick = add, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
                 Icon(Icons.Plus, null)
-                Text(if (rows.isEmpty()) "Add your first card" else "Add a card")
+                Text(if (rows.isEmpty()) stringResource(R.string.ui_add_your_first_card) else stringResource(R.string.ui_add_a_card))
             }
         }
     }
@@ -317,28 +319,28 @@ private fun HomeSection(
         TodaySection.START -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val action = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             Button(onClick = { dispatch(Msg.Routines.Begin()) }, modifier = action) {
-                Text("Build my own workout")
+                Text(stringResource(R.string.ui_build_my_own_workout))
             }
-            Text("Choose exercises, sets and weights. Save for later or start now.", color = EisenColors.MutedForeground,
+            Text(stringResource(R.string.ui_choose_exercises_sets_and_weights_save_for_later_or_start_now), color = EisenColors.MutedForeground,
                 style = MaterialTheme.typography.bodyMedium)
             FilledTonalButton(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, modifier = action) {
                 LeadingIcon(Icons.Play)
-                Text("Start empty workout")
+                Text(stringResource(R.string.ui_start_empty_workout))
             }
-            Text("Pick your first exercise to start the clock.", color = EisenColors.MutedForeground,
+            Text(stringResource(R.string.ui_pick_your_first_exercise_to_start_the_clock), color = EisenColors.MutedForeground,
                 style = MaterialTheme.typography.bodyMedium)
             val samples = io.github.alexanderop.eisen.feature.workout.defaultRoutines().filter { it in model.state.routines }
             if (samples.isNotEmpty()) {
                 var choosing by rememberSaveable { mutableStateOf(false) }
                 TextButton(onClick = { choosing = !choosing }, modifier = action) {
-                    Text(if (choosing) "Hide sample workouts" else "Try a sample workout")
+                    Text(if (choosing) stringResource(R.string.ui_hide_sample_workouts) else stringResource(R.string.ui_try_a_sample_workout))
                 }
                 if (choosing) samples.forEach { sample ->
                     Text(sample.name, style = MaterialTheme.typography.titleMedium)
                     Text(sample.slots.mapNotNull { findExercise(model, it.exerciseId)?.name }.joinToString(" · "))
                     FilledTonalButton(onClick = {
                         dispatch(Msg.App.LaunchWorkout(sample.id, restored = false, fromHistory = false))
-                    }, modifier = action) { Text("Start ${sample.name}") }
+                    }, modifier = action) { Text(stringResource(R.string.ui_start_1_s, sample.name)) }
                 }
             }
         }
@@ -364,7 +366,7 @@ private fun HomeSection(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Food, null)
                 Text("Protein · ${todayProtein(model).label}", Modifier.weight(1f), color = EisenColors.MutedForeground)
-                TextButton(onClick = { dispatch(Msg.Food.OpenAdd) }) { Text("Log food") }
+                TextButton(onClick = { dispatch(Msg.Food.OpenAdd) }) { Text(stringResource(R.string.ui_log_food)) }
             }
             view.visit?.let { VisitFocus(model, it, false, dispatch) }
         }
@@ -390,7 +392,7 @@ private fun LastActivity(model: Model, dispatch: (Msg) -> Unit) {
     model.state.activitySessions.firstOrNull()?.let { last ->
         EisenCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Eyebrow("Last activity session")
+                Eyebrow(stringResource(R.string.ui_last_activity_session))
                 Text(last.routine.name, style = MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     last.routine.blocks.map { it.sport }.distinctBy { it.lowercase() }.forEach { sport ->
@@ -401,7 +403,7 @@ private fun LastActivity(model: Model, dispatch: (Msg) -> Unit) {
                     }
                 }
                 FilledTonalButton(onClick = { dispatch(Msg.Activities.Repeat(last.id)) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Repeat · ${last.routine.minutes} min")
+                    Text(stringResource(R.string.ui_repeat_1_s_min, last.routine.minutes))
                 }
             }
         }
@@ -417,7 +419,7 @@ internal fun ShareButton(workout: Workout, history: List<Workout>) {
         shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
     ) {
-        Text("Share workout", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(stringResource(R.string.ui_share_workout), fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
     if (sharing) ShareWorkoutSheet(workout, history, onDismiss = { sharing = false })
 }
@@ -435,7 +437,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
         Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val inset = Modifier
             val onTint = EisenColors.MutedForeground
-            if (active == null) Eyebrow("Next up", inset, color = onTint)
+            if (active == null) Eyebrow(stringResource(R.string.ui_next_up), inset, color = onTint)
             else {
                 val sets = active.exercises.flatMap { it.sets }
                 val done = sets.count { it != null }
@@ -467,7 +469,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                     ?: active.exercises.firstOrNull { null in it.sets }
                 current?.let { log ->
                     val set = log.sets.indexOfFirst { it == null }
-                    val note = if (set < 0) "Complete" else "Set ${set + 1} of ${log.sets.size}"
+                    val note = if (set < 0) stringResource(R.string.ui_complete) else stringResource(R.string.ui_set_1_s_of_2_s, set + 1, log.sets.size)
                     Text("${log.name} · $note", color = EisenColors.MutedForeground)
                 }
             }
@@ -487,25 +489,26 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                 )
             }
             if (active == null && model.state.history.isEmpty() && next in io.github.alexanderop.eisen.feature.workout.defaultRoutines()) {
-                Text("Sample routine · Choose your own weights", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.ui_sample_routine_choose_your_own_weights), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             }
             if (rows.isEmpty()) {
                 TextButton(onClick = {
                     dispatch(Msg.Nav.ShowTrain())
                     dispatch(Msg.Nav.OpenRoutine(next.id))
-                }) { LeadingIcon(Icons.AddExercise); Text("Add exercise") }
+                }) { LeadingIcon(Icons.AddExercise); Text(stringResource(R.string.ui_add_exercise)) }
                 Text(
-                    "Add exercises to this routine in Train.",
+                    stringResource(R.string.ui_add_exercises_to_this_routine_in_train),
                     modifier = inset.padding(vertical = 12.dp),
                     color = EisenColors.MutedForeground,
                 )
             } else {
-                val preview = if (expanded) "Hide exercises" else "View exercises"
+                val expansion = stringResource(if (expanded) R.string.ui_expanded else R.string.ui_collapsed)
+                val preview = if (expanded) stringResource(R.string.ui_hide_exercises) else stringResource(R.string.ui_view_exercises)
                 if (active == null) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f).clickable(role = Role.Button) { expanded = !expanded }
-                            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }.heightIn(min = 48.dp)) {
+                            .semantics { stateDescription = expansion }.heightIn(min = 48.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(next.name, Modifier.weight(1f, fill = false),
                                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -525,12 +528,12 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                     it.reps != null && findExercise(model, it.exerciseId)?.equipment != io.github.alexanderop.eisen.core.Equipment.BODYWEIGHT
                 }) {
                     Text(when {
-                        next.lightNext -> "Lighter workout planned. Your normal weights resume afterwards."
-                        returning -> "Back after two weeks or more? Try fewer sets with lighter weights."
-                        else -> "For a lighter day, halve the sets and reduce the weight on targeted lifts."
+                        next.lightNext -> stringResource(R.string.ui_lighter_workout_planned_your_normal_weights_resume_afterwards)
+                        returning -> stringResource(R.string.ui_back_after_two_weeks_or_more_try_fewer_sets_with_lighter_weights)
+                        else -> stringResource(R.string.ui_for_a_lighter_day_halve_the_sets_and_reduce_the_weight_on_targete)
                     }, color = onTint, style = MaterialTheme.typography.bodyMedium)
                     TextButton(onClick = { dispatch(Msg.Settings.LightRoutine(next.id, !next.lightNext)) }) {
-                        Text(if (next.lightNext) "Restore normal workout" else "Make next workout lighter")
+                        Text(if (next.lightNext) stringResource(R.string.ui_restore_normal_workout) else stringResource(R.string.ui_make_next_workout_lighter))
                     }
                 }
                 if (expanded) Column(inset.padding(top = 4.dp)) {
@@ -566,7 +569,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
             if (active != null) {
                 Button(onClick = { dispatch(Msg.Nav.OpenWorkout) }, modifier = button, shape = MaterialTheme.shapes.medium) {
                     LeadingIcon(Icons.Resume)
-                    Text("Resume workout", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.ui_resume_workout), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 // The same question and Undo as the workout screen's menu, see WorkoutSessionHost.
                 TextButton(
@@ -575,7 +578,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                     colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Destructive),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
-                    Text("Discard workout", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.ui_discard_workout), style = MaterialTheme.typography.labelLarge)
                 }
             } else if (largeText() || rows.isEmpty()) {
                 StartWorkout(dispatch, button, rows.isNotEmpty())
@@ -589,6 +592,6 @@ private fun StartWorkout(dispatch: (Msg) -> Unit, modifier: Modifier, enabled: B
     Button(onClick = { dispatch(Msg.Workout(WorkoutEvent.Start)) }, enabled = enabled,
         modifier = modifier.heightIn(min = 48.dp), shapes = pressShapes(14.dp)) {
         LeadingIcon(Icons.Play)
-        Text("Start workout", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.ui_start_workout), fontWeight = FontWeight.Bold)
     }
 }

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.awards.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -107,7 +109,7 @@ fun SavedAwardsReveal(model: Model) {
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (shown.isNotEmpty()) {
-            Text("You earned", Modifier.fillMaxWidth(), color = EisenColors.MutedForeground, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.ui_you_earned), Modifier.fillMaxWidth(), color = EisenColors.MutedForeground, textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
                 shown.forEachIndexed { index, medal ->
                     val angle = flips[index].value

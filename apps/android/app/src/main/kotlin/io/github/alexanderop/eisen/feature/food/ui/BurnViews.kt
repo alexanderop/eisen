@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -183,7 +185,7 @@ private fun BurnLearningView(learning: BurnLearning, start: Pair<Int, Double>, u
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Ring(learning.fraction, "${learning.days}/${learning.needed}", "${learning.days} of ${counted(learning.needed, "day")}")
             Column(Modifier.weight(1f)) {
-                Text("Learning", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.ui_learning), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Text(learning.left, color = EisenColors.Foreground, fontSize = 15.sp, lineHeight = 22.sp)
             }
         }
@@ -282,7 +284,7 @@ internal fun BurnExplainer(start: Pair<Int, Double>, unit: WeightUnit) {
             "No watch guess. Eisen works it out from what you ate and what your weight did. If you eat 2,400 a day and your weight stays flat, you burn about 2,400.",
             color = EisenColors.Foreground, fontSize = 15.sp, lineHeight = 22.sp,
         )
-        Eyebrow("Try it")
+        Eyebrow(stringResource(R.string.ui_try_it))
         SliderRow("Eaten a day, on average", "${kcalText(shown.intake)} kcal") {
             Slider(
                 value = shown.intake.toFloat(),
@@ -307,19 +309,19 @@ internal fun BurnExplainer(start: Pair<Int, Double>, unit: WeightUnit) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(EisenColors.Muted).padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
-            Text("You burn", color = EisenColors.MutedForeground, fontSize = 13.sp)
+            Text(stringResource(R.string.ui_you_burn), color = EisenColors.MutedForeground, fontSize = 13.sp)
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(kcalText(shown.kcal), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                 Text("kcal a day", Modifier.padding(bottom = 6.dp), color = EisenColors.MutedForeground)
             }
             Text(shown.sentence, color = EisenColors.Foreground, fontSize = 14.sp, lineHeight = 20.sp)
         }
-        Eyebrow("Three steps")
+        Eyebrow(stringResource(R.string.ui_three_steps))
         Step(1, "Average what you ate", "Last 21 days, up to yesterday. Days with nothing logged are skipped, not counted as zero.")
         Step(2, "Smooth out your weight", "Water and salt make the scale jump. The trend line above ignores the jumps.")
         Step(3, "Turn kilos into calories", "1 kg of body weight is about 7,700 kcal. Losing weight means your body paid the difference; gaining means you stored the extra.")
         Column(Modifier.semantics(mergeDescendants = true) {}) {
-            Text("Make it more accurate", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.ui_make_it_more_accurate), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.semantics { heading() })
             Text(
                 "Log whole days or nothing. A half-logged day makes your burn look too low. Weigh in most mornings, before breakfast.",
                 color = EisenColors.MutedForeground, fontSize = 14.sp, lineHeight = 20.sp,
@@ -374,7 +376,7 @@ internal fun CheckInBody(view: CheckInView, start: Pair<Int, Double>, unit: Weig
     }
     if (view.why.isNotEmpty()) {
         Column {
-            Text("Why it changed", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(bottom = 4.dp))
+            Text(stringResource(R.string.ui_why_it_changed), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(bottom = 4.dp))
             for (row in view.why) {
                 HorizontalDivider(color = EisenColors.Border)
                 Row(

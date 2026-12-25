@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.timer.boxing.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,7 +96,7 @@ private fun shownMove(move: BoxingMove, style: BoxingStyle): String = if (style 
 internal fun OwnCombos(plan: BoxingPlan, onPlay: (String) -> Unit, onEdit: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (plan.own.isEmpty()) {
-            Text("Put your own combinations together. They get their own theme.", fontSize = 14.sp, color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.ui_put_your_own_combinations_together_they_get_their_own_theme), fontSize = 14.sp, color = EisenColors.MutedForeground)
         }
         for (own in plan.own) {
             val combo = ownCombo(own)
@@ -135,7 +137,7 @@ internal fun OwnCombos(plan: BoxingPlan, onPlay: (String) -> Unit, onEdit: (Stri
         ) {
             Icon(PlusIcon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(if (full) "12 is the most" else "New combination", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(if (full) "12 is the most" else stringResource(R.string.ui_new_combination), fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
     }
 }
@@ -176,9 +178,9 @@ internal fun ComboBuilder(
                     fontWeight = FontWeight.ExtraBold,
                 )
                 TextButton(onClick = { set(emptyList()) }, enabled = moves.isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Clear", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.ui_clear), fontWeight = FontWeight.Bold)
                 }
-                ActionIcon(Icons.Close, "Close", onClick = onClose)
+                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = onClose)
             }
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -254,7 +256,7 @@ internal fun ComboBuilder(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (move in BOXING_MOVES.drop(10)) MoveKey(move.name, null, !full, 52.dp, 16) { add(move) }
                 }
-                Text("Your own combinations are said piece by piece.", fontSize = 13.sp, color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_your_own_combinations_are_said_piece_by_piece), fontSize = 13.sp, color = EisenColors.MutedForeground)
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 12.dp),
@@ -267,7 +269,7 @@ internal fun ComboBuilder(
                         shape = RoundedCornerShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Destructive),
-                    ) { Text("Delete", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                    ) { Text(stringResource(R.string.ui_delete), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
                 }
                 FilledTonalButton(
                     onClick = { onListen(moves) },
@@ -279,14 +281,14 @@ internal fun ComboBuilder(
                 ) {
                     Icon(Icons.Play, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Listen", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.ui_listen), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 Button(
                     onClick = { onSave(moves) },
                     enabled = moves.size >= MIN_OWN_MOVES,
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     shape = RoundedCornerShape(16.dp),
-                ) { Text("Save", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+                ) { Text(stringResource(R.string.ui_save), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
             }
         }
     }

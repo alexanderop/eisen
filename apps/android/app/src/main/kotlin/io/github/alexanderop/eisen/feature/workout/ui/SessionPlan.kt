@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,8 +27,8 @@ internal fun SessionVoice(model: Model, dispatch: (Msg) -> Unit, preview: Boolea
     val enabled = sessionVoice(model)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(selected = enabled, onClick = { dispatch(Msg.Live.Voice(!enabled)) },
-            label = { Text(if (enabled) "Voice on" else "Voice off") })
-        if (preview) TextButton(onClick = { dispatch(Msg.Timer.PlaySample) }) { Text("Preview cue") }
+            label = { Text(if (enabled) stringResource(R.string.ui_voice_on) else stringResource(R.string.ui_voice_off)) })
+        if (preview) TextButton(onClick = { dispatch(Msg.Timer.PlaySample) }) { Text(stringResource(R.string.ui_preview_cue)) }
     }
 }
 
@@ -81,10 +83,10 @@ internal fun SessionTimerSheet(
             TimeField("Minutes", minutes, 1, MAX_ACTIVITY_MINUTES) { minutes = it }
         } else {
             if (boxing) FilterChip(selected = coach, onClick = { coach = !coach },
-                label = { Text(if (coach) "Boxing calls on" else "Boxing calls off") })
+                label = { Text(if (coach) stringResource(R.string.ui_boxing_calls_on) else stringResource(R.string.ui_boxing_calls_off)) })
             Text("$rounds × ${holdText(timer.roundSeconds)} including 10s to get ready each round. No rest after the final interval.",
                 style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
-            TextButton(onClick = { adjusting = !adjusting }) { Text(if (adjusting) "Show presets" else "Adjust intervals") }
+            TextButton(onClick = { adjusting = !adjusting }) { Text(if (adjusting) stringResource(R.string.ui_show_presets) else stringResource(R.string.ui_adjust_intervals)) }
             if (adjusting) {
                 TimeField("Rounds", rounds, 1, 6) { rounds = it }
                 TimeField("Intervals per round", intervals, 1, 60) { intervals = it }

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import java.time.LocalDate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
@@ -39,9 +41,9 @@ internal fun PlannerCard(model: Model, dispatch: (Msg) -> Unit, includeWeek: Boo
                 WeekSummary(model, Modifier.fillMaxWidth().clickable { dispatch(Msg.Nav.OpenTrainingLog) })
                 val workouts = stats.first()
                 val remaining = workouts.target - workouts.done
-                Text(if (remaining <= 0) "Weekly goal reached" else "${counted(remaining.toInt(), "workout")} left this week",
+                Text(if (remaining <= 0) stringResource(R.string.ui_weekly_goal_reached) else "${counted(remaining.toInt(), "workout")} left this week",
                     style = MaterialTheme.typography.titleMedium)
-            } else Eyebrow("This week · Mon–Sun")
+            } else Eyebrow(stringResource(R.string.ui_this_week_mon_sun))
             for (stat in if (includeWeek) stats.drop(1) else stats) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stat.label, style = MaterialTheme.typography.titleMedium)
@@ -50,8 +52,8 @@ internal fun PlannerCard(model: Model, dispatch: (Msg) -> Unit, includeWeek: Boo
                 ProgressTrack(stat.done.toFloat() / stat.target)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = { planner = true }) { Text("Week planner") }
-                TextButton(onClick = { goals = true }) { Text("Weekly goals") }
+                FilledTonalButton(onClick = { planner = true }) { Text(stringResource(R.string.ui_week_planner)) }
+                TextButton(onClick = { goals = true }) { Text(stringResource(R.string.ui_weekly_goals)) }
             }
         }
     }
@@ -116,18 +118,18 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                     { overview(); close?.invoke() }, { session = SessionEdit(visit.occurrence.entry.day, visit.occurrence.entry.target, visit) }, ::overview)
                 else -> {
                     // A page of Train has a Back action of its own. The sheets over Today close at the end.
-                    if (back != null) DetailHeader("Week planner", back)
+                    if (back != null) DetailHeader(stringResource(R.string.ui_week_planner), back)
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                        if (back == null) Text("Week planner", style = MaterialTheme.typography.headlineSmall)
-                        if (close != null) ActionIcon(Icons.Close, "Close planner", onClick = close)
-                        if (week >= 0) TextButton(onClick = { building = true }) { Text("New plan") }
+                        if (back == null) Text(stringResource(R.string.ui_week_planner), style = MaterialTheme.typography.headlineSmall)
+                        if (close != null) ActionIcon(Icons.Close, stringResource(R.string.ui_close_planner), onClick = close)
+                        if (week >= 0) TextButton(onClick = { building = true }) { Text(stringResource(R.string.ui_new_plan)) }
                     }
                     PeriodNavigation("week", weekLabel(LocalDate.ofEpochDay(days.first().day), week), true, { week += it })
-                    if (week != 0) TextButton(onClick = { week = 0 }) { Text("This week") }
+                    if (week != 0) TextButton(onClick = { week = 0 }) { Text(stringResource(R.string.ui_this_week)) }
                     if (lastEdit != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(lastEdit.label, Modifier.weight(1f), color = EisenColors.Primary)
-                            TextButton(onClick = { dispatch(Msg.Planning.Undo) }) { Text("Undo") }
+                            TextButton(onClick = { dispatch(Msg.Planning.Undo) }) { Text(stringResource(R.string.ui_undo)) }
                         }
                     }
                     val visits = days.flatMap { it.visits }
@@ -157,7 +159,7 @@ internal fun Planner(model: Model, dispatch: (Msg) -> Unit, close: (() -> Unit)?
                             if (date.day >= today) {
                                 TextButton(onClick = { adding = date.day }, modifier = Modifier.semantics {
                                     contentDescription = "Plan ${date.label}"
-                                }) { Text(if (current) "Plan today" else "Add") }
+                                }) { Text(if (current) stringResource(R.string.ui_plan_today) else stringResource(R.string.ui_add)) }
                             }
                         }
                         date.visits.forEach { planned ->
@@ -193,14 +195,14 @@ private fun Schedule(day: PlanDay, today: Long, options: List<PlanOption>, dispa
     var selected by rememberSaveable(stateSaver = TargetSaver) { mutableStateOf<PlanTarget?>(null) }
     DetailHeader(day.label, back)
     if (day.day < today) {
-        Text("This date has passed. Go back and choose a new day.", color = EisenColors.Warn)
+        Text(stringResource(R.string.ui_this_date_has_passed_go_back_and_choose_a_new_day), color = EisenColors.Warn)
         return
     }
     val cardio = selected?.cardio
-    if (day.rest) Text("Adding a workout replaces this rest day.", color = EisenColors.Warn)
+    if (day.rest) Text(stringResource(R.string.ui_adding_a_workout_replaces_this_rest_day), color = EisenColors.Warn)
     FilterChip(cardio != null, {
         selected = if (cardio == null) PlanTarget(DRAFT_KEY, false, cardio = CardioPlan()) else null
-    }, label = { Text("Cardio · Choose on the day") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
+    }, label = { Text(stringResource(R.string.ui_cardio_choose_on_the_day)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
     if (cardio != null) CardioSettings(cardio) {
         selected = selected?.copy(cardio = it.copy(chosen = it.choices.singleOrNull()))
     }
@@ -211,7 +213,7 @@ private fun Schedule(day: PlanDay, today: Long, options: List<PlanOption>, dispa
         )
     }
     selected?.takeIf { it.cardio == null }?.let { target ->
-        TextButton(onClick = { adjust(target) }) { Text("Adjust as a one-off") }
+        TextButton(onClick = { adjust(target) }) { Text(stringResource(R.string.ui_adjust_as_a_one_off)) }
     }
     if (selected == null) {
         more()
@@ -225,7 +227,7 @@ private fun Schedule(day: PlanDay, today: Long, options: List<PlanOption>, dispa
             back()
         },
         modifier = Modifier.fillMaxWidth(),
-    ) { Text("Add to plan") }
+    ) { Text(stringResource(R.string.ui_add_to_plan)) }
 }
 
 @Composable
@@ -262,32 +264,32 @@ private fun EditVisit(
         CardioSettings(target.cardio ?: return) { settings ->
             draft = target.copy(cardio = settings.copy(chosen = settings.choices.singleOrNull() ?: settings.chosen?.takeIf { it in settings.options }))
         }
-        Button(onClick = { change(entry.copy(target = target)) }) { Text("Save this session") }
-        TextButton(onClick = { configuring = false }) { Text("Cancel") }
+        Button(onClick = { change(entry.copy(target = target)) }) { Text(stringResource(R.string.ui_save_this_session)) }
+        TextButton(onClick = { configuring = false }) { Text(stringResource(R.string.ui_cancel)) }
         return
     }
     if (visit.done) {
-        Text("Completed", color = EisenColors.Primary)
+        Text(stringResource(R.string.ui_completed), color = EisenColors.Primary)
     } else {
         if (entry.target.cardio != null && !entry.skipped && entry.day >= today) {
             CardioChoice(occurrence, dispatch, back)
-            TextButton(onClick = { configuring = true }) { Text("Edit cardio options") }
+            TextButton(onClick = { configuring = true }) { Text(stringResource(R.string.ui_edit_cardio_options)) }
         }
         if (entry.day == today && !entry.skipped && visit.option != null && canLift &&
             (entry.target.cardio == null || entry.target.cardio.chosen != null)) {
             Button(onClick = { close(); dispatch(Msg.Planning.Start(occurrence)) }) {
                 if (entry.target.strength) LeadingIcon(Icons.Play)
-                Text(if (entry.target.strength) "Start planned workout" else "Open planned session")
+                Text(if (entry.target.strength) stringResource(R.string.ui_start_planned_workout) else stringResource(R.string.ui_open_planned_session))
             }
         }
         if (visit.option != null && entry.target.cardio == null && !entry.skipped && entry.day >= today) {
-            FilledTonalButton(onClick = adjust) { Text("Adjust this session") }
+            FilledTonalButton(onClick = adjust) { Text(stringResource(R.string.ui_adjust_this_session)) }
         }
         VisitTime(entry.minute) { change(entry.copy(minute = it)) }
         FilledTonalButton(onClick = { change(entry.copy(skipped = !entry.skipped)) }) {
-            Text(if (entry.skipped) "Restore visit" else "Skip this visit")
+            Text(if (entry.skipped) stringResource(R.string.ui_restore_visit) else stringResource(R.string.ui_skip_this_visit))
         }
-        Text("Changes affect this date only.", color = EisenColors.MutedForeground)
+        Text(stringResource(R.string.ui_changes_affect_this_date_only), color = EisenColors.MutedForeground)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Move workout", "Change workout").forEach { label ->
                 FilterChip(action == label, { action = if (action == label) "" else label }, label = { Text(label) })
@@ -295,8 +297,8 @@ private fun EditVisit(
         }
         if (action == "Move workout") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { moveWeek(-1) }, enabled = days.first().day > today) { Text("Earlier week") }
-                TextButton(onClick = { moveWeek(1) }) { Text("Later week") }
+                TextButton(onClick = { moveWeek(-1) }, enabled = days.first().day > today) { Text(stringResource(R.string.ui_earlier_week)) }
+                TextButton(onClick = { moveWeek(1) }) { Text(stringResource(R.string.ui_later_week)) }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 days.filter { it.day >= today && it.day != entry.day }.forEach { day ->
@@ -312,7 +314,7 @@ private fun EditVisit(
         } else if (action == "Change workout") {
             FilledTonalButton(onClick = {
                 change(entry.copy(target = PlanTarget(DRAFT_KEY, false, cardio = CardioPlan()), skipped = false))
-            }) { Text("Any cardio") }
+            }) { Text(stringResource(R.string.ui_any_cardio)) }
             options.filter { it.target.key != entry.target.key || it.target.strength != entry.target.strength }.forEach { option ->
                 FilledTonalButton(onClick = { change(entry.copy(target = option.target.snapshot(model), skipped = false)) }) {
                     Text("Use ${option.title} · ${option.detail}")

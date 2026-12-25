@@ -20,6 +20,27 @@ class SettingsScreenTest {
     @get:Rule val app = EisenApp()
     private val screen get() = app.screen
 
+    @Test @Config(qualifiers = "fr-rFR") fun `language can override Android and return to the system preference`() {
+        val manager = screen.activity.getSystemService(android.app.LocaleManager::class.java)
+        screen.tap("Settings")
+        screen.tap("Language")
+        screen.has("System default", "Deutsch", "English")
+        screen.tap("Deutsch")
+        assertEquals("de", manager.applicationLocales.toLanguageTags())
+        screen.tap("English")
+        assertEquals("en", manager.applicationLocales.toLanguageTags())
+        screen.tap("System default")
+        assertEquals("", manager.applicationLocales.toLanguageTags())
+    }
+
+    @Test @Config(qualifiers = "de-rAT") fun `German device shows German navigation and language settings`() {
+        screen.has("Heute", "Training", "Fortschritt")
+        screen.tap("Einstellungen")
+        screen.has("Einstellungen durchsuchen", "Ziele")
+        screen.tap("Sprache")
+        screen.has("System", "Deutsch", "English")
+    }
+
     @Test fun `the accent is lime until the lifter picks another, and the pick stays after a restart`() {
         screen.tap("Settings")
         screen.find("Accent colour")

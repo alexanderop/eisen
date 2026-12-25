@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.settings.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import io.github.alexanderop.eisen.app.elm.HealthAvailability
@@ -185,7 +187,7 @@ private val CommitIcon = pathIcon("Commit", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
 
 private const val RELEASES_URL = "https://github.com/alexanderop/eisen/releases"
 
-private val UNITS = listOf(WeightUnit.KG to "Kilograms", WeightUnit.LB to "Pounds")
+private val UNITS @Composable get() = listOf(WeightUnit.KG to stringResource(R.string.ui_kilograms), WeightUnit.LB to stringResource(R.string.ui_pounds))
 
 /** Bars come in odd weights (a 33lb women's bar, a 7kg technique bar), so a typed one is kept finer than the plates. */
 private const val BAR_SNAP = 0.5
@@ -252,18 +254,18 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
     val haptics = rememberHaptics()
     var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Editing?>(null) }
     var personalising by rememberSaveable { mutableStateOf(false) }
-    if (personalising) Sheet(Entry.PERSONAL.title, { personalising = false }) { close ->
+    if (personalising) Sheet(stringResource(Entry.PERSONAL.title), { personalising = false }) { close ->
         var name by rememberSaveable { mutableStateOf(model.state.greetingName) }
         var weighIn by rememberSaveable { mutableStateOf(model.state.morningWeighIn) }
         OutlinedTextField(
-            name, { name = it.take(24) }, label = { Text("First name (optional)") },
+            name, { name = it.take(24) }, label = { Text(stringResource(R.string.ui_first_name_optional)) },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
         )
-        SwitchRow(ScaleIcon, "Morning weigh-in", weighIn, { weighIn = !weighIn })
+        SwitchRow(ScaleIcon, stringResource(R.string.ui_morning_weigh_in), weighIn, { weighIn = !weighIn })
         Button(onClick = {
             dispatch(Msg.Home.Preferences(name, weighIn))
             close()
-        }, modifier = Modifier.fillMaxWidth()) { Text("Save preferences") }
+        }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_save_preferences)) }
     }
     var erasing by rememberSaveable { mutableStateOf(false) }
 
@@ -310,127 +312,129 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
         exerciseRow = exerciseRow,
         row = { entry, match, open ->
             when (entry) {
-                Entry.PERSONAL -> SettingRow(entry.title, Icons.Home, description = "Greeting and morning weigh-in", onClick = { personalising = true })
-                Entry.LAYOUT -> SettingRow(entry.title, LayoutIcon, description = "Choose and arrange cards", onClick = { edit(SettingsEditor.LAYOUT) })
-                Entry.GOALS -> SettingRow(entry.title, GoalIcon, description = match ?: "Weekly activity, steps and nutrition", onClick = open)
+                Entry.PERSONAL -> SettingRow(stringResource(entry.title), Icons.Home, description = stringResource(R.string.ui_greeting_and_morning_weigh_in), onClick = { personalising = true })
+                Entry.LAYOUT -> SettingRow(stringResource(entry.title), LayoutIcon, description = stringResource(R.string.ui_choose_and_arrange_cards), onClick = { edit(SettingsEditor.LAYOUT) })
+                Entry.GOALS -> SettingRow(stringResource(entry.title), GoalIcon, description = match ?: stringResource(R.string.ui_weekly_activity_steps_and_nutrition), onClick = open)
                 Entry.WEIGHTS -> SettingRow(
-                    entry.title, WeightIcon,
-                    description = match ?: "${UNITS.first { it.first == settings.unit }.second} · ${fmt(settings.bar, settings.unit)} bar",
+                    stringResource(entry.title), WeightIcon,
+                    description = match ?: stringResource(R.string.ui_1_s_2_s_bar, UNITS.first { it.first == settings.unit }.second, fmt(settings.bar, settings.unit)),
                     onClick = open,
                 )
                 Entry.REST -> SettingRow(
-                    entry.title, TimerIcon,
-                    description = match ?: "${formatClock(settings.restDone)} after a set · ${formatClock(settings.restMissed)} after a miss",
+                    stringResource(entry.title), TimerIcon,
+                    description = match ?: stringResource(R.string.ui_1_s_after_a_set_2_s_after_a_miss, formatClock(settings.restDone), formatClock(settings.restMissed)),
                     onClick = open,
                 )
-                Entry.VOICE -> SettingRow(entry.title, VolumeIcon, description = match ?: "Interval announcements and beeps", onClick = open)
+                Entry.VOICE -> SettingRow(stringResource(entry.title), VolumeIcon, description = match ?: stringResource(R.string.ui_interval_announcements_and_beeps), onClick = open)
+                Entry.LANGUAGE -> SettingRow(stringResource(entry.title), Icons.Settings, value = languageLabel(appLanguage()), onClick = open)
                 Entry.ACCENT -> SettingRow(
-                    entry.title, PaletteIcon, value = settings.accent.label, swatch = Color(settings.accent.color),
+                    stringResource(entry.title), PaletteIcon, value = settings.accent.label, swatch = Color(settings.accent.color),
                     onClick = { editing = Editing.Accent },
                 )
-                Entry.HAPTICS -> SwitchRow(VibrateIcon, entry.title, settings.haptics, ::toggleHaptics)
-                Entry.HEART -> SettingRow(entry.title, HeartIcon, description = model.heart.monitor?.name ?: "Bluetooth strap or watch", onClick = open)
+                Entry.HAPTICS -> SwitchRow(VibrateIcon, stringResource(entry.title), settings.haptics, ::toggleHaptics)
+                Entry.HEART -> SettingRow(stringResource(entry.title), HeartIcon, description = model.heart.monitor?.name ?: stringResource(R.string.ui_bluetooth_strap_or_watch), onClick = open)
                 Entry.HEALTH -> SettingRow(
-                    entry.title, HeartIcon,
+                    stringResource(entry.title), HeartIcon,
                     description = when (model.health.availability) {
-                        HealthAvailability.AVAILABLE -> if (model.health.enabled) "Workout sync on" else "Import or sync workouts"
-                        HealthAvailability.NEEDS_INSTALL -> "Install or update Health Connect"
-                        HealthAvailability.UNAVAILABLE -> "Unavailable on this phone"
+                        HealthAvailability.AVAILABLE -> if (model.health.enabled) stringResource(R.string.ui_workout_sync_on) else stringResource(R.string.ui_import_or_sync_workouts)
+                        HealthAvailability.NEEDS_INSTALL -> stringResource(R.string.ui_install_or_update_health_connect)
+                        HealthAvailability.UNAVAILABLE -> stringResource(R.string.ui_unavailable_on_this_phone)
                     },
                     onClick = open,
                 )
-                Entry.BACKUPS -> SettingRow(entry.title, DownloadIcon, description = match ?: "Save, send or restore a backup", onClick = open)
-                Entry.PICTURES -> SettingRow(entry.title, Icons.Food, description = "Review matches and copy picture requests", onClick = { edit(SettingsEditor.PICTURES) })
+                Entry.BACKUPS -> SettingRow(stringResource(entry.title), DownloadIcon, description = match ?: stringResource(R.string.ui_save_send_or_restore_a_backup), onClick = open)
+                Entry.PICTURES -> SettingRow(stringResource(entry.title), Icons.Food, description = stringResource(R.string.ui_review_matches_and_copy_picture_requests), onClick = { edit(SettingsEditor.PICTURES) })
                 Entry.PICTURE_STYLE -> SettingRow(
-                    entry.title, PaletteIcon, value = settings.foodPictures.label, onClick = { edit(SettingsEditor.PICTURE_STYLE) },
+                    stringResource(entry.title), PaletteIcon, value = settings.foodPictures.label, onClick = { edit(SettingsEditor.PICTURE_STYLE) },
                 )
-                Entry.ABOUT -> SettingRow(entry.title, TagIcon, description = "Version ${BuildConfig.VERSION_NAME} · Check for updates", onClick = open)
+                Entry.ABOUT -> SettingRow(stringResource(entry.title), TagIcon, description = stringResource(R.string.ui_version_1_s_check_for_updates, BuildConfig.VERSION_NAME), onClick = open)
             }
         },
     ) { page ->
         when (page) {
+            Entry.LANGUAGE -> LanguageOptions()
             Entry.GOALS -> Section {
                 SettingRow(
-                    "Weekly goals", GoalIcon,
+                    stringResource(R.string.ui_weekly_goals), GoalIcon,
                     description = counted(model.state.weeklyGoals.workouts, "workout") + " per week",
                     onClick = { edit(SettingsEditor.WEEKLY) },
                 )
                 SettingRow(
-                    "Daily step goal", Icons.Progress,
-                    description = model.state.stepGoal?.let { "%,d steps per day".format(java.util.Locale.US, it) } ?: "No target set",
+                    stringResource(R.string.ui_daily_step_goal), Icons.Progress,
+                    description = model.state.stepGoal?.let { "%,d steps per day".format(java.util.Locale.US, it) } ?: stringResource(R.string.ui_no_target_set),
                     onClick = { edit(SettingsEditor.STEPS) },
                 )
-                SettingRow("Nutrition goals", Icons.Food, description = "Calories, macros and weight plan", onClick = { edit(SettingsEditor.NUTRITION) })
+                SettingRow(stringResource(R.string.ui_nutrition_goals), Icons.Food, description = stringResource(R.string.ui_calories_macros_and_weight_plan), onClick = { edit(SettingsEditor.NUTRITION) })
             }
             Entry.WEIGHTS -> {
-                Section("Equipment") {
+                Section(stringResource(R.string.ui_equipment)) {
                     SettingRow(
                         icon = ScaleIcon,
-                        label = "Unit",
-                        description = if (workoutRunning(model)) "Finish the current workout to change it." else null,
+                        label = stringResource(R.string.ui_unit),
+                        description = if (workoutRunning(model)) stringResource(R.string.ui_finish_the_current_workout_to_change_it) else null,
                         value = UNITS.first { it.first == settings.unit }.second,
                         enabled = !workoutRunning(model),
                         onClick = { editing = Editing.WeightUnit },
                     )
-                    SettingRow(icon = WeightIcon, label = "Bar weight", value = fmt(settings.bar, settings.unit), onClick = { editing = Editing.Bar })
+                    SettingRow(icon = WeightIcon, label = stringResource(R.string.ui_bar_weight), value = fmt(settings.bar, settings.unit), onClick = { editing = Editing.Bar })
                 }
-                Section("Progression") {
+                Section(stringResource(R.string.ui_progression)) {
                     SwitchRow(
                         icon = GaugeIcon,
-                        label = "Track reps in reserve",
-                        description = "Rate a set with one tap after it. $RIR_BOOST_FROM or more left on your last set can offer a bigger step. You choose.",
+                        label = stringResource(R.string.ui_track_reps_in_reserve),
+                        description = stringResource(R.string.ui_rate_a_set_with_one_tap_after_it_1_s_or_more_left_, RIR_BOOST_FROM),
                         checked = settings.trackRir,
                         onToggle = ::toggleTrackRir,
                     )
                 }
-                Section("Working weights") {
-                    if (exercises.isEmpty()) Note("No exercises in your workouts.")
+                Section(stringResource(R.string.ui_working_weights)) {
+                    if (exercises.isEmpty()) Note(stringResource(R.string.ui_no_exercises_in_your_workouts))
                     for (exercise in exercises) exerciseRow(exercise)
                 }
             }
             Entry.REST -> Section {
-                SettingRow(icon = TimerIcon, label = "After a full set", value = formatClock(settings.restDone), onClick = { editing = Editing.RestDone })
+                SettingRow(icon = TimerIcon, label = stringResource(R.string.ui_after_a_full_set), value = formatClock(settings.restDone), onClick = { editing = Editing.RestDone })
                 SettingRow(
                     icon = HourglassIcon,
-                    label = "After missed reps",
+                    label = stringResource(R.string.ui_after_missed_reps),
                     value = formatClock(settings.restMissed),
                     onClick = { editing = Editing.RestMissed },
                 )
-                SwitchRow(icon = HourglassIcon, label = "Full-screen rest timer", checked = settings.restFullScreen, onToggle = ::toggleRestFullScreen)
-                SwitchRow(icon = VolumeIcon, label = "Sound when rest ends", checked = settings.sound, onToggle = ::toggleSound)
+                SwitchRow(icon = HourglassIcon, label = stringResource(R.string.ui_full_screen_rest_timer), checked = settings.restFullScreen, onToggle = ::toggleRestFullScreen)
+                SwitchRow(icon = VolumeIcon, label = stringResource(R.string.ui_sound_when_rest_ends), checked = settings.sound, onToggle = ::toggleSound)
             }
             Entry.VOICE -> Section { TimerCallsControls(settings.timerCalls, dispatch) }
             Entry.HEART -> HeartSettings(model.heart, dispatch)
             Entry.HEALTH -> Section { HealthConnectRows(model.health, dispatch) }
             Entry.BACKUPS -> {
-                Section("Backups") {
+                Section(stringResource(R.string.ui_backups)) {
                     model.dataNotice?.let { Note(it, live = true) }
                     SettingRow(
                         icon = DownloadIcon,
-                        label = "Save backup",
-                        description = "Save a copy of your log and settings. Android may also back up this data to your Google account.",
+                        label = stringResource(R.string.ui_save_backup),
+                        description = stringResource(R.string.ui_save_a_copy_of_your_log_and_settings_android_may_also_back_up_thi),
                         trailing = Trailing.NONE,
                         onClick = { save.launch(backupFileName(model.now)) },
                     )
                     SettingRow(
                         icon = ShareIcon,
-                        label = "Send backup",
-                        description = "Email it or keep it in another app.",
+                        label = stringResource(R.string.ui_send_backup),
+                        description = stringResource(R.string.ui_email_it_or_keep_it_in_another_app),
                         trailing = Trailing.NONE,
                         onClick = { dispatch(Msg.Data.SendBackup) },
                     )
                     SettingRow(
                         icon = UploadIcon,
-                        label = "Restore backup",
+                        label = stringResource(R.string.ui_restore_backup),
                         trailing = Trailing.NONE,
                         // Some file managers do not call a .json file JSON, so any file can be picked and is checked after.
                         onClick = { restore.launch(arrayOf("application/json", "*/*")) },
                     )
                 }
-                Section("Reset") {
+                Section(stringResource(R.string.ui_reset)) {
                     SettingRow(
                         icon = TrashIcon,
-                        label = "Erase all data",
+                        label = stringResource(R.string.ui_erase_all_data),
                         tone = EisenColors.Destructive,
                         trailing = Trailing.NONE,
                         onClick = { erasing = true },
@@ -440,13 +444,13 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
             Entry.ABOUT -> Section {
                 SettingRow(
                     icon = UpdateIcon,
-                    label = "Check for updates",
-                    description = "Opens GitHub, where new versions of the app are downloaded.",
+                    label = stringResource(R.string.ui_check_for_updates),
+                    description = stringResource(R.string.ui_opens_github_where_new_versions_of_the_app_are_dow),
                     trailing = Trailing.EXTERNAL,
                     onClick = { runCatching { uriHandler.openUri(RELEASES_URL) } },
                 )
-                SettingRow(icon = TagIcon, label = "Version", value = BuildConfig.VERSION_NAME, trailing = Trailing.NONE)
-                SettingRow(icon = CommitIcon, label = "Build", value = BuildConfig.COMMIT, trailing = Trailing.NONE)
+                SettingRow(icon = TagIcon, label = stringResource(R.string.ui_version), value = BuildConfig.VERSION_NAME, trailing = Trailing.NONE)
+                SettingRow(icon = CommitIcon, label = stringResource(R.string.ui_build), value = BuildConfig.COMMIT, trailing = Trailing.NONE)
             }
             // These controls are edited directly in the directory.
             Entry.PERSONAL, Entry.LAYOUT, Entry.ACCENT, Entry.HAPTICS, Entry.PICTURES, Entry.PICTURE_STYLE -> Unit
@@ -473,8 +477,8 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
             onClose = { editing = null },
         )
         Editing.Bar -> NumberSheet(
-            title = "Bar weight",
-            hint = "The empty bar. Plates and warmups are worked out from it.",
+            title = stringResource(R.string.ui_bar_weight),
+            hint = stringResource(R.string.ui_the_empty_bar_plates_and_warmups_are_worked_out_fr),
             onClose = { editing = null },
         ) {
             Stepper(
@@ -490,8 +494,8 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
             )
         }
         Editing.RestDone -> NumberSheet(
-            title = "Rest after a full set",
-            hint = "The timer starts when you log a set with all reps.",
+            title = stringResource(R.string.ui_rest_after_a_full_set),
+            hint = stringResource(R.string.ui_the_timer_starts_when_you_log_a_set_with_all_reps),
             onClose = { editing = null },
         ) {
             IntStepper(
@@ -508,8 +512,8 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
             )
         }
         Editing.RestMissed -> NumberSheet(
-            title = "Rest after missed reps",
-            hint = "A longer rest gives the next set a fair chance.",
+            title = stringResource(R.string.ui_rest_after_missed_reps),
+            hint = stringResource(R.string.ui_a_longer_rest_gives_the_next_set_a_fair_chance),
             onClose = { editing = null },
         ) {
             IntStepper(
@@ -547,28 +551,28 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
         val cancel = { dispatch(Msg.Data.CancelRestore(request)) }
         AlertDialog(
             onDismissRequest = cancel,
-            title = { Text("Replace data on this device?") },
+            title = { Text(stringResource(R.string.ui_replace_data_on_this_device)) },
             text = {
                 Text(
                     "Replace your workouts ($workouts), food entries (${current.foodLog.size}), weights (${current.weights.size}), routines and settings " +
                         "with the backup (${counted(incoming, "workout")}, ${counted(preview.foodLog.size, "food entry", "food entries")}, ${counted(preview.weights.size, "weight")}). " +
-                        (if (current.active != null) "Your current workout will be replaced. " else "") +
-                        "Sync will turn off. Health Connect records will stay unchanged. This cannot be undone.",
+                        (if (current.active != null) stringResource(R.string.ui_your_current_workout_will_be_replaced) else "") +
+                        stringResource(R.string.ui_sync_will_turn_off_health_connect_records_will_stay_unchanged_thi),
                 )
             },
-            confirmButton = { TextButton(onClick = { dispatch(Msg.Data.ConfirmRestore(request)) }) { Text("Replace local data") } },
-            dismissButton = { TextButton(onClick = cancel) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { dispatch(Msg.Data.ConfirmRestore(request)) }) { Text(stringResource(R.string.ui_replace_local_data)) } },
+            dismissButton = { TextButton(onClick = cancel) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
 
     if (erasing) {
         AlertDialog(
             onDismissRequest = { erasing = false },
-            title = { Text("Erase all data?") },
+            title = { Text(stringResource(R.string.ui_erase_all_data_alt)) },
             text = {
                 Text(
-                    "This erases your log, routines and settings on this device. Sync will turn off. Health Connect records and existing backups stay unchanged. This cannot be undone. " +
-                        "Save a backup first if you might want them back.",
+                    stringResource(R.string.ui_this_erases_your_log_routines_and_settings_on_this_device_sync_wi) +
+                        stringResource(R.string.ui_save_a_backup_first_if_you_might_want_them_back),
                 )
             },
             confirmButton = {
@@ -580,9 +584,9 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                         editing = null
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Destructive),
-                ) { Text("Erase everything") }
+                ) { Text(stringResource(R.string.ui_erase_everything)) }
             },
-            dismissButton = { TextButton(onClick = { erasing = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { erasing = false }) { Text(stringResource(R.string.ui_cancel)) } },
         )
     }
 }
@@ -638,7 +642,7 @@ private fun SettingRow(
                             Spacer(Modifier.width(4.dp))
                             Icon(Icons.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
                         }
-                        Trailing.EXTERNAL -> Icon(ExternalIcon, contentDescription = "Opens in the browser", modifier = Modifier.size(18.dp))
+                        Trailing.EXTERNAL -> Icon(ExternalIcon, contentDescription = stringResource(R.string.ui_opens_in_the_browser), modifier = Modifier.size(18.dp))
                         Trailing.NONE -> Unit
                     }
                 }
@@ -677,7 +681,7 @@ private fun Sheet(title: String, onClose: () -> Unit, content: @Composable Colum
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).semantics { heading() })
-            ActionIcon(Icons.Close, "Close", onClick = close)
+            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp),
@@ -694,13 +698,13 @@ private fun Hint(text: String) {
 @Composable
 private fun DoneButton(onClick: () -> Unit) {
     Button(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text("Done", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(stringResource(R.string.ui_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
 
 @Composable
 private fun UnitSheet(current: WeightUnit, onPick: (WeightUnit) -> Unit, onClose: () -> Unit) {
-    Sheet("Unit", onClose) { close ->
+    Sheet(stringResource(R.string.ui_unit), onClose) { close ->
         Column(Modifier.selectableGroup()) {
             UNITS.forEachIndexed { index, (unit, label) ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)
@@ -718,7 +722,7 @@ private fun UnitSheet(current: WeightUnit, onPick: (WeightUnit) -> Unit, onClose
                 }
             }
         }
-        Hint("Your weights are converted and rounded to what the plates can load.")
+        Hint(stringResource(R.string.ui_your_weights_are_converted_and_rounded_to_what_the_plates_can_loa))
     }
 }
 
@@ -728,7 +732,7 @@ private fun UnitSheet(current: WeightUnit, onPick: (WeightUnit) -> Unit, onClose
  */
 @Composable
 private fun AccentSheet(current: Accent, onPick: (Accent) -> Unit, onClose: () -> Unit) {
-    Sheet(Entry.ACCENT.title, onClose) { close ->
+    Sheet(stringResource(Entry.ACCENT.title), onClose) { close ->
         FlowRow(
             Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -761,7 +765,7 @@ private fun AccentSheet(current: Accent, onPick: (Accent) -> Unit, onClose: () -
                 }
             }
         }
-        Hint("Buttons, rings and highlights. The timers keep their amber and blue.")
+        Hint(stringResource(R.string.ui_buttons_rings_and_highlights_the_timers_keep_their_amber_and_blue))
         DoneButton(close)
     }
 }
@@ -782,7 +786,7 @@ private fun NumberSheet(title: String, hint: String, onClose: () -> Unit, steppe
 private fun AddedWeightSheet(exercise: Exercise, progress: ExerciseProgress, unit: WeightUnit, dispatch: (Msg) -> Unit, onClose: () -> Unit) {
     Sheet(exercise.name, onClose) { close ->
         Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Added weight", fontSize = 13.sp, color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.ui_added_weight), fontSize = 13.sp, color = EisenColors.MutedForeground)
             AddedWeightStepper(
                 value = progress.weight,
                 onValueChange = { dispatch(Msg.Workout(WorkoutEvent.SetWorkingWeight(exercise.id, it))) },
@@ -816,10 +820,10 @@ private fun WorkingWeightSheet(exercise: Exercise, progress: ExerciseProgress, u
                 large = true,
             )
         }
-        Hint("The weight your next workout starts with. Changing it clears missed attempts.")
+        Hint(stringResource(R.string.ui_the_weight_your_next_workout_starts_with_changing_it_clears_misse))
         HorizontalDivider(color = EisenColors.Border)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (exercise.timed) "Add after all holds" else "Add after all reps", color = EisenColors.MutedForeground, modifier = Modifier.weight(1f))
+            Text(if (exercise.timed) stringResource(R.string.ui_add_after_all_holds) else stringResource(R.string.ui_add_after_all_reps), color = EisenColors.MutedForeground, modifier = Modifier.weight(1f))
             Stepper(
                 value = progress.increment,
                 onValueChange = { dispatch(Msg.Settings.SetIncrement(exercise.id, it)) },

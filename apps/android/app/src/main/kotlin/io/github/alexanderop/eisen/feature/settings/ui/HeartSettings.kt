@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.settings.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,10 +30,10 @@ internal fun HeartSettings(heart: Heart, dispatch: (Msg) -> Unit) {
     Section {
         val monitor = heart.monitor
         if (monitor == null) {
-            Text("Wear your strap or turn on heart rate broadcasting on your watch.")
-            Text("Choose a Bluetooth monitor to automatically record heart rate during workouts and timers. Readings are saved in History and included in backups.")
+            Text(stringResource(R.string.ui_wear_your_strap_or_turn_on_heart_rate_broadcasting_on_your_watch))
+            Text(stringResource(R.string.ui_choose_a_bluetooth_monitor_to_automatically_record_heart_rate_dur))
             Button(onClick = { permissions.launch(arrayOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT)) }, enabled = !heart.scanning) {
-                Text("Find monitor")
+                Text(stringResource(R.string.ui_find_monitor))
             }
             heart.nearby.forEach { device ->
                 TextButton(onClick = { dispatch(HeartRate.Select(device)) }) {
@@ -43,30 +45,30 @@ internal fun HeartSettings(heart: Heart, dispatch: (Msg) -> Unit) {
             Text(heart.bpm?.let { "Connected · $it bpm" } ?: heart.status ?: "Connecting…",
                 style = MaterialTheme.typography.titleLarge)
             if (heart.bpm == null) {
-                Text("Wear the sensor snugly, keep it nearby and close other apps using it. On a watch, turn on heart rate broadcasting.")
-                TextButton(onClick = { dispatch(HeartRate.Reconnect) }) { Text("Reconnect") }
+                Text(stringResource(R.string.ui_wear_the_sensor_snugly_keep_it_nearby_and_close_other_apps_using))
+                TextButton(onClick = { dispatch(HeartRate.Reconnect) }) { Text(stringResource(R.string.ui_reconnect)) }
             }
-            Text("Eisen checks the signal here and reconnects when training starts. Only workouts and timers save readings. Forgetting keeps past recordings.")
-            TextButton(onClick = { dispatch(HeartRate.Select(null)) }) { Text("Forget monitor") }
+            Text(stringResource(R.string.ui_eisen_checks_the_signal_here_and_reconnects_when_training_starts))
+            TextButton(onClick = { dispatch(HeartRate.Select(null)) }) { Text(stringResource(R.string.ui_forget_monitor)) }
         }
         if (monitor == null) heart.status?.let { Text(it) }
     }
-    if (heart.events.isNotEmpty()) Section("Connection details") {
+    if (heart.events.isNotEmpty()) Section(stringResource(R.string.ui_connection_details)) {
         heart.trainingFailure?.takeIf { it != heart.lastFailure }?.let { Text("Last training issue · $it") }
         heart.lastFailure?.let { Text("Last issue · $it") }
-        Text("The report includes recent Bluetooth steps and errors. It leaves out names, addresses and heart rate values.")
-        TextButton(onClick = { dispatch(HeartRate.CopyDiagnostics) }) { Text("Copy diagnostics") }
+        Text(stringResource(R.string.ui_the_report_includes_recent_bluetooth_steps_and_errors_it_leaves_o))
+        TextButton(onClick = { dispatch(HeartRate.CopyDiagnostics) }) { Text(stringResource(R.string.ui_copy_diagnostics)) }
     }
-    Section("Heart rate zones") {
+    Section(stringResource(R.string.ui_heart_rate_zones)) {
         val maximum = heart.maximum
         if (maximum == null) {
-            Text("Optional. Set your maximum heart rate to see zones from your next recording.")
-            TextButton(onClick = { dispatch(HeartRate.Maximum(180)) }) { Text("Enable zones at 180 bpm") }
+            Text(stringResource(R.string.ui_optional_set_your_maximum_heart_rate_to_see_zones_from_your_next))
+            TextButton(onClick = { dispatch(HeartRate.Maximum(180)) }) { Text(stringResource(R.string.ui_enable_zones_at_180_bpm)) }
         } else {
-            Text("Maximum heart rate · bpm")
+            Text(stringResource(R.string.ui_maximum_heart_rate_bpm))
             IntStepper(maximum, { dispatch(HeartRate.Maximum(it)) }, "Maximum heart rate", min = 100, max = 250)
-            Text("Zones 2, 3, 4 and 5 begin at 60%, 70%, 80% and 90% of maximum. Lower readings are Zone 1.")
-            TextButton(onClick = { dispatch(HeartRate.Maximum(null)) }) { Text("Turn off zones") }
+            Text(stringResource(R.string.ui_zones_2_3_4_and_5_begin_at_60_70_80_and_90_of_maximum_lower_readi))
+            TextButton(onClick = { dispatch(HeartRate.Maximum(null)) }) { Text(stringResource(R.string.ui_turn_off_zones)) }
         }
     }
 }

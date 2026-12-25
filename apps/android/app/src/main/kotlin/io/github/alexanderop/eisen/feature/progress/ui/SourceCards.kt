@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.feature.food.ui.MacroBar
@@ -61,7 +63,7 @@ internal fun GradeReading(insight: GradeInsight, columns: Int) {
     val third = columns == 3
     if (insight.grade == null) {
         TileValue(insight.headline, third)
-        TileNote("Last 30 days")
+        TileNote(stringResource(R.string.ui_last_30_days))
         if (!third && report.total > 0) {
             TileNote("${report.share(report.ungraded)} ungraded")
             if (columns == 1) {

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.RemoveGoal
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -130,8 +132,8 @@ internal fun StrengthScreen(
         if (history.isEmpty() && hasWeeklyLifts) return@Column
         if (history.isEmpty() || (range == Range.ALL && entries.isEmpty())) {
             Column(Gutter) {
-                EmptyPanel("No lifts yet", "Log sets in a workout to see how each exercise changes over time.") {
-                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text("View routines") }
+                EmptyPanel(stringResource(R.string.ui_no_lifts_yet), stringResource(R.string.ui_log_sets_in_a_workout_to_see_how_each_exercise_changes_over_time)) {
+                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.ui_view_routines)) }
                 }
             }
             return@Column
@@ -139,14 +141,14 @@ internal fun StrengthScreen(
         RangePicker(range, onChange = { range = it })
         if (logged.isEmpty()) {
             Section(Gutter) {
-                Text("No sets logged in this range.", color = EisenColors.MutedForeground)
-                TextButton(onClick = { range = Range.ALL }) { Text("Show all time") }
+                Text(stringResource(R.string.ui_no_sets_logged_in_this_range), color = EisenColors.MutedForeground)
+                TextButton(onClick = { range = Range.ALL }) { Text(stringResource(R.string.ui_show_all_time)) }
             }
             return@Column
         }
         Section(Gutter) {
             SectionHead("Exercises", "First → latest")
-            Text("Completed lifts, total reps or longest holds.", style = MaterialTheme.typography.bodyMedium,
+            Text(stringResource(R.string.ui_completed_lifts_total_reps_or_longest_holds), style = MaterialTheme.typography.bodyMedium,
                 color = EisenColors.MutedForeground, modifier = Modifier.padding(bottom = 8.dp))
             for (option in logged) {
                 HorizontalDivider(color = EisenColors.Border)
@@ -179,7 +181,7 @@ internal fun StrengthScreen(
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(selected.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                ActionIcon(Icons.Close, "Close", onClick = { picked = null })
+                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = { picked = null })
             }
             val detail = byExercise.getValue(selected.id)
             val shown = if (recent) detail.filter { it.time >= now - weeks * 7 * 86_400_000L }.ifEmpty { detail } else detail
@@ -198,13 +200,13 @@ private fun LiftGoal(model: Model, id: String, onEdit: () -> Unit) {
     val goal = liftGoalCard(model, id)
     Column(Modifier.padding(top = 16.dp)) {
         HorizontalDivider(color = EisenColors.Border)
-        Text("Goal", Modifier.padding(top = 12.dp).semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.ui_goal), Modifier.padding(top = 12.dp).semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         if (goal == null) {
-            Text("Pick a weight and a day to lift it by, and follow how far you are.", Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.ui_pick_a_weight_and_a_day_to_lift_it_by_and_follow_how_far_you_are), Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
         } else {
             GoalWay(goal, "")
         }
-        OutlinedButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (goal == null) "Set a goal" else "Change goal") }
+        OutlinedButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (goal == null) stringResource(R.string.ui_set_a_goal) else stringResource(R.string.ui_change_goal)) }
     }
 }
 
@@ -227,9 +229,9 @@ internal fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, cl
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("${view.name} goal", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                ActionIcon(Icons.Close, "Close goal", onClick = close)
+                ActionIcon(Icons.Close, stringResource(R.string.ui_close_goal), onClick = close)
             }
-            Text("Weight to lift", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_weight_to_lift), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             Stepper(
                 value = value,
                 onValueChange = { value = it },
@@ -242,7 +244,7 @@ internal fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, cl
                 large = true,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
-            Text("Lift it by", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_lift_it_by), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(longDay(day)) }
             Text(liftGoalNote(model, id, value, day), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             Button(
@@ -252,7 +254,7 @@ internal fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, cl
                 },
                 enabled = liftGoalAhead(model, id, value),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) { Text("Save goal") }
+            ) { Text(stringResource(R.string.ui_save_goal)) }
             if (view.hasGoal) {
                 RemoveGoal("Remove goal", "lift goal") {
                     dispatch(Msg.LiftGoals.Clear(id))
@@ -390,8 +392,8 @@ private fun ExerciseCard(
     }
     val position = points.indexOf(shown)
     if (points.size > 1) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = { pointAt = points[position - 1].time }, enabled = position > 0) { Text("Previous session") }
-        TextButton(onClick = { pointAt = points[position + 1].time }, enabled = position < points.lastIndex) { Text("Next session") }
+        TextButton(onClick = { pointAt = points[position - 1].time }, enabled = position > 0) { Text(stringResource(R.string.ui_previous_session)) }
+        TextButton(onClick = { pointAt = points[position + 1].time }, enabled = position < points.lastIndex) { Text(stringResource(R.string.ui_next_session)) }
     }
     var graph by rememberSaveable(selected.id) { mutableStateOf("Weight") }
     val metrics = listOfNotNull("Weight", "Total reps", "Last RIR".takeIf { points.any { rirOf(it.log, it.log.sets.lastIndex) != null } })
@@ -404,7 +406,7 @@ private fun ExerciseCard(
             else -> ChartPoint(point.time, point.value, point.missed, point.deload, record = point.best)
         }
     }
-    if (activeMetric == "Last RIR") Text("Last set only · unrated sessions omitted", style = MaterialTheme.typography.bodySmall)
+    if (activeMetric == "Last RIR") Text(stringResource(R.string.ui_last_set_only_unrated_sessions_omitted), style = MaterialTheme.typography.bodySmall)
     if (activeMetric == "Total reps") Text(counted(totalReps(shown.log), "rep"), style = MaterialTheme.typography.titleMedium)
     TimeChart(
         series = listOf(ChartSeries(selected.id, selected.name, EisenColors.Primary, line, dots = activeMetric == "Last RIR")),

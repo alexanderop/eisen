@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -92,9 +94,9 @@ internal fun ColumnScope.NutritionTile(card: ProgressCard, third: Boolean) {
         if (!third) card.goalLabel(point)?.let { TileNote(it) }
         ProgressTrack((value / goal).toFloat(), card.tint(), animate = false)
         if (!point.food.partial) TileNote(card.proteinStatus(point) ?: "${(value / goal * 100).roundToInt()}% today")
-    } else TileNote("Today")
+    } else TileNote(stringResource(R.string.ui_today))
     when {
-        third -> if (point.food?.partial == true) TileNote("Partial data")
+        third -> if (point.food?.partial == true) TileNote(stringResource(R.string.ui_partial_data))
         else -> {
             card.partialNote(point)?.let { TileNote(it) }
             card.topFood(point)?.let { TileNote(it) } ?: TileNote(card.historyNote(recent))
@@ -168,13 +170,13 @@ internal fun NutritionDetail(card: ProgressCard, points: List<CardPoint>, point:
         val visible = if (all) foods.size else minOf(foods.size, SHOWN_FOODS)
         for (i in 0 until visible) SourceRow(sources, i)
         if (foods.size > SHOWN_FOODS) TextButton(onClick = { all = !all }) {
-            Text(if (all) "Show fewer foods" else "Show all ${foods.size} foods")
+            Text(if (all) stringResource(R.string.ui_show_fewer_foods) else "Show all ${foods.size} foods")
         }
         if (point.food?.partial == true) Caption("Shares use known amounts only.")
     }
     if (points.none { (it.food?.entries ?: 0) > 0 }) return
     val record = goalRecord(points)
-    Text(if (record != null) "Goal consistency" else "Usual day", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    Text(if (record != null) stringResource(R.string.ui_goal_consistency) else stringResource(R.string.ui_usual_day), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
     Text(card.historyNote(points))
     if (record != null) Caption(card.goalRule(points))
 }

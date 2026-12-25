@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.style.TextAlign
@@ -114,9 +116,9 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
     val compact = maxHeight < 420.dp || largeText()
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
         CenterAlignedTopAppBar(
-            title = { Text("Add food", fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }) },
+            title = { Text(stringResource(R.string.ui_add_food), fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }) },
             navigationIcon = {
-                ActionIcon(Icons.Back, "Back", onClick = { dispatch(Msg.Food.CloseAdd) })
+                ActionIcon(Icons.Back, stringResource(R.string.ui_back), onClick = { dispatch(Msg.Food.CloseAdd) })
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = EisenColors.Background),
         )
@@ -132,7 +134,7 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
                 // Keep the plate reachable with large type or a landscape keyboard.
                 if (compact) item(key = "capture") { CaptureActions(showDish, dispatch) }
                 item(key = "instructions") {
-                    Text("Choose foods, then tap Log. Tap a portion to edit.", color = EisenColors.MutedForeground,
+                    Text(stringResource(R.string.ui_choose_foods_then_tap_log_tap_a_portion_to_edit), color = EisenColors.MutedForeground,
                         fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
                 }
                 if (add.query.isBlank()) suggestions(model, dispatch) else results(model, add, dispatch)
@@ -140,7 +142,7 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
             Box(Modifier.align(Alignment.BottomCenter)) { snackbars() }
         }
         if (model.food.plate.isNotEmpty()) PlateBar(model, model.food.plate, compact, dispatch)
-        else if (!compact) Text("No foods selected", Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp),
+        else if (!compact) Text(stringResource(R.string.ui_no_foods_selected), Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp),
             color = EisenColors.MutedForeground, fontSize = 14.sp)
     }
     }
@@ -183,12 +185,12 @@ private fun SearchRow(query: String, dispatch: (Msg) -> Unit) {
         OutlinedTextField(
             value = query,
             onValueChange = { dispatch(Msg.Food.Search(it.take(MAX_FOOD_QUERY))) },
-            label = { Text("Search foods") },
+            label = { Text(stringResource(R.string.ui_search_foods)) },
             shape = RoundedCornerShape(15.dp),
             singleLine = true,
             leadingIcon = { Icon(Icons.Search, contentDescription = null) },
             trailingIcon = if (query.isEmpty()) null else ({
-                ActionIcon(Icons.Close, "Clear search", onClick = { dispatch(Msg.Food.Search("")) })
+                ActionIcon(Icons.Close, stringResource(R.string.ui_clear_search), onClick = { dispatch(Msg.Food.Search("")) })
             }),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { dispatch(Msg.Food.SubmitSearch) }),
@@ -229,7 +231,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.suggestions(model: Mo
         item(key = "usual-meal") {
             Eyebrow(if (plateIds.isEmpty()) "Usually around now" else "Usually together", Modifier.padding(vertical = 6.dp))
             val seen = if (plateIds.isEmpty()) Modifier.noteSeen(routine.preference.ids, model.food.day, dispatch) else Modifier
-            Box(seen) { SecondaryButton("Add " + missing.joinToString(" + ") { it.name.substringBefore(',') }) {
+            Box(seen) { SecondaryButton(stringResource(R.string.ui_add_alt) + missing.joinToString(" + ") { it.name.substringBefore(',') }) {
                 dispatch(Msg.Food.Usual(routine.preference.ids, UsualAction.PLATE))
             } }
         }
@@ -237,7 +239,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.suggestions(model: Mo
     section("Usual at this time", suggested.usual)
     val meals = model.state.meals
     if (meals.isNotEmpty()) {
-        item(key = "head-meals") { Eyebrow("Meals", Modifier.padding(top = 12.dp, bottom = 4.dp)) }
+        item(key = "head-meals") { Eyebrow(stringResource(R.string.ui_meals), Modifier.padding(top = 12.dp, bottom = 4.dp)) }
         items(meals, key = { "meal-${it.id}" }) { meal ->
             FoodRow(
                 name = meal.name,
@@ -255,9 +257,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.suggestions(model: Mo
     section("Common foods", suggested.common)
     item(key = "ways") {
         Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SecondaryButton("Type a barcode") { dispatch(Msg.Food.TypeBarcode) }
-            SecondaryButton("New food") { dispatch(Msg.Food.NewOwn()) }
-            SecondaryButton("Quick kcal") { dispatch(Msg.Food.OpenQuick) }
+            SecondaryButton(stringResource(R.string.ui_type_a_barcode)) { dispatch(Msg.Food.TypeBarcode) }
+            SecondaryButton(stringResource(R.string.ui_new_food)) { dispatch(Msg.Food.NewOwn()) }
+            SecondaryButton(stringResource(R.string.ui_quick_kcal)) { dispatch(Msg.Food.OpenQuick) }
         }
     }
 }
@@ -280,7 +282,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.results(model: Model,
             dispatch = dispatch,
         )
     }
-    item(key = "online") { Eyebrow("Open Food Facts", Modifier.padding(top = 12.dp, bottom = 4.dp)) }
+    item(key = "online") { Eyebrow(stringResource(R.string.ui_open_food_facts), Modifier.padding(top = 12.dp, bottom = 4.dp)) }
     when (val state = add.online) {
         is Online.Searching -> item(key = "searching") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -291,7 +293,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.results(model: Model,
         is Online.Failed -> item(key = "failed") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(failureText(state.why), color = EisenColors.Warn)
-                SecondaryButton("Search again") { dispatch(Msg.Food.SubmitSearch) }
+                SecondaryButton(stringResource(R.string.ui_search_again)) { dispatch(Msg.Food.SubmitSearch) }
             }
         }
         is Online.Results -> {
@@ -309,9 +311,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.results(model: Model,
                     dispatch = dispatch,
                 )
             }
-            if (state.query != query.trim() && query.trim().length >= MIN_ONLINE_QUERY) item(key = "again") { SecondaryButton("Search Open Food Facts") { dispatch(Msg.Food.SubmitSearch) } }
+            if (state.query != query.trim() && query.trim().length >= MIN_ONLINE_QUERY) item(key = "again") { SecondaryButton(stringResource(R.string.ui_search_open_food_facts)) { dispatch(Msg.Food.SubmitSearch) } }
         }
-        Online.Idle -> if (query.trim().length >= MIN_ONLINE_QUERY) item(key = "ask") { SecondaryButton("Search Open Food Facts") { dispatch(Msg.Food.SubmitSearch) } }
+        Online.Idle -> if (query.trim().length >= MIN_ONLINE_QUERY) item(key = "ask") { SecondaryButton(stringResource(R.string.ui_search_open_food_facts)) { dispatch(Msg.Food.SubmitSearch) } }
     }
     item(key = "new") { Box(Modifier.padding(top = 10.dp)) { SecondaryButton("New food “${query.trim()}”") { dispatch(Msg.Food.NewOwn(query)) } } }
 }
@@ -378,10 +380,10 @@ private fun PlateBar(model: Model, plate: List<PlateItem>, compact: Boolean, dis
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { editing = true }
             .semantics { contentDescription = "Plate, $summary" }, verticalAlignment = Alignment.CenterVertically) {
             Text("${plate.size} selected · ${gramsText(totals.protein)} protein", Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text("Edit portions", color = EisenColors.Primary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.ui_edit_portions), color = EisenColors.Primary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
         if (!compact && day != null) {
-            Text("After logging", color = EisenColors.MutedForeground, fontSize = 13.sp, lineHeight = 16.sp)
+            Text(stringResource(R.string.ui_after_logging), color = EisenColors.MutedForeground, fontSize = 13.sp, lineHeight = 16.sp)
             Text(afterMeal(day, totals), fontSize = 14.sp, lineHeight = 17.sp)
         }
         PrimaryButton("Log $summary") { dispatch(Msg.Food.LogPlate) }
@@ -402,7 +404,7 @@ private fun PlateBar(model: Model, plate: List<PlateItem>, compact: Boolean, dis
             }
         }
         if (day != null) Text(afterMeal(day, totals), fontWeight = FontWeight.SemiBold)
-        PrimaryButton("Done") { editing = false }
-        TextButton(onClick = { dispatch(Msg.Food.ClearPlate) }, modifier = Modifier.fillMaxWidth()) { Text("Clear selection") }
+        PrimaryButton(stringResource(R.string.ui_done)) { editing = false }
+        TextButton(onClick = { dispatch(Msg.Food.ClearPlate) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_clear_selection)) }
     }
 }

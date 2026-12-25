@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,13 +30,13 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
             is GradeInsight -> GradeReading(data, if (third) 3 else 2)
             is TopFoods -> {
                 val top = data.foods.firstOrNull()
-                if (top == null) TileNote("Log a food")
+                if (top == null) TileNote(stringResource(R.string.ui_log_a_food))
                 else if (third) {
                     FoodIconImage(top.icon, size = 36.dp)
                     TileValue(top.name, true)
                     TileNote("${top.days} of 28 days")
                 } else {
-                    TileNote("Last 28 days")
+                    TileNote(stringResource(R.string.ui_last_28_days))
                     for (food in data.foods.take(3)) Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FoodIconImage(food.icon, size = 30.dp)
@@ -78,7 +80,7 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
             }
             is RepRecords -> {
                 val best = data.records.maxByOrNull { it.load }
-                if (best == null) TileNote("Log a weighted set")
+                if (best == null) TileNote(stringResource(R.string.ui_log_a_weighted_set))
                 else if (third) {
                     TileValue(best.weight, true)
                     TileNote(counted(best.reps, "rep"))
@@ -114,7 +116,7 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
             }
             is LastTrained -> {
                 val groups = data.groups.filter { it.daysAgo != null }
-                if (groups.isEmpty()) TileNote("No sets logged")
+                if (groups.isEmpty()) TileNote(stringResource(R.string.ui_no_sets_logged))
                 else if (third) {
                     TileValue(groups.first().name, true)
                     TileNote(groups.first().recency)
@@ -125,18 +127,18 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 }
             }
             is SetEffort -> {
-                if (data.rated == 0) TileNote("No rated sets")
+                if (data.rated == 0) TileNote(stringResource(R.string.ui_no_rated_sets))
                 else {
                     val mode = data.counts.indices.maxBy { data.counts[it] }
                     TileValue("${rirText(mode)} RIR", third)
-                    TileNote("Most common")
+                    TileNote(stringResource(R.string.ui_most_common))
                     EffortBar(data, Modifier.fillMaxWidth().height(8.dp))
                     if (!third) TileNote(data.headline)
                 }
-                TileNote("Last 28 days")
+                TileNote(stringResource(R.string.ui_last_28_days))
             }
             is SameLoad -> {
-                if (data.match == null) TileNote("No matching pair yet")
+                if (data.match == null) TileNote(stringResource(R.string.ui_no_matching_pair_yet))
                 else {
                     TileValue(data.headline, third)
                     if (!third) TileNote(data.match.work)
@@ -145,7 +147,7 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
             }
             is LiftTarget -> {
                 val goal = data.target
-                if (goal == null) TileNote("Set a goal")
+                if (goal == null) TileNote(stringResource(R.string.ui_set_a_goal))
                 else {
                     TileValue(goal.percent ?: goal.title, third)
                     goal.fraction?.let { ProgressTrack(it, tint, animate = false) }
@@ -183,7 +185,7 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                         data.previous.fraction?.let { TileNote("Previous 28 days · ${data.previous.completedVisits} / ${data.previous.due}") }
                     }
                 }
-                TileNote("Last 28 days")
+                TileNote(stringResource(R.string.ui_last_28_days))
             }
             null -> when {
                 card.mix != null -> CompactMix(card, card.mix, third)

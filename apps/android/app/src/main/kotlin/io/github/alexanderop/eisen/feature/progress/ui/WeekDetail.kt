@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -43,7 +45,7 @@ internal fun WeekDetail(
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
         Row(Modifier.fillMaxWidth().padding(start = ScreenInset, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            ActionIcon(Icons.Close, "Close", onClick = close)
+            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
         }
         key(key) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = ScreenInset)
@@ -59,14 +61,14 @@ internal fun WeekDetail(
                             }
                             DetailRow(label, range.title) { close(); change(offset) }
                         }
-                        TextButton(onClick = { show("calendar") }) { Text("Choose a date") }
+                        TextButton(onClick = { show("calendar") }) { Text(stringResource(R.string.ui_choose_a_date)) }
                     }
                     key == "goals" -> {
                         if (week.first == current) weekProgress(model).forEach {
                             WeekHeading(it.label, "${it.done} / ${it.target}${it.unit}".trim())
                         }
                         Text("${week.matched} of ${week.scheduled.size} planned visits complete · ${counted(week.extra, "extra session")}")
-                        Text("Each workout, timer or activity counts once, even with multiple sports.",
+                        Text(stringResource(R.string.ui_each_workout_timer_or_activity_counts_once_even_with_multiple_spo),
                             color = EisenColors.MutedForeground)
                         for (plan in week.plans) {
                             val count = week.visits.count { it.day == plan.day }
@@ -77,9 +79,9 @@ internal fun WeekDetail(
                     day != null -> {
                         schedule(day, planningToday(model)).forEach { Text(it) }
                         val visits = week.visits.filter { it.day == day.day }
-                        if (visits.isEmpty()) Text("No sessions logged")
+                        if (visits.isEmpty()) Text(stringResource(R.string.ui_no_sessions_logged))
                         else VisitList(visits, show)
-                        TextButton(onClick = { show("goals") }) { Text("View whole week") }
+                        TextButton(onClick = { show("goals") }) { Text(stringResource(R.string.ui_view_whole_week)) }
                     }
                     visit != null -> {
                         Text(listOf(formatDate(visit.time), visit.duration).filter(String::isNotBlank).joinToString(" · "))
@@ -88,14 +90,14 @@ internal fun WeekDetail(
                     }
                     key == "volume" -> {
                         Text(week.report.lifting.orEmpty())
-                        Text("Each set contributes its logged load multiplied by the number of reps. Bodyweight sets add no external load unless you logged extra weight.")
+                        Text(stringResource(R.string.ui_each_set_contributes_its_logged_load_multiplied_by_the_number_of))
                         VisitList(week.visits.filter { visit -> week.lifts.any { line -> line.points.any { it.session == visit.id } } }, show)
                     }
                     key == "records" -> {
                         val records = week.records
-                        if (records.isEmpty()) Text("No new lifting or timed workout records this week.")
+                        if (records.isEmpty()) Text(stringResource(R.string.ui_no_new_lifting_or_timed_workout_records_this_week))
                         records.forEach { WeekHeading(it.name, "${it.date} · ${it.result}") }
-                        TextButton(onClick = { close(); dispatch(Msg.Nav.OpenMedals) }) { Text("View medals") }
+                        TextButton(onClick = { close(); dispatch(Msg.Nav.OpenMedals) }) { Text(stringResource(R.string.ui_view_medals)) }
                     }
                     key == "nutrition" -> {
                         Text(week.report.food ?: "No food logged this week.")
@@ -151,19 +153,19 @@ private fun LineDetail(line: ResultLine, week: ProgressWeek, show: (String) -> U
     WeekHeading(line.format(point.value), formatDate(point.time))
     Text(point.detail, color = EisenColors.MutedForeground)
     if (line.measure == Measure.LOAD && line.points.any { it.mixed }) {
-        Text("The line shows the load used across all logged sets. The heaviest set is listed separately.")
+        Text(stringResource(R.string.ui_the_line_shows_the_load_used_across_all_logged_sets_the_heaviest))
     }
-    if (line.measure == Measure.WEIGHT && line.points.size > 1) Text("Dots are scale readings. The line smooths daily changes.")
+    if (line.measure == Measure.WEIGHT && line.points.size > 1) Text(stringResource(R.string.ui_dots_are_scale_readings_the_line_smooths_daily_changes))
     if (line.points.size > 1) {
         TimeChart(series, selected, { selected = it }, line::format, ::formatShortDate, line.name, events = true)
         Text("Latest vs previous week · ${line.change(week.first)}", color = line.tint())
-    } else Text("Log another result to see a trend.")
+    } else Text(stringResource(R.string.ui_log_another_result_to_see_a_trend))
     week.nextLift?.takeIf { it.line.key == line.key }?.let {
         WeekHeading(it.action)
         Text(listOfNotNull(it.reason, it.warning).joinToString(" "))
     }
     if (line.measure == Measure.WEIGHT) {
-        TextButton(onClick = { open(HistoryView.WEIGHT) }) { Text("View body weight and goal") }
+        TextButton(onClick = { open(HistoryView.WEIGHT) }) { Text(stringResource(R.string.ui_view_body_weight_and_goal)) }
     }
     WeekHeading("Recent results")
     line.points.takeLast(10).asReversed().forEach { p ->

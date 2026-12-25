@@ -230,6 +230,18 @@ Focus checks the load on a first weighted set. All exercises adds lifts and sets
 
 Start with the task. Each link points to a working example. Mark proposed controls **planned** until they ship.
 
+### Change the app language
+
+[Settings → Language](app/src/main/kotlin/io/github/alexanderop/eisen/feature/settings/ui/Language.kt)
+uses a single-choice group. System default follows Android’s preferred languages, with English
+as the fallback. Deutsch and English stay readable in either language. Selection applies immediately.
+Choose System default to undo an override. Android stores the choice and also exposes it in App languages.
+It is a device preference, so it has no Today card or entry in workout backups.
+
+Use default English resources and matching German resources in `values-de` for new interface copy.
+Resolve them in Compose, keep stored identifiers and user-entered names unchanged, and use numbered
+arguments or plurals for variable text.
+
 ### Log a set
 
 [Focus](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/FocusWorkout.kt) uses the shared numeric steppers

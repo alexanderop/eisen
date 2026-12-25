@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +42,7 @@ internal fun WorkoutCaloriesAction(model: Model, session: CalorieSession, dispat
             earned > 0 -> bonusText(amount)
             else -> "${kcalText(log.kcal)} active kcal · Log only"
         }, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-        if (log.kcal != null) Icon(Icons.Pencil, "Edit calories", Modifier.size(18.dp))
+        if (log.kcal != null) Icon(Icons.Pencil, stringResource(R.string.ui_edit_calories), Modifier.size(18.dp))
         else Icon(Icons.ChevronRight, null, Modifier.size(18.dp))
     }
 }
@@ -65,7 +67,7 @@ internal fun WorkoutBonus(model: Model, day: FoodDay, dispatch: (Msg) -> Unit) {
                         Text(log.title, Modifier.weight(1f))
                         Text("+${kcalText(log.bonus)} kcal")
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Pencil, "Edit calories", Modifier.size(16.dp))
+                        Icon(Icons.Pencil, stringResource(R.string.ui_edit_calories), Modifier.size(16.dp))
                     }
                 }
                 HorizontalDivider(color = EisenColors.Border)
@@ -102,11 +104,11 @@ private fun EditCalories(model: Model, log: CalorieLog, dispatch: (Msg) -> Unit,
         containerColor = EisenColors.Card, contentColor = EisenColors.Foreground) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Calories burned", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.ui_calories_burned), style = MaterialTheme.typography.headlineSmall)
             Text("${log.title} · ${dayTitle(log.day, today(model))}", color = EisenColors.MutedForeground)
             OutlinedTextField(
                 input, { input = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("Active calories") }, suffix = { Text("kcal") },
+                label = { Text(stringResource(R.string.ui_active_calories)) }, suffix = { Text("kcal") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = invalid,
                 supportingText = {
                     Text(if (invalid) "Enter 1 to ${kcalText(MAX_ACTIVE_KCAL)} whole kcal." else "Use the active calories from your watch or machine.")
@@ -115,7 +117,7 @@ private fun EditCalories(model: Model, log: CalorieLog, dispatch: (Msg) -> Unit,
             if (log.goal != null) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(add, role = Role.Switch, onValueChange = { add = it }),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (isToday) "Add to today’s goal" else "Add to this day’s goal", Modifier.weight(1f))
+                    Text(if (isToday) stringResource(R.string.ui_add_to_today_s_goal) else stringResource(R.string.ui_add_to_this_day_s_goal), Modifier.weight(1f))
                     Switch(checked = add, onCheckedChange = null)
                 }
                 val next = log.preview(kcal ?: 0, add)
@@ -123,16 +125,16 @@ private fun EditCalories(model: Model, log: CalorieLog, dispatch: (Msg) -> Unit,
                     val change = if (next == log.goal) kcalText(next) else "${kcalText(log.goal)} → ${kcalText(next)}"
                     Text("${if (add) "Goal" else "Log only"} · $change kcal", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
                 }
-                Text("If your goal already includes this workout, switch this off to log only.", color = EisenColors.MutedForeground)
-            } else Text("No calorie goal for this day. This will only log the workout calories.", color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_if_your_goal_already_includes_this_workout_switch_this_off_to_log), color = EisenColors.MutedForeground)
+            } else Text(stringResource(R.string.ui_no_calorie_goal_for_this_day_this_will_only_log_the_workout_calor), color = EisenColors.MutedForeground)
             if (log.session == CalorieSession.Draft) {
-                Text("The diary updates when you save the session.", color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_the_diary_updates_when_you_save_the_session), color = EisenColors.MutedForeground)
             }
             Button(onClick = { if (kcal != null) save(kcal) }, enabled = kcal != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text("Save calories")
+                Text(stringResource(R.string.ui_save_calories))
             }
             if (log.kcal != null) TextButton(onClick = { save(null) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Remove calories", color = EisenColors.Destructive)
+                Text(stringResource(R.string.ui_remove_calories), color = EisenColors.Destructive)
             }
         }
     }

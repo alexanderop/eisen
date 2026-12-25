@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.core.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -119,9 +121,9 @@ internal fun ExactDuration(title: String, value: Int, choices: List<Int>, close:
         if (cap && value % unit != 0) Text("Current cap · ${holdText(value)}")
         Text(seconds?.let { spokenSeconds(it, null) } ?: "$label · ${limits.first}–${limits.last}")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (cap) TextButton(onClick = { change(0); close() }) { Text("Off") }
-            TextButton(onClick = close) { Text("Cancel") }
-            TextButton(enabled = seconds != null, onClick = { seconds?.let(change); close() }) { Text("Set duration") }
+            if (cap) TextButton(onClick = { change(0); close() }) { Text(stringResource(R.string.ui_off)) }
+            TextButton(onClick = close) { Text(stringResource(R.string.ui_cancel)) }
+            TextButton(enabled = seconds != null, onClick = { seconds?.let(change); close() }) { Text(stringResource(R.string.ui_set_duration)) }
         }
     }
 }

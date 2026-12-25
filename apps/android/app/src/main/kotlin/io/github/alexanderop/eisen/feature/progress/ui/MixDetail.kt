@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -239,9 +241,9 @@ private fun Bars(card: ProgressCard, mix: CardMix, words: MixWords, colors: List
             Text("${selected?.let { mix.slices[it].label } ?: words.all} by ${words.per}", Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium)
             if (selected != null) TextButton(onClick = showAll, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Show all", color = EisenColors.Primary)
+                Text(stringResource(R.string.ui_show_all), color = EisenColors.Primary)
             } else if (words.per == "week") {
-                Text("Week starting", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.ui_week_starting), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
             }
         }
         val highest = buckets.maxOf { it.total(selected) }.takeIf { it > 0 } ?: 1.0
@@ -283,7 +285,7 @@ private fun Bars(card: ProgressCard, mix: CardMix, words: MixWords, colors: List
                     }
                 }
             }
-            if (card.unit != "min") Text("Grams of protein per day", color = EisenColors.MutedForeground,
+            if (card.unit != "min") Text(stringResource(R.string.ui_grams_of_protein_per_day), color = EisenColors.MutedForeground,
                 style = MaterialTheme.typography.bodySmall)
         }
     }

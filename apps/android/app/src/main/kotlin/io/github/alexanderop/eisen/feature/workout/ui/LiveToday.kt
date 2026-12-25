@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
@@ -51,7 +53,7 @@ internal fun LiveToday(model: Model, live: LiveTraining, dispatch: (Msg) -> Unit
                     Text(formatClock(phase?.left ?: seconds.toInt()), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                         autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 48.sp),
                         maxLines = 1, fontWeight = FontWeight.ExtraBold)
-                    Text(if (over) "Done" else phase?.label?.substringBefore(" · ") ?: live.mode.label,
+                    Text(if (over) stringResource(R.string.ui_done) else phase?.label?.substringBefore(" · ") ?: live.mode.label,
                         color = color, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
@@ -60,11 +62,11 @@ internal fun LiveToday(model: Model, live: LiveTraining, dispatch: (Msg) -> Unit
                 ?: "Activity ${live.index + 1} of ${live.plan.size}", color = EisenColors.MutedForeground)
             next?.let { Text("Up next · ${it.sport} · ${activityDuration(it.durationSeconds)}", color = color) }
             Button(onClick = { dispatch(Msg.Live.Return) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(if (paused && !over) "Resume session" else "Return to session", fontWeight = FontWeight.Bold)
+                Text(if (paused && !over) stringResource(R.string.ui_resume_session) else stringResource(R.string.ui_return_to_session), fontWeight = FontWeight.Bold)
             }
             if (roomForActivity(live, model.now) >= 60) TextButton(onClick = { queue = QueueSheet.ADD }) {
                 Icon(Icons.Plus, null)
-                Text("Add activity")
+                Text(stringResource(R.string.ui_add_activity))
             }
         }
     }

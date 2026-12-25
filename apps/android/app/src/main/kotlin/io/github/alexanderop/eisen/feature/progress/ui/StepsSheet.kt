@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,7 +34,7 @@ internal fun StepsCard(card: ProgressCard) {
         CardTitle(card)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                if (total == null) Text("No entry today", color = EisenColors.MutedForeground)
+                if (total == null) Text(stringResource(R.string.ui_no_entry_today), color = EisenColors.MutedForeground)
                 else Text(card.number(total), style = TabularNumbers, fontSize = 34.sp,
                     fontWeight = FontWeight.Bold)
                 val note = when {
@@ -81,13 +83,13 @@ internal fun StepHistory(
     val total = point.value
     val target = card.goal
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(if (selected == points.lastIndex) "Today" else point.label, color = EisenColors.MutedForeground)
+        Text(if (selected == points.lastIndex) stringResource(R.string.ui_today) else point.label, color = EisenColors.MutedForeground)
         if (total == null) {
-            Text(if (selected == points.lastIndex) "No entry today" else "No entry", style = MaterialTheme.typography.titleLarge)
+            Text(if (selected == points.lastIndex) stringResource(R.string.ui_no_entry_today) else stringResource(R.string.ui_no_entry), style = MaterialTheme.typography.titleLarge)
         } else {
             Text(card.number(total), fontSize = 42.sp, fontWeight = FontWeight.Bold, style = TabularNumbers)
             if (target != null && target > 0) {
-                Text(if (total >= target) "Goal reached" else "${card.number(target - total)} to go", color = card.tint())
+                Text(if (total >= target) stringResource(R.string.ui_goal_reached) else "${card.number(target - total)} to go", color = card.tint())
                 ProgressTrack((total / target).toFloat(), card.tint())
             }
         }
@@ -107,7 +109,7 @@ internal fun StepHistory(
         }
     }
     StepConnection(model, dispatch)
-    Text("Daily totals", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.ui_daily_totals), style = MaterialTheme.typography.titleMedium)
     Column {
         for (point in card.points.takeLast(count).asReversed()) {
             val day = point.date.toString()
@@ -115,8 +117,8 @@ internal fun StepHistory(
             Row(Modifier.fillMaxWidth().clickable { log(day) }.heightIn(min = 56.dp).padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (day == now) "Today" else point.label)
-                    if (point.value != null) Text(if (day in model.state.dailySteps) "Manual" else "Health Connect",
+                    Text(if (day == now) stringResource(R.string.ui_today) else point.label)
+                    if (point.value != null) Text(if (day in model.state.dailySteps) stringResource(R.string.ui_manual) else stringResource(R.string.ui_health_connect),
                         style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
                 }
                 Text(card.reading(point.value), fontWeight = FontWeight.SemiBold)
@@ -132,15 +134,15 @@ private fun StepConnection(model: Model, dispatch: (Msg) -> Unit) {
     if (!sync.enabled && model.health.availability != HealthAvailability.AVAILABLE) return
     HorizontalDivider(color = EisenColors.Border)
     Column {
-        Text("Health Connect", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ui_health_connect), style = MaterialTheme.typography.titleMedium)
         Text("Read the last $STEP_DAYS days of step totals when Eisen opens. Manual entries take priority.",
             style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { dispatch(if (sync.enabled) Msg.Steps.Refresh else Msg.Steps.Connect) },
                 enabled = sync.request == null) {
-                Text(if (sync.request != null) "Checking steps…" else if (sync.enabled) "Refresh steps" else "Connect steps")
+                Text(if (sync.request != null) stringResource(R.string.ui_checking_steps) else if (sync.enabled) stringResource(R.string.ui_refresh_steps) else stringResource(R.string.ui_connect_steps))
             }
-            if (sync.enabled) TextButton(onClick = { dispatch(Msg.Steps.Disconnect) }) { Text("Disconnect") }
+            if (sync.enabled) TextButton(onClick = { dispatch(Msg.Steps.Disconnect) }) { Text(stringResource(R.string.ui_disconnect)) }
         }
         sync.notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
@@ -159,11 +161,11 @@ internal fun StepEntry(model: Model, initial: String, dispatch: (Msg) -> Unit, r
         HistoricalDay(day, now, shortDay(day, now)) { day = it }
         if (manual != null) Text("Logged $manual steps on this day. Save replaces it.")
         StepField("Daily steps", input, { input = it; typed = it })
-        Text(if (imported == null) "Enter your total for the day from your phone or watch."
+        Text(if (imported == null) stringResource(R.string.ui_enter_your_total_for_the_day_from_your_phone_or_watch)
             else "Health Connect recorded $imported. Saving a manual total replaces it for this day.",
             color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         if (manual != null) TextButton(onClick = { dispatch(Msg.Steps.Log(day, null)); (removed ?: close)() }) {
-            Text(if (imported == null) "Remove entry" else "Use Health Connect total")
+            Text(if (imported == null) stringResource(R.string.ui_remove_entry) else stringResource(R.string.ui_use_health_connect_total))
         }
         StepConnection(model, dispatch)
     }

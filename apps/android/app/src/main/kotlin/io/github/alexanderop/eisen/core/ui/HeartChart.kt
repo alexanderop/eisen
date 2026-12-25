@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.core.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -21,7 +23,7 @@ fun HeartChart(trace: HeartTrace?, previous: HeartTrace? = null) {
     val summary = remember(trace) { "${trace.average} avg · ${trace.peak} peak bpm" }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         TextButton(onClick = { expanded = !expanded }) {
-            Text(if (expanded) "Hide heart rate" else "Heart rate · $summary")
+            Text(if (expanded) stringResource(R.string.ui_hide_heart_rate) else "Heart rate · $summary")
         }
         if (expanded) {
             Text(summary, fontWeight = FontWeight.Bold)

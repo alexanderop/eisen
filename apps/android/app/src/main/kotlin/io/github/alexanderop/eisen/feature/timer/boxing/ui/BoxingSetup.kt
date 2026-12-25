@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.timer.boxing.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.scrollFade
@@ -347,7 +349,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                     OutlinedTextField(
                         value = setup.name,
                         onValueChange = { dispatch(Msg.Timer.EditName(it)) },
-                        label = { Text("Name") },
+                        label = { Text(stringResource(R.string.ui_name)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth(),
@@ -388,7 +390,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                         ) {
                             Icon(Icons.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Undo", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                            Text(stringResource(R.string.ui_undo), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                         }
                     }
                 }
@@ -438,7 +440,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(64.dp),
             shapes = pressShapes(16.dp),
         ) {
-            Text("Start", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.ui_start), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 
@@ -552,7 +554,7 @@ private fun CallsChoice(style: BoxingStyle, onChange: (BoxingStyle) -> Unit) {
 @Composable
 private fun RoomChoice(room: BoxingRoom, onChange: (BoxingRoom) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Time to throw", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text(stringResource(R.string.ui_time_to_throw), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         ChoiceGroup(BOXING_ROOMS, room, { it.title }, onChange, description = { "${it.title}. ${it.hint}" })
         Text(room.hint, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 13.sp, color = EisenColors.MutedForeground)
     }
@@ -562,7 +564,7 @@ private fun RoomChoice(room: BoxingRoom, onChange: (BoxingRoom) -> Unit) {
 @Composable
 private fun StanceChoice(stance: BoxingStance, onChange: (BoxingStance) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Stance", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text(stringResource(R.string.ui_stance), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         ChoiceGroup(BoxingStance.entries, stance, { it.title }, onChange)
         Text(stanceKey(stance), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 13.sp, color = EisenColors.MutedForeground)
     }
@@ -598,7 +600,7 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
     ModalBottomSheet(onDismissRequest = { dispatch(Msg.Timer.CloseRound) }, sheetState = sheetState, containerColor = EisenColors.Card) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ActionIcon(ChevronLeft, "Previous round", onClick = { dispatch(Msg.Timer.OpenRound(index - 1)) }, enabled = index > 0)
+                ActionIcon(ChevronLeft, stringResource(R.string.ui_previous_round), onClick = { dispatch(Msg.Timer.OpenRound(index - 1)) }, enabled = index > 0)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Round ${index + 1}", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
                     Text("of ${config.rounds}", fontSize = 13.sp, color = EisenColors.MutedForeground)
@@ -639,7 +641,7 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
                     if (!build && !known.enabled) SheetRow(pickText(round, own), "Choose the combinations of this round") { dispatch(Msg.Timer.OpenPicks) }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Pace", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.ui_pace), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         val pace = paceOf(round.every)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             for (option in BOXING_PACES) {
@@ -666,7 +668,7 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
                         126.dp,
                     )
                     else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Speed and power", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.ui_speed_and_power), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             for (split in BOXING_SPLITS) {
                                 Chip(if (split == 0) "Off" else "${split}s", round.split == split, round.theme.tint, Modifier.weight(1f)) { change(round.copy(split = split)) }
@@ -689,7 +691,7 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
                     }
                 }
 
-                Text("This round", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(R.string.ui_this_round), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionButton("Move up", enabled = index > 0, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index - 1)) }
                     ActionButton("Move down", enabled = index < config.rounds - 1, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index + 1)) }
@@ -721,7 +723,7 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
                 onClick = { dispatch(Msg.Timer.CloseRound) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 12.dp).height(56.dp),
                 shapes = pressShapes(16.dp),
-            ) { Text("Done", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
         }
     }
     if (sheet.picks != null && !free && !build) PickSheet(round, pickChoice(round, sheet.picks), plan.style, own, haptics, dispatch)
@@ -806,7 +808,7 @@ private fun ListenButton(heard: String?, tint: Color, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text("Listen", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.ui_listen), fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(
                 heard ?: "Hear a call of this round",
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -928,8 +930,8 @@ private fun PickSheet(round: BoxingRound, choice: PickChoice, style: BoxingStyle
                         color = EisenColors.MutedForeground,
                     )
                 }
-                TextButton(onClick = { pick(Msg.Timer.PickAll) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("All", fontWeight = FontWeight.Bold) }
-                TextButton(onClick = { pick(Msg.Timer.PickNone) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("None", fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { pick(Msg.Timer.PickAll) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_all), fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { pick(Msg.Timer.PickNone) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_none), fontWeight = FontWeight.Bold) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                 ComboRows(round.theme, own, style, ::checked, { pick(Msg.Timer.TogglePick(it)) }, { dispatch(Msg.Timer.PlayCombo(it.id)) })
@@ -938,7 +940,7 @@ private fun PickSheet(round: BoxingRound, choice: PickChoice, style: BoxingStyle
                 onClick = { dispatch(Msg.Timer.ClosePicks) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 12.dp).height(56.dp),
                 shapes = pressShapes(16.dp),
-            ) { Text("Done", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
         }
     }
 }
@@ -966,10 +968,10 @@ private fun KnownSheet(plan: BoxingPlan, known: KnownCombos, dispatch: (Msg) -> 
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f).padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Combinations I know", Modifier.weight(1f).semantics { heading() }, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                TextButton(onClick = { selected = emptyList() }, enabled = selected.isNotEmpty()) { Text("Clear") }
+                Text(stringResource(R.string.ui_combinations_i_know), Modifier.weight(1f).semantics { heading() }, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                TextButton(onClick = { selected = emptyList() }, enabled = selected.isNotEmpty()) { Text(stringResource(R.string.ui_clear)) }
             }
-            Text("Applies to all boxing sessions, including saved timers. Build-up and rounds with no matches use your whole selection.",
+            Text(stringResource(R.string.ui_applies_to_all_boxing_sessions_including_saved_timers_build_up_an),
                 fontSize = 14.sp, color = EisenColors.MutedForeground)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
                 ComboRows(BoxingTheme.MIX, own, plan.style, { it in selected }, { id ->
@@ -987,7 +989,7 @@ private fun KnownSheet(plan: BoxingPlan, known: KnownCombos, dispatch: (Msg) -> 
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shapes = pressShapes(16.dp),
             ) { Text("Use selected (${selected.size})", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
-            TextButton(onClick = { save(false) }, enabled = !tooMany, modifier = Modifier.fillMaxWidth()) { Text("Use round settings") }
+            TextButton(onClick = { save(false) }, enabled = !tooMany, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_use_round_settings)) }
         }
     }
 }

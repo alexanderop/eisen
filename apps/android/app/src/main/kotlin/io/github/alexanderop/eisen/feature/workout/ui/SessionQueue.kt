@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -38,7 +40,7 @@ internal fun ExtraRope(model: Model, startNow: Boolean, edit: () -> Unit, add: (
                 Text(block.tabata?.summary().orEmpty(), style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
             }
         }
-        FilledTonalButton(onClick = { add(block) }) { Text(if (startNow) "Start" else "Queue next") }
+        FilledTonalButton(onClick = { add(block) }) { Text(if (startNow) stringResource(R.string.ui_start) else stringResource(R.string.ui_queue_next)) }
     }
 }
 
@@ -97,13 +99,13 @@ internal fun SessionQueue(
                         Text(block.sport, fontWeight = FontWeight.Bold)
                         Text(block.guide?.summary() ?: block.tabata?.summary() ?: activityDuration(block.durationSeconds), color = EisenColors.MutedForeground)
                     }
-                    if (index == live.index) Text("Current", color = EisenColors.Primary)
+                    if (index == live.index) Text(stringResource(R.string.ui_current), color = EisenColors.Primary)
                     if (index == live.index + 1 && block.guide == null && resolvedMode(block) != TrainingMode.STRENGTH) {
-                        TextButton(onClick = { open(QueueSheet.NEXT) }) { Text("Edit timer") }
+                        TextButton(onClick = { open(QueueSheet.NEXT) }) { Text(stringResource(R.string.ui_edit_timer)) }
                     }
                 }
             }
-            if (room >= 60) Button(onClick = { open(QueueSheet.ADD) }, modifier = Modifier.fillMaxWidth()) { Text("Add activity") }
+            if (room >= 60) Button(onClick = { open(QueueSheet.ADD) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_activity)) }
         }
     } else {
         WorkoutSheet(if (start) "Keep going" else "Add next", ::close) {
@@ -116,7 +118,7 @@ internal fun SessionQueue(
                 Text("$status · ${live.current.sport}", Modifier.weight(1f), color = EisenColors.MutedForeground)
                 Text(formatClock((live.elapsed(model.now) / 1000).toInt()))
             }
-            if (room >= 60) OutlinedButton(onClick = { building = true }, modifier = Modifier.fillMaxWidth()) { Text("Add step") }
+            if (room >= 60) OutlinedButton(onClick = { building = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_step)) }
             val quick = room >= rope(model).durationSeconds
             if (quick) ExtraRope(model, start, { open(QueueSheet.ROPE) }, ::add)
             HorizontalDivider()
@@ -126,7 +128,7 @@ internal fun SessionQueue(
             if (room >= 60) ActivityPicker(more, room / 60, live = true) {
                 if (it.guide != null || resolvedMode(it) in listOf(TrainingMode.STRENGTH, TrainingMode.STOPWATCH)) add(it)
                 else selected = it.sport
-            } else Text("No more time available for this session.")
+            } else Text(stringResource(R.string.ui_no_more_time_available_for_this_session))
         }
     }
 }

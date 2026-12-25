@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.share.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,8 +27,8 @@ internal fun FinishShare(card: @Composable () -> Unit) {
         layer.record { this@drawWithContent.drawContent() }
         drawLayer(layer)
     }) { card() }
-    Text("Only this card will be shared. Food and plans stay private.", color = EisenColors.MutedForeground)
-    if (failed) Text("Couldn’t share the card. Try again.", color = EisenColors.Destructive)
+    Text(stringResource(R.string.ui_only_this_card_will_be_shared_food_and_plans_stay_private), color = EisenColors.MutedForeground)
+    if (failed) Text(stringResource(R.string.ui_couldn_t_share_the_card_try_again), color = EisenColors.Destructive)
     Button(enabled = !busy, onClick = {
         busy = true
         scope.launch {
@@ -36,5 +38,5 @@ internal fun FinishShare(card: @Composable () -> Unit) {
             }.isFailure
             busy = false
         }
-    }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Share card") }
+    }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_share_card)) }
 }

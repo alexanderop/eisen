@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Icon
 import io.github.alexanderop.eisen.core.ui.Icons
 import androidx.compose.foundation.background
@@ -58,7 +60,7 @@ internal fun WeekSummary(model: Model, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-            Eyebrow("This week", Modifier.padding(end = 8.dp))
+            Eyebrow(stringResource(R.string.ui_this_week), Modifier.padding(end = 8.dp))
             if (started) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (week.fraction >= 1f) Icon(Icons.Goal, null, Modifier.size(18.dp), tint = EisenColors.Primary)

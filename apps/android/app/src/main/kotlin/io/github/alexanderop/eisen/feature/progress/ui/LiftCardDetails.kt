@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -51,7 +53,7 @@ internal fun LiftHeadline(model: Model, card: ProgressCard, point: CardPoint, ch
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${point.label} · ${liftLabel(measure)}", color = EisenColors.MutedForeground, fontSize = 13.sp)
                 if (value == null) {
-                    Text("No entry", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.ui_no_entry), style = MaterialTheme.typography.titleLarge)
                 } else {
                     val (number, unit) = liftHeadline(measure, value, card.unit)
                     FlowRow(itemVerticalAlignment = Alignment.Bottom) {
@@ -93,7 +95,7 @@ private fun PerSide(loadout: LiftLoadout, open: Boolean, toggle: () -> Unit) {
             .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
             .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (loadout.remainder > 0) "Approx. per side" else "Per side", color = EisenColors.MutedForeground, fontSize = 13.sp)
+            Text(if (loadout.remainder > 0) stringResource(R.string.ui_approx_per_side) else stringResource(R.string.ui_per_side), color = EisenColors.MutedForeground, fontSize = 13.sp)
             Text(loadout.perSideText, Modifier.weight(1f), textAlign = TextAlign.End, fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold, style = TabularNumbers)
             Icon(if (open) Icons.ChevronUp else Icons.ChevronDown, null, Modifier.size(16.dp))

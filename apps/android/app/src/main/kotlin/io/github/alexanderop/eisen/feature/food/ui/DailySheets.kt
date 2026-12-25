@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.app.elm.mealItemIcon
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateColorAsState
@@ -92,10 +94,10 @@ private fun AllDailiesSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> 
         var query by rememberSaveable { mutableStateOf("") }
         FoodSheet("Choose a food", { choose = false }) {
             OutlinedTextField(value = query, onValueChange = { query = it.take(80) }, singleLine = true,
-                label = { Text("Search foods") }, leadingIcon = { Icon(Icons.Search, null) }, modifier = Modifier.fillMaxWidth())
+                label = { Text(stringResource(R.string.ui_search_foods)) }, leadingIcon = { Icon(Icons.Search, null) }, modifier = Modifier.fillMaxWidth())
             val meals = model.state.meals.filter { it.name.contains(query.trim(), ignoreCase = true) }
             val foods = knownFoods(model).filter { it.name.contains(query.trim(), ignoreCase = true) }.take(30)
-            if (meals.isEmpty() && foods.isEmpty()) Text("No matching foods on this phone.")
+            if (meals.isEmpty() && foods.isEmpty()) Text(stringResource(R.string.ui_no_matching_foods_on_this_phone))
             for (meal in meals) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { dispatch(Msg.Food.ScheduleMeal(meal.id)) }
                     .semantics { contentDescription = "Choose meal ${meal.name}" },
@@ -116,8 +118,8 @@ private fun AllDailiesSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> 
         return
     }
     FoodSheet("Schedules", close) {
-        if (dailies.isEmpty()) Text("Plan foods for the days you choose. You decide when they count.", color = EisenColors.MutedForeground)
-        if (dailies.size < MAX_DAILIES) PrimaryButton("Schedule food") { choose = true }
+        if (dailies.isEmpty()) Text(stringResource(R.string.ui_plan_foods_for_the_days_you_choose_you_decide_when_they_count), color = EisenColors.MutedForeground)
+        if (dailies.size < MAX_DAILIES) PrimaryButton(stringResource(R.string.ui_schedule_food)) { choose = true }
         Column {
             dailies.forEachIndexed { index, daily ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)
@@ -164,13 +166,13 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
                     item.amount?.let { amountText(it, item.unit) }?.let { "$it ${item.name}" } ?: item.name
                 }, color = EisenColors.MutedForeground, fontSize = 13.sp, maxLines = 2)
             }
-            Text("Edit", color = EisenColors.Primary)
+            Text(stringResource(R.string.ui_edit), color = EisenColors.Primary)
         }
         if (editing) {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(MAX_MEAL_NAME) },
-                label = { Text("Name") },
+                label = { Text(stringResource(R.string.ui_name)) },
                 singleLine = true,
                 shape = SectionShape,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -208,7 +210,7 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
                 }
             }
         }
-        Section("Repeat") {
+        Section(stringResource(R.string.ui_repeat)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     if (sheet.days.isEmpty()) "Pick a day" else daysText(sheet.days),
@@ -222,9 +224,9 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
             DayPicker(sheet.days) { dispatch(Msg.Food.ToggleDailyDay(it)) }
             if (sheet.days != (1..5).toList()) TextButton(onClick = {
                 for (day in 1..7) if ((day in sheet.days) != (day <= 5)) dispatch(Msg.Food.ToggleDailyDay(day))
-            }) { Text("Weekdays") }
+            }) { Text(stringResource(R.string.ui_weekdays)) }
         }
-        Section("When should it count?") {
+        Section(stringResource(R.string.ui_when_should_it_count)) {
             ChoiceGroup(listOf(false, true), sheet.auto, label = { if (it) "Automatically" else "Ask me" }, onSelect = { dispatch(Msg.Food.SetDailyAuto(it)) })
             Text(
                 if (sheet.auto) "Logs itself at ${clockLabel(sheet.minute)}. Until then it shows as planned on the day, to log early or skip."
@@ -239,10 +241,10 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
             val starts = if (sheet.id == null) "From tomorrow · " else ""
             Text(starts + if (sheet.auto) "Logs automatically" else "Confirmation required", color = EisenColors.MutedForeground, fontSize = 14.sp)
         }
-        PrimaryButton("Save schedule", enabled = name.isNotBlank() && sheet.rows.isNotEmpty() && sheet.days.isNotEmpty()) { dispatch(Msg.Food.SaveDaily(name)) }
+        PrimaryButton(stringResource(R.string.ui_save_schedule), enabled = name.isNotBlank() && sheet.rows.isNotEmpty() && sheet.days.isNotEmpty()) { dispatch(Msg.Food.SaveDaily(name)) }
         if (sheet.id != null) {
             ConfirmButton("Remove schedule", "Tap again to delete", onConfirm = { dispatch(Msg.Food.DeleteDaily(sheet.id)) }, modifier = Modifier.fillMaxWidth())
-            Text("What it logged keeps its numbers.", color = EisenColors.MutedForeground, fontSize = 13.sp)
+            Text(stringResource(R.string.ui_what_it_logged_keeps_its_numbers), color = EisenColors.MutedForeground, fontSize = 13.sp)
         }
     }
 }

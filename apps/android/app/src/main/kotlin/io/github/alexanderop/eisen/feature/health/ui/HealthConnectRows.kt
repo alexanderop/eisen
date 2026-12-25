@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.health.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -78,7 +80,7 @@ fun HealthConnectRows(health: HealthModel, dispatch: (Msg) -> Unit) {
         HealthAvailability.AVAILABLE -> {
             ListItem(
                 headlineContent = { Text(LABEL, fontSize = 16.sp) },
-                supportingContent = { Text("Finished workouts, what you eat and your weight show up in Google Fit, Samsung Health and other apps.", fontSize = 13.sp) },
+                supportingContent = { Text(stringResource(R.string.ui_finished_workouts_what_you_eat_and_your_weight_show_up_in_google), fontSize = 13.sp) },
                 modifier = Modifier.toggleable(value = health.enabled, role = Role.Switch, onValueChange = { dispatch(Msg.Health.Toggle) })
                     .heightIn(min = 56.dp),
                 leadingContent = { Icon(HealthIcon, contentDescription = null, modifier = Modifier.size(24.dp)) },
@@ -86,9 +88,9 @@ fun HealthConnectRows(health: HealthModel, dispatch: (Msg) -> Unit) {
                 colors = rowColors(),
             )
             ListItem(
-                headlineContent = { Text("Import workouts", fontSize = 16.sp) },
+                headlineContent = { Text(stringResource(R.string.ui_import_workouts), fontSize = 16.sp) },
                 supportingContent = {
-                    Text("Read the last 7 days once, including distance and average heart rate if allowed. " +
+                    Text(stringResource(R.string.ui_read_the_last_7_days_once_including_distance_and_average_heart_ra) +
                         "Overlapping visits are skipped. Imports stay in Eisen and its backups.", fontSize = 13.sp)
                 },
                 modifier = Modifier.clickable(enabled = health.importId == null, role = Role.Button, onClick = { dispatch(Msg.Health.ImportWorkouts) })
@@ -99,8 +101,8 @@ fun HealthConnectRows(health: HealthModel, dispatch: (Msg) -> Unit) {
             // Sync was turned on before food came: food needs one more permission, asked here and never at the start.
             if (health.enabled && !health.food) {
                 ListItem(
-                    headlineContent = { Text("Write food too", fontSize = 16.sp) },
-                    supportingContent = { Text("Health Connect asks for what you eat. If nothing opens, allow it in Health Connect itself.", fontSize = 13.sp) },
+                    headlineContent = { Text(stringResource(R.string.ui_write_food_too), fontSize = 16.sp) },
+                    supportingContent = { Text(stringResource(R.string.ui_health_connect_asks_for_what_you_eat_if_nothing_opens_allow_it_in), fontSize = 13.sp) },
                     modifier = Modifier.clickable(role = Role.Button, onClick = { dispatch(Msg.Health.AllowFood) }).heightIn(min = 56.dp),
                     leadingContent = { Icon(HealthIcon, contentDescription = null, modifier = Modifier.size(24.dp)) },
                     colors = rowColors(),
@@ -109,8 +111,8 @@ fun HealthConnectRows(health: HealthModel, dispatch: (Msg) -> Unit) {
             // The same for the weights, which came after food.
             if (health.enabled && !health.weight) {
                 ListItem(
-                    headlineContent = { Text("Write weight too", fontSize = 16.sp) },
-                    supportingContent = { Text("Health Connect asks for your weight. If nothing opens, allow it in Health Connect itself.", fontSize = 13.sp) },
+                    headlineContent = { Text(stringResource(R.string.ui_write_weight_too), fontSize = 16.sp) },
+                    supportingContent = { Text(stringResource(R.string.ui_health_connect_asks_for_your_weight_if_nothing_opens_allow_it_in), fontSize = 13.sp) },
                     modifier = Modifier.clickable(role = Role.Button, onClick = { dispatch(Msg.Health.AllowWeight) }).heightIn(min = 56.dp),
                     leadingContent = { Icon(HealthIcon, contentDescription = null, modifier = Modifier.size(24.dp)) },
                     colors = rowColors(),
@@ -119,7 +121,7 @@ fun HealthConnectRows(health: HealthModel, dispatch: (Msg) -> Unit) {
             if (health.enabled) {
                 val what = listOfNotNull("every Eisen workout", "every food".takeIf { health.food }, "every weight".takeIf { health.weight })
                 ListItem(
-                    headlineContent = { Text("Sync past workouts", fontSize = 16.sp) },
+                    headlineContent = { Text(stringResource(R.string.ui_sync_past_workouts), fontSize = 16.sp) },
                     supportingContent = { Text("Writes ${if (what.size == 1) what[0] else what.dropLast(1).joinToString(", ") + " and " + what.last()} in your history once.", fontSize = 13.sp) },
                     modifier = Modifier.clickable(enabled = !health.syncing, role = Role.Button, onClick = { dispatch(Msg.Health.SyncPast) })
                         .heightIn(min = 56.dp)
@@ -131,14 +133,14 @@ fun HealthConnectRows(health: HealthModel, dispatch: (Msg) -> Unit) {
         }
         HealthAvailability.NEEDS_INSTALL -> ListItem(
             headlineContent = { Text(LABEL, fontSize = 16.sp) },
-            supportingContent = { Text("Health Connect needs to be installed or updated first. Opens the Play Store.", fontSize = 13.sp) },
+            supportingContent = { Text(stringResource(R.string.ui_health_connect_needs_to_be_installed_or_updated_first_opens_the_p), fontSize = 13.sp) },
             modifier = Modifier.clickable(role = Role.Button, onClick = { openPlayStore(context) }).heightIn(min = 56.dp),
             leadingContent = { Icon(HealthIcon, contentDescription = null, modifier = Modifier.size(24.dp)) },
             colors = rowColors(),
         )
         HealthAvailability.UNAVAILABLE -> ListItem(
             headlineContent = { Text(LABEL, fontSize = 16.sp) },
-            supportingContent = { Text("Health Connect is not available on this phone.", fontSize = 13.sp) },
+            supportingContent = { Text(stringResource(R.string.ui_health_connect_is_not_available_on_this_phone), fontSize = 13.sp) },
             modifier = Modifier.heightIn(min = 56.dp).alpha(0.5f),
             leadingContent = { Icon(HealthIcon, contentDescription = null, modifier = Modifier.size(24.dp)) },
             colors = rowColors(),

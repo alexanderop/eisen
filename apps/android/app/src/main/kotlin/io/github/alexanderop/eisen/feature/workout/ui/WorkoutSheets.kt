@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.feature.workout.MAX_LOGGED_REPS
 import io.github.alexanderop.eisen.feature.workout.MAX_INCREMENT
 import io.github.alexanderop.eisen.core.MAX_WEIGHT
@@ -66,7 +68,7 @@ internal fun WorkoutSheet(title: String, onDismiss: () -> Unit, content: @Compos
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            ActionIcon(Icons.Close, "Close", onClick = close, tint = EisenColors.MutedForeground, container = EisenColors.Muted)
+            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close, tint = EisenColors.MutedForeground, container = EisenColors.Muted)
         }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
@@ -98,12 +100,12 @@ internal fun EditExerciseSheet(
     WorkoutSheet(log.name, onDismiss) { close ->
         if (log.equipment == Equipment.BODYWEIGHT) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SheetRow("Added weight") { AddedWeightStepper(log.weight, onWeightChange, unit) }
+                SheetRow(stringResource(R.string.ui_added_weight)) { AddedWeightStepper(log.weight, onWeightChange, unit) }
                 Text(ADDED_WEIGHT_HINT, color = EisenColors.MutedForeground, fontSize = 13.sp)
             }
         } else {
             val step = stepFor(log.equipment, unit)
-            SheetRow("Weight") {
+            SheetRow(stringResource(R.string.ui_weight)) {
                 Stepper(
                     value = log.weight,
                     onValueChange = onWeightChange,
@@ -121,7 +123,7 @@ internal fun EditExerciseSheet(
                 BarbellPlates(loadFor(log.weight, log.equipment, settings).plates, unit)
                 Text(platesText(log.weight, log.equipment, settings), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                 Text(
-                    if (log.equipment == Equipment.MACHINE) "Plates only. The sled is not counted." else "Bar ${fmt(settings.bar, unit)}",
+                    if (log.equipment == Equipment.MACHINE) stringResource(R.string.ui_plates_only_the_sled_is_not_counted) else "Bar ${fmt(settings.bar, unit)}",
                     Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     color = EisenColors.MutedForeground,
@@ -131,7 +133,7 @@ internal fun EditExerciseSheet(
         }
         if (log.targetReps != null && log.equipment != Equipment.BODYWEIGHT) {
             val step = incrementStep(unit)
-            SheetRow(if (log.timed) "Add after all holds" else "Add after all reps") {
+            SheetRow(if (log.timed) stringResource(R.string.ui_add_after_all_holds) else stringResource(R.string.ui_add_after_all_reps)) {
                 Stepper(
                     value = increment,
                     onValueChange = onIncrementChange,
@@ -144,12 +146,12 @@ internal fun EditExerciseSheet(
                 )
             }
         }
-        PrimaryButton("Done", onClick = close)
-        if (canDefer) SecondaryButton("Do later", onClick = onDefer)
+        PrimaryButton(stringResource(R.string.ui_done), onClick = close)
+        if (canDefer) SecondaryButton(stringResource(R.string.ui_do_later), onClick = onDefer)
         if (canRemove) {
             // A new exercise must not inherit an armed button from the one shown before.
             androidx.compose.runtime.key(log.id) {
-                ConfirmButton("Remove from this workout", "Tap again to remove", onConfirm = onRemove)
+                ConfirmButton(stringResource(R.string.ui_remove_from_this_workout), stringResource(R.string.ui_tap_again_to_remove), onConfirm = onRemove)
             }
         }
     }
@@ -165,11 +167,11 @@ internal fun RepsEntrySheet(
     onDismiss: () -> Unit,
 ) {
     WorkoutSheet(title, onDismiss) {
-        SheetRow("Reps") {
+        SheetRow(stringResource(R.string.ui_reps)) {
             IntStepper(value = reps, onValueChange = onRepsChange, label = "reps", max = MAX_LOGGED_REPS, onDone = { onSave(it) })
         }
-        PrimaryButton("Save set") { onSave(reps) }
-        SecondaryButton("Clear set") { onSave(null) }
+        PrimaryButton(stringResource(R.string.ui_save_set)) { onSave(reps) }
+        SecondaryButton(stringResource(R.string.ui_clear_set)) { onSave(null) }
     }
 }
 
@@ -180,7 +182,7 @@ internal fun RepsEntrySheet(
 @Composable
 internal fun TypeWeightSheet(log: ExerciseLog, unit: WeightUnit, onWeightChange: (Double) -> Unit, onDismiss: () -> Unit) {
     val bodyweight = log.equipment == Equipment.BODYWEIGHT
-    WorkoutSheet(if (bodyweight) "Added weight" else "Weight", onDismiss) { close ->
+    WorkoutSheet(if (bodyweight) stringResource(R.string.ui_added_weight) else stringResource(R.string.ui_weight), onDismiss) { close ->
         if (bodyweight) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SheetRow(log.name) { AddedWeightStepper(log.weight, onWeightChange, unit, autoFocus = true, onDone = { close() }) }
@@ -203,18 +205,18 @@ internal fun TypeWeightSheet(log: ExerciseLog, unit: WeightUnit, onWeightChange:
                 )
             }
         }
-        PrimaryButton("Done", onClick = close)
+        PrimaryButton(stringResource(R.string.ui_done), onClick = close)
     }
 }
 
 /** The reps of a max-reps set just done, typed instead of turned on the rest screen's wheel. */
 @Composable
 internal fun TypeRepsSheet(name: String, reps: Int, onRepsChange: (Int) -> Unit, onDismiss: () -> Unit) {
-    WorkoutSheet("Reps", onDismiss) { close ->
+    WorkoutSheet(stringResource(R.string.ui_reps), onDismiss) { close ->
         SheetRow(name) {
             IntStepper(value = reps, onValueChange = onRepsChange, label = "reps", max = MAX_LOGGED_REPS, autoFocus = true, onDone = { close() })
         }
-        PrimaryButton("Done", onClick = close)
+        PrimaryButton(stringResource(R.string.ui_done), onClick = close)
     }
 }
 

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,7 +31,7 @@ internal fun ExerciseList(
 ) {
     WorkoutSheet(workout.name, close) {
         Text("Exercise ${current + 1} of ${workout.exercises.size}", fontWeight = FontWeight.Bold)
-        if (model.rest?.let { it.endsAt > model.now } == true) Text("Switching exercises ends this rest.", color = EisenColors.MutedForeground)
+        if (model.rest?.let { it.endsAt > model.now } == true) Text(stringResource(R.string.ui_switching_exercises_ends_this_rest), color = EisenColors.MutedForeground)
         val open = workout.exercises.filterNot { isDone(it) }
         var arranging by rememberSaveable { mutableStateOf(false) }
         if (open.size > 1) {
@@ -65,24 +67,24 @@ internal fun ExerciseList(
                 if (arranging && position >= 0) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         TextButton(enabled = position > 0, onClick = { move(position, position - 1) },
-                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} up" }) { Text("Move up") }
+                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} up" }) { Text(stringResource(R.string.ui_move_up)) }
                         TextButton(enabled = position < open.lastIndex, onClick = { move(position, position + 1) },
-                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} down" }) { Text("Move down") }
+                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} down" }) { Text(stringResource(R.string.ui_move_down)) }
                     }
                 }
             }
         }
-        if (defer != null) SecondaryButton("Do later", onClick = defer)
+        if (defer != null) SecondaryButton(stringResource(R.string.ui_do_later), onClick = defer)
         if (!isStarted(workout.exercises[current])) {
             SecondaryButton("Replace ${workout.exercises[current].name}", onClick = replace)
         }
-        SecondaryButton("Add exercise", onClick = add)
+        SecondaryButton(stringResource(R.string.ui_add_exercise), onClick = add)
         if (workout.exercises[current].sets.size < MAX_SETS) {
-            SecondaryButton("Add set", onClick = addSet)
+            SecondaryButton(stringResource(R.string.ui_add_set), onClick = addSet)
         }
-        Text("Changes here apply to this workout only.", color = EisenColors.MutedForeground)
-        SecondaryButton("Workout overview", onClick = overview)
-        SecondaryButton("Warmup", onClick = warmup)
+        Text(stringResource(R.string.ui_changes_here_apply_to_this_workout_only), color = EisenColors.MutedForeground)
+        SecondaryButton(stringResource(R.string.ui_workout_overview), onClick = overview)
+        SecondaryButton(stringResource(R.string.ui_warmup), onClick = warmup)
     }
 }
 
@@ -99,16 +101,16 @@ internal fun WorkoutReview(workout: Workout, close: () -> Unit, finish: () -> Un
         for (log in workout.exercises) {
             Column {
                 Text(log.name, fontWeight = FontWeight.Bold)
-                Text(if (log.sets.all { it == null }) "Skipped" else log.sets.mapIndexedNotNull { i, reps ->
+                Text(if (log.sets.all { it == null }) stringResource(R.string.ui_skipped) else log.sets.mapIndexedNotNull { i, reps ->
                     reps?.let { "${fmtLoad(log.equipment, log.weightAt(i), workout.unit)} × ${setText(it, log.timed)}" }
                 }.joinToString(" · "), color = EisenColors.MutedForeground)
             }
         }
         val nothing = workout.exercises.all { log -> log.sets.all { it == null } }
-        if (nothing) Text("Nothing logged. This workout will not be saved.")
-        else if (!isComplete(workout)) Text("Unstarted exercises are skipped. Started exercises keep their weight next time.")
+        if (nothing) Text(stringResource(R.string.ui_nothing_logged_this_workout_will_not_be_saved))
+        else if (!isComplete(workout)) Text(stringResource(R.string.ui_unstarted_exercises_are_skipped_started_exercises_keep_their_weig))
         PrimaryButton(if (nothing) "Discard workout" else "Finish workout", onClick = finish)
-        SecondaryButton("Keep training", onClick = close)
+        SecondaryButton(stringResource(R.string.ui_keep_training), onClick = close)
     }
 }
 
@@ -144,7 +146,7 @@ internal fun FocusEditor(
         }
         Text("${log.name} · $hint", color = EisenColors.MutedForeground)
         if (set != null && !log.timed) {
-            Text("Reps completed", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.ui_reps_completed), fontWeight = FontWeight.Bold)
             IntStepper(reps, { reps = it }, "reps", max = maxOf(MAX_LOGGED_REPS, current ?: 0), large = true)
         }
         val added = log.equipment == Equipment.BODYWEIGHT
@@ -156,7 +158,7 @@ internal fun FocusEditor(
             PlateBreakdown(log, model, original, kg)
         }
         if (set != null && !log.timed && log.targetReps != null && model.settings.trackRir) {
-            Text("Reps in reserve · Optional", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.ui_reps_in_reserve_optional), fontWeight = FontWeight.Bold)
             EffortChoices(rating) { rating = it }
         }
         PrimaryButton(if (set == null) "Update weight" else if (current == null) "Log set" else "Save changes") {
@@ -171,8 +173,8 @@ internal fun FocusEditor(
             close()
         }
         if (set != null && current != null) {
-            SecondaryButton("Cancel", onClick = close)
-            SecondaryButton("Clear set", contentColor = EisenColors.Destructive) {
+            SecondaryButton(stringResource(R.string.ui_cancel), onClick = close)
+            SecondaryButton(stringResource(R.string.ui_clear_set), contentColor = EisenColors.Destructive) {
                 clear()
                 close()
             }
@@ -199,7 +201,7 @@ internal fun EffortPrompt(set: Int, rating: Int?, onRate: (Int?) -> Unit) {
         }
         Text("Set ${set + 1} · Reps in reserve · $answer", color = EisenColors.MutedForeground,
             style = MaterialTheme.typography.bodyMedium)
-        Text("How many reps did you have left?", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.ui_how_many_reps_did_you_have_left), fontWeight = FontWeight.Bold)
         EffortChoices(rating, onRate)
     }
 }

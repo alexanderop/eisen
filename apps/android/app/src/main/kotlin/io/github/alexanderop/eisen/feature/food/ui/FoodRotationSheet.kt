@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -29,7 +31,7 @@ internal fun FoodRotationSheet(model: Model, close: () -> Unit) {
     val foods = remember(model.state.foodLog, day) { foodRotation(model) }
     FoodSheet("Food rotation", close) {
         if (foods.isEmpty()) {
-            Text("Log a food to start your rotation. Quick calories don’t have a picture.")
+            Text(stringResource(R.string.ui_log_a_food_to_start_your_rotation_quick_calories_don_t_have_a_pic))
             return@FoodSheet
         }
         val context = LocalContext.current
@@ -58,14 +60,14 @@ internal fun FoodRotationSheet(model: Model, close: () -> Unit) {
         Preview(picture, "$renderedTitle, ${foods.joinToString { it.name }}", Modifier.align(Alignment.CenterHorizontally))
         OutlinedTextField(
             value = headline, onValueChange = { if (it.length <= 38) headline = it.replace('\n', ' ') },
-            label = { Text("Headline") }, placeholder = { Text(DefaultHeadline) },
+            label = { Text(stringResource(R.string.ui_headline)) }, placeholder = { Text(DefaultHeadline) },
             suffix = { Text("${headline.length}/38") },
             singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth(),
         )
         ChoiceGroup(listOf(Accent.LIME, Accent.MINT, Accent.VIOLET), color, { it.label }, { color = it })
         val ready = picture.takeIf { renderedTitle == title } as? Picture.Ready
-        if (failed) Text("Couldn’t share this file. Try again.")
-        if (picture == Picture.Failed) Text("Couldn’t draw the image. Try another color.")
+        if (failed) Text(stringResource(R.string.ui_couldn_t_share_this_file_try_again))
+        if (picture == Picture.Failed) Text(stringResource(R.string.ui_couldn_t_draw_the_image_try_another_color))
         ShareRow(ImageIcon, "Share story", "9:16 PNG · Up to 10 foods from the last 28 days", ready != null && !busy) {
             if (ready != null && !busy) {
                 busy = true

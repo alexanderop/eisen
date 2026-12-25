@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,12 +50,12 @@ internal fun FoodPicturesSheet(model: Model, dispatch: (Msg) -> Unit, close: () 
     var limit by rememberSaveable { mutableIntStateOf(30) }
     FoodSheet("Food pictures", close) {
         if (pictures.isEmpty()) {
-            Text("No named foods logged yet. Log a food to see how Eisen picks its picture.")
+            Text(stringResource(R.string.ui_no_named_foods_logged_yet_log_a_food_to_see_how_eisen_picks_its_p))
         } else {
-            if (missing.isEmpty()) Text("All logged foods have a specific picture.")
+            if (missing.isEmpty()) Text(stringResource(R.string.ui_all_logged_foods_have_a_specific_picture))
             else {
                 Text("General or missing pictures · ${missing.size}", fontWeight = FontWeight.Bold)
-                Text("Each food appears once. Review the text before copying.", color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_each_food_appears_once_review_the_text_before_copying), color = EisenColors.MutedForeground)
                 PrimaryButton("Copy all requests (${missing.size})") { bulk = true }
             }
             SecondaryButton(if (all) "Show general and missing only" else "Show all logged foods") { all = !all }
@@ -61,7 +63,7 @@ internal fun FoodPicturesSheet(model: Model, dispatch: (Msg) -> Unit, close: () 
             visible.take(limit).forEach { picture ->
                 PictureRow(picture, Modifier.clickable(role = Role.Button) { selected = picture.key })
             }
-            if (visible.size > limit) SecondaryButton("Show more foods") { limit += 30 }
+            if (visible.size > limit) SecondaryButton(stringResource(R.string.ui_show_more_foods)) { limit += 30 }
         }
     }
     pictures.firstOrNull { it.key == selected }?.let {
@@ -89,7 +91,7 @@ private fun PictureRow(picture: FoodPicture, modifier: Modifier = Modifier) {
 @Composable
 internal fun WhyPicture(model: Model, dispatch: (Msg) -> Unit, foodId: String?, name: String) {
     var open by rememberSaveable(foodId, name) { mutableStateOf(false) }
-    SecondaryButton("Why this picture?") { open = true }
+    SecondaryButton(stringResource(R.string.ui_why_this_picture)) { open = true }
     if (open) {
         val food = foodId?.let { knownFood(model, it) }
         PictureExplanation(describePicture(foodId.orEmpty(), name, food), model, dispatch) { open = false }
@@ -107,11 +109,11 @@ private fun PictureExplanation(picture: FoodPicture, model: Model, dispatch: (Ms
         PictureRow(picture)
         Text(picture.explanation)
         picture.suggestion?.let { Text("Eisen would suggest ${it.label} today.") }
-        PrimaryButton("Preview picture request") { preview = true }
+        PrimaryButton(stringResource(R.string.ui_preview_picture_request)) { preview = true }
         if (picture.editable) {
-            Text("Choosing a picture changes every entry for this food.", color = EisenColors.MutedForeground)
-            SecondaryButton("Choose a picture") { choosing = true }
-            if (undo) SecondaryButton("Undo picture change") {
+            Text(stringResource(R.string.ui_choosing_a_picture_changes_every_entry_for_this_food), color = EisenColors.MutedForeground)
+            SecondaryButton(stringResource(R.string.ui_choose_a_picture)) { choosing = true }
+            if (undo) SecondaryButton(stringResource(R.string.ui_undo_picture_change)) {
                 dispatch(Msg.Food.ReviewPicture(picture.key, previous, origin))
                 undo = false
             }
@@ -150,7 +152,7 @@ internal fun RequestSheet(
     val text = pages[index]
     var copied by remember(text) { mutableStateOf(false) }
     FoodSheet(title, close) {
-        Text("Only the preview text goes to the clipboard. Paste it into a message to the developer. Nothing is sent automatically.")
+        Text(stringResource(R.string.ui_only_the_preview_text_goes_to_the_clipboard_paste_it_into_a_messa))
         if (count == 1) OutlinedTextField(
             value = note, onValueChange = { note = it.take(160) }, singleLine = true,
             label = { Text(prompt) }, modifier = Modifier.fillMaxWidth(),
@@ -160,12 +162,12 @@ internal fun RequestSheet(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Checkbox(checked = barcodes, onCheckedChange = null)
-            Text("Include product barcodes")
+            Text(stringResource(R.string.ui_include_product_barcodes))
         }
         if (pages.size > 1) {
             Text("Part ${index + 1} of ${pages.size}. Paste each part before copying the next.")
-            if (index > 0) SecondaryButton("Previous part") { part = index - 1 }
-            if (index < pages.lastIndex) SecondaryButton("Next part") { part = index + 1 }
+            if (index > 0) SecondaryButton(stringResource(R.string.ui_previous_part)) { part = index - 1 }
+            if (index < pages.lastIndex) SecondaryButton(stringResource(R.string.ui_next_part)) { part = index + 1 }
         }
         PrimaryButton(when {
             pages.size > 1 -> "Copy part ${index + 1}"
@@ -176,7 +178,7 @@ internal fun RequestSheet(
             copied = true
         }
         SecondaryButton(if (copied) "Done" else "Cancel", close)
-        Text("Preview", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.ui_preview), fontWeight = FontWeight.Bold)
         text.split("\n\n").forEach { Text(it) }
     }
 }

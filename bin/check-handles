@@ -23,11 +23,31 @@ journeys=(.claude/skills/verify-eisen/features/*.md .claude/skills/verify-eisen/
 # The strings of diff lines starting with $1. A filled-in string ("New target: ${kcal} kcal") counts by its start, up
 # to the first template, when that start is long enough to name something ("New target: "), and ends in "*".
 strings() {
-  changes | grep "^$1" | grep -v "^$1$1$1" \
+  # Include labels removed from the default English XML in later changes too.
+  changes | awk '/^diff --git / { xml = /\/res\/values\/[A-Za-z0-9_]+[.]xml$/ }
+    xml && /^[+-][[:space:]]*<string name="/ {
+      sub(/<string name="[^"]+">/, "\""); sub(/<\/string>/, "\"")
+      gsub(/\\\047/, "\047"); gsub(/&amp;/, "\&")
+    } { print }' | grep "^$1" | grep -v "^$1$1$1" \
     | grep -oE '"([^"\\]|\\.)+"' | sed -E 's/^"(.*)"$/\1/; s/\\"/"/g' \
     | sed -E 's/^([^$]{8,})\$.*/\1*/' | grep -v '\$' | sort -u
 }
 if [ "$base" = --history ]; then removed="$(strings -)"; else removed="$(comm -23 <(strings -) <(strings '+'))"; fi
+# Compose also reads English journey handles from Android's default string resources.
+# Parse XML once so apostrophes, escaped ampersands and formatting arguments are handled.
+removed="$(python3 - "$sources/res/values" 3<<< "$removed" <<'PYTHON'
+import os, pathlib, re, sys, xml.etree.ElementTree as ET
+labels = set()
+for path in pathlib.Path(sys.argv[1]).glob("*.xml"):
+    for node in ET.parse(path).findall("string"):
+        label = "".join(node.itertext()).strip('"').replace("\\'", "'")
+        labels.add(label)
+        labels.add(re.split(r"%[0-9]+[$]", label)[0] + "*")
+for text in os.fdopen(3):
+    if text.rstrip("\n") not in labels:
+        print(text, end="")
+PYTHON
+)" || exit 1
 broken=()
 while IFS= read -r text; do
   [ ${#text} -ge 3 ] || continue

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -130,10 +132,10 @@ internal fun WeekPlanCard(week: WeekPlan, dispatch: (Msg) -> Unit) {
                     onClick = { dispatch(Msg.Food.OpenGoal) },
                     modifier = Modifier.heightIn(min = 48.dp),
                     border = BorderStroke(1.dp, Amber),
-                ) { Text("Make a plan that fits", color = Amber, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.ui_make_a_plan_that_fits), color = Amber, fontWeight = FontWeight.Bold) }
             }
         } else {
-            Eyebrow("This week")
+            Eyebrow(stringResource(R.string.ui_this_week))
         }
         WeekBars(week)
         val planned = week.planned

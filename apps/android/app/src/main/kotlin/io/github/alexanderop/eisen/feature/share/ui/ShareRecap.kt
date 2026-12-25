@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.share.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -69,8 +71,8 @@ fun ShareRecapSheet(source: Recap, picker: @Composable () -> Unit, onDismiss: ()
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Share recap", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                ActionIcon(Icons.Close, "Close", onClick = onDismiss)
+                Text(stringResource(R.string.ui_share_recap), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = onDismiss)
             }
             Column(Modifier.padding(horizontal = 16.dp)) { picker() }
             val inset = Modifier.padding(horizontal = 16.dp)
@@ -78,16 +80,16 @@ fun ShareRecapSheet(source: Recap, picker: @Composable () -> Unit, onDismiss: ()
                 FlowRow(inset, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (source.measured.isNotEmpty()) {
                         FilterChip(selected = weight, onClick = { weight = !weight }, enabled = !busy,
-                            modifier = Modifier.heightIn(min = 48.dp), label = { Text(if (weight) "✓ Weight" else "Include weight") })
+                            modifier = Modifier.heightIn(min = 48.dp), label = { Text(if (weight) "✓ Weight" else stringResource(R.string.ui_include_weight)) })
                     }
                     if (source.food != null) {
                         FilterChip(selected = nutrition, onClick = { nutrition = !nutrition }, enabled = !busy,
-                            modifier = Modifier.heightIn(min = 48.dp), label = { Text(if (nutrition) "✓ Nutrition" else "Include nutrition") })
+                            modifier = Modifier.heightIn(min = 48.dp), label = { Text(if (nutrition) "✓ Nutrition" else stringResource(R.string.ui_include_nutrition)) })
                     }
                 }
             }
             if (report.empty) {
-                Text(if (source.empty) "Nothing logged in this period. Try an earlier date or a longer range."
+                Text(if (source.empty) stringResource(R.string.ui_nothing_logged_in_this_period_try_an_earlier_date_or_a_longer_ran)
                     else "Choose what to include in your recap.", inset)
                 return@Column
             }
@@ -116,7 +118,7 @@ fun ShareRecapSheet(source: Recap, picker: @Composable () -> Unit, onDismiss: ()
             val stem = report.range.fileStem
             val ready = picture as? Picture.Ready
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                if (failure) Text("Couldn’t share this file. Try again.", inset)
+                if (failure) Text(stringResource(R.string.ui_couldn_t_share_this_file_try_again), inset)
                 val status = when (picture) {
                     null -> "Preparing image…"
                     Picture.Failed -> "Couldn’t draw the image"

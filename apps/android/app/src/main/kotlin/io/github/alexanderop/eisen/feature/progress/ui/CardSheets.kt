@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.*
@@ -62,7 +64,7 @@ internal fun CardSheet(
                 if (card != null) Icon(cardIcon(card), null, Modifier.padding(end = 8.dp), tint = card.tint())
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 headerAction()
-                ActionIcon(Icons.Close, "Close", onClick = close)
+                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
@@ -156,7 +158,7 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
         val sources = card.sources
         if (sources != null) {
             SourceDetail(model, sources.mix.daily.last().first.toString(), sources.nutrient) { choice = it.key }
-            Text("Today cards always show the last 7 days.", color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.ui_today_cards_always_show_the_last_7_days), color = EisenColors.MutedForeground)
         } else key(card.key) {
             when {
                 steps -> StepHistory(model, card, dispatch, log = { entryDay = it }, goal = { editGoal = true })
@@ -173,7 +175,7 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
             }
         }
         if (replace && goal != null) OutlinedButton(onClick = { editGoal = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (goal.target == null) "Set lift goal" else "Edit lift goal")
+            Text(if (goal.target == null) stringResource(R.string.ui_set_lift_goal) else stringResource(R.string.ui_edit_lift_goal))
         }
     }
 }

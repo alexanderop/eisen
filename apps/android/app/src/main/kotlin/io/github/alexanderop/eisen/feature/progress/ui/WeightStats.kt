@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -82,8 +84,8 @@ internal fun WeightStat(card: ProgressCard, count: Int) {
         CardTitle(card)
         val reading = point?.weight
         if (point == null || reading == null) {
-            Text("No entries yet", color = EisenColors.MutedForeground)
-            Text("Log a weigh-in to see your progress.", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_no_entries_yet), color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.ui_log_a_weigh_in_to_see_your_progress), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             return@Column
         }
         CardValue(card)
@@ -107,7 +109,7 @@ internal fun ColumnScope.WeightTile(card: ProgressCard, third: Boolean) {
     val point = recent.lastOrNull()
     val reading = point?.weight
     if (point == null || reading == null) {
-        TileNote("Log a weigh-in")
+        TileNote(stringResource(R.string.ui_log_a_weigh_in))
         return
     }
     TileValue(card.reading(point.value), third)

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -90,13 +91,13 @@ internal fun ChooseMealPicture(automatic: MealLook, key: String?, onPick: (Strin
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         MealPicture(automatic.copy(art = chosen ?: automatic.art), 54.dp)
         Column(Modifier.weight(1f)) {
-            Text("Meal picture", color = EisenColors.Primary)
+            Text(stringResource(R.string.ui_meal_picture), color = EisenColors.Primary)
             Text(chosen?.label ?: "Automatic", style = MaterialTheme.typography.bodyMedium)
         }
         Icon(if (expanded) Icons.ChevronUp else Icons.ChevronDown, null)
     }
     if (expanded) {
-        TextButton(onClick = { onPick(null); expanded = false }) { Text("Use automatic picture") }
+        TextButton(onClick = { onPick(null); expanded = false }) { Text(stringResource(R.string.ui_use_automatic_picture)) }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (art in MealArt.entries) {

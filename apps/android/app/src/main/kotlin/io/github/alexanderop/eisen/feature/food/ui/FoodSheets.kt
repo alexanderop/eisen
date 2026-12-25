@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -277,7 +279,7 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
             foodEntry(model, sheet.target.id)?.let { WhyPicture(model, dispatch, it.foodId, it.name) }
         }
         if (sheet.target == AmountFor.Plate && plateItemOfFood(model, food.id) != null) {
-            Text("Already on your plate. Add another portion?", color = EisenColors.Warn, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.ui_already_on_your_plate_add_another_portion), color = EisenColors.Warn, fontWeight = FontWeight.SemiBold)
         }
         val chips = amountChips(food)
         if (chips.isNotEmpty()) {
@@ -317,10 +319,10 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
         PrimaryButton(confirmText(target, adds.kcal)) { dispatch(Msg.Food.ConfirmAmount) }
         if (target is AmountFor.Entry) EntryActions(target, model.state.dailies.size < MAX_DAILIES, dispatch)
         if (food.source == FoodSource.SCANNED) ProductData(food, details, dispatch)
-        if (target is AmountFor.OnPlate) SecondaryButton("Remove from selection") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
+        if (target is AmountFor.OnPlate) SecondaryButton(stringResource(R.string.ui_remove_from_selection)) { dispatch(Msg.Food.RemovePlateItem(target.id)) }
         if (food.source == FoodSource.OWN && (target == AmountFor.Log || target == AmountFor.Plate)) {
             TextButton(onClick = { dispatch(Msg.Food.EditOwn(food.id)) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Edit food", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.ui_edit_food), fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -332,7 +334,7 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
 private fun ProductData(food: Food, details: String?, dispatch: (Msg) -> Unit) {
     LaunchedEffect(food.barcode) { dispatch(Msg.Food.ReadProduct) }
     var open by rememberSaveable(food.id) { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text("Open Food Facts data") }
+    TextButton(onClick = { open = true }) { Text(stringResource(R.string.ui_open_food_facts_data)) }
     if (!open) return
     val product = details ?: remember(food) { productJson(food) }
     val json = product ?: remember(food) { savedFoodJson(food) }
@@ -345,7 +347,7 @@ private fun ProductData(food: Food, details: String?, dispatch: (Msg) -> Unit) {
             else "The original response wasn’t saved. This JSON shows only the values stored by Eisen.",
             color = EisenColors.MutedForeground,
         )
-        SecondaryButton("Copy JSON") { dispatch(Msg.Food.CopyText(json)) }
+        SecondaryButton(stringResource(R.string.ui_copy_json)) { dispatch(Msg.Food.CopyText(json)) }
         for (part in json.chunked(8000)) Text(part, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
@@ -394,7 +396,7 @@ private fun QuickSheet(model: Model, target: AmountFor, canSchedule: Boolean, en
         OutlinedTextField(
             value = name,
             onValueChange = { name = it.take(MAX_FOOD_NAME) },
-            label = { Text("Name (optional)") },
+            label = { Text(stringResource(R.string.ui_name_optional)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
@@ -409,13 +411,13 @@ private fun QuickSheet(model: Model, target: AmountFor, canSchedule: Boolean, en
             }
             EntryActions(target, canSchedule, dispatch)
         }
-        if (target is AmountFor.OnPlate) SecondaryButton("Remove from selection") { dispatch(Msg.Food.RemovePlateItem(target.id)) }
+        if (target is AmountFor.OnPlate) SecondaryButton(stringResource(R.string.ui_remove_from_selection)) { dispatch(Msg.Food.RemovePlateItem(target.id)) }
     }
 }
 
 @Composable
 private fun EntryActions(target: AmountFor.Entry, canSchedule: Boolean, dispatch: (Msg) -> Unit) {
-    if (canSchedule) SecondaryButton("Schedule this food…") { dispatch(Msg.Food.NewDaily(listOf(target.id))) }
+    if (canSchedule) SecondaryButton(stringResource(R.string.ui_schedule_this_food)) { dispatch(Msg.Food.NewDaily(listOf(target.id))) }
     RemoveFromDiary { dispatch(Msg.Food.DeleteEntry(target.id)) }
 }
 
@@ -423,7 +425,7 @@ private fun EntryActions(target: AmountFor.Entry, canSchedule: Boolean, dispatch
 internal fun RemoveFromDiary(onRemove: () -> Unit) {
     TextButton(onClick = onRemove, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Icon(Icons.Trash, null, tint = EisenColors.Destructive)
-        Text("Remove from diary", Modifier.padding(start = 8.dp), color = EisenColors.Destructive)
+        Text(stringResource(R.string.ui_remove_from_diary), Modifier.padding(start = 8.dp), color = EisenColors.Destructive)
     }
 }
 
@@ -464,7 +466,7 @@ private fun OwnSheet(sheet: FoodSheet.Own, editing: Food?, dispatch: (Msg) -> Un
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(MAX_FOOD_NAME) },
-                label = { Text("Name") },
+                label = { Text(stringResource(R.string.ui_name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 modifier = Modifier.weight(1f).focusRequester(focus),
@@ -476,7 +478,7 @@ private fun OwnSheet(sheet: FoodSheet.Own, editing: Food?, dispatch: (Msg) -> Un
             Eyebrow("Per 100 ${unit.label}")
             if (editing == null) {
                 TextButton(onClick = { dispatch(Msg.Food.ReadLabel(name, NutritionDraft(kcal, protein, carbs, fat, serving, read))) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(if (read == null) "Read from a photo" else "Read another photo", fontWeight = FontWeight.SemiBold)
+                    Text(if (read == null) stringResource(R.string.ui_read_from_a_photo) else stringResource(R.string.ui_read_another_photo), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -497,12 +499,12 @@ private fun OwnSheet(sheet: FoodSheet.Own, editing: Food?, dispatch: (Msg) -> Un
         Field("Serving (optional)") {
             Stepper(value = serving, onValueChange = { serving = it }, step = 10.0, snap = 1.0, min = 0.0, max = MAX_AMOUNT, label = "serving", format = { if (it == 0.0) "None" else "${numberText(it)} ${unit.label}" })
         }
-        PrimaryButton("Save food", enabled = name.isNotBlank()) {
+        PrimaryButton(stringResource(R.string.ui_save_food), enabled = name.isNotBlank()) {
             dispatch(Msg.Food.SaveOwn(name, kcal, protein, carbs, fat, serving))
         }
         if (editing != null) {
             ConfirmButton("Delete food", "Tap again to delete", onConfirm = { dispatch(Msg.Food.DeleteOwn(editing.id)) }, modifier = Modifier.fillMaxWidth())
-            Text("What you logged of it keeps its numbers.", color = EisenColors.MutedForeground, fontSize = 13.sp)
+            Text(stringResource(R.string.ui_what_you_logged_of_it_keeps_its_numbers), color = EisenColors.MutedForeground, fontSize = 13.sp)
         }
     }
     if (sheet.picker == IconPicker.Open) IconPickerSheet(icon, onPick = { dispatch(Msg.Food.PickIcon(it)) }, onClose = { dispatch(Msg.Food.CloseIcons) })
@@ -554,7 +556,7 @@ private fun PhotoSheet(step: LabelStep, dispatch: (Msg) -> Unit, close: () -> Un
                 val unit = old.previous?.unit ?: FoodUnit.G
                 val same = unit == result.unit
                 Text("Check the label · per 100 ${result.unit.label}", style = MaterialTheme.typography.titleLarge)
-                Text(if (same) "Values missing from the photo stay as entered."
+                Text(if (same) stringResource(R.string.ui_values_missing_from_the_photo_stay_as_entered)
                     else "Units changed from ${unit.label} to ${result.unit.label}. Using the photo replaces all values, including the serving.")
                 fun change(title: String, before: Double, after: Double?, suffix: String): String {
                     val previous = if (same) "${numberText(before)} → " else ""
@@ -565,20 +567,20 @@ private fun PhotoSheet(step: LabelStep, dispatch: (Msg) -> Unit, close: () -> Un
                 result.carbs?.let { Text(change("Carbs", old.carbs, it.value, "g")) }
                 result.fat?.let { Text(change("Fat", old.fat, it.value, "g")) }
                 result.serving?.let { Text(change("Serving", old.serving, it, result.unit.label)) }
-                PrimaryButton("Use photo values") { dispatch(Msg.Food.ApplyLabel) }
-                SecondaryButton("Keep my entries", close)
+                PrimaryButton(stringResource(R.string.ui_use_photo_values)) { dispatch(Msg.Food.ApplyLabel) }
+                SecondaryButton(stringResource(R.string.ui_keep_my_entries), close)
             }
             LabelStep.Choose -> {
-                Text("The nutrition table straight on, close enough that its numbers fill the photo. It is read on this phone and then thrown away.")
-                PrimaryButton("Take a photo") { dispatch(Msg.Food.ChoosePhoto(PhotoSource.CAMERA)) }
-                SecondaryButton("Choose a photo") { dispatch(Msg.Food.ChoosePhoto(PhotoSource.PICKER)) }
+                Text(stringResource(R.string.ui_the_nutrition_table_straight_on_close_enough_that_its_numbers_fil))
+                PrimaryButton(stringResource(R.string.ui_take_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.CAMERA)) }
+                SecondaryButton(stringResource(R.string.ui_choose_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.PICKER)) }
             }
             is LabelStep.Waiting -> Waiting(if (step.source == PhotoSource.CAMERA) "Waiting for the camera…" else "Waiting for the photo…")
             LabelStep.Reading -> Waiting("Reading the label…")
             LabelStep.NothingFound -> {
-                Text("No nutrition table found on this photo. One straight on, with sharp numbers, reads best.")
-                PrimaryButton("Try again") { dispatch(Msg.Food.RetryPhoto) }
-                SecondaryButton("Type it in") { dispatch(Msg.Food.TypeItIn) }
+                Text(stringResource(R.string.ui_no_nutrition_table_found_on_this_photo_one_straight_on_with_sharp))
+                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.RetryPhoto) }
+                SecondaryButton(stringResource(R.string.ui_type_it_in)) { dispatch(Msg.Food.TypeItIn) }
             }
             is LabelStep.Failed -> {
                 Text(
@@ -587,8 +589,8 @@ private fun PhotoSheet(step: LabelStep, dispatch: (Msg) -> Unit, close: () -> Un
                         PhotoFailure.UNREADABLE -> "This photo could not be read."
                     },
                 )
-                PrimaryButton("Try again") { dispatch(Msg.Food.RetryPhoto) }
-                SecondaryButton("Type it in") { dispatch(Msg.Food.TypeItIn) }
+                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.RetryPhoto) }
+                SecondaryButton(stringResource(R.string.ui_type_it_in)) { dispatch(Msg.Food.TypeItIn) }
             }
         }
     }
@@ -643,14 +645,14 @@ internal fun NutritionGoalSheet(model: Model, onSave: (Msg.Food.SaveGoal) -> Uni
         }
         val fill = carbsAndFatFor(kcal, protein)
         if (fill != null) {
-            SecondaryButton("Fill carbs and fat from the rest") {
+            SecondaryButton(stringResource(R.string.ui_fill_carbs_and_fat_from_the_rest)) {
                 carbs = fill.first
                 fat = fill.second
             }
-            Text("Fat a quarter of the calories, carbs the rest after protein.", color = EisenColors.MutedForeground, fontSize = 13.sp)
+            Text(stringResource(R.string.ui_fat_a_quarter_of_the_calories_carbs_the_rest_after_protein), color = EisenColors.MutedForeground, fontSize = 13.sp)
         }
         HorizontalDivider(color = EisenColors.Border)
-        Eyebrow("Weight goal")
+        Eyebrow(stringResource(R.string.ui_weight_goal))
         ChoiceGroup(GoalDirection.entries, direction, { it.label }, { direction = it })
         if (direction != GoalDirection.MAINTAIN) {
             Field("Pace") {
@@ -688,12 +690,12 @@ internal fun NutritionGoalSheet(model: Model, onSave: (Msg.Food.SaveGoal) -> Uni
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Adjust my target each week", fontWeight = FontWeight.SemiBold)
-                Text("Each Monday a check-in offers a new target from what you ate and weighed. Nothing changes until you take it.", color = EisenColors.MutedForeground, fontSize = 13.sp)
+                Text(stringResource(R.string.ui_adjust_my_target_each_week), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.ui_each_monday_a_check_in_offers_a_new_target_from_what_you_ate_and), color = EisenColors.MutedForeground, fontSize = 13.sp)
             }
             Switch(checked = adjust, onCheckedChange = null)
         }
-        PrimaryButton("Save goal") { onSave(Msg.Food.SaveGoal(kcal, protein, carbs, fat, chosen)) }
+        PrimaryButton(stringResource(R.string.ui_save_goal)) { onSave(Msg.Food.SaveGoal(kcal, protein, carbs, fat, chosen)) }
     }
 }
 
@@ -710,7 +712,7 @@ private fun BarcodeSheet(note: String?, dispatch: (Msg) -> Unit, close: () -> Un
         OutlinedTextField(
             value = code,
             onValueChange = { typed -> code = typed.filter(Char::isDigit).take(14) },
-            label = { Text("Barcode") },
+            label = { Text(stringResource(R.string.ui_barcode)) },
             singleLine = true,
             isError = problem != null && code.length >= 8,
             supportingText = { if (problem != null && code.length >= 8) Text(problem) },
@@ -718,7 +720,7 @@ private fun BarcodeSheet(note: String?, dispatch: (Msg) -> Unit, close: () -> Un
             keyboardActions = KeyboardActions(onGo = { if (problem == null) dispatch(Msg.Food.LookUp(code)) }),
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
         )
-        PrimaryButton("Look up", enabled = problem == null) { dispatch(Msg.Food.LookUp(code)) }
+        PrimaryButton(stringResource(R.string.ui_look_up), enabled = problem == null) { dispatch(Msg.Food.LookUp(code)) }
     }
 }
 
@@ -729,12 +731,12 @@ private fun LookupSheet(lookup: Lookup, dispatch: (Msg) -> Unit, close: () -> Un
         when (lookup) {
             is Lookup.Looking -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(24.dp), color = EisenColors.Primary, strokeWidth = 3.dp)
-                Text("Looking it up at Open Food Facts…")
+                Text(stringResource(R.string.ui_looking_it_up_at_open_food_facts))
             }
             is Lookup.Failed -> {
                 Text(failureText(lookup.why), color = EisenColors.Warn)
-                PrimaryButton("Try again") { dispatch(Msg.Food.Retry) }
-                SecondaryButton("Type another barcode") { dispatch(Msg.Food.TypeBarcode) }
+                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.Retry) }
+                SecondaryButton(stringResource(R.string.ui_type_another_barcode)) { dispatch(Msg.Food.TypeBarcode) }
             }
         }
     }

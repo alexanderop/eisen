@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -121,7 +123,7 @@ internal fun ColumnScope.WeekTile(card: ProgressCard, week: WeekAnalysis, third:
             Sparkline(card, Modifier.fillMaxWidth().height(if (third) 20.dp else 34.dp), if (third) 4 else 8)
         }
     }
-    TileNote("This week")
+    TileNote(stringResource(R.string.ui_this_week))
     if (third && week.metric == WeekMetric.VOLUME) now.comparison?.let {
         Muted("${it.label} · ${card.reading(it.baseline)}")
     }
@@ -135,7 +137,7 @@ internal fun WeekHeadline(card: ProgressCard, week: WeekReading) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Muted(week.label)
         if (value == null) {
-            Text("No history", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.ui_no_history), style = MaterialTheme.typography.titleLarge)
         } else {
             FlowRow(itemVerticalAlignment = Alignment.Bottom) {
                 Text(card.number(value), style = TabularNumbers, fontSize = 42.sp, fontWeight = FontWeight.Bold)
@@ -171,7 +173,7 @@ internal fun WeekBreakdown(card: ProgressCard, analysis: WeekAnalysis, week: Wee
             PairLine(driver.label, "${card.reading(driver.before)} → ${card.reading(driver.now)}", card.signed(driver.delta))
         }
         if (drivers.size > TOP_DRIVERS) TextButton(onClick = { showAll = !showAll }) {
-            Text(if (showAll) "Show fewer changes" else "Show all ${drivers.size} changes")
+            Text(if (showAll) stringResource(R.string.ui_show_fewer_changes) else "Show all ${drivers.size} changes")
         }
     }
     WeekSection(if (metric == WeekMetric.RUNNING) "Runs" else "What counted")

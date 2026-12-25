@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -48,8 +50,8 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                 FinishHero(highlight)
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Check, null, Modifier.size(19.dp).background(EisenColors.Primary, CircleShape).padding(3.dp), tint = EisenColors.OnPrimary)
-                    Text("Workout saved", Modifier.weight(1f).padding(start = 8.dp).semantics { heading() }, fontWeight = FontWeight.Bold)
-                    ActionIcon(shareIcon, "Preview share card", onClick = { panel = Panel.SHARE })
+                    Text(stringResource(R.string.ui_workout_saved), Modifier.weight(1f).padding(start = 8.dp).semantics { heading() }, fontWeight = FontWeight.Bold)
+                    ActionIcon(shareIcon, stringResource(R.string.ui_preview_share_card), onClick = { panel = Panel.SHARE })
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 18.dp)) {
@@ -71,7 +73,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                                 Caption(count)
                             }
                         }
-                        Text("Details", color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.ui_details), color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
                         Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = EisenColors.Primary)
                     }
                 }
@@ -79,9 +81,9 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                     TextButton(onClick = {
                         dispatch(Msg.Home.DismissSummary)
                         dispatch(Msg.Nav.OpenTrainingLog)
-                    }) { Text("View history") }
+                    }) { Text(stringResource(R.string.ui_view_history)) }
                     recap.workout?.let { workout ->
-                        TextButton(onClick = { dispatch(Msg.Routines.Begin(workout.id)) }) { Text("Save as routine") }
+                        TextButton(onClick = { dispatch(Msg.Routines.Begin(workout.id)) }) { Text(stringResource(R.string.ui_save_as_routine)) }
                     }
                 }
                 if (recap.workout != null) {
@@ -99,7 +101,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
         }
         Button(onClick = { dispatch(Msg.Nav.SelectTab(Tab.HOME)) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 56.dp),
-            shape = RoundedCornerShape(16.dp)) { Text("Done", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+            shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
     }
     val open = panel ?: return
     if (open == Panel.VISIT && next != null) {
@@ -122,12 +124,12 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                     else -> recap.title
                 }
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                ActionIcon(Icons.Close, "Close", onClick = close)
+                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
             }
             when (open) {
                 Panel.DETAILS -> {
                     FinishDetails(model, recap)
-                    Button(onClick = close, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Back to recap") }
+                    Button(onClick = close, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_back_to_recap)) }
                 }
                 Panel.SHARE -> {
                     FinishShare {
@@ -163,7 +165,7 @@ private fun FinishWeek(model: Model, next: PlannedVisit?) {
     FlowRow(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (reached) LeadingIcon(Icons.Goal, EisenColors.Primary)
-            Text(if (reached) "Weekly goal reached" else "This week", fontWeight = FontWeight.Bold)
+            Text(if (reached) stringResource(R.string.ui_weekly_goal_reached) else stringResource(R.string.ui_this_week), fontWeight = FontWeight.Bold)
         }
         Text("${goal.done} of ${counted(goal.target, "workout")}", color = if (reached) EisenColors.Primary else EisenColors.MutedForeground)
     }
@@ -204,7 +206,7 @@ private fun NextVisitRow(model: Model, next: PlannedVisit?, open: () -> Unit) {
         } else Icon(if (next == null) Icons.Plus else Icons.Workouts, null, Modifier.size(36.dp), tint = EisenColors.MutedForeground)
         Column(Modifier.weight(1f)) {
             if (entry == null || option == null) {
-                Text("Plan next visit", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.ui_plan_next_visit), fontWeight = FontWeight.Bold)
                 Caption("Open week planner")
             } else {
                 Text("Next · ${option.title}", fontWeight = FontWeight.Bold)

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.graphics.PathEffect
@@ -82,8 +84,8 @@ internal fun StatList(model: Model, cards: ProgressCards, dispatch: (Msg) -> Uni
     val origin = remember { CardOrigin() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column {
-            Text("Your stats", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            Text("Tap a pin to show a stat on Today.", color = EisenColors.MutedForeground,
+            Text(stringResource(R.string.ui_your_stats), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.ui_tap_a_pin_to_show_a_stat_on_today), color = EisenColors.MutedForeground,
                 style = MaterialTheme.typography.bodyMedium)
         }
         for (group in groups) {
@@ -139,11 +141,11 @@ internal fun todayProgressHeader(empty: Boolean, add: () -> Unit): LazyListScope
     item("progressHeader") {
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(if (empty) "Track your progress" else "At a glance", Modifier.semantics { heading() },
+            Text(if (empty) stringResource(R.string.ui_track_your_progress) else stringResource(R.string.ui_at_a_glance), Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             TextButton(onClick = add) {
                 Icon(Icons.Plus, null, Modifier.size(18.dp))
-                Text("Add a card", Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.ui_add_a_card), Modifier.padding(start = 4.dp))
             }
         }
     }
@@ -190,7 +192,7 @@ internal fun CardTitle(card: ProgressCard, small: Boolean = false) {
 internal fun CardValue(card: ProgressCard) {
     val value = card.latest
     if (value == null) {
-        Text("No entries yet", color = EisenColors.MutedForeground)
+        Text(stringResource(R.string.ui_no_entries_yet), color = EisenColors.MutedForeground)
         return
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), itemVerticalAlignment = Alignment.Bottom) {

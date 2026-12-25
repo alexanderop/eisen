@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.moveActions
 import io.github.alexanderop.eisen.core.ui.EmptyPanel
@@ -158,7 +160,7 @@ fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit, planner: @Composable (
             }
             page == TrainPage.PLAN -> planner(overview)
             page == TrainPage.EXERCISES -> Column(Modifier.fillMaxSize()) {
-                Box(Modifier.padding(horizontal = ScreenInset)) { DetailHeader("Exercises", overview) }
+                Box(Modifier.padding(horizontal = ScreenInset)) { DetailHeader(stringResource(R.string.ui_exercises), overview) }
                 ExerciseLibrary(
                     exercises = exercises(model),
                     onCreate = { name, equipment, timed -> dispatch(Msg.Exercises.AddCustom(name, equipment, timed = timed)) },
@@ -205,10 +207,10 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
     BackHandler(enabled = isDraft && !picking) { leave() }
     if (discarding) AlertDialog(
         onDismissRequest = { discarding = false },
-        title = { Text("Discard this routine?") },
-        text = { Text("Your saved routines and workouts will stay as they are.") },
-        confirmButton = { TextButton(onClick = { dispatch(Msg.Nav.CloseRoutine) }) { Text("Discard draft") } },
-        dismissButton = { TextButton(onClick = { discarding = false }) { Text("Keep editing") } },
+        title = { Text(stringResource(R.string.ui_discard_this_routine)) },
+        text = { Text(stringResource(R.string.ui_your_saved_routines_and_workouts_will_stay_as_they_are)) },
+        confirmButton = { TextButton(onClick = { dispatch(Msg.Nav.CloseRoutine) }) { Text(stringResource(R.string.ui_discard_draft)) } },
+        dismissButton = { TextButton(onClick = { discarding = false }) { Text(stringResource(R.string.ui_keep_editing)) } },
     )
     val focus = LocalFocusManager.current
     val scroll = rememberScrollState()
@@ -256,7 +258,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             value = routine.name,
             onValueChange = { dispatch(Msg.Routines.Rename(routine.id, it)) },
             modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) dispatch(Msg.Routines.CommitName(routine.id)) },
-            label = { Text("Name") },
+            label = { Text(stringResource(R.string.ui_name)) },
             placeholder = { if (isDraft) Text("Workout ${model.state.routines.size + 1}") },
             singleLine = true,
             shape = MaterialTheme.shapes.small,
@@ -265,7 +267,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
         )
 
         if (routine.slots.isEmpty()) {
-            EmptyPanel("No exercises yet", "Add your first exercise to set up this routine.")
+            EmptyPanel(stringResource(R.string.ui_no_exercises_yet), stringResource(R.string.ui_add_your_first_exercise_to_set_up_this_routine))
         }
 
         routine.slots.forEachIndexed { index, slot ->
@@ -300,18 +302,18 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             shape = MaterialTheme.shapes.medium,
         ) {
             LeadingIcon(Icons.AddExercise)
-            Text("Add exercise", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(R.string.ui_add_exercise), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         if (isDraft) {
-            Text("Save for later without logging a workout. Use Train to start it anytime.", color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.ui_save_for_later_without_logging_a_workout_use_train_to_start_it_an), color = EisenColors.MutedForeground)
             val ready = routine.slots.isNotEmpty()
             Button(onClick = save, enabled = ready,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Save routine") }
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_save_routine)) }
             if (!workoutRunning(model) && model.state.liveTraining == null) {
                 FilledTonalButton(onClick = { dispatch(Msg.Routines.Save(routine.id, true)) }, enabled = ready,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Save and start") }
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_save_and_start)) }
             }
-            TextButton(onClick = { leave() }, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+            TextButton(onClick = { leave() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_cancel)) }
         }
         if (workoutRunning(model)) {
             Text(
@@ -327,7 +329,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             // The list's hold-and-drag without a gesture.
             val position = routines.indexOfFirst { it.id == routine.id }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Place in the rotation", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.ui_place_in_the_rotation), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MoveButton("Move up", ArrowUp, enabled = position > 0, modifier = Modifier.weight(1f)) {
                         dispatch(Msg.Routines.Move(position, position - 1))
@@ -392,7 +394,7 @@ private fun SwipeToRemove(enabled: Boolean, onRemove: () -> Unit, content: @Comp
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Trash, contentDescription = null, tint = OnDestructive)
-                    Text("Remove", color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.ui_remove), color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         },
@@ -465,16 +467,16 @@ private fun SlotCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Sets", modifier = Modifier.weight(1f), color = EisenColors.MutedForeground)
+                    Text(stringResource(R.string.ui_sets), modifier = Modifier.weight(1f), color = EisenColors.MutedForeground)
                     IntStepper(slot.sets, { update(slot.copy(sets = it)) }, label = "sets", min = 1, max = MAX_SETS)
                 }
                 // A timed exercise is held for seconds instead of done for reps.
                 val timed = exercise?.timed == true
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (timed) "Hold" else "Reps", modifier = Modifier.weight(1f), color = EisenColors.MutedForeground)
+                    Text(if (timed) stringResource(R.string.ui_hold) else stringResource(R.string.ui_reps), modifier = Modifier.weight(1f), color = EisenColors.MutedForeground)
                     val reps = slot.reps
                     when {
-                        reps == null -> Text(if (timed) "As long as possible" else "As many as possible", fontWeight = FontWeight.Bold)
+                        reps == null -> Text(if (timed) stringResource(R.string.ui_as_long_as_possible) else stringResource(R.string.ui_as_many_as_possible), fontWeight = FontWeight.Bold)
                         timed -> IntStepper(
                             reps,
                             { update(slot.copy(reps = it)) },
@@ -492,7 +494,7 @@ private fun SlotCard(
                     val equipment = exercise.equipment
                     val body = equipment == Equipment.BODYWEIGHT
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (body) "Added weight" else "Weight", Modifier.weight(1f), color = EisenColors.MutedForeground)
+                        Text(if (body) stringResource(R.string.ui_added_weight) else stringResource(R.string.ui_weight), Modifier.weight(1f), color = EisenColors.MutedForeground)
                         if (body) AddedWeightStepper(weight, onLoad, unit)
                         else Stepper(
                             value = weight, onValueChange = onLoad, label = "weight",
@@ -503,7 +505,7 @@ private fun SlotCard(
                 }
                 if (draft) {
                     TextButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (open) "Hide options" else "More options")
+                        Text(if (open) stringResource(R.string.ui_hide_options) else stringResource(R.string.ui_more_options))
                     }
                 }
                 if (!open) return@Column
@@ -542,7 +544,7 @@ private fun SlotCard(
                     )
                 }
                 if (slot.reps != null && exercise != null && exercise.equipment != Equipment.BODYWEIGHT) {
-                    OutlinedButton(onClick = onPlan, modifier = Modifier.fillMaxWidth()) { Text("Progression") }
+                    OutlinedButton(onClick = onPlan, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_progression)) }
                 }
                 ConfirmButton(
                     label = "Remove from workout",

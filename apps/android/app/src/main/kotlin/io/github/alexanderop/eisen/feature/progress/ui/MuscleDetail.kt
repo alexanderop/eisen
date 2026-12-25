@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
@@ -131,14 +133,14 @@ private fun MuscleStory(row: MuscleTraining, dispatch: (Msg) -> Unit) = key(row.
             Caption("Average · ${row.weeklyAmount}")
             if (edit) {
                 IntStepper(value, { value = it }, "weekly sets", min = 1, max = MAX_MUSCLE_TARGET)
-                Button(onClick = { dispatch(Msg.Home.MuscleTarget(row.muscle, value)); edit = false }) { Text("Save target") }
-                TextButton(onClick = { edit = false }) { Text("Cancel") }
+                Button(onClick = { dispatch(Msg.Home.MuscleTarget(row.muscle, value)); edit = false }) { Text(stringResource(R.string.ui_save_target)) }
+                TextButton(onClick = { edit = false }) { Text(stringResource(R.string.ui_cancel)) }
             } else {
                 OutlinedButton(onClick = { edit = true }) {
-                    Text(if (row.target == null) "Set weekly target" else "Edit weekly target")
+                    Text(if (row.target == null) stringResource(R.string.ui_set_weekly_target) else stringResource(R.string.ui_edit_weekly_target))
                 }
                 if (row.target != null) TextButton(onClick = { dispatch(Msg.Home.MuscleTarget(row.muscle, null)) }) {
-                    Text("Remove target")
+                    Text(stringResource(R.string.ui_remove_target))
                 }
             }
         }

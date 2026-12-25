@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -54,14 +56,14 @@ internal fun PeriodOverview(model: Model, report: Recap, picker: @Composable () 
     Section(Modifier.padding(horizontal = ScreenInset)) {
         picker()
         if (report.empty) {
-            Text("No entries in this period.", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_no_entries_in_this_period), style = MaterialTheme.typography.titleMedium)
             if (before.sessions > 0) Text("Previous ${report.range.period.label.lowercase()} · ${counted(before.sessions, "session")} · ${recapTime(before.seconds)}",
                 color = EisenColors.MutedForeground)
         } else {
             if (report.sessions > 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LeadingIcon(Icons.Timer, EisenColors.MutedForeground)
-                    Text("Time trained", style = MaterialTheme.typography.labelLarge, color = EisenColors.MutedForeground)
+                    Text(stringResource(R.string.ui_time_trained), style = MaterialTheme.typography.labelLarge, color = EisenColors.MutedForeground)
                 }
                 Text(recapTime(report.seconds), style = MaterialTheme.typography.headlineLarge, color = EisenColors.Primary)
                 if (before.sessions > 0) {
@@ -103,7 +105,7 @@ internal fun PeriodOverview(model: Model, report: Recap, picker: @Composable () 
         }
         if (report.sessions > 0) {
             TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(if (expanded) "Hide breakdown" else "Show breakdown")
+                Text(if (expanded) stringResource(R.string.ui_hide_breakdown) else stringResource(R.string.ui_show_breakdown))
                 Icon(if (expanded) Icons.ChevronUp else Icons.ChevronDown, null)
             }
             if (expanded) Breakdown(report, overview)
@@ -158,7 +160,7 @@ private fun Breakdown(report: Recap, overview: ProgressOverview) {
         records.forEach { Detail("${it.date} · ${it.name} · ${it.result}") }
         if (overview.records.size > 3) {
             TextButton(onClick = { showAll = !showAll }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(if (showAll) "Show fewer records" else "Show all ${overview.records.size} records")
+                Text(if (showAll) stringResource(R.string.ui_show_fewer_records) else "Show all ${overview.records.size} records")
             }
         }
     }

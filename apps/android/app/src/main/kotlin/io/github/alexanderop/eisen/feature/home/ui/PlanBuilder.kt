@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -66,11 +68,11 @@ internal fun PlanBuilder(model: Model, first: Long, initial: Map<Long, PlanTarge
     if (blocked != null) Text("${planDayLabel(blocked)} is no longer available. Change your days or repeat length.",
         color = EisenColors.Warn)
     if (!preview) {
-        DetailHeader("New plan", back)
+        DetailHeader(stringResource(R.string.ui_new_plan), back)
         Eyebrow("1 of 2 · Choose your days")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { start -= 7 }, enabled = start > firstOfWeek(model)) { Text("Earlier week") }
-            TextButton(onClick = { start += 7 }) { Text("Later week") }
+            TextButton(onClick = { start -= 7 }, enabled = start > firstOfWeek(model)) { Text(stringResource(R.string.ui_earlier_week)) }
+            TextButton(onClick = { start += 7 }) { Text(stringResource(R.string.ui_later_week)) }
         }
         Text("${days.first().label} – ${days.last().label}", style = MaterialTheme.typography.titleLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -85,18 +87,18 @@ internal fun PlanBuilder(model: Model, first: Long, initial: Map<Long, PlanTarge
         }
         Text("Suggested from your training days and weekly goal of ${model.state.weeklyGoals.workouts}. Existing bookings stay in place.",
             color = EisenColors.MutedForeground)
-        Eyebrow("Training")
+        Eyebrow(stringResource(R.string.ui_training))
         ChoiceGroup(Focus.entries, focus, { it.label }, { focus = it })
-        Eyebrow("Time per session")
+        Eyebrow(stringResource(R.string.ui_time_per_session))
         ChoiceGroup(listOf(null, 20, 30, 45), minutes, { it?.let { m -> "$m min" } ?: "As saved" }, { minutes = it })
-        Eyebrow("Repeat")
+        Eyebrow(stringResource(R.string.ui_repeat))
         ChoiceGroup(Repeat.entries, repeat, { it.label }, { repeat = it })
         if (repeat == Repeat.FIXED) IntStepper(length, { length = it }, "weeks", min = 2, max = MAX_PLAN_WEEKS,
             format = { "$it weeks" })
         Text(span, color = EisenColors.MutedForeground)
-        if (selected.isEmpty()) Text("Choose an open day or try a later week.", color = EisenColors.MutedForeground)
+        if (selected.isEmpty()) Text(stringResource(R.string.ui_choose_an_open_day_or_try_a_later_week), color = EisenColors.MutedForeground)
         Button(onClick = { preview = true }, enabled = selected.isNotEmpty() && blocked == null, modifier = Modifier.fillMaxWidth()) {
-            Text(if (focus == Focus.LIFT) "Choose strength workouts" else "Preview my week")
+            Text(if (focus == Focus.LIFT) stringResource(R.string.ui_choose_strength_workouts) else stringResource(R.string.ui_preview_my_week))
         }
         return
     }
@@ -104,7 +106,7 @@ internal fun PlanBuilder(model: Model, first: Long, initial: Map<Long, PlanTarge
     val date = swapping
     if (date != null) {
         DetailHeader("Change ${planDayLabel(date)}", { swapping = null })
-        Text("Choose a different workout for this weekday.", color = EisenColors.MutedForeground)
+        Text(stringResource(R.string.ui_choose_a_different_workout_for_this_weekday), color = EisenColors.MutedForeground)
         options.forEach { target ->
             TargetChoice(model, target, false, null) { swaps = swaps + (date to target); swapping = null }
         }
@@ -120,10 +122,10 @@ internal fun PlanBuilder(model: Model, first: Long, initial: Map<Long, PlanTarge
     val suggestions = remember(model.state, selected) { suggestedTargets(model, selected.size) }
     if (focus != Focus.MIX) {
         ChoiceGroup(listOf(false, true), rotate, { if (it) "Rotate" else "Same workout" }, { rotate = it })
-        Text(if (rotate) "Select routines in order. The sequence repeats across your selected days."
+        Text(if (rotate) stringResource(R.string.ui_select_routines_in_order_the_sequence_repeats_across_your_selecte)
             else "Choose once for all selected days.", color = EisenColors.MutedForeground)
         val matching = options.filter { it.strength == (focus == Focus.LIFT) }
-        if (matching.isEmpty()) Text("Create a routine with exercises in Train → Routines first.")
+        if (matching.isEmpty()) Text(stringResource(R.string.ui_create_a_routine_with_exercises_in_train_routines_first))
         var expanded by remember { mutableStateOf(false) }
         val visible = if (expanded || matching.size <= 6) matching else (matching.take(5) + picked).distinct()
         visible.forEach { target ->
@@ -138,13 +140,13 @@ internal fun PlanBuilder(model: Model, first: Long, initial: Map<Long, PlanTarge
             }
         }
         if (matching.size > 6) TextButton(onClick = { expanded = !expanded }) {
-            Text(if (expanded) "Show fewer" else "Show all options")
+            Text(if (expanded) stringResource(R.string.ui_show_fewer) else stringResource(R.string.ui_show_all_options))
         }
-    } else Text("Based on your goals, routines and recent sessions. Tap a day to swap it.", color = EisenColors.MutedForeground)
+    } else Text(stringResource(R.string.ui_based_on_your_goals_routines_and_recent_sessions_tap_a_day_to_swa), color = EisenColors.MutedForeground)
     val order = if (focus == Focus.MIX) suggestions else picked
     if (order.isEmpty()) return
     if (rotate && order.size > selected.size) {
-        Text("Choose at most one routine per selected day.", color = EisenColors.Warn)
+        Text(stringResource(R.string.ui_choose_at_most_one_routine_per_selected_day), color = EisenColors.Warn)
         return
     }
     val entries = selected.mapIndexed { index, day ->
@@ -164,12 +166,12 @@ internal fun PlanBuilder(model: Model, first: Long, initial: Map<Long, PlanTarge
             Icon(Icons.ChevronRight, "Change ${planDayLabel(entry.day)}")
         }
     }
-    if (minutes != null) Text("Time is an estimate. Strength uses about three minutes per set. Timed intervals stay intact.",
+    if (minutes != null) Text(stringResource(R.string.ui_time_is_an_estimate_strength_uses_about_three_minutes_per_set_tim),
         color = EisenColors.MutedForeground)
-    Text("Only the plan changes. Your saved routines stay the same.", color = EisenColors.MutedForeground)
+    Text(stringResource(R.string.ui_only_the_plan_changes_your_saved_routines_stay_the_same), color = EisenColors.MutedForeground)
     Button(onClick = { save(Msg.Planning.Build(entries, weeks), start) },
         enabled = blocked == null && entries.isNotEmpty() && entries.all { it.target.option(model) != null }, modifier = Modifier.fillMaxWidth()) {
-        Text("Save my plan")
+        Text(stringResource(R.string.ui_save_my_plan))
     }
 }
 
@@ -188,7 +190,7 @@ private fun TargetChoice(model: Model, target: PlanTarget, checked: Boolean, ran
                 Text(slots?.let { counted(it.size, "exercise") } ?: option.detail, color = EisenColors.MutedForeground)
             }
             if (rank != null) Text("#$rank", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
-            else if (checked) Icon(Icons.Check, "Selected", tint = EisenColors.Primary)
+            else if (checked) Icon(Icons.Check, stringResource(R.string.ui_selected), tint = EisenColors.Primary)
             else Icon(Icons.Plus, null)
         }
     }

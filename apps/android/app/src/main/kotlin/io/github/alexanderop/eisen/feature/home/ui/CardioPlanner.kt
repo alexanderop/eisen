@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,10 +14,10 @@ import io.github.alexanderop.eisen.feature.workout.*
 
 @Composable
 internal fun CardioSettings(plan: CardioPlan, update: (CardioPlan) -> Unit) {
-    Text("One cardio session", style = MaterialTheme.typography.titleMedium)
-    Text("Pick one activity to schedule it, or several to decide on the day.", color = EisenColors.MutedForeground)
+    Text(stringResource(R.string.ui_one_cardio_session), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.ui_pick_one_activity_to_schedule_it_or_several_to_decide_on_the_day), color = EisenColors.MutedForeground)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(plan.choices.isEmpty(), { update(plan.copy(choices = emptyList())) }, label = { Text("Any cardio") })
+        FilterChip(plan.choices.isEmpty(), { update(plan.copy(choices = emptyList())) }, label = { Text(stringResource(R.string.ui_any_cardio)) })
         cardioActivities.forEach { sport ->
             val selected = sport in plan.choices
             FilterChip(selected, {
@@ -23,7 +25,7 @@ internal fun CardioSettings(plan: CardioPlan, update: (CardioPlan) -> Unit) {
             }, label = { Text(sport) })
         }
     }
-    Eyebrow("Duration")
+    Eyebrow(stringResource(R.string.ui_duration))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(null, 20, 30, 45, 60).forEach { minutes ->
             FilterChip(plan.minutes == minutes, { update(plan.copy(minutes = minutes)) },
@@ -52,7 +54,7 @@ internal fun CardioChoice(occurrence: Occurrence, dispatch: (Msg) -> Unit, close
         if (plan.chosen == null) Text(plan.choices.ifEmpty { listOf("Any cardio") }.joinToString(" or "),
             color = EisenColors.MutedForeground)
         FilledTonalButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (plan.chosen == null) "Choose activity" else "Change activity")
+            Text(if (plan.chosen == null) stringResource(R.string.ui_choose_activity) else stringResource(R.string.ui_change_activity))
         }
         return
     }
@@ -61,7 +63,7 @@ internal fun CardioChoice(occurrence: Occurrence, dispatch: (Msg) -> Unit, close
         plan.options.forEach { sport ->
             FilledTonalButton(onClick = { choose(sport) }) { Text(sport) }
         }
-        if (plan.chosen != null) TextButton(onClick = { choose(null) }) { Text("Decide later") }
-        TextButton(onClick = { choosing = false }) { Text("Cancel") }
+        if (plan.chosen != null) TextButton(onClick = { choose(null) }) { Text(stringResource(R.string.ui_decide_later)) }
+        TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.ui_cancel)) }
     }
 }

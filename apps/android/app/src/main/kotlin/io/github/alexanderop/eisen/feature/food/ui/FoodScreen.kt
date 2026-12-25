@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.app.elm.mealLook
 import io.github.alexanderop.eisen.app.elm.MealLook
@@ -207,7 +209,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     val review = checkIn(model) as? CheckIn.Shown
     Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (calendar) ActionIcon(ChevronLeft, "Previous week", onClick = { dispatch(Msg.Food.PreviousWeek) })
+            if (calendar) ActionIcon(ChevronLeft, stringResource(R.string.ui_previous_week), onClick = { dispatch(Msg.Food.PreviousWeek) })
             Row(
                 Modifier.weight(1f).heightIn(min = 48.dp)
                     .clickable(role = Role.Button) { calendar = !calendar }
@@ -226,7 +228,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             )
             TextButton(onClick = { manage = true }, contentPadding = PaddingValues(4.dp)) {
                 Icon(Icons.Settings, null, Modifier.size(19.dp), tint = EisenColors.Foreground)
-                Text("Manage", Modifier.padding(start = 5.dp), color = EisenColors.Foreground, fontSize = 14.sp)
+                Text(stringResource(R.string.ui_manage), Modifier.padding(start = 5.dp), color = EisenColors.Foreground, fontSize = 14.sp)
             }
         }
         LazyColumn(
@@ -262,16 +264,16 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 42.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         FoodIconImage(MEAL_ICON, size = 108.dp)
-                        Text(if (firstDay) "Your first meal" else "Nothing logged on this day yet.", fontWeight = FontWeight.Bold, fontSize = 21.sp, textAlign = TextAlign.Center)
-                        Text(if (firstVisit) "Tap Add food to pick what you ate. You can set daily targets anytime." else "Add a food or repeat a favorite.",
+                        Text(if (firstDay) stringResource(R.string.ui_your_first_meal) else stringResource(R.string.ui_nothing_logged_on_this_day_yet), fontWeight = FontWeight.Bold, fontSize = 21.sp, textAlign = TextAlign.Center)
+                        Text(if (firstVisit) stringResource(R.string.ui_tap_add_food_to_pick_what_you_ate_you_can_set_daily_targets_anyti) else stringResource(R.string.ui_add_a_food_or_repeat_a_favorite),
                             modifier = Modifier.widthIn(max = 260.dp), fontSize = 14.sp, color = EisenColors.MutedForeground, textAlign = TextAlign.Center)
                         if (firstVisit) GradeLinks({ sourcesOpen = true }, { gradesOpen = true })
-                        if (day.goal == FoodGoal()) TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text("Set daily targets") }
+                        if (day.goal == FoodGoal()) TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text(stringResource(R.string.ui_set_daily_targets)) }
                     }
                 }
                 if (suggestions.isEmpty()) copy?.let { offer -> item(key = "copy") { CopyButton(offer) { dispatch(Msg.Food.CopyDayBefore) } } }
             } else item(key = "diary") {
-                DiaryHeading("Food diary", "${kcalText(day.totals.kcal)} kcal eaten")
+                DiaryHeading(stringResource(R.string.ui_food_diary), stringResource(R.string.ui_1_s_kcal_eaten, kcalText(day.totals.kcal)))
             }
             for ((index, group) in day.groups.withIndex()) {
                 val key = group.entries.first().id
@@ -286,7 +288,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                         if (index > 0) HorizontalDivider(color = EisenColors.Border)
                         if (single != null && (group.minute != null || single.diary?.separate == true || !model.state.settings.groupFoods)) {
                             SwipeEntry(single.name, onSwipe = { dispatch(Msg.Food.DeleteEntry(single.id)) }) {
-                                EntryRow(single, entryIcon(model, single), group.minute?.let { clockLabel(it) } ?: "No time", picking, single.id in picked,
+                                EntryRow(single, entryIcon(model, single), group.minute?.let { clockLabel(it) } ?: stringResource(R.string.ui_no_time), picking, single.id in picked,
                                     onPick = { pick(listOf(single.id), it) }, onOpen = { dispatch(Msg.Food.OpenEntry(single.id)) }, onTime = editTime)
                             }
                         } else {
@@ -304,7 +306,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             if (onToday && review != null) item(key = "check-in") {
                 TextButton(onClick = { weekly = true }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Icon(Icons.Progress, null)
-                    Text("Weekly check-in available", Modifier.padding(horizontal = 8.dp))
+                    Text(stringResource(R.string.ui_weekly_check_in_available), Modifier.padding(horizontal = 8.dp))
                     Icon(Icons.ChevronRight, null)
                 }
             }
@@ -339,15 +341,15 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         dispatch(it)
     }
     if (gradesOpen) GradeSheet(model, day.day, dispatch) { gradesOpen = false }
-    if (sourcesOpen) FoodSheet("Nutrient sources", { sourcesOpen = false }) {
+    if (sourcesOpen) FoodSheet(stringResource(R.string.ui_nutrient_sources), { sourcesOpen = false }) {
         var nutrient by rememberSaveable { mutableStateOf(Nutrient.PROTEIN) }
         SourceDetail(model, day.day, nutrient) { nutrient = it }
     }
     if (rotation) FoodRotationSheet(model) { rotation = false }
-    if (weekly) FoodSheet("Weekly check-in", { weekly = false }) {
+    if (weekly) FoodSheet(stringResource(R.string.ui_weekly_check_in), { weekly = false }) {
         if (review != null) CheckInCard(review, model.state.settings.unit) { weekly = false; dispatch(it) }
         val week = foodWeek(model)
-        if (week == null) Text("Log food to see your week here.", color = EisenColors.MutedForeground)
+        if (week == null) Text(stringResource(R.string.ui_log_food_to_see_your_week_here), color = EisenColors.MutedForeground)
         else {
             Text("${counted(week.loggedDays, "day")} logged in the last 7 days", color = EisenColors.MutedForeground)
             for (date in week.days) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -356,17 +358,17 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             }
         }
         weekPlan(model)?.let { week -> WeekPlanCard(week) { weekly = false; dispatch(it) } }
-        SecondaryButton("Review targets") { weekly = false; dispatch(Msg.Food.OpenGoal) }
+        SecondaryButton(stringResource(R.string.ui_review_targets)) { weekly = false; dispatch(Msg.Food.OpenGoal) }
     }
     if (editingTime != null) {
         val now = minuteOfDay(model.now, model.zone)
         var minute by rememberSaveable(editingIds) { mutableStateOf(editingTime.minute) }
         val entries = editingTime.entries
         val label = entries.singleOrNull()?.name ?: counted(entries.size, "food")
-        FoodSheet("Change time", { editingIds = null }) {
+        FoodSheet(stringResource(R.string.ui_change_time), { editingIds = null }) {
             Text("$label · ${day.title}", fontWeight = FontWeight.SemiBold)
             TimeField(minute, now) { minute = it }
-            PrimaryButton(if (entries.size == 1) "Save time" else "Set time for all $label", enabled = minute != null) {
+            PrimaryButton(if (entries.size == 1) stringResource(R.string.ui_save_time) else "Set time for all $label", enabled = minute != null) {
                 val selected = minute ?: return@PrimaryButton
                 editingIds = null
                 dispatch(Msg.Food.ChangeGroupTime(entries.map(FoodEntry::id), selected))
@@ -450,8 +452,8 @@ private val Protein = pathIcon("Protein", "M6 15a6 6 0 0 1 0-8l3-3a7 7 0 0 1 10 
 @Composable
 private fun GradeLinks(sources: () -> Unit, grades: () -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        TextButton(onClick = sources) { Text("Nutrient sources") }
-        TextButton(onClick = grades) { Text("Food grades") }
+        TextButton(onClick = sources) { Text(stringResource(R.string.ui_nutrient_sources)) }
+        TextButton(onClick = grades) { Text(stringResource(R.string.ui_food_grades)) }
     }
 }
 
@@ -468,20 +470,20 @@ private fun DaySummary(model: Model, day: FoodDay, streak: String?, dispatch: (M
                 .semantics { contentDescription = "Macros"; stateDescription = if (detailed) "Expanded" else "Collapsed" }
                 .padding(vertical = 16.dp),
         ) {
-            Metric("Calories", totals.kcal, goal.kcal, "kcal", Flame, EisenColors.Primary, kcalHeadline(day), Modifier.weight(1f))
+            Metric(stringResource(R.string.ui_calories), totals.kcal, goal.kcal, "kcal", Flame, EisenColors.Primary, kcalHeadline(day), Modifier.weight(1f))
             Box(Modifier.width(1.dp).height(78.dp).align(Alignment.CenterVertically).background(EisenColors.Border))
-            Metric("Protein", roundKcal(totals.protein), goal.protein, "g", Protein, Color(0xFF84CAFF),
+            Metric(stringResource(R.string.ui_protein), roundKcal(totals.protein), goal.protein, "g", Protein, Color(0xFF84CAFF),
                 if (goal.protein != null && roundKcal(totals.protein) > goal.protein)
                     "${roundKcal(totals.protein) - goal.protein} g protein over"
                 else proteinStatus(totals.protein, goal.protein), Modifier.weight(1f))
         }
         if (detailed) Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             HorizontalDivider(color = EisenColors.Border)
-            Bar("Calories", totals.kcal.toDouble(), goal.kcal?.toDouble(), kcalLine(totals.kcal, goal.kcal))
-            Bar("Protein", totals.protein, goal.protein?.toDouble(), macroText(totals.protein, goal.protein))
-            Bar("Carbs", totals.carbs, goal.carbs?.toDouble(), macroText(totals.carbs, goal.carbs))
-            Bar("Fat", totals.fat, goal.fat?.toDouble(), macroText(totals.fat, goal.fat))
-            TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text("Edit targets") }
+            Bar(stringResource(R.string.ui_calories), totals.kcal.toDouble(), goal.kcal?.toDouble(), kcalLine(totals.kcal, goal.kcal))
+            Bar(stringResource(R.string.ui_protein), totals.protein, goal.protein?.toDouble(), macroText(totals.protein, goal.protein))
+            Bar(stringResource(R.string.ui_carbs), totals.carbs, goal.carbs?.toDouble(), macroText(totals.carbs, goal.carbs))
+            Bar(stringResource(R.string.ui_fat), totals.fat, goal.fat?.toDouble(), macroText(totals.fat, goal.fat))
+            TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text(stringResource(R.string.ui_edit_targets)) }
         }
         GradeLinks(sources, grades)
         WorkoutBonus(model, day, dispatch)
@@ -569,7 +571,7 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
     var picture by rememberSaveable { mutableStateOf(choice?.picture) }
     FoodSheet(action?.label ?: look.title, close, actions = {
         if (action == null && ids.size > 1) Box {
-            ActionIcon(More, "Manage meal", onClick = { menu = true })
+            ActionIcon(More, stringResource(R.string.ui_manage_meal), onClick = { menu = true })
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 for (option in GroupAction.entries) DropdownMenuItem(text = { Text(option.label) }, onClick = {
                     menu = false
@@ -580,7 +582,7 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
     }) {
         if (action != null) {
             if (action == GroupAction.SEPARATE) {
-                Text("Choose foods to show separately. Times and nutrition stay the same.")
+                Text(stringResource(R.string.ui_choose_foods_to_show_separately_times_and_nutrition_stay_the_same))
                 Column(Modifier.clip(RowShape)) {
                     for (entry in group.entries) EntryRow(entry, entryIcon(model, entry), null, true, entry.id in selected,
                         { selected = if (it) selected + entry.id else selected - entry.id }, {})
@@ -589,16 +591,16 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
                     dispatch(Msg.Food.Separate(ids, selected.toSet()))
                 }
             } else {
-                Text("Only this diary entry will change.", color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_only_this_diary_entry_will_change), color = EisenColors.MutedForeground)
                 if (action == GroupAction.RENAME) {
                     NameField(name) { name = it }
-                    TextButton(onClick = { dispatch(Msg.Food.EditGroup(ids, null, choice?.picture)) }) { Text("Use automatic name") }
+                    TextButton(onClick = { dispatch(Msg.Food.EditGroup(ids, null, choice?.picture)) }) { Text(stringResource(R.string.ui_use_automatic_name)) }
                 } else ChooseMealPicture(mealLook(model, group.entries.map(::mealItemOf)), picture) { picture = it }
-                PrimaryButton("Save changes", enabled = name.isNotBlank()) {
+                PrimaryButton(stringResource(R.string.ui_save_changes), enabled = name.isNotBlank()) {
                     dispatch(Msg.Food.EditGroup(ids, if (action == GroupAction.RENAME) name else choice?.name, picture))
                 }
             }
-            SecondaryButton("Cancel") { action = null; selected = emptyList(); name = look.title; picture = choice?.picture }
+            SecondaryButton(stringResource(R.string.ui_cancel)) { action = null; selected = emptyList(); name = look.title; picture = choice?.picture }
             return@FoodSheet
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -609,7 +611,7 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
                 Text(listOfNotNull(openFoodDay(model)?.title, group.minute?.let { clockLabel(it) }).joinToString(" · "), color = EisenColors.MutedForeground)
             }
         }
-        Text("Ingredients", fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.ui_ingredients), fontWeight = FontWeight.SemiBold)
         Column(Modifier.clip(RowShape).background(EisenColors.Muted)) {
             group.entries.forEachIndexed { index, entry ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)
@@ -618,15 +620,15 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
                 }
             }
         }
-        if (model.state.meals.size < MAX_MEALS) SecondaryButton("Save as meal") { dispatch(Msg.Food.NewMealOf(ids)) }
-        if (model.state.dailies.size < MAX_DAILIES) SecondaryButton("Schedule meal…") { dispatch(Msg.Food.NewDaily(ids)) }
+        if (model.state.meals.size < MAX_MEALS) SecondaryButton(stringResource(R.string.ui_save_as_meal)) { dispatch(Msg.Food.NewMealOf(ids)) }
+        if (model.state.dailies.size < MAX_DAILIES) SecondaryButton(stringResource(R.string.ui_schedule_meal)) { dispatch(Msg.Food.NewDaily(ids)) }
         RemoveFromDiary { dispatch(Msg.Food.DeleteGroup(ids)) }
     }
 }
 
 @Composable
 private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, onTime: (() -> Unit)?, onPickAll: () -> Unit, onToggle: () -> Unit) {
-    val time = group.minute?.let { clockLabel(it) } ?: "No time"
+    val time = group.minute?.let { clockLabel(it) } ?: stringResource(R.string.ui_no_time)
     val count = counted(group.entries.size, "food")
     val stacked = largeText()
     Row(
@@ -749,7 +751,7 @@ private fun PickBar(chosen: List<FoodEntry>, canSave: Boolean, onClear: () -> Un
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ActionIcon(Icons.Close, "Stop picking", onClick = onClear, button = Modifier.size(48.dp))
+        ActionIcon(Icons.Close, stringResource(R.string.ui_stop_picking), onClick = onClear, button = Modifier.size(48.dp))
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
             Text("${chosen.size} picked", fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
             Text("${kcalText(totals.kcal)} kcal · ${gramsText(totals.protein)} protein", color = EisenColors.MutedForeground, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -784,12 +786,12 @@ private fun PlannedRow(daily: Daily, look: MealLook, modifier: Modifier, onOpen:
             Text(when_, color = EisenColors.MutedForeground, fontSize = 13.sp)
         }
         TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Skip ${daily.name} today" }) {
-            Text("Skip", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.ui_skip), fontWeight = FontWeight.SemiBold)
         }
         FilledTonalButton(onClick = onLog, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Log ${daily.name} now" },
             shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 12.dp),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground)) {
-            Text("Log")
+            Text(stringResource(R.string.ui_log))
         }
     }
 }
@@ -859,7 +861,7 @@ private fun ChipLabel(text: String, portion: String) {
             Text(text, Modifier.widthIn(max = ChipLabelMax), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(portion, style = MaterialTheme.typography.labelSmall, color = EisenColors.MutedForeground)
         }
-        Text("Log", color = EisenColors.Primary, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.ui_log), color = EisenColors.Primary, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -873,13 +875,13 @@ private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onRotat
     FoodSheet("Manage food", close) {
         val settings = model.state.settings
         Column(Modifier.clip(RowShape).background(EisenColors.Muted)) {
-            ManageRow("Daily targets", targets.joinToString(" · ").ifEmpty { "Set calories and protein" }, TargetIcon) { dispatch(Msg.Food.OpenGoal) }
-            ManageRow("Saved meals", "${model.state.meals.size} saved", SaveIcon) { dispatch(Msg.Food.OpenMeals) }
-            ManageRow("Food patterns", "Repeated foods and suggested schedules", Icons.Progress, onPatterns)
-            ManageRow("Schedules", if (count > 0) "$count active" else "Plan food for specific days", ClockIcon) { dispatch(Msg.Food.OpenDailies) }
-            ManageRow("Weight", weight?.label ?: "Record a weigh-in", Icons.Scale) { dispatch(Msg.Weight.Open()) }
-            ManageRow("Weekly check-in", "Review your week", Icons.Progress, onWeek)
-            ManageRow("Share food rotation", "Your top 10 foods as a story", ImageIcon, onRotation)
+            ManageRow(stringResource(R.string.ui_daily_targets), targets.joinToString(" · ").ifEmpty { stringResource(R.string.ui_set_calories_and_protein) }, TargetIcon) { dispatch(Msg.Food.OpenGoal) }
+            ManageRow(stringResource(R.string.ui_saved_meals), "${model.state.meals.size} saved", SaveIcon) { dispatch(Msg.Food.OpenMeals) }
+            ManageRow(stringResource(R.string.ui_food_patterns), stringResource(R.string.ui_repeated_foods_and_suggested_schedules), Icons.Progress, onPatterns)
+            ManageRow(stringResource(R.string.ui_schedules), if (count > 0) "$count active" else stringResource(R.string.ui_plan_food_for_specific_days), ClockIcon) { dispatch(Msg.Food.OpenDailies) }
+            ManageRow(stringResource(R.string.ui_weight), weight?.label ?: stringResource(R.string.ui_record_a_weigh_in), Icons.Scale) { dispatch(Msg.Weight.Open()) }
+            ManageRow(stringResource(R.string.ui_weekly_check_in), stringResource(R.string.ui_review_your_week), Icons.Progress, onWeek)
+            ManageRow(stringResource(R.string.ui_share_food_rotation), stringResource(R.string.ui_your_top_10_foods_as_a_story), ImageIcon, onRotation)
         }
         Column {
             if (copy != null) MenuItem("${copy.label} · ${kcalText(copy.kcal)} kcal", Copy) { dispatch(Msg.Food.CopyDayBefore) }
@@ -888,7 +890,7 @@ private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onRotat
             MenuItem("Copy day as Markdown", Copy) { dispatch(Msg.Food.CopyDay) }
             MenuItem("Food data", Info) { dispatch(Msg.Food.OpenCredit) }
         }
-        Text("Diary preferences", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.ui_diary_preferences), fontWeight = FontWeight.Bold)
         DiarySwitch("Automatically group foods", "Show foods logged within 30 minutes as one meal.", settings.groupFoods) {
             dispatch(Msg.Food.DiaryPreferences(it, settings.recognizeMeals))
         }

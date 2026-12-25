@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -45,22 +47,22 @@ internal fun RoutineSaved(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             Button(onClick = {
                 dismiss()
                 dispatch(Msg.App.LaunchWorkout(routine.id, restored = false, fromHistory = false))
-            }, modifier = action) { LeadingIcon(Icons.Play); Text("Start workout") }
+            }, modifier = action) { LeadingIcon(Icons.Play); Text(stringResource(R.string.ui_start_workout)) }
             val next = nextRoutine(model)
             Text("Next in rotation · ${next.name}", color = EisenColors.MutedForeground)
             if (next.id != routine.id) {
                 FilledTonalButton(onClick = { dispatch(Msg.Routines.Select(routine.id)) }, modifier = action) {
-                    Text("Make this my next workout")
+                    Text(stringResource(R.string.ui_make_this_my_next_workout))
                 }
             }
         }
         val day = scheduled
         if (day == null) {
-            OutlinedButton(onClick = { scheduling = true }, modifier = action) { Text("Schedule for another day") }
+            OutlinedButton(onClick = { scheduling = true }, modifier = action) { Text(stringResource(R.string.ui_schedule_for_another_day)) }
         } else {
             Text("Scheduled · ${planDayLabel(day)}", color = EisenColors.Primary)
         }
-        TextButton(onClick = dismiss, modifier = action) { Text("View routines") }
+        TextButton(onClick = dismiss, modifier = action) { Text(stringResource(R.string.ui_view_routines)) }
     }
 }
 
@@ -78,18 +80,18 @@ private fun ScheduleRoutine(
     val target = PlanTarget(routine.id, strength = true)
     val duplicate = destination.visits.any { it.occurrence.entry.target == target }
     Text(if (date == tomorrow.toString()) "Tomorrow · ${destination.label}" else destination.label)
-    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Text("Pick date") }
+    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_pick_date)) }
     if (picking) DayPickerDialog(date, tomorrow.toString(), tomorrow.plusYears(10).toString(), { date = it }, { picking = false })
     TextButton(onClick = { timing = true }) { Text(minute?.let { clockLabel(it) } ?: "Set a time") }
     if (timing) VisitTimeDialog(minute, { timing = false }) { minute = it; timing = false }
     when {
-        duplicate -> Text("Already planned for this day.")
-        destination.rest -> Text("This will replace your rest day.", color = EisenColors.Warn)
-        destination.visits.isNotEmpty() -> Text("This will add another workout to this day.")
+        duplicate -> Text(stringResource(R.string.ui_already_planned_for_this_day))
+        destination.rest -> Text(stringResource(R.string.ui_this_will_replace_your_rest_day), color = EisenColors.Warn)
+        destination.visits.isNotEmpty() -> Text(stringResource(R.string.ui_this_will_add_another_workout_to_this_day))
     }
     Button(onClick = {
         dispatch(Msg.Planning.Schedule(day, target, everyWeeks = 0, minute = minute))
         saved(day)
-    }, enabled = !duplicate && day > planningToday(model), modifier = Modifier.fillMaxWidth()) { Text("Add to plan") }
-    TextButton(onClick = cancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+    }, enabled = !duplicate && day > planningToday(model), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_to_plan)) }
+    TextButton(onClick = cancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_cancel)) }
 }

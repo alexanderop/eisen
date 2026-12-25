@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -127,7 +129,7 @@ fun TrainingCalendar(weeks: List<List<CalendarDay>>, range: ClosedRange<LocalDat
                     for (line in entries(selected)) Text(line, fontSize = 13.sp, color = EisenColors.MutedForeground)
                 }
             } else {
-                Text("Tap a lit day to see the workout.", fontSize = 13.sp, color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_tap_a_lit_day_to_see_the_workout), fontSize = 13.sp, color = EisenColors.MutedForeground)
             }
         }
     }

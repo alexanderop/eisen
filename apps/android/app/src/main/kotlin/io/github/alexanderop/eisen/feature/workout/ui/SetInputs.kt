@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
@@ -42,13 +44,13 @@ internal fun SetInputs(log: ExerciseLog, draft: SetDraft, model: Model, plates: 
         if (isPlateLoaded(log.equipment)) {
             TextButton(onClick = plates, colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Foreground)) {
                 LeadingIcon(Icons.Workouts)
-                Text("Plates")
+                Text(stringResource(R.string.ui_plates))
             }
         }
     }
     Stepper(draft.weight, { draft.weight = it }, step, "weight", min = if (added) 0.0 else step,
         max = MAX_WEIGHT, snap = typedWeightSnap(log.equipment, unit), large = wide)
-    Text("Reps", Modifier.fillMaxWidth().padding(vertical = 8.dp))
+    Text(stringResource(R.string.ui_reps), Modifier.fillMaxWidth().padding(vertical = 8.dp))
     IntStepper(draft.reps, { draft.reps = it }, "reps", max = MAX_LOGGED_REPS, large = wide)
     if (draft.weight != log.weight && log.sets.count { it == null } > 1) {
         val load = if (draft.remaining) draft.weight else log.weight
@@ -58,7 +60,7 @@ internal fun SetInputs(log: ExerciseLog, draft: SetDraft, model: Model, plates: 
             Checkbox(draft.remaining, onCheckedChange = null, colors = CheckboxDefaults.colors(
                 checkedColor = EisenColors.Foreground, checkmarkColor = EisenColors.Background))
             Column(Modifier.padding(start = 10.dp)) {
-                Text("Use weight for remaining sets", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.ui_use_weight_for_remaining_sets), style = MaterialTheme.typography.bodyMedium)
                 Text("Next set · ${fmtLoad(log.equipment, load, unit)} × $target",
                     style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
             }
@@ -84,7 +86,7 @@ internal fun PlateGuide(log: ExerciseLog, draft: SetDraft, model: Model, close: 
             draft.weight = weight
             close()
         }
-        SecondaryButton("Cancel", onClick = close)
+        SecondaryButton(stringResource(R.string.ui_cancel), onClick = close)
     }
 }
 

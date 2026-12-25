@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.app.elm.upcoming
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,7 +22,7 @@ import io.github.alexanderop.eisen.feature.workout.*
 @Composable
 internal fun VisitTime(minute: Int?, update: (Int?) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { picking = true }) { Text(minute?.let { clockLabel(it) } ?: "Set a time") }
+    TextButton(onClick = { picking = true }) { Text(minute?.let { clockLabel(it) } ?: stringResource(R.string.ui_set_a_time)) }
     if (picking) VisitTimeDialog(minute, { picking = false }) {
         picking = false
         update(it)
@@ -67,7 +69,7 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(option.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold)
-                    Icon(Icons.ChevronDown, "View exercises")
+                    Icon(Icons.ChevronDown, stringResource(R.string.ui_view_exercises))
                 }
                 Text("${counted(strength.slots.size, "exercise")} · ${counted(strength.slots.sumOf { it.sets }, "set")}",
                     color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
@@ -75,13 +77,13 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
             Button(onClick = start, modifier = Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                 LeadingIcon(Icons.Play)
-                Text("Start planned workout")
+                Text(stringResource(R.string.ui_start_planned_workout))
             }
         }
         return
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (expanded) TextButton(onClick = { expanded = false }) { Text("Hide exercises") }
+        if (expanded) TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.ui_hide_exercises)) }
         if (ready && routine != null) SessionArt(routine.blocks.map { it.sport }, Modifier.fillMaxWidth().height(192.dp))
         if (ready && strength != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
@@ -122,20 +124,20 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
         Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp), shape = MaterialTheme.shapes.medium) {
             if (target.strength || ready) LeadingIcon(Icons.Play)
             Text(when {
-                target.strength -> "Start planned workout"
-                target.cardio != null -> "Open planned session"
-                ready -> "Start session"
-                time == null -> "Open planned session"
-                else -> "View plan"
+                target.strength -> stringResource(R.string.ui_start_planned_workout)
+                target.cardio != null -> stringResource(R.string.ui_open_planned_session)
+                ready -> stringResource(R.string.ui_start_session)
+                time == null -> stringResource(R.string.ui_open_planned_session)
+                else -> stringResource(R.string.ui_view_plan)
             }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            if (ready && routine != null && target.cardio == null) TextButton(onClick = { dispatch(Msg.Planning.Start(occurrence)) }) { Text("View plan") }
+            if (ready && routine != null && target.cardio == null) TextButton(onClick = { dispatch(Msg.Planning.Start(occurrence)) }) { Text(stringResource(R.string.ui_view_plan)) }
             TextButton(onClick = { change = true }) {
                 Text(when {
-                    time == null -> "Set a time"
+                    time == null -> stringResource(R.string.ui_set_a_time)
                     ready -> "Today · ${clockLabel(time)}"
-                    else -> "Change time"
+                    else -> stringResource(R.string.ui_change_time)
                 })
             }
         }
@@ -151,39 +153,39 @@ internal fun MorningWeight(model: Model, dispatch: (Msg) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(if (logged) Icons.Check else Icons.Scale, null, tint = if (logged) EisenColors.Primary else EisenColors.MutedForeground)
         Column(Modifier.weight(1f)) {
-            Text(if (logged) "Weighed in today" else "Weigh in", fontWeight = FontWeight.Bold)
-            Text(if (last == null) "Optional" else (if (logged) "" else "Last time · ") + last.value,
+            Text(if (logged) stringResource(R.string.ui_weighed_in_today) else stringResource(R.string.ui_weigh_in), fontWeight = FontWeight.Bold)
+            Text(if (last == null) stringResource(R.string.ui_optional) else (if (logged) "" else "Last time · ") + last.value,
                 color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         }
-        Icon(if (logged) Icons.ChevronRight else Icons.Plus, if (logged) "Change today's weight" else "Log weight")
+        Icon(if (logged) Icons.ChevronRight else Icons.Plus, if (logged) stringResource(R.string.ui_change_today_s_weight) else stringResource(R.string.ui_log_weight))
     }
 }
 
 @Composable
 internal fun RestFocus(model: Model, next: PlannedVisit?, dispatch: (Msg) -> Unit, showPlan: () -> Unit) {
     val protein = todayProtein(model)
-    Eyebrow("Recovery", color = EisenColors.Rest)
-    Text("Take today off or go for an easy walk.")
+    Eyebrow(stringResource(R.string.ui_recovery), color = EisenColors.Rest)
+    Text(stringResource(R.string.ui_take_today_off_or_go_for_an_easy_walk))
     HorizontalDivider(color = EisenColors.Border)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Protein today", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.ui_protein_today), Modifier.weight(1f), fontWeight = FontWeight.Bold)
         Text(protein.label, color = EisenColors.MutedForeground)
     }
     protein.progress?.let { ProgressTrack(it, EisenColors.Rest) }
     FilledTonalButton(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text("Log food")
+        Text(stringResource(R.string.ui_log_food))
     }
-    TextButton(onClick = showPlan) { Text("Change rest day") }
+    TextButton(onClick = showPlan) { Text(stringResource(R.string.ui_change_rest_day)) }
     val entry = next?.occurrence?.entry ?: return
     Row(Modifier.fillMaxWidth().clickable(onClick = showPlan).heightIn(min = 72.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.Workouts, null)
         Column(Modifier.weight(1f)) {
             Text(next.option?.title.orEmpty(), fontWeight = FontWeight.Bold)
-            val date = if (entry.day == planningToday(model) + 1) "Tomorrow" else planDayLabel(entry.day)
+            val date = if (entry.day == planningToday(model) + 1) stringResource(R.string.ui_tomorrow) else planDayLabel(entry.day)
             Text(listOfNotNull(date, entry.minute?.let { clockLabel(it) }, next.option?.detail).joinToString(" · "), color = EisenColors.MutedForeground)
         }
-        Icon(Icons.ChevronRight, "Next planned visit")
+        Icon(Icons.ChevronRight, stringResource(R.string.ui_next_planned_visit))
     }
 }
 
@@ -193,7 +195,7 @@ internal fun RecapFocus(recap: VisitRecap, dispatch: (Msg) -> Unit) {
     Text(activityDuration(recap.seconds), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
     recap.previousSeconds?.let { previous ->
         val diff = recap.seconds - previous
-        Text(if (diff == 0) "Same duration as last time" else
+        Text(if (diff == 0) stringResource(R.string.ui_same_duration_as_last_time) else
             "${activityDuration(kotlin.math.abs(diff))} ${if (diff > 0) "longer" else "shorter"} than last time",
             color = EisenColors.Primary)
     }
@@ -203,5 +205,5 @@ internal fun RecapFocus(recap: VisitRecap, dispatch: (Msg) -> Unit) {
     }
     Button(onClick = {
         dispatch(if (recap.workout != null || recap.blocks.isNotEmpty()) Msg.Home.OpenSummary else Msg.Nav.OpenTrainingLog)
-    }, modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp), shape = MaterialTheme.shapes.medium) { Text("View session recap") }
+    }, modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp), shape = MaterialTheme.shapes.medium) { Text(stringResource(R.string.ui_view_session_recap)) }
 }

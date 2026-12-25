@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ChipRow
 import io.github.alexanderop.eisen.core.ui.ExerciseBanner
@@ -261,7 +263,7 @@ internal fun ColumnScope.ExerciseLibrary(
                 Text(exercise.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                 Text(listOf(groupTitle(exercise.group), kindLabel(exercise.id, exercise.equipment), if (exercise.timed) "Timed" else "Reps").joinToString(" · "), color = EisenColors.MutedForeground)
                 exercise.image?.let { ExerciseBanner(it, Modifier.fillMaxWidth().height(180.dp)) }
-                FilledTonalButton(onClick = { detail = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Close") }
+                FilledTonalButton(onClick = { detail = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_close)) }
             }
         }
     }
@@ -328,10 +330,10 @@ private fun ColumnScope.PickList(
         value = query,
         onValueChange = onQuery,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        placeholder = { Text("Search exercises") },
+        placeholder = { Text(stringResource(R.string.ui_search_exercises)) },
         leadingIcon = { Icon(Icons.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {
-            { ActionIcon(Icons.Close, "Clear search", onClick = { onQuery("") }) }
+            { ActionIcon(Icons.Close, stringResource(R.string.ui_clear_search), onClick = { onQuery("") }) }
         } else {
             null
         },
@@ -497,8 +499,8 @@ private fun CreateForm(
                 onName(text)
             },
             modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
-            label = { Text("Name") },
-            placeholder = { Text("Cable Lateral Raise") },
+            label = { Text(stringResource(R.string.ui_name)) },
+            placeholder = { Text(stringResource(R.string.ui_cable_lateral_raise)) },
             singleLine = true,
             shape = MaterialTheme.shapes.small,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
@@ -508,7 +510,7 @@ private fun CreateForm(
             }),
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Eyebrow("Type")
+            Eyebrow(stringResource(R.string.ui_type))
             // Two by two like the PWA: "Machine / dumbbell" is too long for four in a row.
             for (pair in Equipment.entries.chunked(2)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -542,8 +544,8 @@ private fun CreateForm(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Timed", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text("Held for time, like a plank", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.ui_timed), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(stringResource(R.string.ui_held_for_time_like_a_plank), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             }
             // The row is the toggle, so the switch itself takes no clicks of its own.
             Switch(checked = timed, onCheckedChange = null)
@@ -566,7 +568,7 @@ private fun CreateForm(
             shape = MaterialTheme.shapes.medium,
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
         ) {
-            Text("Back to the list", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(R.string.ui_back_to_the_list), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }

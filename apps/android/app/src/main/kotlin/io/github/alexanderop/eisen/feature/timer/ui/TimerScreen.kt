@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.largeText
 import androidx.compose.material3.MaterialTheme
@@ -114,12 +116,13 @@ import io.github.alexanderop.eisen.feature.timer.wod.ui.WodDetail
 import io.github.alexanderop.eisen.feature.timer.wod.ui.WodsPage
 
 /** What each mode is, in one line on its card. */
+@Composable
 fun modeLine(mode: TimerMode): String = when (mode) {
-    TimerMode.TABATA -> "Work and rest in rounds"
-    TimerMode.EMOM -> "Every minute on the minute"
-    TimerMode.AMRAP -> "As many rounds as possible"
-    TimerMode.FOR_TIME -> "As fast as you can"
-    TimerMode.BOXING -> "Rounds with a coach calling combinations"
+    TimerMode.TABATA -> stringResource(R.string.ui_work_and_rest_in_rounds)
+    TimerMode.EMOM -> stringResource(R.string.ui_every_minute_on_the_minute)
+    TimerMode.AMRAP -> stringResource(R.string.ui_as_many_rounds_as_possible)
+    TimerMode.FOR_TIME -> stringResource(R.string.ui_as_fast_as_you_can)
+    TimerMode.BOXING -> stringResource(R.string.ui_rounds_with_a_coach_calling_combinations)
 }
 
 
@@ -156,13 +159,13 @@ fun TimerScreen(model: Model, dispatch: (Msg) -> Unit) {
     }
     if (confirming && changed) AlertDialog(
         onDismissRequest = { confirming = false },
-        title = { Text("Discard preset changes?") },
-        text = { Text("Your saved timer will stay as it was.") },
+        title = { Text(stringResource(R.string.ui_discard_preset_changes)) },
+        text = { Text(stringResource(R.string.ui_your_saved_timer_will_stay_as_it_was)) },
         confirmButton = { TextButton(onClick = {
             confirming = false
             dispatch(Msg.Timer.CloseSetup)
-        }) { Text("Discard changes") } },
-        dismissButton = { TextButton(onClick = { confirming = false }) { Text("Keep editing") } },
+        }) { Text(stringResource(R.string.ui_discard_changes)) } },
+        dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.ui_keep_editing)) } },
     )
     when {
         setup != null && setup.config.mode == TimerMode.BOXING -> BoxingSetupScreen(model, setup, send)
@@ -182,15 +185,15 @@ fun TimerScreen(model: Model, dispatch: (Msg) -> Unit) {
 @Composable
 private fun TimerHeading(model: Model, dispatch: (Msg) -> Unit) {
     Column {
-        ScreenTitle("Timer", Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
+        ScreenTitle(stringResource(R.string.ui_timer), Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
         PageSwitch(model.nav.timerPage) { dispatch(Msg.Nav.ShowTimerPage(it)) }
     }
 }
 
-/** "WODs" or "Timers", using the same section navigation as Progress. */
+/** "WODs" or stringResource(R.string.ui_timers), using the same section navigation as Progress. */
 @Composable
 private fun PageSwitch(page: TimerPage, onChange: (TimerPage) -> Unit) {
-    val pages = listOf(TimerPage.WODS to "WODs", TimerPage.TIMERS to "Timers")
+    val pages = listOf(TimerPage.WODS to "WODs", TimerPage.TIMERS to stringResource(R.string.ui_timers))
     SectionTabs(pages, page, onChange)
 }
 
@@ -229,7 +232,7 @@ private fun TimerHome(model: Model, dispatch: (Msg) -> Unit) {
         }
         item(key = "saved") {
             Text(
-                "Saved timers",
+                stringResource(R.string.ui_saved_timers),
                 Modifier.padding(top = 12.dp).semantics { heading() },
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -237,7 +240,7 @@ private fun TimerHome(model: Model, dispatch: (Msg) -> Unit) {
         }
         if (presets.isEmpty()) {
             item(key = "empty") {
-                Text("Save a timer to start it again in one tap.", color = EisenColors.MutedForeground, fontSize = 15.sp)
+                Text(stringResource(R.string.ui_save_a_timer_to_start_it_again_in_one_tap), color = EisenColors.MutedForeground, fontSize = 15.sp)
             }
         }
         items(presets, key = { it.id }) { preset ->
@@ -330,7 +333,7 @@ internal fun SwipeToDelete(name: String, onDelete: () -> Unit, modifier: Modifie
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Trash, contentDescription = null, tint = OnDestructive)
-                    Text("Delete", color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.ui_delete), color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         },
@@ -367,11 +370,11 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (preset != null) {
-                    // The saved timer's name, renamed by "Update preset" together with the numbers.
+                    // The saved timer's name, renamed by stringResource(R.string.ui_update_preset) together with the numbers.
                     OutlinedTextField(
                         value = setup.name,
                         onValueChange = { dispatch(Msg.Timer.EditName(it)) },
-                        label = { Text("Name") },
+                        label = { Text(stringResource(R.string.ui_name)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth(),
@@ -382,18 +385,18 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                 DurationRow(Modifier.fillMaxWidth(if (single) 0.6f else 1f).align(Alignment.CenterHorizontally)) { editing ->
                     when (mode) {
                         TimerMode.TABATA -> {
-                            SecondsWheel("Work", config.work, timerWheelSeconds(5, 600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
-                            SecondsWheel("Rest", config.rest, timerWheelSeconds(5, 300, config.rest), row, Modifier.weight(1f), editing) { v -> edit { it.copy(rest = v) } }
+                            SecondsWheel(stringResource(R.string.ui_work), config.work, timerWheelSeconds(5, 600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
+                            SecondsWheel(stringResource(R.string.ui_rest), config.rest, timerWheelSeconds(5, 300, config.rest), row, Modifier.weight(1f), editing) { v -> edit { it.copy(rest = v) } }
                             if (editing.value == null) RoundsWheel(config.rounds, row, Modifier.weight(1f)) { v -> edit { it.copy(rounds = v) } }
                         }
                         TimerMode.EMOM -> {
-                            SecondsWheel("Every", config.work, timerWheelSeconds(10, 600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
+                            SecondsWheel(stringResource(R.string.ui_every), config.work, timerWheelSeconds(10, 600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
                             if (editing.value == null) RoundsWheel(config.rounds, row, Modifier.weight(1f)) { v -> edit { it.copy(rounds = v) } }
                         }
                         TimerMode.AMRAP ->
-                            SecondsWheel("Time", config.work, timerWheelSeconds(30, 3600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
+                            SecondsWheel(stringResource(R.string.ui_time), config.work, timerWheelSeconds(30, 3600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
                         TimerMode.FOR_TIME ->
-                            SecondsWheel("Time cap", config.work, timerCapSeconds(config.work), row, Modifier.weight(1f), editing, off = "Off") { v -> edit { it.copy(work = v) } }
+                            SecondsWheel(stringResource(R.string.ui_time_cap), config.work, timerCapSeconds(config.work), row, Modifier.weight(1f), editing, off = stringResource(R.string.ui_off)) { v -> edit { it.copy(work = v) } }
                         // Boxing has a setup of its own, see BoxingSetup.kt.
                         TimerMode.BOXING -> Unit
                     }
@@ -406,7 +409,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                     fontWeight = FontWeight.ExtraBold,
                     color = EisenColors.Foreground,
                 )
-                SetupRow(VoiceIcon, "Voice", callsSummary(calls)) { voiceOpen = true }
+                SetupRow(VoiceIcon, stringResource(R.string.ui_voice), callsSummary(calls)) { voiceOpen = true }
                 PresetRows(model, setup, dispatch)
             }
         }
@@ -415,7 +418,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(64.dp),
             shapes = pressShapes(16.dp),
         ) {
-            Text("Start", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.ui_start), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 
@@ -427,7 +430,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
 @Composable
 internal fun SetupHeader(mode: TimerMode, dispatch: (Msg) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        ActionIcon(Icons.Back, "Back to the timers", onClick = { dispatch(Msg.Timer.CloseSetup) })
+        ActionIcon(Icons.Back, stringResource(R.string.ui_back_to_the_timers), onClick = { dispatch(Msg.Timer.CloseSetup) })
         Column(Modifier.weight(1f)) {
             Text(mode.title, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp, modifier = Modifier.semantics { heading() })
             Text(modeLine(mode), fontSize = 14.sp, color = EisenColors.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -435,7 +438,7 @@ internal fun SetupHeader(mode: TimerMode, dispatch: (Msg) -> Unit) {
     }
 }
 
-/** "Update preset" when the setup differs from its saved timer, and "Save as preset" or, saved as it is, "Saved". */
+/** stringResource(R.string.ui_update_preset) when the setup differs from its saved timer, and stringResource(R.string.ui_save_as_preset) or, saved as it is, stringResource(R.string.ui_saved). */
 @Composable
 internal fun PresetRows(model: Model, setup: TimerSetup, dispatch: (Msg) -> Unit) {
     var naming by rememberSaveable { mutableStateOf(false) }
@@ -451,13 +454,13 @@ internal fun PresetRows(model: Model, setup: TimerSetup, dispatch: (Msg) -> Unit
     }
     val preset = presetOf(model, setup)
     if (setupChanged(model, setup)) {
-        SetupRow(SaveIcon, "Update preset", "Save the name and these numbers to ${preset?.name}") { dispatch(Msg.Timer.UpdatePreset) }
+        SetupRow(SaveIcon, stringResource(R.string.ui_update_preset), "Save the name and these numbers to ${preset?.name}") { dispatch(Msg.Timer.UpdatePreset) }
     }
     // Confirmed in place: no snackbar over the Start button.
     if (setupSaved(model, setup) && !setupChanged(model, setup)) {
-        SetupRow(SaveIcon, "Saved", "In your saved timers", enabled = false) {}
+        SetupRow(SaveIcon, stringResource(R.string.ui_saved), stringResource(R.string.ui_in_your_saved_timers), enabled = false) {}
     } else {
-        SetupRow(SaveIcon, "Save as preset", "Start it again in one tap", onClick = { naming = true })
+        SetupRow(SaveIcon, stringResource(R.string.ui_save_as_preset), stringResource(R.string.ui_start_it_again_in_one_tap), onClick = { naming = true })
     }
 }
 
@@ -511,14 +514,14 @@ private fun PresetName(initial: String, onSave: (String) -> Unit, onClose: () ->
     OutlinedTextField(
         value = text,
         onValueChange = { if (it.text.length <= PRESET_NAME_LENGTH) text = it },
-        label = { Text("Preset name") },
+        label = { Text(stringResource(R.string.ui_preset_name)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { if (text.text.isNotBlank()) onSave(text.text) }),
         modifier = Modifier.fillMaxWidth().focusRequester(focus),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = onClose) { Text("Cancel") }
-        TextButton(enabled = text.text.isNotBlank(), onClick = { onSave(text.text) }) { Text("Save") }
+        TextButton(onClick = onClose) { Text(stringResource(R.string.ui_cancel)) }
+        TextButton(enabled = text.text.isNotBlank(), onClick = { onSave(text.text) }) { Text(stringResource(R.string.ui_save)) }
     }
 }

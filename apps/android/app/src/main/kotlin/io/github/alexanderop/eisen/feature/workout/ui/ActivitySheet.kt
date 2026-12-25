@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.PaceTarget
 import io.github.alexanderop.eisen.app.elm.benchmark
 import io.github.alexanderop.eisen.app.elm.benchmarkHistory
@@ -98,10 +100,10 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
     if (discard) {
         AlertDialog(
             onDismissRequest = { discard = false },
-            title = { Text("Discard training?") },
-            text = { Text("This session has not been saved to history.") },
-            confirmButton = { TextButton(onClick = { dispatch(Msg.Activities.Close) }) { Text("Discard session") } },
-            dismissButton = { TextButton(onClick = { discard = false }) { Text("Keep reviewing") } },
+            title = { Text(stringResource(R.string.ui_discard_training)) },
+            text = { Text(stringResource(R.string.ui_this_session_has_not_been_saved_to_history)) },
+            confirmButton = { TextButton(onClick = { dispatch(Msg.Activities.Close) }) { Text(stringResource(R.string.ui_discard_session)) } },
+            dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.ui_keep_reviewing)) } },
         )
         return
     }
@@ -119,7 +121,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                         TextButton(onClick = {
                             dispatch(Msg.Activities.Insert(at.coerceAtMost(blocks.size), listOf(step)))
                             removed = null
-                        }) { Text("Undo") }
+                        }) { Text(stringResource(R.string.ui_undo)) }
                     }
                 }
             }
@@ -142,13 +144,13 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     Text(block.sport, style = MaterialTheme.typography.headlineSmall)
                 }
                 if (block.tabata != null && !reviewing) {
-                    Text("Changing the minutes replaces Tabata with a countdown.")
-                    TextButton(onClick = { editing = null; timing = index }) { Text("Edit timer") }
+                    Text(stringResource(R.string.ui_changing_the_minutes_replaces_tabata_with_a_countdown))
+                    TextButton(onClick = { editing = null; timing = index }) { Text(stringResource(R.string.ui_edit_timer)) }
                 }
                 if (block.guide != null && !reviewing) {
                     Text(block.guide.summary(), color = EisenColors.Rest)
                     if (block.guide.format == "Tabata" && block.guide.lines.isEmpty() && block.guide.seconds % 60 == 0) {
-                        OutlinedButton(onClick = { cardio = index }) { Text("Edit intervals") }
+                        OutlinedButton(onClick = { cardio = index }) { Text(stringResource(R.string.ui_edit_intervals)) }
                     }
                     GuidedStepEditor(block, MAX_ACTIVITY_MINUTES * 60 - total + block.durationSeconds) {
                         dispatch(Msg.Activities.Put(index, it))
@@ -158,7 +160,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                         OutlinedButton(onClick = {
                             dispatch(Msg.Activities.Insert(index + 1, listOf(block.forRepeat())))
                             editing = null
-                        }) { Text("Duplicate step") }
+                        }) { Text(stringResource(R.string.ui_duplicate_step)) }
                     }
                 } else DurationPicker(block.minutes, remaining + block.minutes) {
                     val changed = when {
@@ -173,31 +175,31 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     if (!reviewing && draft.planning) removed = index to block
                     dispatch(Msg.Activities.Remove(index))
                     editing = null
-                }) { Text("Remove activity", color = EisenColors.Destructive) }
+                }) { Text(stringResource(R.string.ui_remove_activity), color = EisenColors.Destructive) }
             } else if (picking) {
-                Text(if (!blocks.isEmpty()) "Add activity" else if (draft.planning) "Plan a session" else "Log activity", style = MaterialTheme.typography.headlineSmall)
+                Text(if (!blocks.isEmpty()) stringResource(R.string.ui_add_activity) else if (draft.planning) stringResource(R.string.ui_plan_a_session) else stringResource(R.string.ui_log_activity), style = MaterialTheme.typography.headlineSmall)
                 if (draft.planning && blocks.isEmpty()) {
-                    Text("Combine cardio, strength, timers and workouts in one session.", color = EisenColors.MutedForeground)
+                    Text(stringResource(R.string.ui_combine_cardio_strength_timers_and_workouts_in_one_session), color = EisenColors.MutedForeground)
                     Button(onClick = { stepPicker = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-                        Text("Add step")
+                        Text(stringResource(R.string.ui_add_step))
                     }
                     OutlinedButton(onClick = { cardio = blocks.size }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Warm-up + intervals + cooldown")
+                        Text(stringResource(R.string.ui_warm_up_intervals_cooldown))
                     }
                     model.state.activitySessions.firstOrNull()?.let { last ->
                         val repeat = last.routine.forRepeat().blocks
                         if (validBlocks(repeat)) OutlinedButton(onClick = { dispatch(Msg.Activities.Insert(0, repeat)) },
                             modifier = Modifier.fillMaxWidth()) {
-                            Text("Repeat · " + repeat.joinToString(" → ", limit = 4) { it.sport })
+                            Text(stringResource(R.string.ui_repeat_alt) + repeat.joinToString(" → ", limit = 4) { it.sport })
                         }
                     }
                     FilledTonalButton(onClick = { dispatch(Msg.Activities.CardioBoxing) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Cardio + boxing · 60 min")
+                        Text(stringResource(R.string.ui_cardio_boxing_60_min))
                     }
                     Text("30 min on the cross trainer, then 3 rounds of boxing with Tabata.", color = EisenColors.MutedForeground)
                 }
                 if (blocks.isEmpty() && model.state.activityRoutines.isNotEmpty()) {
-                    Text("Saved routines", color = EisenColors.MutedForeground)
+                    Text(stringResource(R.string.ui_saved_routines), color = EisenColors.MutedForeground)
                     model.state.activityRoutines.forEach { routine ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             FilledTonalButton(onClick = { dispatch(Msg.Activities.Use(routine.name)) }, modifier = Modifier.weight(1f)) {
@@ -230,7 +232,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     Text((if (fixed > 0) listOf(activityDuration(fixed)) else emptyList()).plus(flexible.map { it.sport }).joinToString(" + "),
                         style = MaterialTheme.typography.titleLarge)
                 } else Text(activityDuration(total), style = MaterialTheme.typography.displaySmall)
-                Text(if (reviewing) "Recorded time · One workout" else "Today · Counts as one workout", color = EisenColors.MutedForeground)
+                Text(if (reviewing) stringResource(R.string.ui_recorded_time_one_workout) else stringResource(R.string.ui_today_counts_as_one_workout), color = EisenColors.MutedForeground)
 
                 if (reviewing || flexible.isEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     blocks.forEach { part ->
@@ -249,7 +251,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 }
                 val plans = blocks.mapNotNull { benchmark(it) }
                 if (reviewing && live != null) {
-                    if (canUndoBenchmark(live)) TextButton(onClick = { dispatch(Msg.Live.Round(-1)) }) { Text("Not finished? Undo") }
+                    if (canUndoBenchmark(live)) TextButton(onClick = { dispatch(Msg.Live.Round(-1)) }) { Text(stringResource(R.string.ui_not_finished_undo)) }
                     blocks.forEach { block ->
                         val plan = benchmark(block)
                         if (plan != null && block.exerciseSplits.size == plan.steps) {
@@ -271,43 +273,43 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 }
                 if (remaining > 0 && !reviewing) {
                     if (draft.planning || blocks.any { it.guide != null }) {
-                        OutlinedButton(onClick = { stepPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Add step") }
-                    } else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) { Text("Add activity") }
+                        OutlinedButton(onClick = { stepPicker = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_step)) }
+                    } else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_activity)) }
                 }
                 TextButton(onClick = { naming = !naming }) {
-                    Text(if (naming) "Cancel routine" else "Save as routine")
+                    Text(if (naming) stringResource(R.string.ui_cancel_routine) else stringResource(R.string.ui_save_as_routine))
                 }
                 val duplicate = model.state.activityRoutines.any { it.name.equals(name.trim(), ignoreCase = true) }
                 if (naming) {
                     OutlinedTextField(
-                        name, { name = it.take(MAX_ACTIVITY_NAME) }, label = { Text("Routine name") },
+                        name, { name = it.take(MAX_ACTIVITY_NAME) }, label = { Text(stringResource(R.string.ui_routine_name)) },
                         singleLine = true, isError = duplicate, modifier = Modifier.fillMaxWidth(),
                     )
-                    if (duplicate) Text("This name is taken. Choose a new name.", color = EisenColors.Warn)
+                    if (duplicate) Text(stringResource(R.string.ui_this_name_is_taken_choose_a_new_name), color = EisenColors.Warn)
                 }
                 if (naming && canStart) {
                     OutlinedButton(
                         onClick = { dispatch(Msg.Activities.Save(name, routineOnly = true)) },
                         enabled = validActivityName(name.trim()) && !duplicate, modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Save routine only") }
+                    ) { Text(stringResource(R.string.ui_save_routine_only)) }
                 }
                 if (!draft.planning || blocks.any { it.metrics != SportMetrics() }) Button(
                     onClick = { dispatch(Msg.Activities.Save(if (naming) name else null)) },
                     enabled = !naming || (validActivityName(name.trim()) && !duplicate),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) { Text(if (naming) "Save session and routine" else "Save session") }
+                ) { Text(if (naming) stringResource(R.string.ui_save_session_and_routine) else stringResource(R.string.ui_save_session)) }
                 if (!naming && canStart) {
                     if (model.state.active == null) {
                         Button(onClick = { dispatch(Msg.Live.Start(target)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-                            Text(if (draft.planning) "Start session" else "Start training")
+                            Text(if (draft.planning) stringResource(R.string.ui_start_session) else stringResource(R.string.ui_start_training))
                         }
                     } else {
-                        Text("Finish your active workout to start live training.", color = EisenColors.MutedForeground)
+                        Text(stringResource(R.string.ui_finish_your_active_workout_to_start_live_training), color = EisenColors.MutedForeground)
                     }
                 }
             }
             TextButton(onClick = ::back) {
-                Text(if (editing != null || choosing || details != null || reordering) "Back" else if (reviewing) "Discard" else "Cancel")
+                Text(if (editing != null || choosing || details != null || reordering) stringResource(R.string.ui_back) else if (reviewing) stringResource(R.string.ui_discard) else stringResource(R.string.ui_cancel))
             }
         }
     }
@@ -316,23 +318,23 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
 @Composable
 internal fun ActivityPicker(choices: ActivityChoices, remaining: Int, live: Boolean = false, add: (ActivityBlock) -> Unit) {
     var custom by rememberSaveable { mutableStateOf("") }
-    if (!live) Text("Choose a sport, then tap its minutes to adjust.", color = EisenColors.MutedForeground)
-    else Text("More activities", style = MaterialTheme.typography.titleMedium)
+    if (!live) Text(stringResource(R.string.ui_choose_a_sport_then_tap_its_minutes_to_adjust), color = EisenColors.MutedForeground)
+    else Text(stringResource(R.string.ui_more_activities), style = MaterialTheme.typography.titleMedium)
     if (choices.recent.isNotEmpty()) {
-        Text("Recent", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ui_recent), style = MaterialTheme.typography.titleMedium)
         SportChips(choices.recent, remaining, add)
-        Text("More sports", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ui_more_sports), style = MaterialTheme.typography.titleMedium)
     }
     SportChips(choices.other, remaining, add)
     OutlinedTextField(
-        custom, { custom = it.take(MAX_ACTIVITY_NAME) }, label = { Text("Custom sport") },
+        custom, { custom = it.take(MAX_ACTIVITY_NAME) }, label = { Text(stringResource(R.string.ui_custom_sport)) },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
     if (custom.isNotBlank()) {
         Button(
             onClick = { add(ActivityBlock(custom.trim(), minOf(30, remaining))) },
             enabled = validActivityName(custom.trim()),
-        ) { Text("Add sport") }
+        ) { Text(stringResource(R.string.ui_add_sport)) }
     }
 }
 
@@ -360,5 +362,5 @@ private fun DurationPicker(initial: Int, limit: Int, done: (Int) -> Unit) {
             FilledTonalButton(onClick = { done(value) }) { Text("$value min") }
         }
     }
-    Button(onClick = { done(minutes) }, modifier = Modifier.fillMaxWidth()) { Text("Done") }
+    Button(onClick = { done(minutes) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_done)) }
 }

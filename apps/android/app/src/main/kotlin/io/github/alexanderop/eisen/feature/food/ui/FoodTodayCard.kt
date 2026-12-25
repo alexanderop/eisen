@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,9 +52,9 @@ fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Mo
     val ring = todayRings(model).kcal
     EisenCard(modifier.fillMaxWidth(), onClick = { dispatch(Msg.Food.Open) }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Eyebrow("Food today")
+            Eyebrow(stringResource(R.string.ui_food_today))
             if (day.entries.isEmpty() && goal.kcal == null && goal.protein == null && goal.carbs == null && goal.fat == null) {
-                Text("Log your first meal to see calories and macros.", color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_log_your_first_meal_to_see_calories_and_macros), color = EisenColors.MutedForeground)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     // Without a goal there is nothing to fill: the number stands alone.

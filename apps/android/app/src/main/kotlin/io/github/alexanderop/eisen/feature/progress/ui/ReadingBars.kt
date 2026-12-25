@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -124,7 +126,7 @@ internal fun StreakGrid(card: ProgressCard, points: List<CardPoint>, index: Int,
         PlotDates(points)
         val week = weeks[index]
         Text("${counted(week.count { it > 0 }, "active day")} · ${counted(week.sum(), "session")}", style = MaterialTheme.typography.titleMedium)
-        Text("Monday to Sunday, top to bottom. Brighter days have more sessions.", color = EisenColors.MutedForeground,
+        Text(stringResource(R.string.ui_monday_to_sunday_top_to_bottom_brighter_days_have_more_sessions), color = EisenColors.MutedForeground,
             style = MaterialTheme.typography.bodyMedium)
     }
 }

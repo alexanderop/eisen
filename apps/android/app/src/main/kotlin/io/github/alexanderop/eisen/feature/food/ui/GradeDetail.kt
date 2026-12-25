@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -60,11 +62,11 @@ private fun GradeDetail(
     ChoiceGroup(GradePeriod.entries, period, { it.title }, onPeriod)
     Text("${report.start} – $end · ${counted(report.days, "day")} logged", color = EisenColors.MutedForeground)
     if (report.days == 0) {
-        EmptyPanel("No foods logged in this period", "Log food or choose another period to see grades for sugars, saturated fat and salt.")
+        EmptyPanel(stringResource(R.string.ui_no_foods_logged_in_this_period), stringResource(R.string.ui_log_food_or_choose_another_period_to_see_grades_for_sugars_satura))
         return
     }
-    Text("Share of logged calories", style = MaterialTheme.typography.titleMedium)
-    Text("Current labels applied to past entries. Grades cover only total sugars, saturated fat and salt per 100 g or 100 ml.",
+    Text(stringResource(R.string.ui_share_of_logged_calories), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.ui_current_labels_applied_to_past_entries_grades_cover_only_total_su),
         color = EisenColors.MutedForeground)
     if (report.total > 0) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -81,10 +83,10 @@ private fun GradeDetail(
             Column(if (largeText()) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
                 Text("${report.total} kcal", style = MaterialTheme.typography.titleLarge)
                 Text("${report.share(report.total - report.ungraded)} graded")
-                if (report.ungraded == report.total) Text("No graded calories. Missing or excluded labels stay ungraded.")
+                if (report.ungraded == report.total) Text(stringResource(R.string.ui_no_graded_calories_missing_or_excluded_labels_stay_ungraded))
             }
         }
-    } else Text("No calories logged. Foods still count towards days.")
+    } else Text(stringResource(R.string.ui_no_calories_logged_foods_still_count_towards_days))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         foodGrades.forEachIndexed { index, option ->
             val kcal = report.energy.getValue(option)
@@ -100,28 +102,28 @@ private fun GradeDetail(
             UNGRADED -> "Ungraded foods"
             else -> "Grade $grade foods"
         }, style = MaterialTheme.typography.titleMedium)
-        if (grade != null) TextButton(onClick = { onGrade(null) }) { Text("Show all") }
+        if (grade != null) TextButton(onClick = { onGrade(null) }) { Text(stringResource(R.string.ui_show_all)) }
     }
     if (grade != null) Text("${report.energy.getValue(grade)} kcal · ${counted(ranked.size, "food")}")
-    if (grade == UNGRADED) Text("Includes quick calories and entries without a complete, eligible label.")
+    if (grade == UNGRADED) Text(stringResource(R.string.ui_includes_quick_calories_and_entries_without_a_complete_eligible_l))
     if ((grade == null || grade == UNGRADED) && report.missingGrades.isNotEmpty()) {
         var preview by rememberSaveable(end, period, grade) { mutableStateOf(false) }
         SecondaryButton("Request missing grades (${report.missingGrades.size})") { preview = true }
         if (preview) GradeRequestPreview(report.missingGrades, dispatch) { preview = false }
     }
     if (ranked.isEmpty()) {
-        Text("No matching foods. Choose another period or show all.")
+        Text(stringResource(R.string.ui_no_matching_foods_choose_another_period_or_show_all))
         return
     }
     ChoiceGroup(listOf(false, true), calories, { if (it) "Most calories" else "Most days" }, onSort)
-    Text("Multiple portions on one day count once for frequency. All portions count towards calories.",
+    Text(stringResource(R.string.ui_multiple_portions_on_one_day_count_once_for_frequency_all_portion),
         style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
     if (grade != UNGRADED) {
         val key = if (grade == null) GRADE_OVERVIEW else frequentGradeKey(grade, period)
         val name = if (grade == null) "Food grades · 30 days" else "Frequent $grade foods · ${period.title}"
         when {
             !sameCard && updatePin != null && grade != null ->
-                Button(onClick = { updatePin(key) }) { Text("Update card") }
+                Button(onClick = { updatePin(key) }) { Text(stringResource(R.string.ui_update_card)) }
             key in model.state.pinnedToday -> Text("On Today · $name", color = EisenColors.MutedForeground)
             end == today(model) && !sameCard ->
                 OutlinedButton(onClick = { dispatch(progressCards(model).toggle(key)) }) { Text("Pin $name to Today") }
@@ -139,7 +141,7 @@ private fun GradeDetail(
                 Text(if (row.grade == UNGRADED) UNGRADED else "Grade ${row.grade}", color = EisenColors.MutedForeground)
                 row.label?.let { label ->
                     val high = label.bands.zip(label.values).filter { (band, value) -> value != null && value > band.high }
-                    if (label.grade != null && high.isNotEmpty()) Text("High in " + high.joinToString { it.first.name.lowercase() },
+                    if (label.grade != null && high.isNotEmpty()) Text(stringResource(R.string.ui_high_in) + high.joinToString { it.first.name.lowercase() },
                         style = MaterialTheme.typography.bodySmall)
                 }
                 val days = "${row.days} of ${counted(report.days, "day")}"
@@ -148,7 +150,7 @@ private fun GradeDetail(
             if (row.food != null) Icon(Icons.ChevronRight, null)
         }
     }
-    if (limit < ranked.size) TextButton(onClick = { limit += 20 }) { Text("Show more foods") }
+    if (limit < ranked.size) TextButton(onClick = { limit += 20 }) { Text(stringResource(R.string.ui_show_more_foods)) }
 
 }
 
@@ -162,16 +164,16 @@ private fun CompareLabels(row: GradedFood, report: GradeReport) {
     var open by rememberSaveable(row.key) { mutableStateOf(false) }
     var comparison by rememberSaveable(row.key) { mutableStateOf<String?>(null) }
     var limit by rememberSaveable(row.key) { mutableIntStateOf(10) }
-    TextButton(onClick = { open = !open }) { Text(if (open) "Close comparison" else "Compare with another logged food") }
+    TextButton(onClick = { open = !open }) { Text(if (open) stringResource(R.string.ui_close_comparison) else stringResource(R.string.ui_compare_with_another_logged_food)) }
     if (!open) return
     val other = choices.firstOrNull { it.key == comparison }
     val second = other?.label
     if (second == null) {
-        Text("Pick a similar food from the same period.")
+        Text(stringResource(R.string.ui_pick_a_similar_food_from_the_same_period))
         for (food in choices.take(limit)) {
             TextButton(onClick = { comparison = food.key }) { Text("${food.name} · ${food.grade}") }
         }
-        if (limit < choices.size) TextButton(onClick = { limit += 10 }) { Text("Show more foods") }
+        if (limit < choices.size) TextButton(onClick = { limit += 10 }) { Text(stringResource(R.string.ui_show_more_foods)) }
     } else {
         Text("Per 100 ${label.unit.label} · ${row.name} (${row.grade}) vs ${other.name} (${other.grade})",
             fontWeight = FontWeight.Bold)
@@ -180,6 +182,6 @@ private fun CompareLabels(row: GradedFood, report: GradeReport) {
             val right = second.values[i] ?: continue
             Text("${band.name} · ${labelNumber(left)} g vs ${labelNumber(right)} g")
         }
-        TextButton(onClick = { comparison = null }) { Text("Choose another food") }
+        TextButton(onClick = { comparison = null }) { Text(stringResource(R.string.ui_choose_another_food)) }
     }
 }

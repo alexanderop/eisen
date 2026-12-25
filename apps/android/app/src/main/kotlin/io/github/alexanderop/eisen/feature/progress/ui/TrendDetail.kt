@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ScrollState
@@ -29,7 +31,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
     val duration = card.insight as? WorkoutDuration
     val week = card.week
     if (week != null && week.current.value == null && !week.logged) {
-        EmptyPanel("Nothing logged yet", week.metric.empty)
+        EmptyPanel(stringResource(R.string.ui_nothing_logged_yet), week.metric.empty)
         return
     }
     if (card.points.isEmpty()) {
@@ -73,7 +75,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
     } else if (sources != null) {
         NutritionReading(card, point, sources)
         if (point.food?.today == true && point.food.entries == 0 && logFood != null) {
-            Button(onClick = logFood, modifier = Modifier.fillMaxWidth()) { Text("Log food") }
+            Button(onClick = logFood, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_log_food)) }
         }
     } else if (card.group == CardGroup.WEIGHT) {
         WeightHeadline(card, points, point)
@@ -106,7 +108,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
                 playing = !playing
             }) {
                 Icon(if (playing) Pause else Play, null, Modifier.size(18.dp))
-                Text(if (playing) "Pause" else "Replay", Modifier.padding(start = 4.dp))
+                Text(if (playing) stringResource(R.string.ui_pause) else stringResource(R.string.ui_replay), Modifier.padding(start = 4.dp))
             }
         }
         LiftSets(point)
@@ -124,8 +126,8 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
         }
     }
     if (duration == null && !lift) Text(card.description, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
-    Text("Recent results", style = MaterialTheme.typography.titleMedium)
-    if (card.weekly) Text("Week starting Monday", color = EisenColors.MutedForeground)
+    Text(stringResource(R.string.ui_recent_results), style = MaterialTheme.typography.titleMedium)
+    if (card.weekly) Text(stringResource(R.string.ui_week_starting_monday), color = EisenColors.MutedForeground)
     Column {
         for (i in points.indices.reversed()) {
             val p = points[i]
@@ -162,7 +164,7 @@ private fun MetricReading(card: ProgressCard, point: CardPoint, change: String?,
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, color = EisenColors.MutedForeground)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-            if (value == null) Text(if (latest) "No entry today" else "No entry", style = MaterialTheme.typography.titleLarge)
+            if (value == null) Text(if (latest) stringResource(R.string.ui_no_entry_today) else stringResource(R.string.ui_no_entry), style = MaterialTheme.typography.titleLarge)
             else FlowRow(itemVerticalAlignment = Alignment.Bottom) {
                 Text(card.number(value), style = TabularNumbers, fontSize = 42.sp, fontWeight = FontWeight.Bold)
                 Text(card.reading(value).substringAfter(' '), Modifier.padding(start = 6.dp, bottom = 4.dp),

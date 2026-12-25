@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -58,7 +60,7 @@ internal fun FoodWeekBars(week: FoodWeek, report: Recap, onOpen: (String) -> Uni
     }
     var selected by rememberSaveable(report.range.fileStem) { mutableStateOf<Int?>(null) }
     val groups = remember(week, report) { foodGroups(week, report) }
-    Text(if (report.range.period == RecapPeriod.YEAR) "Monthly averages per logged day" else "Weekly averages per logged day",
+    Text(if (report.range.period == RecapPeriod.YEAR) stringResource(R.string.ui_monthly_averages_per_logged_day) else stringResource(R.string.ui_weekly_averages_per_logged_day),
         color = EisenColors.MutedForeground, fontSize = 12.sp)
     Bars(groups.map { it.average }, "Show days") { i -> selected = if (selected == i) null else i }
     selected?.takeIf { it in groups.indices }?.let { i ->
@@ -70,7 +72,7 @@ internal fun FoodWeekBars(week: FoodWeek, report: Recap, onOpen: (String) -> Uni
 @Composable
 private fun DailyBars(days: List<WeekDay>, onOpen: (String) -> Unit) {
     val goal = days.first().goal
-    if (days.any { it.goal != goal }) Text("Daily calorie goals", color = EisenColors.MutedForeground, fontSize = 12.sp)
+    if (days.any { it.goal != goal }) Text(stringResource(R.string.ui_daily_calorie_goals), color = EisenColors.MutedForeground, fontSize = 12.sp)
     else goal?.let { Text("Goal ${kcal(it)} kcal", color = EisenColors.MutedForeground, fontSize = 12.sp) }
     Bars(days, "Open the day") { onOpen(days[it].day) }
 }

@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_next_workout_label">Nächstes Training</string>
+    <string name="widget_next_workout_description">Dein nächstes Training mit Gewichten. Mit einem Tipp starten.</string>
+    <string name="widget_preview_eyebrow">ALS NÄCHSTES</string>
+    <string name="widget_preview_name">Training A</string>
+    <string name="widget_preview_start">Start</string>
+    <string name="widget_preview_squat">Kniebeuge</string>
+    <string name="widget_preview_bench">Bankdrücken</string>
+    <string name="widget_preview_row">Langhantelrudern</string>
+    <string name="widget_preview_sets">5×5</string>
+    <string name="widget_preview_squat_weight">100 kg</string>
+    <string name="widget_preview_bench_weight">62,5 kg</string>
+    <string name="widget_preview_row_weight">60 kg</string>
+    <string name="widget_preview_more">+2 weitere</string>
+</resources>

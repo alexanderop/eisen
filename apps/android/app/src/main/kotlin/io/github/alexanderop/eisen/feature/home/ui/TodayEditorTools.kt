@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -71,13 +73,13 @@ internal fun MoveCard(layout: TodayLayout, from: TodaySlot, cards: ProgressCards
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Move $name", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = cancel) { Text("Cancel move") }
+            TextButton(onClick = cancel) { Text(stringResource(R.string.ui_cancel_move)) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in Placement.entries) FilterChip(selected = mode == option,
                 onClick = { mode = option }, label = { Text(option.label) })
         }
-        if (options.isEmpty()) Text("No destinations here. Choose another position.", Modifier.padding(vertical = 12.dp))
+        if (options.isEmpty()) Text(stringResource(R.string.ui_no_destinations_here_choose_another_position), Modifier.padding(vertical = 12.dp))
         key(mode) {
             LazyColumn {
                 items(options) { (target, label) ->
@@ -109,18 +111,18 @@ internal fun Layouts(presets: Map<String, TodayLayout>, back: () -> Unit, save: 
     val choices = presets.toList() + TodayPreset.entries.map { it.label to it.layout() }
     Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ActionIcon(Icons.Back, "Back to layout", onClick = back)
-            Text("My templates", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            ActionIcon(Icons.Back, stringResource(R.string.ui_back_to_layout), onClick = back)
+            Text(stringResource(R.string.ui_my_templates), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         }
-        TextButton(onClick = save) { Text("Save as template") }
-        Text("Preview a template, then use it and save your layout.", color = EisenColors.MutedForeground)
+        TextButton(onClick = save) { Text(stringResource(R.string.ui_save_as_template)) }
+        Text(stringResource(R.string.ui_preview_a_template_then_use_it_and_save_your_layout), color = EisenColors.MutedForeground)
         LazyColumn(contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(choices) { (name, layout) ->
                 EisenCard(Modifier.fillMaxWidth(), onClick = { preview(name, layout) }) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(name, fontWeight = FontWeight.Bold)
-                            Text(if (layout.rows.isEmpty()) "Start with an empty dashboard" else
+                            Text(if (layout.rows.isEmpty()) stringResource(R.string.ui_start_with_an_empty_dashboard) else
                                 "${layout.rows.sumOf { it.size }} cards · ${layout.rows.size} rows",
                                 color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                         }

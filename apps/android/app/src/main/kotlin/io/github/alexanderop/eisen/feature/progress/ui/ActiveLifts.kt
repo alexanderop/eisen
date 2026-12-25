@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -35,9 +37,9 @@ internal fun ActiveLifts(model: Model, reviews: List<LiftReview>, weeks: Int, ch
     Column(Gutter, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         var visible by rememberSaveable { mutableStateOf(true) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Active lifts", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.ui_active_lifts), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { visible = !visible }) {
-                Text(if (visible) "Hide lifts" else "Show lifts (${reviews.size})")
+                Text(if (visible) stringResource(R.string.ui_hide_lifts) else "Show lifts (${reviews.size})")
             }
         }
         if (!visible) return@Column
@@ -60,8 +62,8 @@ internal fun ActiveLifts(model: Model, reviews: List<LiftReview>, weeks: Int, ch
             }
         }
         var explain by rememberSaveable { mutableStateOf(false) }
-        TextButton(onClick = { explain = !explain }) { Text(if (explain) "Hide explanation" else "How are lifts ranked?") }
-        if (explain) Text("Weighted lifts in your routines logged in the last four weeks. Compare at least four sessions with the same targets. " +
+        TextButton(onClick = { explain = !explain }) { Text(if (explain) stringResource(R.string.ui_hide_explanation) else stringResource(R.string.ui_how_are_lifts_ranked)) }
+        if (explain) Text(stringResource(R.string.ui_weighted_lifts_in_your_routines_logged_in_the_last_four_weeks_com) +
             "Uninterrupted increases rank by percentage gained. Three repeated misses at the same weight without a rep gain prompt a review. " +
             "Only accepted resets count. A lighter day alone isn’t a reset.", style = MaterialTheme.typography.bodyMedium)
     }
@@ -101,17 +103,17 @@ internal fun LiftCoach(model: Model, id: String, review: LiftReview?, dispatch: 
     var expanded by rememberSaveable(id) { mutableStateOf(review?.trend == Trend.REVIEW) }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (review?.trend == Trend.REVIEW) {
-            Text("Worth a look", style = MaterialTheme.typography.titleMedium, color = EisenColors.Warn)
+            Text(stringResource(R.string.ui_worth_a_look), style = MaterialTheme.typography.titleMedium, color = EisenColors.Warn)
             Text(review.summary(model.settings.unit))
-            Text("Compare the same target across sessions. A planned light day doesn’t count as a miss.",
+            Text(stringResource(R.string.ui_compare_the_same_target_across_sessions_a_planned_light_day_doesn),
                 color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         }
         if (!expanded && changed == null) {
-            OutlinedButton(onClick = { expanded = true }, Modifier.fillMaxWidth()) { Text("Adjust workout") }
+            OutlinedButton(onClick = { expanded = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_adjust_workout)) }
             return@Column
         }
         if (routines.size > 1) {
-            Text("Choose a routine")
+            Text(stringResource(R.string.ui_choose_a_routine))
             FlowRow {
                 for (row in routines) TextButton(onClick = { chosen = row.id }) {
                     Text(if (row.id == routine.id) "✓ ${row.name}" else row.name)
@@ -119,7 +121,7 @@ internal fun LiftCoach(model: Model, id: String, review: LiftReview?, dispatch: 
             }
         }
         if (state.active != null || model.nav.draftRoutine != null) {
-            Text("Finish your workout or routine edit before adjusting this plan.")
+            Text(stringResource(R.string.ui_finish_your_workout_or_routine_edit_before_adjusting_this_plan))
             return@Column
         }
         if (pending != null && pending.source != id) {
@@ -141,9 +143,9 @@ internal fun LiftCoach(model: Model, id: String, review: LiftReview?, dispatch: 
             })
             ChoiceGroup(listOf(false, true), following, { if (it) "Following workout" else "Next workout" }, { following = it })
             PlanRows(model, if (following) routine else actual, changed.replacement ?: changed.source)
-            if (changed.kind == Adjustment.REPLACE) Text("Each exercise keeps its own history. Check your starting weight during warm-up.")
+            if (changed.kind == Adjustment.REPLACE) Text(stringResource(R.string.ui_each_exercise_keeps_its_own_history_check_your_starting_weight_du))
             OutlinedButton(onClick = { dispatch(Msg.Routines.UndoAdjustment(routine.id, changed)); expanded = false },
-                Modifier.fillMaxWidth()) { Text("Undo adjustment") }
+                Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_undo_adjustment)) }
             return@Column
         }
         key(routine.id, id) { AdjustmentPicker(model, routine, exercise, dispatch) { expanded = false } }
@@ -162,8 +164,8 @@ private fun AdjustmentPicker(model: Model, routine: Routine, exercise: Exercise,
         if (choices.isNotEmpty()) add(Adjustment.REPLACE)
     }
     if (modes.isEmpty()) {
-        Text("No automatic adjustment available for this lift.")
-        TextButton(onClick = cancel) { Text("Keep current plan") }
+        Text(stringResource(R.string.ui_no_automatic_adjustment_available_for_this_lift))
+        TextButton(onClick = cancel) { Text(stringResource(R.string.ui_keep_current_plan)) }
         return
     }
     var selected by rememberSaveable { mutableStateOf(modes.first()) }
@@ -190,11 +192,11 @@ private fun AdjustmentPicker(model: Model, routine: Routine, exercise: Exercise,
         }
         Adjustment.RANGE -> {
             val target = preview.slots[index].goalText(false)
-            Text("Keep the weight and build to the top of the range on all sets. Compare actual reps with last time.")
+            Text(stringResource(R.string.ui_keep_the_weight_and_build_to_the_top_of_the_range_on_all_sets_com))
             "Set $name to ${slot.sets} × $target"
         }
         Adjustment.REPLACE -> {
-            Text("Choose a variation. Each exercise keeps its own history.")
+            Text(stringResource(R.string.ui_choose_a_variation_each_exercise_keeps_its_own_history))
             for (option in choices) {
                 EisenCard(Modifier.fillMaxWidth(), onClick = { pick = option.id }) {
                     Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -211,8 +213,8 @@ private fun AdjustmentPicker(model: Model, routine: Routine, exercise: Exercise,
                 }
             }
             if (alt == null) return
-            Text("Starting weight · check during warm-up")
-            if (once) Text("This trial won’t change the working weight in other routines.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_starting_weight_check_during_warm_up))
+            if (once) Text(stringResource(R.string.ui_this_trial_won_t_change_the_working_weight_in_other_routines), style = MaterialTheme.typography.bodyMedium)
             Stepper(load, { load = it }, stepFor(alt.equipment, unit), "Starting weight", max = MAX_WEIGHT, format = { fmt(it, unit) })
             "Use ${alt.name}"
         }
@@ -226,7 +228,7 @@ private fun AdjustmentPicker(model: Model, routine: Routine, exercise: Exercise,
     Button(onClick = { dispatch(Msg.Routines.Adjust(routine, edit, once)) }, Modifier.fillMaxWidth()) {
         Text(action + if (once) " once" else " in ${routine.name}")
     }
-    OutlinedButton(onClick = cancel, Modifier.fillMaxWidth()) { Text("Keep current plan") }
+    OutlinedButton(onClick = cancel, Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_keep_current_plan)) }
 }
 
 @Composable

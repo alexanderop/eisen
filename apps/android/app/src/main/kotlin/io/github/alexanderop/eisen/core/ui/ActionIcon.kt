@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.core.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -57,7 +59,7 @@ fun ActionIcon(
 /** The trophy beside a lift or a timer in a dense row, where the word would push out its name. */
 @Composable
 internal fun RecordMark() {
-    Named("Record") { Icon(Icons.Trophy, "Record", Modifier.size(18.dp), tint = EisenColors.Achievement) }
+    Named("Record") { Icon(Icons.Trophy, stringResource(R.string.ui_record), Modifier.size(18.dp), tint = EisenColors.Achievement) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

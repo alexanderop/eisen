@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.RowScope
@@ -89,11 +91,11 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                     Text(latest?.first ?: "No weights yet", style = MaterialTheme.typography.headlineLarge)
                 }
                 Button(onClick = { dispatch(Msg.Weight.Open()) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Log weight")
+                    Text(stringResource(R.string.ui_log_weight))
                 }
             }
             if (chart == null) {
-                Text("Log your weight on a few mornings to see your trend.", Modifier.padding(top = 12.dp), color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_log_your_weight_on_a_few_mornings_to_see_your_trend), Modifier.padding(top = 12.dp), color = EisenColors.MutedForeground)
                 return@Section
             }
             HorizontalDivider(Modifier.padding(vertical = 14.dp), color = EisenColors.Border)
@@ -160,12 +162,12 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
             Text(report.food ?: "No food logged for this period.")
             if (report.range.period == RecapPeriod.WEEK) {
                 var expanded by rememberSaveable(report.range) { mutableStateOf(false) }
-                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide food log" else "View food log") }
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) stringResource(R.string.ui_hide_food_log) else stringResource(R.string.ui_view_food_log)) }
                 if (expanded) FoodDays(report, dispatch)
             }
         }
         if (chart != null) Section {
-            Text("Smoothed trend", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.ui_smoothed_trend), style = MaterialTheme.typography.titleLarge)
             WeekByWeek(chart.weeks, chart.averageText)
         }
         if (chart != null) Section {
@@ -200,7 +202,7 @@ private fun WeekByWeek(weeks: List<WeekRow>, average: String?) {
     if (weeks.isEmpty()) return
     Column(Modifier.padding(top = 16.dp)) {
         HorizontalDivider(color = EisenColors.Border)
-        Text("Week by week", Modifier.padding(top = 12.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(stringResource(R.string.ui_week_by_week), Modifier.padding(top = 12.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         average?.let { Text("On average $it since your first weight.", Modifier.padding(top = 2.dp), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium) }
         for (week in weeks) {
             Row(
@@ -265,9 +267,9 @@ private fun toneColor(tone: Tone): androidx.compose.ui.graphics.Color = when (to
 @Composable
 private fun GoalSection(report: GoalReport?, dispatch: (Msg) -> Unit) {
     Section {
-        Text("Goal", Modifier.semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.ui_goal), Modifier.semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         if (report == null) {
-            Text("Pick a weight and a day to reach it by, and follow how far you are.", Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.ui_pick_a_weight_and_a_day_to_reach_it_by_and_follow_how_far_you_are), Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
         } else {
             Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp).clearAndSetSemantics { contentDescription = report.label }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
@@ -282,7 +284,7 @@ private fun GoalSection(report: GoalReport?, dispatch: (Msg) -> Unit) {
                         Text(report.percent.orEmpty(), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                     }
                 } else {
-                    Text("Log a weight to see your progress.", color = EisenColors.MutedForeground)
+                    Text(stringResource(R.string.ui_log_a_weight_to_see_your_progress), color = EisenColors.MutedForeground)
                 }
                 if (report.forecast != null) {
                     HorizontalDivider(color = EisenColors.Border)
@@ -297,18 +299,18 @@ private fun GoalSection(report: GoalReport?, dispatch: (Msg) -> Unit) {
                 for (reason in report.reasons) ReasonRow(reason)
             }
             if (report.keep != null || report.move != null) {
-                Text("Pick one", Modifier.padding(top = 12.dp, bottom = 8.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(stringResource(R.string.ui_pick_one), Modifier.padding(top = 12.dp, bottom = 8.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 report.keep?.let { ChoiceButton(it, primary = true) { dispatch(Msg.Weight.CatchUp) } }
                 report.move?.let { ChoiceButton(it, primary = report.keep == null) { dispatch(Msg.Weight.MoveDay) } }
             }
             if (report.logToday) {
                 Button(onClick = { dispatch(Msg.Weight.Open()) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp)) {
-                    Text("Log today's weight", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.ui_log_today_s_weight), fontWeight = FontWeight.Bold)
                 }
             }
         }
         OutlinedButton(onClick = { dispatch(Msg.Weight.OpenTarget) }, modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp)) {
-            Text(if (report == null) "Set a weight goal" else "Change weight goal")
+            Text(if (report == null) stringResource(R.string.ui_set_a_weight_goal) else stringResource(R.string.ui_change_weight_goal))
         }
     }
 }

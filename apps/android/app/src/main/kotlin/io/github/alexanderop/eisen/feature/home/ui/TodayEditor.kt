@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.home.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -157,10 +159,10 @@ internal fun TodayEditor(
         BackHandler(onBack = ::goBack)
         if (discarding) AlertDialog(
             onDismissRequest = { discarding = false },
-            title = { Text("Discard your changes?") },
-            text = { Text("Your saved dashboard will stay as it was.") },
-            confirmButton = { TextButton(onClick = close) { Text("Discard changes", color = EisenColors.Destructive) } },
-            dismissButton = { TextButton(onClick = { discarding = false }) { Text("Keep editing") } },
+            title = { Text(stringResource(R.string.ui_discard_your_changes)) },
+            text = { Text(stringResource(R.string.ui_your_saved_dashboard_will_stay_as_it_was)) },
+            confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.ui_discard_changes), color = EisenColors.Destructive) } },
+            dismissButton = { TextButton(onClick = { discarding = false }) { Text(stringResource(R.string.ui_keep_editing)) } },
         )
         Column(Modifier.fillMaxSize()) {
             val sample = preview
@@ -170,13 +172,13 @@ internal fun TodayEditor(
                     style = MaterialTheme.typography.titleLarge)
                 Box(Modifier.weight(1f)) {
                     if (sample.rows.isEmpty() && model.state.active == null)
-                        Text("No cards on Today", Modifier.align(Alignment.Center))
+                        Text(stringResource(R.string.ui_no_cards_on_today), Modifier.align(Alignment.Center))
                     else HomeScreen(model, {}, selectedExercise, cards, sample, null, {},
                         adaptiveDashboard = name == null && adaptive, stat = stat)
                 }
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = ::goBack, modifier = Modifier.weight(1f)) {
-                        Text(if (name == null) "Keep editing" else "Back to layouts")
+                        Text(if (name == null) stringResource(R.string.ui_keep_editing) else stringResource(R.string.ui_back_to_layouts))
                     }
                     Button(onClick = {
                         if (name == null) save() else {
@@ -185,7 +187,7 @@ internal fun TodayEditor(
                             preview = null
                             layouts = false
                         }
-                    }, modifier = Modifier.weight(1f)) { Text(if (name == null) "Save layout" else "Use layout") }
+                    }, modifier = Modifier.weight(1f)) { Text(if (name == null) stringResource(R.string.ui_save_layout) else stringResource(R.string.ui_use_layout)) }
                 }
                 return@Column
             }
@@ -194,14 +196,14 @@ internal fun TodayEditor(
                     AlertDialog(
                         onDismissRequest = { deleting = null },
                         title = { Text("Delete “$name”?") },
-                        text = { Text("Your current cards and workouts stay the same.") },
+                        text = { Text(stringResource(R.string.ui_your_current_cards_and_workouts_stay_the_same)) },
                         confirmButton = {
                             TextButton(onClick = {
                                 dispatch(Msg.Home.Template(name, null))
                                 deleting = null
-                            }) { Text("Delete template") }
+                            }) { Text(stringResource(R.string.ui_delete_template)) }
                         },
-                        dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+                        dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.ui_cancel)) } },
                     )
                 }
                 Layouts(model.state.todayPresets, { layouts = false }, { naming = true }, { deleting = it }) { name, layout ->
@@ -237,10 +239,10 @@ internal fun TodayEditor(
                 return@Column
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ActionIcon(Icons.Close, "Cancel editing", onClick = ::goBack)
-                Text("Edit cards", Modifier.weight(1f).semantics { heading() },
+                ActionIcon(Icons.Close, stringResource(R.string.ui_cancel_editing), onClick = ::goBack)
+                Text(stringResource(R.string.ui_edit_cards), Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                ActionIcon(Icons.Undo, "Undo layout change", onClick = ::undoChange, enabled = undo.isNotEmpty())
+                ActionIcon(Icons.Undo, stringResource(R.string.ui_undo_layout_change), onClick = ::undoChange, enabled = undo.isNotEmpty())
                 ActionIcon(
                     RedoIcon,
                     "Redo layout change",
@@ -254,27 +256,27 @@ internal fun TodayEditor(
                     },
                     enabled = redo.isNotEmpty(),
                 )
-                ActionIcon(Icons.Gear, "Appearance and reset", onClick = { appearance = !appearance })
+                ActionIcon(Icons.Gear, stringResource(R.string.ui_appearance_and_reset), onClick = { appearance = !appearance })
             }
             if (appearance) {
                 FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = draft.artwork, onClick = { change(draft.copy(artwork = !draft.artwork)) },
-                        label = { Text("Greeting art") }, leadingIcon = if (draft.artwork) ({ Icon(Icons.Check, null) }) else null)
+                        label = { Text(stringResource(R.string.ui_greeting_art)) }, leadingIcon = if (draft.artwork) ({ Icon(Icons.Check, null) }) else null)
                     FilterChip(selected = draft.level, onClick = { change(draft.copy(level = !draft.level)) },
-                        label = { Text("Level") }, leadingIcon = if (draft.level) ({ Icon(Icons.Check, null) }) else null)
-                    TextButton(onClick = { naming = true }) { Text("Save as template") }
-                    TextButton(onClick = { change(initial, "Saved layout restored", jump = 0); appearance = false }) { Text("Revert to saved") }
+                        label = { Text(stringResource(R.string.ui_level)) }, leadingIcon = if (draft.level) ({ Icon(Icons.Check, null) }) else null)
+                    TextButton(onClick = { naming = true }) { Text(stringResource(R.string.ui_save_as_template)) }
+                    TextButton(onClick = { change(initial, "Saved layout restored", jump = 0); appearance = false }) { Text(stringResource(R.string.ui_revert_to_saved)) }
                 }
             } else {
                 FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,
                     itemVerticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { layouts = true }) { Text("My templates") }
-                    TextButton(onClick = { naming = true }) { Text("Save as template") }
-                    FilterChip(selected = showRows, onClick = { showRows = !showRows }, label = { Text("Row tools") })
-                    TextButton(onClick = { preset = null; preview = draft.cleaned() }) { Text("Preview") }
+                    TextButton(onClick = { layouts = true }) { Text(stringResource(R.string.ui_my_templates)) }
+                    TextButton(onClick = { naming = true }) { Text(stringResource(R.string.ui_save_as_template)) }
+                    FilterChip(selected = showRows, onClick = { showRows = !showRows }, label = { Text(stringResource(R.string.ui_row_tools)) })
+                    TextButton(onClick = { preset = null; preview = draft.cleaned() }) { Text(stringResource(R.string.ui_preview)) }
                 }
             }
-            Text(if (draft.rows.isEmpty()) "Choose a layout or add your first card."
+            Text(if (draft.rows.isEmpty()) stringResource(R.string.ui_choose_a_layout_or_add_your_first_card)
                 else if (showRows) "Move a row, insert one or change its width."
                 else "Tap a card for options. Tap or drag the dots to move it.",
                 Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EisenColors.MutedForeground,
@@ -288,10 +290,10 @@ internal fun TodayEditor(
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val empty = draft.rows.any { "" in it }
                 if (empty || notice.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (empty) "Empty slots disappear when you save." else notice,
+                    Text(if (empty) stringResource(R.string.ui_empty_slots_disappear_when_you_save) else notice,
                         Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground,
                         style = MaterialTheme.typography.bodySmall)
-                    if (undo.isNotEmpty()) TextButton(onClick = ::undoChange) { Text("Undo") }
+                    if (undo.isNotEmpty()) TextButton(onClick = ::undoChange) { Text(stringResource(R.string.ui_undo)) }
                 }
                 if (drag.grab?.handle == Handle.CARD) {
                     Box(Modifier.fillMaxWidth().heightIn(min = ButtonHeight)
@@ -300,7 +302,7 @@ internal fun TodayEditor(
                         contentAlignment = Alignment.Center) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Trash, null, tint = EisenColors.Destructive)
-                            Text(if (drag.removing) "Release to remove" else "Remove card", Modifier.padding(start = 8.dp),
+                            Text(if (drag.removing) stringResource(R.string.ui_release_to_remove) else stringResource(R.string.ui_remove_card), Modifier.padding(start = 8.dp),
                                 color = EisenColors.Destructive)
                         }
                     }
@@ -310,9 +312,9 @@ internal fun TodayEditor(
                         quickAdd = true
                     }, modifier = button, contentPadding = PaddingValues(8.dp)) {
                         Icon(Icons.Plus, null, Modifier.size(18.dp))
-                        Text("Add card", Modifier.padding(start = 6.dp), textAlign = TextAlign.Center)
+                        Text(stringResource(R.string.ui_add_card), Modifier.padding(start = 6.dp), textAlign = TextAlign.Center)
                     }
-                    Button(onClick = ::save, modifier = button, contentPadding = PaddingValues(8.dp)) { Text("Save layout", textAlign = TextAlign.Center) }
+                    Button(onClick = ::save, modifier = button, contentPadding = PaddingValues(8.dp)) { Text(stringResource(R.string.ui_save_layout), textAlign = TextAlign.Center) }
                 }
             }
         }
@@ -334,27 +336,27 @@ internal fun TodayEditor(
                         Text(name, style = MaterialTheme.typography.titleLarge)
                         Text(TodaySection.of(key)?.detail ?: cards.byKey[key]?.caption.orEmpty(), color = EisenColors.MutedForeground)
                         TextButton(onClick = { actions = null; moving = slot }) {
-                            Icon(SwapIcon, null); Text("Move card", Modifier.padding(start = 8.dp))
+                            Icon(SwapIcon, null); Text(stringResource(R.string.ui_move_card), Modifier.padding(start = 8.dp))
                         }
                         if (pin != null && pin > 0) TextButton(onClick = {
                             changePins(draft.pins.toMutableList().apply { add(0, removeAt(pin)) }, 0, "$name featured")
                         }) { Text("Feature $name") }
                         val beside = draft.rows[row].indexOf("").takeIf { it >= 0 } ?: width
                         if (beside < 3) TextButton(onClick = { actions = null; adding = TodayDrop.Swap(TodaySlot(row, beside)) }) {
-                            Icon(Icons.Plus, null); Text("Add beside", Modifier.padding(start = 8.dp))
+                            Icon(Icons.Plus, null); Text(stringResource(R.string.ui_add_beside), Modifier.padding(start = 8.dp))
                         }
                         TextButton(onClick = { actions = null; adding = TodayDrop.Swap(slot) }) {
-                            Icon(Icons.Pencil, null); Text("Replace card", Modifier.padding(start = 8.dp))
+                            Icon(Icons.Pencil, null); Text(stringResource(R.string.ui_replace_card), Modifier.padding(start = 8.dp))
                         }
                         TextButton(onClick = { remove(slot) }) {
                             Icon(Icons.Trash, null, tint = EisenColors.Destructive)
-                            Text("Remove from Today", Modifier.padding(start = 8.dp), color = EisenColors.Destructive)
+                            Text(stringResource(R.string.ui_remove_from_today), Modifier.padding(start = 8.dp), color = EisenColors.Destructive)
                         }
-                        Text("Your history stays intact.", color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.ui_your_history_stays_intact), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
                         HorizontalDivider(Modifier.padding(top = 12.dp), color = EisenColors.Border)
                     }
-                    Text("Cards per row", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelLarge)
-                    Text("More columns pull cards from below. Fewer move them down.",
+                    Text(stringResource(R.string.ui_cards_per_row), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.ui_more_columns_pull_cards_from_below_fewer_move_them_down),
                         color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
                     RowTools(row, width, draft.rows.size,
                         resize = { size ->
@@ -374,7 +376,7 @@ internal fun EmptyTodaySlot() {
     Column(Modifier.fillMaxWidth().heightIn(min = 88.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
         Icon(Icons.Plus, null, tint = EisenColors.Primary)
-        Text("Add", color = EisenColors.Primary)
+        Text(stringResource(R.string.ui_add), color = EisenColors.Primary)
     }
 }
 
@@ -413,15 +415,15 @@ private fun PresetEditor(presets: Map<String, TodayLayout>, dismiss: () -> Unit,
     val reserved = TodayPreset.entries.any { it.label.equals(label, ignoreCase = true) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Save as template", style = MaterialTheme.typography.titleLarge)
-        Text("This copy is saved immediately. Use Save layout to change Today.", color = EisenColors.MutedForeground)
+        Text(stringResource(R.string.ui_save_as_template), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.ui_this_copy_is_saved_immediately_use_save_layout_to_change_today), color = EisenColors.MutedForeground)
         OutlinedTextField(name, { name = it.take(32) }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Template name") }, isError = reserved)
-        if (reserved) Text("Choose a different name.")
+            label = { Text(stringResource(R.string.ui_template_name)) }, isError = reserved)
+        if (reserved) Text(stringResource(R.string.ui_choose_a_different_name))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = dismiss) { Text("Cancel") }
+            TextButton(onClick = dismiss) { Text(stringResource(R.string.ui_cancel)) }
             Button(enabled = label.isNotEmpty() && !reserved, onClick = { save(label) }) {
-                Text(if (label in presets) "Replace template" else "Save template")
+                Text(if (label in presets) stringResource(R.string.ui_replace_template) else stringResource(R.string.ui_save_template))
             }
         }
         for (existing in presets.keys) {

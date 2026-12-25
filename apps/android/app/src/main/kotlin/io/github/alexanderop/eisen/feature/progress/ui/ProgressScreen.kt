@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -61,7 +63,7 @@ fun ProgressScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker:
         val trained = state.history.isNotEmpty() || state.timerSessions.isNotEmpty() || state.activitySessions.isNotEmpty()
         if (!trained && state.weights.isEmpty() && state.foodLog.isEmpty()) {
             Section(Gutter) {
-                Text("Finish your first workout and your progress shows up here.", color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.ui_finish_your_first_workout_and_your_progress_shows_up_here), color = EisenColors.MutedForeground)
             }
             return@Column
         }

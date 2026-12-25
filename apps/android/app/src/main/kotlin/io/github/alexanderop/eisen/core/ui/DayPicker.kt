@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.core.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,9 +48,9 @@ fun DayPickerDialog(day: String, first: String, last: String, onPick: (String) -
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(pickerDay(it)) }
                 onDismiss()
-            }) { Text("OK") }
+            }) { Text(stringResource(R.string.ui_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancel)) } },
     ) {
         DatePicker(state)
     }
@@ -59,10 +61,10 @@ internal fun HistoricalDay(day: String, today: String, label: String, choose: (S
     val yesterday = LocalDate.parse(today).minusDays(1).toString()
     var picking by rememberSaveable { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(day == today, { choose(today) }, { Text("Today") })
-        FilterChip(day == yesterday, { choose(yesterday) }, { Text("Yesterday") })
+        FilterChip(day == today, { choose(today) }, { Text(stringResource(R.string.ui_today)) })
+        FilterChip(day == yesterday, { choose(yesterday) }, { Text(stringResource(R.string.ui_yesterday)) })
         val other = day != today && day != yesterday
-        FilterChip(other, { picking = true }, { Text(if (other) label else "Pick date") })
+        FilterChip(other, { picking = true }, { Text(if (other) label else stringResource(R.string.ui_pick_date)) })
     }
     if (picking) DayPickerDialog(day, "1900-01-01", today, choose) { picking = false }
 }

@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -35,17 +37,17 @@ fun StrengthSets(sets: List<StrengthSet>, unit: WeightUnit, targets: List<String
         sets.forEachIndexed { index, set ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(set.summary(unit), Modifier.weight(1f))
-                TextButton(onClick = { onChange(sets.filterIndexed { i, _ -> i != index }) }) { Text("Remove") }
+                TextButton(onClick = { onChange(sets.filterIndexed { i, _ -> i != index }) }) { Text(stringResource(R.string.ui_remove)) }
             }
         }
         OutlinedTextField(
             exercise, { exercise = it.take(MAX_ACTIVITY_NAME) }, Modifier.fillMaxWidth(),
-            label = { Text("Exercise") }, singleLine = true,
+            label = { Text(stringResource(R.string.ui_exercise)) }, singleLine = true,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 reps, { if (it.all(Char::isDigit)) reps = it.take(4) }, Modifier.weight(1f),
-                label = { Text("Reps") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                label = { Text(stringResource(R.string.ui_reps)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             OutlinedTextField(
                 weight, { if (it.length <= 8 && it.all { c -> c.isDigit() || c == '.' || c == ',' }) weight = it },
@@ -53,9 +55,9 @@ fun StrengthSets(sets: List<StrengthSet>, unit: WeightUnit, targets: List<String
                 singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
         }
-        Text("Leave load empty for bodyweight.", color = EisenColors.MutedForeground)
+        Text(stringResource(R.string.ui_leave_load_empty_for_bodyweight), color = EisenColors.MutedForeground)
         FilledTonalButton(onClick = { onChange(sets + entry) }, enabled = entry.valid() && sets.size < MAX_SPORT_SETS) {
-            Text("Log set")
+            Text(stringResource(R.string.ui_log_set))
         }
     }
 }
@@ -96,11 +98,11 @@ internal fun SportDetails(
         StrengthSets(metrics.sets, unit, onChange = onSets)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Optional results", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = { choosing = !choosing }) { Text(if (choosing) "Close fields" else "Choose fields") }
+        Text(stringResource(R.string.ui_optional_results), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = { choosing = !choosing }) { Text(if (choosing) stringResource(R.string.ui_close_fields) else stringResource(R.string.ui_choose_fields)) }
     }
     if (choosing) {
-        Text("Clear a result before hiding its field.", color = EisenColors.MutedForeground)
+        Text(stringResource(R.string.ui_clear_a_result_before_hiding_its_field), color = EisenColors.MutedForeground)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SportField.entries.forEach { field ->
                 FilterChip(
@@ -125,9 +127,9 @@ internal fun SportDetails(
         if (invalid(field)) Text("Enter ${field.range.first}–${field.range.last}.", color = EisenColors.Warn)
         if (field == SportField.DISTANCE && !invalid(field)) result.rateText()?.let { Text(it, color = EisenColors.Primary) }
     }
-    OutlinedTextField(notes, { notes = it.take(MAX_SPORT_NOTES) }, Modifier.fillMaxWidth(), label = { Text("Notes") }, maxLines = 4)
+    OutlinedTextField(notes, { notes = it.take(MAX_SPORT_NOTES) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ui_notes)) }, maxLines = 4)
     Button(
         onClick = { done(result) }, enabled = fields.none(::invalid) && edited.valid(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-    ) { Text("Apply details") }
+    ) { Text(stringResource(R.string.ui_apply_details)) }
 }

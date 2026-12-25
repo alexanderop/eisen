@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -222,7 +224,7 @@ private fun repsLeft(rir: Int) = when {
 @Composable
 private fun EffortDetail(insight: SetEffort) {
     if (insight.rated == 0) {
-        EmptyPanel("No effort ratings yet", "Log an effort rating during rest to see it here.")
+        EmptyPanel(stringResource(R.string.ui_no_effort_ratings_yet), stringResource(R.string.ui_log_an_effort_rating_during_rest_to_see_it_here))
         Caption("${insight.headline} · 28 days")
         return
     }
@@ -279,7 +281,7 @@ private fun EffortStrip(counts: List<Int>, picked: Int?) {
 private fun SameLoadDetail(insight: SameLoad) {
     val match = insight.match
     if (match == null) {
-        EmptyPanel("No matching pair yet", "Rate the final set in two workouts with the same weight, sets and reps.")
+        EmptyPanel(stringResource(R.string.ui_no_matching_pair_yet), stringResource(R.string.ui_rate_the_final_set_in_two_workouts_with_the_same_weight_sets_and))
         return
     }
     val before = match.previous.rir.coerceIn(0, MAX_RIR)
@@ -471,7 +473,7 @@ private fun ActiveDaysDetail(insight: ActiveDays) {
     if (before != null) Caption("These weeks stop on the same weekday as the last 4.")
     if (active == 0 && before != null) return
     if (active == 0) {
-        EmptyPanel("No active days yet", "Each day with a workout, a timer or an activity lights up a square.")
+        EmptyPanel(stringResource(R.string.ui_no_active_days_yet), stringResource(R.string.ui_each_day_with_a_workout_a_timer_or_an_activity_lights_up_a_square))
         return
     }
     InsightStats(listOfNotNull(
@@ -503,8 +505,8 @@ private fun ActiveDaysDetail(insight: ActiveDays) {
 private fun FoodRankingDetail(model: Model, insight: TopFoods, tint: Color, add: (String?) -> Unit) {
     val first = insight.foods.firstOrNull()
     if (first == null) {
-        EmptyPanel("No foods in the last 28 days", "Choose a food in your diary to start your list.")
-        Button(onClick = { add(null) }, modifier = Modifier.fillMaxWidth()) { Text("Log food") }
+        EmptyPanel(stringResource(R.string.ui_no_foods_in_the_last_28_days), stringResource(R.string.ui_choose_a_food_in_your_diary_to_start_your_list))
+        Button(onClick = { add(null) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_log_food)) }
         return
     }
     var selected by rememberSaveable { mutableStateOf(first.id) }
@@ -525,7 +527,7 @@ private fun FoodRankingDetail(model: Model, insight: TopFoods, tint: Color, add:
         }
     } else Caption("This food is no longer in your library.")
     var sharing by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { sharing = true }, modifier = Modifier.fillMaxWidth()) { Text("Share food rotation") }
+    OutlinedButton(onClick = { sharing = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_food_rotation)) }
     if (sharing) FoodRotationSheet(model) { sharing = false }
     Column(Modifier.selectableGroup()) {
         for (row in insight.foods) {
@@ -561,7 +563,7 @@ private fun BigThreeDetail(insight: BigThree) {
 private fun RepRecordDetail(insight: RepRecords) {
     val first = insight.records.firstOrNull()
     if (first == null) {
-        EmptyPanel(insight.subject, "Log a weighted set to see your rep records.")
+        EmptyPanel(insight.subject, stringResource(R.string.ui_log_a_weighted_set_to_see_your_rep_records))
         return
     }
     var selected by rememberSaveable { mutableIntStateOf(first.reps) }
@@ -578,7 +580,7 @@ private fun RepRecordDetail(insight: RepRecords) {
 @Composable
 private fun MaxDetail(card: ProgressCard, insight: MaxHistory) {
     if (insight.sessions.isEmpty()) {
-        EmptyPanel(insight.subject, "Log a weighted set of 1–10 reps to see your estimate.")
+        EmptyPanel(insight.subject, stringResource(R.string.ui_log_a_weighted_set_of_1_10_reps_to_see_your_estimate))
         return
     }
     var cursor by rememberSaveable { mutableIntStateOf(insight.sessions.lastIndex) }

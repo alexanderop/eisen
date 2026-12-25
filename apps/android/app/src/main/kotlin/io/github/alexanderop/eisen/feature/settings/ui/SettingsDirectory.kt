@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.settings.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -22,61 +24,68 @@ import io.github.alexanderop.eisen.core.ui.*
 
 internal enum class SettingsEditor { LAYOUT, STEPS, WEEKLY, NUTRITION, PICTURES, PICTURE_STYLE }
 
-private enum class Group(val title: String) {
-    TODAY("Today and goals"), TRAINING("Training"), APP("App preferences"), DATA("Your data"),
+private enum class Group(val title: Int) {
+    TODAY(R.string.ui_today_and_goals), TRAINING(R.string.ui_training), APP(R.string.ui_app_preferences), DATA(R.string.ui_your_data),
 }
 
 /** Search the words people use as well as the labels. Show which control matched inside a page. */
-internal enum class Entry(val title: String, private val group: Group, terms: String, vararg topics: Pair<String, String>) {
-    PERSONAL("Personalise Today", Group.TODAY, "personalize profile first name greeting morning weigh-in weigh in home"),
-    LAYOUT("Today layout", Group.TODAY, "edit home screen dashboard choose arrange cards progress rows artwork level"),
-    GOALS("Goals", Group.TODAY, "targets",
-        "Weekly goals" to "workouts activity active days cardio minutes sport",
-        "Daily step goal" to "steps walking",
-        "Nutrition goals" to "food calories kcal protein carbs fat macros weight plan pace"),
-    WEIGHTS("Weights", Group.TRAINING, "strength lifting",
-        "Unit" to "units kg kilograms lb pounds",
-        "Bar weight" to "equipment barbell plates",
-        "Working weights" to "exercises increments",
-        "Track reps in reserve" to "rir progression"),
-    REST("Rest timer", Group.TRAINING, "duration",
-        "After a full set" to "reps done",
-        "After missed reps" to "miss",
-        "Full-screen rest timer" to "full screen",
-        "Sound when rest ends" to "audio alert"),
-    HEART("Heart rate monitor", Group.TRAINING, "bluetooth strap sensor pulse garmin polar bpm zones"),
-    VOICE("Timer voice", Group.TRAINING, "intervals audio sound announcements countdown",
-        "Time left, every" to "minutes",
-        "Halfway" to "half",
-        "Last 30 and 10 seconds" to "final",
-        "Rounds and rest" to "phases",
-        "3-2-1 beeps" to "beeps",
-        "Play sample" to "preview"),
-    ACCENT("Accent colour", Group.APP, "color theme appearance " + Accent.entries.joinToString(" ") { it.label }),
-    HAPTICS("Vibrate on taps", Group.APP, "vibration haptics feedback"),
-    PICTURES("Food pictures", Group.APP, "icons missing general request copy food bilder lebensmittel symbole"),
-    PICTURE_STYLE("Food picture style", Group.APP, "icons packs plain original classic old new brand bilder symbole"),
-    ABOUT("About Eisen", Group.APP, "version build check for updates github releases"),
-    HEALTH("Health Connect", Group.DATA, "sync past workouts import food weight permissions google fit samsung health"),
-    BACKUPS("Backups and reset", Group.DATA, "file back up",
-        "Save backup" to "copy export",
-        "Send backup" to "share email",
-        "Restore backup" to "import",
-        "Erase all data" to "delete");
+internal enum class Entry(val title: Int, private val group: Group, terms: String, vararg topics: Pair<Int, String>) {
+    PERSONAL(R.string.ui_personalise_today, Group.TODAY, "personalize profile first name greeting morning weigh-in weigh in home"),
+    LAYOUT(R.string.ui_today_layout, Group.TODAY, "edit home screen dashboard choose arrange cards progress rows artwork level"),
+    GOALS(R.string.ui_goals, Group.TODAY, "targets",
+        R.string.ui_weekly_goals to "workouts activity active days cardio minutes sport",
+        R.string.ui_daily_step_goal to "steps walking",
+        R.string.ui_nutrition_goals to "food calories kcal protein carbs fat macros weight plan pace"),
+    WEIGHTS(R.string.ui_weights, Group.TRAINING, "strength lifting",
+        R.string.ui_unit to "units kg kilograms lb pounds",
+        R.string.ui_bar_weight to "equipment barbell plates",
+        R.string.ui_working_weights to "exercises increments",
+        R.string.ui_track_reps_in_reserve to "rir progression"),
+    REST(R.string.ui_rest_timer, Group.TRAINING, "duration",
+        R.string.ui_after_a_full_set to "reps done",
+        R.string.ui_after_missed_reps to "miss",
+        R.string.ui_full_screen_rest_timer to "full screen",
+        R.string.ui_sound_when_rest_ends to "audio alert"),
+    HEART(R.string.ui_heart_rate_monitor, Group.TRAINING, "bluetooth strap sensor pulse garmin polar bpm zones"),
+    VOICE(R.string.ui_timer_voice, Group.TRAINING, "intervals audio sound announcements countdown",
+        R.string.ui_time_left_every to "minutes",
+        R.string.ui_halfway to "half",
+        R.string.ui_last_30_and_10_seconds to "final",
+        R.string.ui_rounds_and_rest to "phases",
+        R.string.ui_3_2_1_beeps to "beeps",
+        R.string.ui_play_sample to "preview"),
+    LANGUAGE(R.string.ui_language, Group.APP, "language sprache deutsch englisch german english system automatic automatisch"),
+    ACCENT(R.string.ui_accent_colour, Group.APP, "color theme appearance " + Accent.entries.joinToString(" ") { it.label }),
+    HAPTICS(R.string.ui_vibrate_on_taps, Group.APP, "vibration haptics feedback"),
+    PICTURES(R.string.ui_food_pictures, Group.APP, "icons missing general request copy food bilder lebensmittel symbole"),
+    PICTURE_STYLE(R.string.ui_food_picture_style, Group.APP, "icons packs plain original classic old new brand bilder symbole"),
+    ABOUT(R.string.ui_about_eisen, Group.APP, "version build check for updates github releases"),
+    HEALTH(R.string.ui_health_connect, Group.DATA, "sync past workouts import food weight permissions google fit samsung health"),
+    BACKUPS(R.string.ui_backups_and_reset, Group.DATA, "file back up",
+        R.string.ui_save_backup to "copy export",
+        R.string.ui_send_backup to "share email",
+        R.string.ui_restore_backup to "import",
+        R.string.ui_erase_all_data to "delete");
 
-    private val keywords = "${group.title} $title $terms".lowercase()
-    private val controls = topics.associate { (label, aliases) -> label to "$label $aliases".lowercase() }
+    private val aliases = terms.lowercase()
+    private val controls = topics.toMap()
 
-    fun match(words: List<String>): String? {
+    fun match(words: List<String>, resources: android.content.res.Resources): String? {
+        val keywords = "${resources.getString(group.title)} ${resources.getString(title)} $aliases".lowercase()
         val remaining = words.filterNot { it in keywords }
-        if (remaining.isEmpty()) return null
-        return controls.entries.firstOrNull { (_, text) -> remaining.all { it in text } }?.key
+        if (remaining.isEmpty()) return ""
+        for ((id, terms) in controls) {
+            val label = resources.getString(id)
+            if (remaining.all { it in "$label $terms".lowercase() }) return label
+        }
+        return null
     }
 
     companion object {
-        fun results(words: List<String>): Map<String, List<Entry>> =
-            entries.filter { entry -> (entry != PICTURE_STYLE || BuildConfig.ORIGINAL_PACKS) && (words.all { it in entry.keywords } || entry.match(words) != null) }
-                .groupBy { it.group.title }
+        fun results(words: List<String>, resources: android.content.res.Resources) =
+            entries.filter { it != PICTURE_STYLE || BuildConfig.ORIGINAL_PACKS }
+                .mapNotNull { entry -> entry.match(words, resources)?.let { entry to it } }
+                .groupBy { it.first.group.title }
     }
 }
 
@@ -103,7 +112,7 @@ internal fun SettingsDirectory(
     BackHandler(enabled = page != null || query.isNotEmpty(), onBack = ::back)
     Column(Modifier.fillMaxSize().keyboardPadding()) {
         val current = page
-        DetailHeader(current?.title ?: "Settings", ::back)
+        DetailHeader(stringResource(current?.title ?: R.string.ui_settings), ::back)
         if (current != null) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = ScreenBottom)) {
                 detail(current)
@@ -112,10 +121,10 @@ internal fun SettingsDirectory(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search settings") },
+                placeholder = { Text(stringResource(R.string.ui_search_settings)) },
                 leadingIcon = { Icon(Icons.Search, null) },
                 trailingIcon = if (query.isEmpty()) null else {
-                    { ActionIcon(Icons.Close, "Clear search", onClick = { query = "" }) }
+                    { ActionIcon(Icons.Close, stringResource(R.string.ui_clear_search), onClick = { query = "" }) }
                 },
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
@@ -124,7 +133,8 @@ internal fun SettingsDirectory(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenInset, vertical = 6.dp),
             )
             val words = remember(query) { query.lowercase().trim().split(Regex("\\s+")) }
-            val groups = remember(words) { Entry.results(words) }
+            val resources = androidx.compose.ui.platform.LocalResources.current
+            val groups = Entry.results(words, resources)
             val matches = remember(words, exercises) {
                 if (query.isBlank()) emptyList() else exercises.filter { exercise ->
                     words.all { it in exercise.name.lowercase() }
@@ -132,19 +142,19 @@ internal fun SettingsDirectory(
             }
             val listScroll = if (query.isBlank()) scroll else key(query) { rememberScrollState() }
             Column(Modifier.fillMaxWidth().verticalScroll(listScroll).padding(bottom = ScreenBottom)) {
-                if (matches.isNotEmpty()) Section("Working weights") {
+                if (matches.isNotEmpty()) Section(stringResource(R.string.ui_working_weights)) {
                     for (exercise in matches) exerciseRow(exercise)
                 }
                 if (groups.isEmpty() && matches.isEmpty()) {
-                    EmptyPanel("No settings found", "Try a different word, like colour, steps or backup.") {
+                    EmptyPanel(stringResource(R.string.ui_no_settings_found), stringResource(R.string.ui_try_a_different_word_like_colour_steps_or_backup)) {
                         TextButton(onClick = { query = "" }) { Text("Show all settings") }
                     }
                 }
                 for ((title, items) in groups) {
-                    Section(title) {
-                        items.forEachIndexed { index, item ->
+                    Section(stringResource(title)) {
+                        items.forEachIndexed { index, (item, match) ->
                             if (index > 0) HorizontalDivider(Modifier.padding(start = 56.dp), color = EisenColors.Border)
-                            row(item, item.match(words)) {
+                            row(item, match.ifEmpty { null }) {
                                 focus.clearFocus()
                                 page = item
                             }

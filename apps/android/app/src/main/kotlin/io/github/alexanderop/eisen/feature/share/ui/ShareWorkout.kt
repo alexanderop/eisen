@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.share.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -204,7 +206,7 @@ fun ShareWorkoutSheet(workout: Workout, history: List<Workout>, onDismiss: () ->
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            ActionIcon(Icons.Close, "Close", onClick = close)
+            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp),

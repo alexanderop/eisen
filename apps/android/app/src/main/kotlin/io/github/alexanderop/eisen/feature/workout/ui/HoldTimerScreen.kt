@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -193,13 +195,13 @@ private fun Dial(hold: HoldTimer, phase: HoldPhase, now: Long, size: Dp, dispatc
 @Composable
 private fun Buttons(hold: HoldTimer, phase: HoldPhase, dispatch: (Msg) -> Unit) {
     Row(Modifier.fillMaxWidth().widthIn(max = 480.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        SecondaryButton("Cancel", Modifier.weight(1f), contentColor = EisenColors.MutedForeground) { dispatch(Msg.Hold.Cancel) }
+        SecondaryButton(stringResource(R.string.ui_cancel), Modifier.weight(1f), contentColor = EisenColors.MutedForeground) { dispatch(Msg.Hold.Cancel) }
         when {
             // Before the hold there is only Cancel and the tap on the ring.
             phase == HoldPhase.LEAD_IN -> Unit
             // Stopping a countdown early logs what was held, like a set with missed reps.
-            hold.target != null -> SecondaryButton("Stop", Modifier.weight(1f), contentColor = EisenColors.Warn) { dispatch(Msg.Hold.Stop) }
-            else -> PrimaryButton("Done", Modifier.weight(1f)) { dispatch(Msg.Hold.Stop) }
+            hold.target != null -> SecondaryButton(stringResource(R.string.ui_stop), Modifier.weight(1f), contentColor = EisenColors.Warn) { dispatch(Msg.Hold.Stop) }
+            else -> PrimaryButton(stringResource(R.string.ui_done), Modifier.weight(1f)) { dispatch(Msg.Hold.Stop) }
         }
     }
 }
