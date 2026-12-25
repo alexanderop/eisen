@@ -57,7 +57,7 @@ is added from a photo of its nutrition table, read on the phone. The food story 
   the plate, clear search and add Whey protein powder. Expect PROTEIN SHAKE, 259 kcal and 129 g protein left after logging.
   On compact displays expand the plate to see the projection. Log, expand the shake and check both portions.
   `ShakeScreenTest` verifies the saved picture, repeat logging and the workout recap's Log shake and Undo actions.
-- `food-timeline` the day's entries grouped when eaten within 30 minutes; a group opens to its entries; "Save as meal"; an entry's time changed from its sheet.
+- `food-timeline` the day's entries grouped by logging action, with Combine and Undo across rows; a group opens to its entries; "Save as meal"; an entry's time changed from its sheet.
 - `food-again` one tap logs a food again, with Undo. The row stays above the diary alongside usual meals.
 - `food-edit` a tap on an entry changes its amount (and time). Remove from diary and swipe both offer Undo.
 - `food-days` earlier days: logged there, not today.
@@ -190,7 +190,7 @@ eisenctl has "2,295 kcal left" "Banana, 118 g, 105 kcal" && eisenctl shot 02-ban
 eisenctl tap "Add food" && eisenctl wait "Search foods" && eisenctl tap "Type a barcode" && eisenctl wait "Look up"
 eisenctl type 4056489000006 && eisenctl tap "Look up" && eisenctl wait "Skyr Natur is on the plate, 1 food now. Type the next barcode, or close this." && eisenctl shot 03-typed-run
 grep -q "answered product 4056489000006 from files/off" "$(eisenctl log)"
-eisenctl tap "Close" && eisenctl wait "Log 1 food · 270 kcal" && eisenctl visible "Plate, 1 food · 270 kcal" "Edit portions" "Log 1 food · 270 kcal" && eisenctl tap "Log 1 food · 270 kcal" && eisenctl wait "2,025 kcal left" && eisenctl has "Skyr Natur, 450 g, 270 kcal|[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 2 foods, 375 kcal" && eisenctl shot 04-day
+eisenctl tap "Close" && eisenctl wait "Log 1 food · 270 kcal" && eisenctl visible "Plate, 1 food · 270 kcal" "Edit portions" "Log 1 food · 270 kcal" && eisenctl tap "Log 1 food · 270 kcal" && eisenctl wait "2,025 kcal left" && eisenctl has "Skyr Natur, 450 g, 270 kcal" "Combine" && eisenctl shot 04-day
 jq -e '(.foodLog | map([.name, .amount, .kcal]) == [["Banana", 118, 105], ["Skyr Natur", 450, 270]]) and (.foodLog[1].foodId == "off:4056489000006") and (.foodLog[1].protein == 49.5)' "$(eisenctl state 05-state)"
 eisenctl tab Today && eisenctl wait "Settings" && for i in 1 2 3 4 5 6; do eisenctl visible "2,025 kcal left" 2> /dev/null && break; eisenctl scroll down; done && eisenctl has "2,025 kcal left" && eisenctl has "375 / 2,400 kcal" "Protein 51 / 160 g, carbs [0-9]+ g, fat [0-9]+ g" && eisenctl shot 06-home-after
 eisenctl doctor && eisenctl cleanup
@@ -223,11 +223,46 @@ eisenctl adb shell "rm -r /data/local/tmp/eisen-off"
 eisenctl doctor && eisenctl cleanup
 ```
 
+**Combine two logs and undo** (`food-timeline`). Log a plate and then a banana separately.
+Expect two rows, then a single meal with the same calories, then the original rows after Undo.
+
+```sh
+eisenctl launch --state food
+eisenctl tab Food
+eisenctl wait "Add food"
+eisenctl tap "Add food"
+eisenctl wait "Put Banana on the plate"
+eisenctl tap "Put Banana on the plate"
+eisenctl tap "Put Oats, rolled on the plate"
+eisenctl wait "Log 2 foods · 408 kcal"
+eisenctl tap "Log 2 foods · 408 kcal"
+eisenctl wait "Add food"
+eisenctl tap "Add food"
+eisenctl wait "Put Banana on the plate"
+eisenctl tap "Put Banana on the plate"
+eisenctl wait "Log 1 food · 105 kcal"
+eisenctl tap "Log 1 food · 105 kcal"
+eisenctl wait Combine
+eisenctl shot rows
+eisenctl tap Combine
+eisenctl wait "Combine into one meal"
+eisenctl tap ".*, 2 foods, 408 kcal"
+eisenctl tap "Banana, 118 g, 105 kcal"
+eisenctl shot select
+eisenctl tap "Combine into one meal"
+eisenctl wait ".*, 3 foods, 513 kcal"
+eisenctl shot combined
+eisenctl tap Undo
+eisenctl wait Combine
+eisenctl doctor
+eisenctl cleanup
+```
+
 **Usual at this time, a breakfast of usual foods in five taps, and the timeline** (`food-usual`, `food-add`,
 `food-plate`, `food-timeline`, `food-edit`). On two weeks of history `USUAL AT THIS TIME` holds the food eaten nearest
 this time of day (the fixture has one every three hours, so the recipe works it out from the phone's clock; the one
 before or after it may be there too, the most recent first). `Add food`, `+` on the first three rows, `Log`: one group of
-three in the timeline, which opens to its entries. An entry's hour is typed in its sheet; it leaves the group.
+three in the timeline, which opens to its entries. An entry's hour is typed in its sheet; it stays in the group.
 
 ```sh
 eisenctl launch --state food-history
@@ -248,7 +283,7 @@ eisenctl tap "$usual, [0-9.]+ (g|ml), [0-9,]+ kcal" && eisenctl wait "Save chang
 if eisenctl visible Keyboard 2>/dev/null; then eisenctl tap Keyboard; fi
 nh=$(( (t / 60 + 5) % 12 + 1 ))
 eisenctl wait Clock && eisenctl type "$(printf %02d "$nh")" && eisenctl tap "Set time" && eisenctl wait "Save changes" && eisenctl shot 16-entry-time && eisenctl tap "Save changes"
-eisenctl wait "[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 2 foods, .* kcal" && jq -e '[.foodLog[112:][].at] | unique | length == 2' "$(eisenctl state 17-state)"
+eisenctl wait "[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 3 foods, .* kcal" && jq -e '[.foodLog[112:][].at] | unique | length == 2' "$(eisenctl state 17-state)"
 eisenctl doctor && eisenctl cleanup
 ```
 
@@ -293,7 +328,7 @@ eisenctl tap "K Classic · tap to look up its calories" && eisenctl wait "Add 64
 eisenctl tap "Put Skyr Natur on the plate" && eisenctl wait "Log 1 food · 270 kcal" && eisenctl tap "Log 1 food · 270 kcal" && eisenctl wait "2,130 kcal left"
 for i in 1 2 3; do eisenctl visible "Add Skyr Natur 450 g again" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Add Skyr Natur 450 g again" && eisenctl tap "Add Skyr Natur 450 g again" && eisenctl wait "Added Skyr Natur, 450 g"
-grep -qE "^content-desc=[0-9]{1,2}:[0-9]{2}(.[AP]M)?, 2 foods, 540 kcal" "$(eisenctl shot 26-again | sed 's/png$/txt/')" && eisenctl tap "Undo" && eisenctl wait "Skyr Natur, 450 g, 270 kcal"
+grep -qE "^text=Combine" "$(eisenctl shot 26-again | sed 's/png$/txt/')" && eisenctl tap "Undo" && eisenctl wait "Skyr Natur, 450 g, 270 kcal"
 eisenctl tap "Skyr Natur, 450 g, 270 kcal" && eisenctl wait "Save changes" && eisenctl tap "½ = 225 g" && eisenctl wait "Save changes" && eisenctl tap "Save changes" && eisenctl wait "Skyr Natur, 225 g, 135 kcal"
 set -- $(eisenctl texts | grep -E '^content-desc=Skyr Natur, 225 g, 135 kcal' | grep -oE '[0-9]+') && eisenctl adb shell input swipe 960 $(( ($4 + $6) / 2 )) 120 $(( ($4 + $6) / 2 )) 250
 eisenctl wait "Deleted Skyr Natur" && grep -q "^text=Your first meal" "$(eisenctl shot 27-deleted | sed 's/png$/txt/')" && eisenctl tap "Undo" && eisenctl wait "Skyr Natur, 225 g, 135 kcal"
@@ -607,7 +642,7 @@ eisenctl doctor && eisenctl cleanup
 - The Undo snackbars of the food log last 8 seconds and a dump takes about two: the recipes `wait` for the
   snackbar, check the screen in the dump of the shot (its `.txt`) and tap `Undo` right after.
 - An entry is one node for TalkBack, described "name, amount, kcal" (`Skyr Natur, 450 g, 270 kcal`): that is the
-  handle to tap or swipe. Entries within 30 minutes of each other form a group (`16:50, 2 foods, 375 kcal`) whose
+  handle to tap or swipe. Entries logged together form a group (`16:50, 2 foods, 375 kcal`) whose
   entries show once it is tapped; an entry alone is its own row. The chip `½` is described `½ = 225 g`.
 - The typed barcode sheet of a run says what landed and how many foods are on the plate ("Skyr Natur is on the plate,
   2 foods now. ..."): each note is a new one, which empties the field for the next barcode.

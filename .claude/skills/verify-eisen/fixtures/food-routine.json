@@ -123,7 +123,7 @@
     "plainIcons": {},
     "foodLog": [
         {
-            "id": "18Skyr Natur",
+            "id": "meal-18",
             "foodId": "off:4056489000006",
             "name": "Skyr Natur",
             "amount": 450.0,
@@ -136,7 +136,7 @@
             "day": "2026-11-18"
         },
         {
-            "id": "18Banana",
+            "id": "meal-18.2",
             "foodId": "fdc:173944",
             "name": "Banana",
             "amount": 118.0,
@@ -149,7 +149,7 @@
             "day": "2026-11-18"
         },
         {
-            "id": "19Skyr Natur",
+            "id": "meal-19",
             "foodId": "off:4056489000006",
             "name": "Skyr Natur",
             "amount": 450.0,
@@ -162,7 +162,7 @@
             "day": "2026-11-19"
         },
         {
-            "id": "19Banana",
+            "id": "meal-19.2",
             "foodId": "fdc:173944",
             "name": "Banana",
             "amount": 118.0,
@@ -175,7 +175,7 @@
             "day": "2026-11-19"
         },
         {
-            "id": "20Skyr Natur",
+            "id": "meal-20",
             "foodId": "off:4056489000006",
             "name": "Skyr Natur",
             "amount": 450.0,
@@ -188,7 +188,7 @@
             "day": "2026-11-20"
         },
         {
-            "id": "20Banana",
+            "id": "meal-20.2",
             "foodId": "fdc:173944",
             "name": "Banana",
             "amount": 118.0,
@@ -201,7 +201,7 @@
             "day": "2026-11-20"
         },
         {
-            "id": "23Skyr Natur",
+            "id": "meal-23",
             "foodId": "off:4056489000006",
             "name": "Skyr Natur",
             "amount": 450.0,
@@ -214,7 +214,7 @@
             "day": "2026-11-23"
         },
         {
-            "id": "23Banana",
+            "id": "meal-23.2",
             "foodId": "fdc:173944",
             "name": "Banana",
             "amount": 118.0,
@@ -227,7 +227,7 @@
             "day": "2026-11-23"
         },
         {
-            "id": "24Skyr Natur",
+            "id": "meal-24",
             "foodId": "off:4056489000006",
             "name": "Skyr Natur",
             "amount": 450.0,
@@ -240,7 +240,7 @@
             "day": "2026-11-24"
         },
         {
-            "id": "24Banana",
+            "id": "meal-24.2",
             "foodId": "fdc:173944",
             "name": "Banana",
             "amount": 118.0,

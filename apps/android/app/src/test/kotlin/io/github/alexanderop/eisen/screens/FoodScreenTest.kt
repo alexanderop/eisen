@@ -45,6 +45,49 @@ class FoodScreenTest {
         screen.tap("Look up")
     }
 
+    @Test fun separateLogsAtTheSameInstantCanBeCombinedAndUndone() = with(screen) {
+        tab("Food")
+        tap("Add food")
+        tap("Put Banana on the plate")
+        tap("Put Oats, rolled on the plate")
+        tap("Log 2 foods · 408 kcal")
+        tap("Add food")
+        tap("Put Banana on the plate")
+        tap("Log 1 food · 105 kcal")
+        val meal = "10:00, 2 foods, 408 kcal"
+        val banana = "Banana, 118 g, 105 kcal"
+        has(meal, banana)
+        val before = persistedState().foodLog
+        fun combine() {
+            tap("Combine")
+            tap(meal)
+            tap(banana)
+            tap("Combine into one meal")
+            has("10:00, 3 foods, 513 kcal")
+        }
+        tap("Combine")
+        tap(meal)
+        back()
+        has("Add food", meal, banana)
+        combine()
+        tap("Undo")
+        has(meal, banana)
+        assertEquals(before, persistedState().foodLog)
+        combine()
+        app.restart()
+        tab("Food")
+        has("10:00, 3 foods, 513 kcal")
+        assertEquals(before, persistedState().foodLog.map { it.copy(diary = null) })
+        tap("10:00, 3 foods, 513 kcal")
+        tap("Manage meal")
+        tap("Ungroup all")
+        tap("Combine")
+        tap(banana, 0)
+        tap("Oats, rolled, 80 g, 303 kcal")
+        tap("Combine into one meal")
+        has(meal, banana)
+    }
+
     @Test fun `a four ingredient porridge stays one row until opened`() = with(screen) {
         tab("Food")
         tap("Add food")
@@ -161,7 +204,7 @@ class FoodScreenTest {
         screen.tap("Close")
         screen.has("Plate, 1 food · 270 kcal", "Edit portions", "Log 1 food · 270 kcal")
         screen.tap("Log 1 food · 270 kcal")
-        screen.has("2,025 kcal left", "10:00, 2 foods, 375 kcal")
+        screen.has("2,025 kcal left", "Banana, 118 g, 105 kcal", "Skyr Natur, 450 g, 270 kcal")
         assertEquals(json("""[["Banana", 118, 105], ["Skyr Natur", 450, 270]]"""), savedRows("foodLog", "name", "amount", "kcal"))
         assertEquals(json("\"off:4056489000006\""), saved("foodLog.1.foodId"))
         assertEquals(json("49.5"), saved("foodLog.1.protein"))
@@ -391,7 +434,7 @@ class FoodScreenTest {
         // The snackbar of the log sits over the chips at the end of the list until it times out.
         screen.later(10)
         screen.tap("Add Skyr Natur 450 g again")
-        screen.has("Added Skyr Natur, 450 g", "10:00, 2 foods, 540 kcal")
+        screen.has("Added Skyr Natur, 450 g", "Combine", "1,860 kcal left")
         screen.tap("Undo")
         screen.has("Skyr Natur, 450 g, 270 kcal")
 
@@ -512,6 +555,11 @@ class FoodScreenTest {
         tap("Change time for Banana, 10:00")
         pickTime("10:00", "7", "00")
         tap("Save time")
+        gone("Change time for 2 foods, 07:00")
+        tap("Combine")
+        tap("Banana, 118 g, 105 kcal", 0)
+        tap("Banana, 118 g, 105 kcal", 1)
+        tap("Combine into one meal")
         tap("Change time for 2 foods, 07:00")
         pickTime("07:00", "07", "23")
         tap("Set time for all 2 foods")
@@ -851,7 +899,7 @@ class FoodScreenTest {
         screen.pickTime("10:00", "20", "00")
         screen.has("Time 20:00")
         screen.tap(Regex("Save changes"))
-        screen.has(Regex("[0-9]{2}:[0-9]{2}, 2 foods, .* kcal"))
+        screen.has(Regex("[0-9]{2}:[0-9]{2}, 3 foods, .* kcal"))
         val after = (savedRows("foodLog", "at") as kotlinx.serialization.json.JsonArray).takeLast(3)
         assertEquals(2, after.toSet().size)
     }

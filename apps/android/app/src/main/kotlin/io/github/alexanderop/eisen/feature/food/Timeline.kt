@@ -4,37 +4,31 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-/*
- * The timeline of a day: its entries grouped by when they were eaten. Pure: the time zone comes in.
- */
-
-/** Entries logged within this many minutes of the first of a group belong to it. */
-const val GROUP_MINUTES = 30
-
 /**
  * Entries eaten together: at [minute] of the day (the first of them), or with no time ([minute] null: filled in later for
  * an earlier day, see [hasTime]), and what they add up to.
  */
 data class TimeGroup(val minute: Int?, val entries: List<FoodEntry>, val totals: Totals)
 
-/**
- * The [entries] of one day as groups in the order of the day: an entry within [GROUP_MINUTES] of the first entry of the
- * group before it joins that group. Entries without a time of their own are one group at the end. Every entry is in
- * exactly one group, so the groups add up to the day.
- */
+/** [entryIds] assigns a UUID or daily key, then the same key with .2, .3, etc.
+ * The key survives edits and even deletion of the first ingredient. */
+private fun FoodEntry.logKey(): String {
+    val index = id.substringAfterLast('.', "").toIntOrNull()
+    return if (index != null && index >= 2) id.substringBeforeLast('.') else id
+}
+
+/** One day's diary. Times order rows but never decide membership, even for backfilled foods. */
 fun timeline(entries: List<FoodEntry>, zone: ZoneId, groupFoods: Boolean = true): List<TimeGroup> {
-    val (timed, untimed) = entries.partition { hasTime(it, zone) }
-    val groups = mutableListOf<MutableList<Pair<Int, FoodEntry>>>()
-    for (pair in timed.map { minuteOfDay(it.at, zone) to it }.sortedWith(compareBy<Pair<Int, FoodEntry>> { it.first }.thenBy { it.second.at })) {
-        val last = groups.lastOrNull()
-        if (last != null && pair.first - last.first().first <= GROUP_MINUTES) last += pair else groups += mutableListOf(pair)
-    }
-    // Split inside each original window so separating its first food cannot pull in a later meal.
-    fun split(window: List<FoodEntry>): List<TimeGroup> {
-        val parts = window.groupBy { if (!groupFoods || it.diary?.separate == true) it.id else null }
-        return parts.values.map { TimeGroup(entryMinute(it.first(), zone), it, totalsOf(it)) }
-    }
-    return groups.flatMap { group -> split(group.map { it.second }) } + split(untimed.sortedBy { it.at })
+    val ordered = entries.sortedWith(compareBy<FoodEntry> { entryMinute(it, zone) ?: Int.MAX_VALUE }.thenBy { it.at })
+    return ordered.groupBy { entry ->
+        val choice = entry.diary
+        when {
+            choice?.separate == true -> "single:${entry.id}"
+            choice?.combinedId != null -> "combined:${choice.combinedId}"
+            groupFoods -> "log:${entry.logKey()}"
+            else -> "single:${entry.id}"
+        }
+    }.values.map { TimeGroup(entryMinute(it.first(), zone), it, totalsOf(it)) }
 }
 
 /** A minute of the day as "07:30". */

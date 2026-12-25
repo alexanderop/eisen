@@ -199,13 +199,19 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     // Presentation only, like [open]; another day starts with none, and a deleted entry drops out.
     var picked by rememberSaveable(day.day) { mutableStateOf(emptyList<String>()) }
     val chosen = day.entries.filter { it.id in picked }
-    val picking = chosen.isNotEmpty()
+    var combineMode by rememberSaveable(day.day) { mutableStateOf(false) }
+    val combining = combineMode && day.groups.size > 1
+    val picking = combining || chosen.isNotEmpty()
+    fun stopPicking() {
+        picked = emptyList()
+        combineMode = false
+    }
     val haptics = rememberHaptics()
     fun pick(ids: List<String>, on: Boolean) {
         picked = if (on) (picked + ids).distinct() else picked - ids.toSet()
         haptics.toggle(on)
     }
-    BackHandler(enabled = picking && !covered) { picked = emptyList() }
+    BackHandler(enabled = picking && !covered) { stopPicking() }
     val strip = if (calendar) weekStrip(model) else null
     val onToday = day.day == today(model)
     val review = checkIn(model) as? CheckIn.Shown
@@ -275,7 +281,14 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                 }
                 if (suggestions.isEmpty()) copy?.let { offer -> item(key = "copy") { CopyButton(offer) { dispatch(Msg.Food.CopyDayBefore) } } }
             } else item(key = "diary") {
-                DiaryHeading(stringResource(R.string.ui_food_diary), stringResource(R.string.ui_1_s_kcal_eaten, kcalText(day.totals.kcal)))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        DiaryHeading(stringResource(R.string.ui_food_diary), stringResource(R.string.ui_1_s_kcal_eaten, kcalText(day.totals.kcal)))
+                    }
+                    if (!picking && day.groups.size > 1) TextButton(onClick = { combineMode = true }) {
+                        Text(stringResource(R.string.diary_combine))
+                    }
+                }
             }
             for ((index, group) in day.groups.withIndex()) {
                 val key = group.entries.first().id
@@ -288,20 +301,22 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     val editTime: (() -> Unit)? = if (picking) null else ({ editingIds = group.entries.map(FoodEntry::id) })
                     Column(Modifier.animateItem().clip(shape).background(EisenColors.Card)) {
                         if (index > 0) HorizontalDivider(color = EisenColors.Border)
-                        if (single != null && (group.minute != null || single.diary?.separate == true || !model.state.settings.groupFoods)) {
-                            SwipeEntry(single.name, onSwipe = { dispatch(Msg.Food.DeleteEntry(single.id)) }) {
+                        if (single != null) {
+                            SwipeEntry(single.name, enabled = !picking, onSwipe = { dispatch(Msg.Food.DeleteEntry(single.id)) }) {
                                 EntryRow(single, entryIcon(model, single), group.minute?.let { clockLabel(it) } ?: stringResource(R.string.ui_no_time), picking, single.id in picked,
                                     onPick = { pick(listOf(single.id), it) }, onOpen = { dispatch(Msg.Food.OpenEntry(single.id)) }, onTime = editTime)
                             }
                         } else {
-                            GroupRow(group, groupLook(model, group), picking && key in open, editTime,
+                            GroupRow(group, groupLook(model, group), picking && !combining && key in open, editTime,
+                                checked = if (combining) key in picked else null,
                                 onPickAll = { pick(group.entries.map { it.id }, true); open = open + key }) {
-                                if (!picking) groupId = key else open = if (key in open) open - key else open + key
+                                if (combining) pick(group.entries.map { it.id }, key !in picked)
+                                else if (!picking) groupId = key else open = if (key in open) open - key else open + key
                             }
                         }
                     }
                 }
-                if (picking && key in open) items(group.entries, key = { "pick-${it.id}" }) { entry ->
+                if (picking && !combining && key in open) items(group.entries, key = { "pick-${it.id}" }) { entry ->
                     EntryRow(entry, entryIcon(model, entry), null, true, entry.id in picked, { pick(listOf(entry.id), it) }, {})
                 }
             }
@@ -320,7 +335,19 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
             }
         }
         if (model.food.plate.isNotEmpty()) PlateWaiting(plateTotals(model.food.plate), model.food.plate.size) { dispatch(Msg.Food.OpenAdd) }
-        if (picking) {
+        if (combining) {
+            val count = day.groups.count { it.entries.first().id in picked }
+            Column(Modifier.background(EisenColors.Card).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.diary_combine_hint), Modifier.weight(1f))
+                    ActionIcon(Icons.Close, stringResource(R.string.shared_cancel), onClick = { stopPicking() })
+                }
+                PrimaryButton(stringResource(R.string.diary_combine_confirm), enabled = count >= 2) {
+                    dispatch(Msg.Food.Combine(picked.toSet()))
+                    stopPicking()
+                }
+            }
+        } else if (picking) {
             PickBar(chosen, canSave = model.state.meals.size < MAX_MEALS, onClear = { picked = emptyList() }) {
                 dispatch(Msg.Food.NewMealOf(chosen.map { it.id }))
                 picked = emptyList()
@@ -629,7 +656,12 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
 }
 
 @Composable
-private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, onTime: (() -> Unit)?, onPickAll: () -> Unit, onToggle: () -> Unit) {
+private fun Modifier.diarySelection(picked: Boolean, muted: Boolean = false): Modifier =
+    if (picked) background(EisenColors.Primary.copy(alpha = 0.14f)).border(1.5.dp, EisenColors.Primary, RowShape)
+    else background(if (muted) EisenColors.Muted else EisenColors.Card)
+
+@Composable
+private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, onTime: (() -> Unit)?, checked: Boolean?, onPickAll: () -> Unit, onToggle: () -> Unit) {
     val time = group.minute?.let { clockLabel(it) } ?: stringResource(R.string.ui_no_time)
     val count = counted(group.entries.size, "food")
     val stacked = largeText()
@@ -637,16 +669,18 @@ private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, onTime: ((
         Modifier
             .fillMaxWidth()
             .heightIn(min = 76.dp)
-            .background(EisenColors.Card)
-            .combinedClickable(role = Role.Button, onClickLabel = if (open) "Hide its foods" else "Show its foods", onLongClickLabel = "Pick its foods for a meal", onLongClick = onPickAll) { onToggle() }
+            .diarySelection(checked == true)
+            .then(if (checked != null) Modifier.toggleable(checked, role = Role.Checkbox) { onToggle() }
+                else Modifier.combinedClickable(role = Role.Button, onClickLabel = if (open) "Hide its foods" else "Show its foods", onLongClickLabel = "Pick its foods for a meal", onLongClick = onPickAll) { onToggle() })
             .semantics(mergeDescendants = true) {
                 contentDescription = "$time, $count, ${kcalText(group.totals.kcal)} kcal"
-                stateDescription = if (open) "Open" else "Closed"
+                if (checked == null) stateDescription = if (open) "Open" else "Closed"
             }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (checked != null) PickMark(checked)
         MealPicture(look, rowIconSize()?.let { 48.dp })
         Column(Modifier.weight(1f)) {
             Text(look.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -659,7 +693,7 @@ private fun GroupRow(group: TimeGroup, look: MealLook, open: Boolean, onTime: ((
         }
         if (!stacked) DiaryCalories(group.totals.kcal)
         if (onTime != null) DiaryClock("$count, $time", onTime)
-        else Icon(if (open) Icons.ChevronUp else Icons.ChevronRight, null, Modifier.size(18.dp), tint = EisenColors.MutedForeground)
+        else if (checked == null) Icon(if (open) Icons.ChevronUp else Icons.ChevronRight, null, Modifier.size(18.dp), tint = EisenColors.MutedForeground)
     }
 }
 
@@ -674,8 +708,7 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: B
         Modifier
             .fillMaxWidth()
             .heightIn(min = if (time == null) 62.dp else 76.dp)
-            .background(if (picked) EisenColors.Primary.copy(alpha = 0.14f) else if (time == null) EisenColors.Muted else EisenColors.Card)
-            .then(if (picked) Modifier.border(1.5.dp, EisenColors.Primary, RowShape) else Modifier)
+            .diarySelection(picked, muted = time == null)
             // While foods are picked for a meal a tap picks; else it changes the entry, and a long press starts picking.
             .combinedClickable(
                 role = if (picking) Role.Checkbox else Role.Button,
@@ -893,7 +926,7 @@ private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onRotat
             MenuItem("Food data", Info) { dispatch(Msg.Food.OpenCredit) }
         }
         Text(stringResource(R.string.ui_diary_preferences), fontWeight = FontWeight.Bold)
-        DiarySwitch("Automatically group foods", "Show foods logged within 30 minutes as one meal.", settings.groupFoods) {
+        DiarySwitch("Automatically group foods", stringResource(R.string.diary_group_help), settings.groupFoods) {
             dispatch(Msg.Food.DiaryPreferences(it, settings.recognizeMeals))
         }
         DiarySwitch("Recognize meal names", "Suggest a name and picture from the ingredients.", settings.recognizeMeals) {
@@ -1002,7 +1035,11 @@ internal fun ButtonLabel(text: String, modifier: Modifier = Modifier) {
  * sloppy scroll deletes nothing. TalkBack gets the same as an action.
  */
 @Composable
-private fun SwipeEntry(name: String, separate: Boolean = false, onSwipe: () -> Unit, content: @Composable () -> Unit) {
+private fun SwipeEntry(name: String, separate: Boolean = false, enabled: Boolean = true, onSwipe: () -> Unit, content: @Composable () -> Unit) {
+    if (!enabled) {
+        content()
+        return
+    }
     val action = if (separate) "Separate" else stringResource(R.string.shared_delete)
     val ink = if (separate) MaterialTheme.colorScheme.onPrimary else OnDestructive
     // Not saved: an entry brought back by Undo comes back as a row, not as a swiped-away one.

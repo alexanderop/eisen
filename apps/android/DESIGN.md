@@ -388,6 +388,13 @@ A plus on a result selects a portion for review. In the [diary](app/src/main/kot
 show the portion or meal calories before a one-tap repeat. Use Log or Log meal for immediate writes and keep Undo available.
 Retain the food picture for recognition. The separate clock edits time.
 
+### Combine diary rows
+
+Foods logged together share one row by default. Opening Add food again and logging a new plate creates a new row,
+even in the same minute. Combine beside Food diary selects whole rows. Select two or more, then confirm.
+Back or Cancel discards the selection. Undo restores the previous rows. Manage meal offers Separate ingredients
+and Ungroup all. These actions change the diary presentation only. Today continues to show the same nutrition totals.
+
 ### Repeat a usual meal
 
 [Usually around now](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/UsualMeals.kt) offers up to three meals

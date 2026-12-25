@@ -888,4 +888,8 @@
     <string name="ui_time_left">Not enough time left</string>
     <string name="ui_timer_sport">Timer for %1$s</string>
     <string name="ui_step_timers">Timers</string>
+    <string name="diary_combine">Combine</string>
+    <string name="diary_combine_hint">Select at least two foods or meals. Times and nutrition stay the same.</string>
+    <string name="diary_combine_confirm">Combine into one meal</string>
+    <string name="diary_group_help">Show foods saved together in one log as a meal.</string>
 </resources>

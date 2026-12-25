@@ -686,6 +686,7 @@ sealed interface Msg {
         data class DeleteEntry(val id: String) : Food
         data class EditGroup(val ids: List<String>, val name: String?, val picture: String?) : Food
         data class Separate(val ids: List<String>, val selected: Set<String>) : Food
+        data class Combine(val ids: Set<String>) : Food
         data object UndoGroup : Food
         data class DiaryPreferences(val group: Boolean, val recognize: Boolean) : Food
         data class DeleteGroup(val ids: List<String>) : Food

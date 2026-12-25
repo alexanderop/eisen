@@ -68,7 +68,13 @@ data class Food(
 
 /** A correction to this occurrence in the diary. Never changes the underlying product. */
 @Serializable
-data class DiaryChoice(val separate: Boolean = false, val name: String? = null, val picture: String? = null)
+@OptIn(ExperimentalSerializationApi::class)
+data class DiaryChoice(
+    val separate: Boolean = false,
+    val name: String? = null,
+    val picture: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val combinedId: String? = null,
+)
 
 /**
  * Something eaten. Its numbers are its own, worked out when it was logged: editing or deleting its food

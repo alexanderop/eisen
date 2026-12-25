@@ -206,7 +206,20 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
         }.only()
         is Msg.Food.EditGroup -> {
             val choice = DiaryChoice(name = msg.name?.trim()?.take(MAX_MEAL_NAME)?.ifBlank { null }, picture = mealArt(msg.picture)?.key)
-            changeDiary(model, msg.ids, "Meal updated") { choice.takeUnless { it == DiaryChoice() } }
+            changeDiary(model, msg.ids, "Meal updated") {
+                choice.copy(combinedId = it.diary?.combinedId).takeUnless { updated -> updated == DiaryChoice() }
+            }
+        }
+        is Msg.Food.Combine -> {
+            if (add != null || model.food.sheet != null || msg.ids.size < 2) return model.only()
+            val day = openFoodDay(model) ?: return model.only()
+            val groups = day.groups.filter { group -> group.entries.any { it.id in msg.ids } }
+            val entries = groups.flatMap { it.entries }
+            // Only complete, still visible rows of the open day can be combined.
+            if (groups.size < 2 || entries.map { it.id }.toSet() != msg.ids) return model.only()
+            val custom = entries.firstNotNullOfOrNull { it.diary?.takeIf { d -> d.name != null || d.picture != null } }
+            val choice = DiaryChoice(name = custom?.name, picture = custom?.picture, combinedId = env.newId())
+            updateChoices(model, entries, "Meal combined") { choice }
         }
         is Msg.Food.Separate -> {
             if (msg.selected.isEmpty() || !msg.ids.containsAll(msg.selected)) return model.only()
@@ -447,8 +460,12 @@ private fun Model.restoreChoices(choices: Map<String, DiaryChoice?>): Model = wi
 private fun changeDiary(model: Model, ids: List<String>, text: String, choice: (FoodEntry) -> DiaryChoice?): Next {
     val group = openFoodDay(model)?.groups?.firstOrNull { it.entries.size > 1 && it.entries.map(FoodEntry::id) == ids }
         ?: return model.only()
-    val before = group.entries.associate { it.id to it.diary }
-    val after = group.entries.associate { it.id to choice(it) }
+    return updateChoices(model, group.entries, text, choice)
+}
+
+private fun updateChoices(model: Model, entries: List<FoodEntry>, text: String, choice: (FoodEntry) -> DiaryChoice?): Next {
+    val before = entries.associate { it.id to it.diary }
+    val after = entries.associate { it.id to choice(it) }
     if (before == after) return model.only()
     return model.restoreChoices(after).undo { it.copy(diaryChoices = before) } and
         listOf(Cmd.Ui(UiEvent.Snackbar(text, actionLabel = "Undo", onAction = Msg.Food.UndoGroup, millis = FOOD_UNDO_MS, tag = FOOD_SNACKBAR)))

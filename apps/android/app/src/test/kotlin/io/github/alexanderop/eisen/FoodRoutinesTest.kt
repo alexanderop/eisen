@@ -14,7 +14,7 @@ class FoodRoutinesTest {
     private fun at(offset: Int, minute: Int = 720) = requireNotNull(atOfDay(plusDays(today, offset.toLong()), minute, zone))
     private fun food(id: String) = Food(id, id, kcal = 100.0, protein = 10.0, source = FoodSource.OWN)
     private fun meal(offset: Int, vararg names: String, minute: Int = 720, grams: Double = 100.0) =
-        names.map { name -> entryOf(food(name), grams, "$offset-$minute-$name", at(offset, minute), plusDays(today, offset.toLong())) }
+        names.zip(entryIds("$offset-$minute", names.size)) { name, id -> entryOf(food(name), grams, id, at(offset, minute), plusDays(today, offset.toLong())) }
     private val weekdays = listOf(-1, -2, -5, -6, -7)
     private val lunches = weekdays.flatMap { meal(it, "Chicken", "Rice", "Broccoli", minute = 720 + it) }
     private fun suggestions(log: List<FoodEntry>, now: Long = at(0)) = usualMeals(log, now, zone, ::food)

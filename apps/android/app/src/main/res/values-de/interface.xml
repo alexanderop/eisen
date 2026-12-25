@@ -888,4 +888,8 @@
     <string name="ui_time_left">Zu wenig Zeit übrig</string>
     <string name="ui_timer_sport">Timer für %1$s</string>
     <string name="ui_step_timers">Timer</string>
+    <string name="diary_combine">Verbinden</string>
+    <string name="diary_combine_hint">Wähle mindestens zwei Lebensmittel oder Mahlzeiten. Zeiten und Nährwerte bleiben gleich.</string>
+    <string name="diary_combine_confirm">Zu einer Mahlzeit verbinden</string>
+    <string name="diary_group_help">Gemeinsam eingetragene Lebensmittel als eine Mahlzeit anzeigen.</string>
 </resources>

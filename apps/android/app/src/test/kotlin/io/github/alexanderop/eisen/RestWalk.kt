@@ -49,7 +49,7 @@ internal fun restMsg(model: Model, dice: java.util.Random): Msg {
     )
     val food = listOf(
         Msg.Food.ChangeGroupTime(entries, pick(listOf(450, -5, Int.MAX_VALUE))), Msg.Food.EditGroup(entries, pick(listOf(null, "", "Lunch")), null),
-        Msg.Food.Separate(entries, entries.take(1).toSet()), Msg.Food.UndoGroup, Msg.Food.DeleteGroup(entries), Msg.Food.DiaryPreferences(dice.nextBoolean(), dice.nextBoolean()),
+        Msg.Food.Combine(entries.toSet()), Msg.Food.Separate(entries, entries.take(1).toSet()), Msg.Food.UndoGroup, Msg.Food.DeleteGroup(entries), Msg.Food.DiaryPreferences(dice.nextBoolean(), dice.nextBoolean()),
         Msg.Food.CopyText("a line"), Msg.Food.Usual(entries, pick(UsualAction.entries)), Msg.Food.UsualSeen(suggestedMeals(model).firstOrNull()?.preference?.ids ?: entries), Msg.Food.RestoreSuggestions, Msg.Food.LogAdjusted, Msg.Food.RememberPortions,
         Msg.Food.SaveUsual(pick(listOf("", "Usual"))), Msg.Food.SchedulePattern(foodId), Msg.Food.ScheduleFood(foodId), Msg.Food.ScheduleMeal(state.meals.firstOrNull()?.id ?: "gone"),
         Msg.Food.DishAiChecked(pick(io.github.alexanderop.eisen.feature.food.DishAi.entries)), Msg.Food.DownloadDishAi, Msg.Food.DishAiDownloadFailed, Msg.Food.DishFailed(pick(DishFailure.entries)),

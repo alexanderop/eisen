@@ -533,7 +533,7 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
         val old = step.state.foodLog.firstOrNull { it.id == entry.id } ?: continue
         if (old != entry) {
             // A group's own Msgs name its entries: how they are grouped, or their time, and nothing they were made of.
-            val grouped = (msg is Msg.Food.EditGroup || msg is Msg.Food.Separate || msg == Msg.Food.UndoGroup) && entry.copy(diary = old.diary) == old
+            val grouped = (msg is Msg.Food.Combine || msg is Msg.Food.EditGroup || msg is Msg.Food.Separate || msg == Msg.Food.UndoGroup) && entry.copy(diary = old.diary) == old
             val moved = msg is Msg.Food.ChangeGroupTime && entry.id in msg.ids && entry.copy(at = old.at) == old
             assertTrue("$where changed the entry ${entry.id}", grouped || moved || (msg == Msg.Food.ConfirmAmount || msg is Msg.Food.SaveQuick) && edited == entry.id || msg is Msg.Data)
             reached.foodChanged++
