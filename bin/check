@@ -9,12 +9,38 @@ cd "$(dirname "$0")/.." || exit 1
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}"
 export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
 # Gradle writes one binary test report per checkout. A simultaneous Stop hook used to
-# truncate that report while the first build was reading it. Separate worktrees run freely.
+# truncate that report while the first build was reading it. Keep this lock while waiting for build capacity.
 exec 9>"$(eisen_dir)/check.lock" || exit 1
 python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)' || exit 1
 before="$(eisen_source_hash)" || exit 1
 bin/check-tools || exit 1
-if ! (cd apps/android && ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain -q); then
+# Separate checkouts share RAM. Let two full builds run together, without
+# restricting focused gradlew calls. The subshell owns both descriptors so
+# exiting or interrupting the build returns the slot without stale files.
+gradle_check() (
+  shared="$(eisen_shared_dir)" || exit 1
+  exec 7>"$shared/gradle-1.lock" 8>"$shared/gradle-2.lock" || exit 1
+  python3 - <<'PYLOCK' || exit 1
+import fcntl
+import sys
+import time
+
+waiting = False
+while True:
+    for fd in (7, 8):
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            sys.exit(0)
+        except BlockingIOError:
+            pass
+    if not waiting:
+        print("check: waiting for one of two Gradle slots in this clone", file=sys.stderr)
+        waiting = True
+    time.sleep(1)
+PYLOCK
+  cd apps/android && ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain -q
+)
+if ! gradle_check; then
   # Gradle only says that tests failed. Which ones, and with what, is in its result files.
   grep -h -A1 '<testcase' apps/android/app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null \
     | grep -B1 '<failure' | grep -oE 'testcase name="[^"]+" classname="[^"]+"|<failure message="[^"]{0,200}' \

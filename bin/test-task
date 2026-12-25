@@ -46,7 +46,8 @@ cat > apps/android/gradlew <<'EOF'
 #!/bin/bash
 # A second process must be unable to enter this checkout's check during Gradle.
 lock=$(git rev-parse --path-format=absolute --git-path eisen/check.lock)
-python3 - "$lock" <<'PYLOCK' || exit 1
+shared="$(git rev-parse --path-format=absolute --git-common-dir)/eisen"
+python3 - "$lock" "$shared" <<'PYLOCK' || exit 1
 import fcntl, sys
 with open(sys.argv[1], "a") as other:
     try:
@@ -55,6 +56,16 @@ with open(sys.argv[1], "a") as other:
         pass
     else:
         sys.exit("Gradle has no exclusive lock on its test reports")
+# This fixture runs alone, including in linked and throwaway worktrees.
+held = 0
+for slot in (1, 2):
+    with open(f"{sys.argv[2]}/gradle-{slot}.lock", "a") as other:
+        try:
+            fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            held += 1
+if held != 1:
+    sys.exit(f"expected one shared build slot, found {held}")
 PYLOCK
 for fn in $(grep -ohE '[a-z]+\(\)' app/src/main/kotlin/*.kt | sort -u | tr -d '()'); do
   grep -rqs "fun $fn" app/src/main || { echo "e: Unresolved reference: $fn" >&2; exit 1; }
