@@ -5,12 +5,17 @@ set -u
 exec < /dev/null
 cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}" || exit 0
 . .githooks/lib.sh
-dir="$(eisen_dir)"; hash="$(eisen_source_hash)"
-if ! eisen_dirty || eisen_stamped tests; then /bin/rm -f "$dir/fails" "$dir/failed"; exit 0; fi
+dir="$(eisen_dir)"
+clear_rounds() { /bin/rm -f "$dir/fails" "$dir/failed"; exit 0; }
+# Most stops have no app edits. Only build a temporary Git index for a
+# dirty checkout, and use that one snapshot for both evidence lookups.
+eisen_dirty || clear_rounds
+hash="$(eisen_source_hash)" || exit 2
+if eisen_has tests "$hash"; then clear_rounds; fi
 fails="$(cat "$dir/fails" 2>/dev/null || echo 0)"
 # The owner has been told about exactly these sources: do not run again until they change.
 [ "$fails" -ge 3 ] && [ "$(cat "$dir/failed" 2>/dev/null)" = "$hash" ] && exit 0
-if out="$(bin/check 2>&1)"; then /bin/rm -f "$dir/fails" "$dir/failed"; exit 0; fi
+if out="$(bin/check 2>&1)"; then clear_rounds; fi
 fails=$((fails + 1)); echo "$fails" > "$dir/fails"; echo "$hash" > "$dir/failed"
 {
   echo "bin/check failed (round $fails of 3):"
