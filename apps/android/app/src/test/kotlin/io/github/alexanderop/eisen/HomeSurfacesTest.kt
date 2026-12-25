@@ -96,11 +96,11 @@ class HomeSurfacesTest {
         assertTrue(bar.cmds.none { it is Cmd.RefreshHomeSurfaces })
         // A new name shows in both.
         val renamed = stepOf().send(Msg.Routines.Rename("A", "Push"))
-        assertTrue(refreshHomeSurfaces(renamed.state) in renamed.cmds)
+        assertTrue(refreshHomeSurfaces(renamed.model) in renamed.cmds)
         assertEquals("Push", (renamed.cmds.last() as Cmd.RefreshHomeSurfaces).widget.name)
         // A logged set changes the widget's count.
         val tapped = started().send(WorkoutEvent.TapSet(0, 0))
-        assertTrue(refreshHomeSurfaces(tapped.state) in tapped.cmds)
+        assertTrue(refreshHomeSurfaces(tapped.model) in tapped.cmds)
     }
 
     @Test fun `a new accent recolours the widget, and picking the same one again does not`() {

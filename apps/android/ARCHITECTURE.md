@@ -69,8 +69,9 @@ The rest of `app/elm/`:
   change brings along: `Save` when the saved state changed, Health Connect following the history,
   `RefreshHomeSurfaces` when the widget or the shortcuts would look different.
 - `Selectors.kt`: what screens read besides fields (`nextRoutine`, `progressOf`, `showsWorkout`, ...).
-- `HomeSurfaces.kt`: `widgetContent(state)` and `shortcutsOf(state)`, what the widget and the launcher
-  shortcuts show.
+- `HomeSurfaces.kt`: `widgetContent(state)`, `shortcutsOf(state)` and the dated
+  `wellnessWidgetContent(model)` projection in WellnessWidgets.kt, what the widgets and launcher shortcuts show.
+  The diary widgets also render from the dated model on Android’s periodic update (including when the activity is shut).
 - `WorkoutMachine.kt`: the workout state machine. `update` delegates `Msg.Workout(event)` to it
   (Elm's nested update). Every state lists every event, so a new event does not compile until each state
   says what it does with it.

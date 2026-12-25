@@ -501,3 +501,15 @@ Only show a signed difference for the exercise just completed, for two seconds i
 A negative time means faster. Keep the full numbers in the round review. Without previous splits
 show the known finish alone. Keep each workout in its own history and compare across both sources.
 Today resumes the same session through its existing control.
+
+### Launcher widgets
+
+The Android launcher has four separate opt-in surfaces, not another combined dashboard: Next workout
+(the existing Start/Resume widget), Calories & protein (today's remaining targets; tap opens today's add-food
+screen), Weight trend (smoothed weight, measured seven-day change, configured target and time left; tap opens
+Progress › Body), and This week (completed workouts against the configured weekly goal and logged days on
+their own calorie targets; tap opens the week planner). With no target, show what is logged or a setup hint,
+never a fictitious goal. No new Today cards are needed: these actions and figures already have their own
+Today/Food/Progress/Planner cards. The smaller launcher summaries use one top-level action rather than
+replicating the controls of those screens. The launcher owns sizing and widget removal; a widget does not
+write a log entry, and tapping one during a workout leaves the workout running.

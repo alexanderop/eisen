@@ -255,8 +255,11 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpo
             model.state.history !== before.state.history || model.state.timerSessions !== before.state.timerSessions ||
             (model.health.food && model.state.foodLog !== before.state.foodLog) || (model.health.weight && model.state.weights !== before.state.weights)
         if (model.health.enabled && followed) extra += healthFollows(before.state, model.state, food = model.health.food, weight = model.health.weight)
-        val surfaces = refreshHomeSurfaces(model.state)
-        if (surfaces != refreshHomeSurfaces(before.state)) extra += surfaces
+    }
+    // Also refresh on the local calendar rolling over, even without a saved edit.
+    if (model.state != before.state || today(model) != today(before)) {
+        val surfaces = refreshHomeSurfaces(model)
+        if (surfaces != refreshHomeSurfaces(before)) extra += surfaces
     }
     return model to cmds + extra
 }

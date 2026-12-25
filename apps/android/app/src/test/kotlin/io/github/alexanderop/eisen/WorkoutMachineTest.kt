@@ -98,7 +98,7 @@ class WorkoutMachineTest {
         // A new workout forgets the last summary and shows itself; the new state is saved.
         assertNull(result.model.lastChanges)
         assertTrue(result.model.nav.workoutOpen)
-        assertEquals(listOf(Cmd.Save(result.state), refreshHomeSurfaces(result.state)), result.cmds)
+        assertEquals(listOf(Cmd.Save(result.state), refreshHomeSurfaces(result.model)), result.cmds)
         assertEquals(Stage.FRESH, stageOf(running.workout))
     }
 
@@ -128,7 +128,7 @@ class WorkoutMachineTest {
                 // The card holds its place for a moment, see UpdateTest.
                 Cmd.After(SETTLE_MS, Msg.WorkoutScreen.Settle("hackSquat", LATER)),
                 Cmd.Save(result.state),
-                refreshHomeSurfaces(result.state),
+                refreshHomeSurfaces(result.model),
             ),
             result.cmds,
         )

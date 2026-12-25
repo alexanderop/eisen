@@ -23,6 +23,7 @@ import io.github.alexanderop.eisen.app.elm.UiEvent
 import io.github.alexanderop.eisen.app.elm.exercises
 import io.github.alexanderop.eisen.app.elm.holdFits
 import io.github.alexanderop.eisen.app.elm.refreshHomeSurfaces
+import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.app.elm.restScreenFits
 import io.github.alexanderop.eisen.app.elm.showsWorkout
 import io.github.alexanderop.eisen.app.elm.subscriptions
@@ -244,9 +245,10 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
     val saves = after.cmds.filterIsInstance<Cmd.Save>()
     assertEquals(where, if (after.state != step.state) listOf(Cmd.Save(after.state)) else emptyList<Cmd>(), saves)
     // The widget and the shortcuts are redrawn exactly when what they show changed, with that.
-    val surfaces = refreshHomeSurfaces(after.state)
+    val surfaces = refreshHomeSurfaces(after.model)
     val redraws = after.cmds.filterIsInstance<Cmd.RefreshHomeSurfaces>()
-    assertEquals(where, if (surfaces != refreshHomeSurfaces(step.state)) listOf(surfaces) else emptyList<Cmd>(), redraws)
+    val refreshChanged = after.state != step.state || today(after.model) != today(step.model)
+    assertEquals(where, if (refreshChanged && surfaces != refreshHomeSurfaces(step.model)) listOf(surfaces) else emptyList<Cmd>(), redraws)
     // There is always a next workout, and it exists.
     val ids = after.state.routines.map { it.id }
     assertTrue(where, after.state.nextRoutineId in ids)

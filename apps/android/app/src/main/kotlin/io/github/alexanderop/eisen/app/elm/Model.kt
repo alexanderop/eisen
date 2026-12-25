@@ -572,10 +572,10 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
     }
     // Health Connect may have taken the permission away while the app was closed.
     if (flags.healthEnabled) cmds += Cmd.Health(HealthJob.CheckPermission(PermissionCheck.STARTUP))
-    // After an install the shortcuts are published, after an update the widgets redrawn.
-    cmds += refreshHomeSurfaces(state)
     // What the dailies logged by themselves while the app was closed, dated at their times.
     val dated = withDailies(restored)
+    // Publish the home surfaces from the diary as it stands after automatic daily entries.
+    cmds += refreshHomeSurfaces(dated)
     // After `more`, which may save the filed timer run without them: the last save is the one that stays.
     val dailies = if (dated.state != restored.state || model.state != state) listOf(Cmd.Save(dated.state)) else emptyList()
     // The screen of a running rest comes back put away to the rest bar, so a tap on the bar opens it.
