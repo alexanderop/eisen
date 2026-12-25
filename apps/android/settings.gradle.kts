@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "eisen"
 include(":app")
 if (providers.gradleProperty("performance").isPresent) include(":benchmark")
+include(":landing")
