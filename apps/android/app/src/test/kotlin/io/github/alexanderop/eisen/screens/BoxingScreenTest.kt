@@ -27,7 +27,6 @@ class BoxingScreenTest {
     private fun timers() {
         screen.tab("Train")
         screen.tap("Timer")
-        screen.tap("Timers")
     }
 
     @Test fun `choose known combinations once and hear only those in a saved timer after restart`() {

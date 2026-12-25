@@ -538,14 +538,16 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
         return if (model.wods.draft != null && nav.timerPage == TimerPage.WODS) wods(Msg.Wods.Leave, top, env) else top.only()
     }
     if (msg is Msg.Nav.ShowTimerPage) {
-        if (msg.page == nav.timerPage) return model.only()
-        return model.nav { it.copy(timerPage = msg.page) }.copy(now = env.now) and Cmd.SaveTimerPage(msg.page)
+        // A named entry opens its list even after another tab hid a detail or setup.
+        val base = if (msg.root) model.copy(timerSetup = null).wods { it.copy(detail = null) } else model
+        if (msg.page == nav.timerPage) return base.only()
+        return base.nav { it.copy(timerPage = msg.page) }.copy(now = env.now) and Cmd.SaveTimerPage(msg.page)
     }
     val next = when (msg) {
         is Msg.Nav.ShowTimerPage -> nav
         is Msg.Nav.SelectTab -> nav.copy(tab = msg.tab,
             // Train tapped again while it shows: from the planner or the library back to the overview.
-            trainPage = if (msg.tab == Tab.WORKOUTS && nav.tab == Tab.WORKOUTS) TrainPage.OVERVIEW else nav.trainPage,
+            trainPage = if (msg.tab == Tab.WORKOUTS && (nav.tab == Tab.WORKOUTS || model.liveMinimised)) TrainPage.OVERVIEW else nav.trainPage,
             timerOrigin = if (msg.tab == Tab.TIMER) nav.tab else Tab.WORKOUTS)
         is Msg.Nav.ShowHistory -> nav.copy(history = msg.view)
         Msg.Nav.OpenProgress -> nav.copy(tab = Tab.HISTORY, history = HistoryView.OVERVIEW, progressTop = nav.progressTop + 1)

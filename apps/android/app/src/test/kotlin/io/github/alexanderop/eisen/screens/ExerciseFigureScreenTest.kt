@@ -60,7 +60,7 @@ class ExerciseFigureScreenTest {
     @Test fun `Venus shows the figure in its detail and on the exercise being done`() {
         val screen = app.screen
         screen.tab("Train")
-        screen.tap("Timer")
+        screen.tap("WODs")
         screen.tap("Venus")
         val detail = shaded("venus-detail", from = 70, to = 210)
         assertTrue("$detail shaded pixels in the detail", detail > 3000)

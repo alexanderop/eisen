@@ -51,7 +51,6 @@ class HeartScreenTest {
         Eisen.dispatch(HeartRate.Select(Monitor("AA:BB:CC:DD:EE:FF", "My strap")))
         tab("Train")
         tap("Timer")
-        tap("Timers")
         tap("Start Quick Tabata")
         later(11)
         Eisen.dispatch(HeartRate.Reading(168))

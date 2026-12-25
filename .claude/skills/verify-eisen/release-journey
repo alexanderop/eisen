@@ -36,6 +36,9 @@ tap "Discard workout"
 wait "Start workout"
 
 tab Train
+wait "Strength training"
+has "WODs" "Timer" "Boxing" "Cardio" "Combine"
+tap "Strength training"
 wait "Workout A"
 has "Start empty workout" "New routine"
 shot 02-workouts
@@ -46,8 +49,9 @@ back
 wait "New routine"
 
 # A timer's setup, then back to the list.
+back
+wait "Timer"
 tap "Timer"
-tap "Timers"
 tap "Tabata"
 wait "Start"
 shot 03-timer-setup

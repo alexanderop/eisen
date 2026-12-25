@@ -133,11 +133,11 @@ internal fun PlanRow(block: ActivityBlock, reviewing: Boolean, details: () -> Un
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StepBadge(block)
         Column(Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = Role.Button, onClick = details), verticalArrangement = Arrangement.Center) {
-            Text(block.sport, style = MaterialTheme.typography.titleMedium, color = EisenColors.Foreground)
+            Text(sportLabel(block.sport), style = MaterialTheme.typography.titleMedium, color = EisenColors.Foreground)
             Text(block.metricSummary().ifEmpty { block.guide?.summary() ?: block.tabata?.summary() ?: "Details · ${resolvedMode(block).label}" },
                 style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
         }
-        if (timer != null) ActionIcon(Icons.Timer, "Timer for ${block.sport}", onClick = timer, tint = EisenColors.Primary)
+        if (timer != null) ActionIcon(Icons.Timer, stringResource(R.string.ui_timer_sport, sportLabel(block.sport)), onClick = timer, tint = EisenColors.Primary)
         FilledTonalButton(onClick = duration) { Text(if (reviewing) activityDuration(block.durationSeconds) else block.planLabel()) }
     }
 }

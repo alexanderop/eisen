@@ -6,8 +6,7 @@ import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.largeText
 import androidx.compose.material3.MaterialTheme
 import io.github.alexanderop.eisen.core.ui.ScreenInset
-import io.github.alexanderop.eisen.core.ui.SectionTabs
-import io.github.alexanderop.eisen.core.ui.ScreenTitle
+import io.github.alexanderop.eisen.core.ui.DetailHeader
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.core.counted
 import androidx.compose.foundation.BorderStroke
@@ -181,20 +180,12 @@ fun TimerScreen(model: Model, dispatch: (Msg) -> Unit) {
     }
 }
 
-/** "Timer" and the switch between its two pages. */
 @Composable
 private fun TimerHeading(model: Model, dispatch: (Msg) -> Unit) {
-    Column {
-        ScreenTitle(stringResource(R.string.shared_timer), Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
-        PageSwitch(model.nav.timerPage) { dispatch(Msg.Nav.ShowTimerPage(it)) }
+    val title = if (model.nav.timerPage == TimerPage.WODS) R.string.shared_hub_wods else R.string.shared_timer
+    Box(Modifier.padding(horizontal = ScreenInset)) {
+        DetailHeader(stringResource(title)) { dispatch(Msg.Nav.Back) }
     }
-}
-
-/** "WODs" or stringResource(R.string.ui_timers), using the same section navigation as Progress. */
-@Composable
-private fun PageSwitch(page: TimerPage, onChange: (TimerPage) -> Unit) {
-    val pages = listOf(TimerPage.WODS to "WODs", TimerPage.TIMERS to stringResource(R.string.ui_timers))
-    SectionTabs(pages, page, onChange)
 }
 
 @Composable
@@ -361,7 +352,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
     fun edit(change: (TimerConfig) -> TimerConfig) = dispatch(Msg.Timer.Edit(change(config)))
 
     Column(Modifier.fillMaxSize()) {
-        SetupHeader(mode, dispatch)
+        SetupHeader(mode, dispatch, setup.fromTrain)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             // A 360×640 phone gets smaller wheel rows, so Start never leaves the screen.
             val row = if (maxHeight < 420.dp) 44.dp else 52.dp
@@ -428,17 +419,17 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
 
 /** Back, the mode's name and what it is. */
 @Composable
-internal fun SetupHeader(mode: TimerMode, dispatch: (Msg) -> Unit) {
+internal fun SetupHeader(mode: TimerMode, dispatch: (Msg) -> Unit, fromTrain: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        ActionIcon(Icons.Back, stringResource(R.string.ui_back_to_the_timers), onClick = { dispatch(Msg.Timer.CloseSetup) })
+        ActionIcon(Icons.Back, stringResource(if (fromTrain) R.string.shared_back else R.string.ui_back_to_the_timers), onClick = { dispatch(Msg.Timer.CloseSetup) })
         Column(Modifier.weight(1f)) {
-            Text(mode.title, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp, modifier = Modifier.semantics { heading() })
+            Text(if (mode == TimerMode.BOXING) stringResource(R.string.shared_hub_boxing) else mode.title, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp, modifier = Modifier.semantics { heading() })
             Text(modeLine(mode), fontSize = 14.sp, color = EisenColors.MutedForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-/** stringResource(R.string.ui_update_preset) when the setup differs from its saved timer, and stringResource(R.string.ui_save_as_preset) or, saved as it is, stringResource(R.string.ui_saved). */
+/** stringResource(R.string.ui_update_preset) when the setup differs from its saved timer, and stringResource(R.string.ui_save_as_preset) or, saved as it is, stringResource(R.string.shared_saved). */
 @Composable
 internal fun PresetRows(model: Model, setup: TimerSetup, dispatch: (Msg) -> Unit) {
     var naming by rememberSaveable { mutableStateOf(false) }
@@ -458,7 +449,7 @@ internal fun PresetRows(model: Model, setup: TimerSetup, dispatch: (Msg) -> Unit
     }
     // Confirmed in place: no snackbar over the Start button.
     if (setupSaved(model, setup) && !setupChanged(model, setup)) {
-        SetupRow(SaveIcon, stringResource(R.string.ui_saved), stringResource(R.string.ui_in_your_saved_timers), enabled = false) {}
+        SetupRow(SaveIcon, stringResource(R.string.shared_saved), stringResource(R.string.ui_in_your_saved_timers), enabled = false) {}
     } else {
         SetupRow(SaveIcon, stringResource(R.string.ui_save_as_preset), stringResource(R.string.ui_start_it_again_in_one_tap), onClick = { naming = true })
     }

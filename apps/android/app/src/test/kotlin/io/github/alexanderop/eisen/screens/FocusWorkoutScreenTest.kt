@@ -251,6 +251,7 @@ class FocusWorkoutScreenTest {
     @Config(qualifiers = "w360dp-h710dp-xhdpi")
     @Test fun aLongExerciseFollowsTheNextSetAndKeepsRestControlsInView() = with(app.screen) {
         tab("Train")
+        tap("Strength training")
         tap("Edit routine")
         tap("Hack Squat")
         repeat(3) { tap("Increase sets") }

@@ -36,7 +36,7 @@ internal fun ExtraRope(model: Model, startNow: Boolean, edit: () -> Unit, add: (
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SessionArt(listOf(block.sport), Modifier.size(52.dp))
             Column(Modifier.weight(1f)) {
-                Text(block.sport, fontWeight = FontWeight.Bold)
+                Text(sportLabel(block.sport), fontWeight = FontWeight.Bold)
                 Text(block.tabata?.summary().orEmpty(), style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
             }
         }
@@ -96,7 +96,7 @@ internal fun SessionQueue(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(sportIcon(block.sport), null, tint = if (index == live.index) EisenColors.Primary else EisenColors.MutedForeground)
                     Column(Modifier.weight(1f)) {
-                        Text(block.sport, fontWeight = FontWeight.Bold)
+                        Text(sportLabel(block.sport), fontWeight = FontWeight.Bold)
                         Text(block.guide?.summary() ?: block.tabata?.summary() ?: activityDuration(block.durationSeconds), color = EisenColors.MutedForeground)
                     }
                     if (index == live.index) Text(stringResource(R.string.ui_current), color = EisenColors.Primary)

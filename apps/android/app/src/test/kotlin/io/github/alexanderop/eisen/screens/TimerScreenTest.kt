@@ -93,7 +93,6 @@ class TimerScreenTest {
     private fun timers() {
         screen.tab("Train")
         screen.tap("Timer")
-        screen.tap("Timers")
     }
 
     @Test fun `the Tabata card opens its setup on the defaults`() {

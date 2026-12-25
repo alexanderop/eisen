@@ -32,7 +32,7 @@ fun sessionChoices(model: Model): List<SessionChoice> = buildList {
         }
         step(routine.name, "Strength", guidedBlock(routine.name, SessionGuide("Strength", 1800, lines)))
     }
-    listOf("Cross trainer", "Bike", "Running", "Rowing", "Walking", "Jump rope", "Battle rope", "Swimming", "Indoor cycling").forEach {
+    cardioSports.forEach {
         step(it, "Cardio", ActivityBlock(it, 15, mode = TrainingMode.COUNTDOWN))
     }
     listOf("Warm-up" to 15, "Cooldown" to 15, "Rest" to 2).forEach { (name, minutes) ->

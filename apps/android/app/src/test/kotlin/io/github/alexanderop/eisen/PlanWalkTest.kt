@@ -42,7 +42,7 @@ internal fun liveMsg(model: Model, dice: java.util.Random): Msg {
     fun <T> pick(items: List<T>): T = items[dice.nextInt(items.size)]
     if (model.state.liveTraining?.reviewing == false) {
         return pick(listOf(
-            Msg.Live.Round(pick(listOf(-1, 1))), Msg.Live.Tick, Msg.Live.Tick, Msg.Live.Pause, Msg.Live.Resume, Msg.Live.Next, Msg.Live.Skip, Msg.Live.Minimise, Msg.Live.Return,
+            Msg.Live.Round(pick(listOf(-1, 1))), Msg.Live.Tick, Msg.Live.Tick, Msg.Live.Pause, Msg.Live.Resume, Msg.Live.Next, Msg.Live.Skip, Msg.Live.Minimise, Msg.Live.Inspect, Msg.Live.Return,
             Msg.Live.Finish, Msg.Live.Discard, Msg.Live.Voice(dice.nextBoolean()), Msg.Live.Add(pick(blocks), dice.nextBoolean()), Msg.Live.ChangeNext(pick(blocks)),
             Msg.Live.Sets(listOf(StrengthSet("Bench Press", 8, 60_000))), Msg.App.Foreground(dice.nextBoolean()), Msg.App.Background,
         ))

@@ -164,7 +164,7 @@ internal fun MorningWeight(model: Model, dispatch: (Msg) -> Unit) {
 @Composable
 internal fun RestFocus(model: Model, next: PlannedVisit?, dispatch: (Msg) -> Unit, showPlan: () -> Unit) {
     val protein = todayProtein(model)
-    Eyebrow(stringResource(R.string.ui_recovery), color = EisenColors.Rest)
+    Eyebrow(stringResource(R.string.shared_recovery), color = EisenColors.Rest)
     Text(stringResource(R.string.ui_take_today_off_or_go_for_an_easy_walk))
     HorizontalDivider(color = EisenColors.Border)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

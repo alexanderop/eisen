@@ -9,7 +9,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /** What the Train tab shows. The planner and the library are children of the overview: Back returns to it. */
-enum class TrainPage { OVERVIEW, PLAN, EXERCISES }
+enum class TrainPage { OVERVIEW, STRENGTH, CARDIO, PLAN, EXERCISES }
 
 data class TrainDay(val name: String, val date: Int, val trained: Boolean, val planned: Boolean, val today: Boolean)
 

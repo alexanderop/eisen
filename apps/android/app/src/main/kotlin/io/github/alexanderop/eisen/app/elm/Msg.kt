@@ -50,6 +50,7 @@ sealed interface Msg {
     sealed interface Live : Msg {
         data object Minimise : Live
         data object Return : Live
+        data object Inspect : Live
         data class Start(val target: PaceTarget = PaceTarget.LAST) : Live
         data class Voice(val enabled: Boolean) : Live
         data class Add(val block: ActivityBlock, val start: Boolean = false, val more: List<ActivityBlock> = emptyList()) : Live
@@ -86,7 +87,7 @@ sealed interface Msg {
         data object CardioBoxing : Activities
         data class Move(val from: Int, val to: Int) : Activities
         data object Close : Activities
-        data class Repeat(val id: String) : Activities
+        data class Repeat(val id: String, val planning: Boolean = false) : Activities
         data class Use(val name: String) : Activities
         data class Put(val index: Int, val block: ActivityBlock) : Activities
         data class Insert(val index: Int, val steps: List<ActivityBlock>) : Activities
@@ -144,8 +145,8 @@ sealed interface Msg {
         data object OpenTrainingLog : Nav
         data class ShowTrain(val page: TrainPage = TrainPage.OVERVIEW) : Nav
 
-        /** The "WODs" and "Timers" switch at the top of the Timer tab. */
-        data class ShowTimerPage(val page: TimerPage) : Nav
+        /** Open the named list. A direct shortcut starts at its root. */
+        data class ShowTimerPage(val page: TimerPage, val root: Boolean = false) : Nav
         data object OpenWorkout : Nav
         data object CloseWorkout : Nav
         data class OpenRoutine(val id: String) : Nav
@@ -347,7 +348,7 @@ sealed interface Msg {
      */
     sealed interface Timer : Msg {
         /** A mode card: its setup opens with the config it was last started with. */
-        data class Open(val mode: TimerMode) : Timer
+        data class Open(val mode: TimerMode, val previousId: String? = null, val fromTrain: Boolean = false) : Timer
 
         /** A saved timer: the setup opens filled in, and "Update preset" can overwrite it. */
         data class OpenPreset(val id: String) : Timer

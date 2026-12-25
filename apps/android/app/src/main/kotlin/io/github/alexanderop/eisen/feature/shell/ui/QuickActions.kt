@@ -114,7 +114,7 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                 Action(Icons.Timer, stringResource(R.string.ui_choose_timer)) {
                     open = false
                     if (model.nav.tab != Tab.TIMER) dispatch(Msg.Nav.SelectTab(Tab.TIMER))
-                    dispatch(Msg.Nav.ShowTimerPage(TimerPage.TIMERS))
+                    dispatch(Msg.Nav.ShowTimerPage(TimerPage.TIMERS, root = true))
                 }
             }
             val logged = weighedToday(model)

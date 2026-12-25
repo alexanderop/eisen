@@ -27,6 +27,7 @@ class LiftAdjustmentScreenTest {
         has("Dumbbell Bench Press replaces Bench Press.")
         tap("Close")
         tab("Train")
+        tap("Strength training")
         has("Dumbbell Bench Press")
         tap("Start workout")
         has("All exercises")
@@ -63,6 +64,7 @@ class LiftAdjustmentScreenTest {
         tap("Close")
         app.restart()
         tab("Train")
+        tap("Strength training")
         has("Bench Press")
         assertEquals("bench", persistedState().nextEdits.getValue("A").source)
     }

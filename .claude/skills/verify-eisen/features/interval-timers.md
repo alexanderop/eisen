@@ -23,7 +23,7 @@ going off and the app being killed.
 
 ## How to get to it (user POV)
 
-- Train → Timer, page `Timers` (the screen opens on `WODs` after fresh data): a card per mode.
+- Train → Timer, page `Timers`: a card per mode.
 - A saved timer under `Saved timers`: the row opens its setup, the play button starts it.
 - `Again` on a result.
 - "What was it?" on a result; a tap on a finished timer in History › Log for its sheet.
@@ -42,7 +42,7 @@ eisenctl launch --state short-timers
 `Total 3:50`, a `Voice` row, `Save as preset`, `Start`.
 
 ```sh
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && eisenctl tap "Tabata" && eisenctl wait "Start"
+eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Tabata" && eisenctl wait "Start"
 eisenctl has "Total 3:50" "Save as preset" && eisenctl shot 01-tabata-setup
 eisenctl tap "Back to the timers" && eisenctl wait "Saved timers"
 ```
@@ -152,7 +152,7 @@ Back closes the sheet onto the log, whose row no longer names an activity.
 
 ```sh
 eisenctl launch --state short-timers
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && eisenctl scroll down
+eisenctl tab Train && eisenctl tap Timer && eisenctl scroll down
 eisenctl tap "Start Quick Tabata" && eisenctl wait "GET READY"
 eisenctl wait "Completed" 45 && eisenctl has "What was it\?" "Boxing" "Jump rope" "Battle rope" "Cross trainer" "Rowing" "Bike" "Running" && eisenctl shot 31-result-chips
 jq -e '.timerSessions[0] | .name == "Quick Tabata" and (has("activity") | not)' "$(eisenctl state 32-filed-without)"
@@ -205,7 +205,7 @@ Each clock starts with ten seconds to get ready. Adding an activity leaves the c
 
 ```sh
 eisenctl launch --state short-timers
-eisenctl tap "Quick actions" && eisenctl tap "Plan a session" && eisenctl tap "Cardio + boxing · 60 min"
+eisenctl tap "Quick actions" && eisenctl tap "Combine" && eisenctl tap "Cardio + boxing · 60 min"
 eisenctl wait "Start session" && eisenctl shot session-plan
 eisenctl tap "Timer for Boxing" && eisenctl wait "Quick Tabata" && eisenctl shot session-presets
 eisenctl tap "Save changes" && eisenctl tap "Start session" && eisenctl wait "Activity 1 of 2"

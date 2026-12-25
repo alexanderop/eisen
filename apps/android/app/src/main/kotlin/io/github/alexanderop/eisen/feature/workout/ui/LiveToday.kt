@@ -57,7 +57,7 @@ internal fun LiveToday(model: Model, live: LiveTraining, dispatch: (Msg) -> Unit
                         color = color, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
-            Text(live.current.sport, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(sportLabel(live.current.sport), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
             Text(phase?.detail ?: phase?.label?.substringAfter(" · ", "")?.takeIf { it.isNotBlank() }
                 ?: "Activity ${live.index + 1} of ${live.plan.size}", color = EisenColors.MutedForeground)
             next?.let { Text("Up next · ${it.sport} · ${activityDuration(it.durationSeconds)}", color = color) }

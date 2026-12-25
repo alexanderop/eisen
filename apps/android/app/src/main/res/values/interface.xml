@@ -34,7 +34,6 @@
     <string name="ui_after_logging">After logging</string>
     <string name="ui_after_this_meal">After this meal</string>
     <string name="ui_again">Again</string>
-    <string name="ui_all">All</string>
     <string name="ui_all_exercises">All exercises</string>
     <string name="ui_all_exercises_complete">All exercises complete</string>
     <string name="ui_all_logged_foods_have_a_specific_picture">All logged foods have a specific picture.</string>
@@ -470,8 +469,6 @@
     <string name="ui_plan_next_visit">Plan next visit</string>
     <string name="ui_plan_or_move_a_workout">Plan or move a workout</string>
     <string name="ui_plan_today">Plan today</string>
-    <string name="ui_plan_week">Plan week</string>
-    <string name="ui_planned_today">Planned today</string>
     <string name="ui_plates">Plates</string>
     <string name="ui_pounds">Pounds</string>
     <string name="ui_preset_name">Preset name</string>
@@ -494,12 +491,10 @@
     <string name="ui_read_from_a_photo">Read from a photo</string>
     <string name="ui_read_the_last_7_days_once_including_distance_and_average_heart_ra">"Read the last 7 days once, including distance and average heart rate if allowed. "</string>
     <string name="ui_ready_to_train">Ready to train?</string>
-    <string name="ui_recent">Recent</string>
     <string name="ui_recent_results">Recent results</string>
     <string name="ui_reconnect">Reconnect</string>
     <string name="ui_record">Record</string>
     <string name="ui_recorded_time_one_workout">Recorded time · One workout</string>
-    <string name="ui_recovery">Recovery</string>
     <string name="ui_reduction_for_resets_and_lighter_sessions">Reduction for resets and lighter sessions</string>
     <string name="ui_refresh_steps">Refresh steps</string>
     <string name="ui_release_to_remove">Release to remove</string>
@@ -597,7 +592,6 @@
     <string name="ui_session_length">Session length</string>
     <string name="ui_session_name">Session name</string>
     <string name="ui_session_options">Session options</string>
-    <string name="ui_session_plan">Session plan</string>
     <string name="ui_set_a_weight_goal">Set a weight goal</string>
     <string name="ui_set_daily_targets">Set daily targets</string>
     <string name="ui_set_duration">Set duration</string>
@@ -689,7 +683,6 @@
     <string name="ui_today_layout">Today layout</string>
     <string name="ui_track_your_progress">Track your progress</string>
     <string name="ui_train_today_plan_later">Train today, plan later</string>
-    <string name="ui_training_session">Training session</string>
     <string name="ui_try_a_different_word_like_colour_steps_or_backup">Try a different word, like colour, steps or backup.</string>
     <string name="ui_try_a_sample_or_pick_exercises_as_you_go">Try a sample, or pick exercises as you go.</string>
     <string name="ui_try_a_sample_workout">Try a sample workout</string>
@@ -798,7 +791,6 @@
     <string name="ui_open">Open</string>
     <string name="ui_change_today_s_weight">Change today\'s weight</string>
     <string name="ui_tomorrow">Tomorrow</string>
-    <string name="ui_strength">Strength</string>
     <string name="ui_activities">Activities</string>
     <string name="ui_body">Body</string>
     <string name="ui_history">History</string>
@@ -867,16 +859,33 @@
     <string name="ui_as_many_rounds_as_possible">As many rounds as possible</string>
     <string name="ui_as_fast_as_you_can">As fast as you can</string>
     <string name="ui_rounds_with_a_coach_calling_combinations">Rounds with a coach calling combinations</string>
-    <string name="ui_timers">Timers</string>
     <string name="ui_saved_timers">Saved timers</string>
     <string name="ui_work">Work</string>
     <string name="ui_every">Every</string>
     <string name="ui_update_preset">Update preset</string>
-    <string name="ui_saved">Saved</string>
     <string name="ui_in_your_saved_timers">In your saved timers</string>
     <string name="ui_save_as_preset">Save as preset</string>
     <string name="ui_start_it_again_in_one_tap">Start it again in one tap</string>
     <!-- Compact table heading. TalkBack uses shared_reps. -->
     <string name="ui_reps_column">Reps</string>
     <string name="ui_set_column">Set</string>
+    <string name="ui_hub_cross_trainer">Cross trainer</string>
+    <string name="ui_hub_running">Running</string>
+    <string name="ui_hub_bike">Bike</string>
+    <string name="ui_hub_indoor_cycling">Indoor cycling</string>
+    <string name="ui_hub_rowing">Rowing</string>
+    <string name="ui_hub_swimming">Swimming</string>
+    <string name="ui_hub_walking">Walking</string>
+    <string name="ui_hub_jump_rope">Jump rope</string>
+    <string name="ui_hub_battle_rope">Battle rope</string>
+    <string name="ui_mix_example">30 min on the cross trainer, then 3 rounds of boxing with Tabata.</string>
+    <string name="ui_plan_review">Review training</string>
+    <string name="ui_plan_log">Log training</string>
+    <string name="ui_add_steps">Add steps</string>
+    <string name="ui_add_next">Add next</string>
+    <string name="ui_step_one">Add 1 step</string>
+    <string name="ui_step_many">Add %1$d steps</string>
+    <string name="ui_time_left">Not enough time left</string>
+    <string name="ui_timer_sport">Timer for %1$s</string>
+    <string name="ui_step_timers">Timers</string>
 </resources>

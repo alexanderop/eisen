@@ -41,7 +41,8 @@ class NavigationScreenTest {
         screen.has("Manage", "2,400 kcal left")
         screen.tab("Train")
         screen.tap("Timer")
-        screen.has("WODs", "Timers")
+        screen.has("Timer", "Tabata", "EMOM")
+        screen.gone("New WOD")
         screen.tab("Train")
         screen.has("Workout A")
         screen.tab("Progress")
@@ -77,7 +78,7 @@ class NavigationScreenTest {
     @Test fun `quick timer bypasses WODs and Back returns to its origin`() {
         screen.tap("Quick actions")
         screen.tap("Choose timer")
-        screen.has("Tabata", "Timers")
+        screen.has("Tabata", "Timer")
         screen.back()
         screen.has("Week planner")
         screen.tab("Progress")
@@ -96,6 +97,7 @@ class NavigationScreenTest {
 
     @Test fun `Train owns routine creation and the exercise library`() {
         screen.tab("Train")
+        screen.tap("Strength training")
         screen.has("Exercises", "New routine")
         screen.tap("New routine")
         screen.has("Create routine", "Add exercise")
@@ -107,11 +109,14 @@ class NavigationScreenTest {
         screen.has("Close")
         screen.tap("Close")
         screen.back()
+        screen.has("Strength training")
+        screen.tap("Strength training")
         screen.has("New routine")
     }
 
     @Test fun `start the second routine directly from Train and resume it`() {
         screen.tab("Train")
+        screen.tap("Strength training")
         screen.tap("Workout B")
         screen.has("INSTEAD OF WORKOUT A")
         screen.tap("Start workout")

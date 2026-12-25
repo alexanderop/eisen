@@ -68,7 +68,7 @@ private fun beginRoutine(model: Model, source: String?, env: Env): Next {
     }
     val draft = Routine(env.newId(), workout?.name.orEmpty().take(ROUTINE_NAME_LENGTH), slots)
     return model.closeFinish().nav {
-        it.copy(tab = Tab.WORKOUTS, routine = null, draftRoutine = draft, trainPage = TrainPage.OVERVIEW)
+        it.copy(tab = Tab.WORKOUTS, routine = null, draftRoutine = draft, trainPage = TrainPage.STRENGTH)
     }.only()
 }
 

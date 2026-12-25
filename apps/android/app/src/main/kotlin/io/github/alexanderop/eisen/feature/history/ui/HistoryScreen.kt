@@ -168,7 +168,7 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
 private fun ViewSwitch(view: HistoryView, onChange: (HistoryView) -> Unit) {
     val views = listOf(
         HistoryView.OVERVIEW to stringResource(R.string.ui_overview),
-        HistoryView.STRENGTH to stringResource(R.string.ui_strength),
+        HistoryView.STRENGTH to stringResource(R.string.shared_strength),
         HistoryView.ACTIVITIES to stringResource(R.string.ui_activities),
         HistoryView.WEIGHT to stringResource(R.string.ui_body),
         HistoryView.LOG to stringResource(R.string.ui_history),

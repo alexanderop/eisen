@@ -363,7 +363,8 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     val tab = model.nav.tab
     val screens = rememberSaveableStateHolder()
     val selected = if (tab == Tab.TIMER) Tab.WORKOUTS else tab
-    val visible = selected in BAR_TABS && (tab != Tab.WORKOUTS || openRoutine(model) == null)
+    val editingPreset = tab == Tab.TIMER && model.timerSetup?.let { io.github.alexanderop.eisen.app.elm.setupChanged(model, it) } == true
+    val visible = selected in BAR_TABS && !editingPreset && (tab != Tab.WORKOUTS || openRoutine(model) == null)
     val size = LocalWindowInfo.current.containerDpSize
     val scale = LocalDensity.current.fontScale
     val rail = visible && size.width >= 840.dp && size.height >= (480 * scale).dp

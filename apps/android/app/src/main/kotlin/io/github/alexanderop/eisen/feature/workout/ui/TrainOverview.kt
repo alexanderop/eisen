@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.PlannedVisit
-import io.github.alexanderop.eisen.app.elm.Tab
 import io.github.alexanderop.eisen.app.elm.TrainDay
 import io.github.alexanderop.eisen.app.elm.TrainPage
 import io.github.alexanderop.eisen.app.elm.describeWeek
@@ -75,7 +74,7 @@ import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.core.ui.ReorderableColumnItem
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.core.ui.ScreenInset
-import io.github.alexanderop.eisen.core.ui.ScreenTitle
+import io.github.alexanderop.eisen.core.ui.DetailHeader
 import io.github.alexanderop.eisen.core.ui.fmtLoad
 import io.github.alexanderop.eisen.core.ui.largeText
 import io.github.alexanderop.eisen.core.ui.longPressToReorder
@@ -91,17 +90,17 @@ import kotlinx.coroutines.launch
 private const val SHOWN_EXERCISES = 3
 
 /**
- * The landing page of Train answers "what do I train now?": the week, then one workout with its loads and its Start,
+ * The strength page shows the routine preview: the week, then one workout with its loads and its Start,
  * then the other routines. Choosing one of those only changes what this page shows; the rotation moves once it is trained.
  */
 @Composable
-internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) -> Unit, dispatch: (Msg) -> Unit) {
+internal fun StrengthOverview(model: Model, chosenId: String?, choose: (String?) -> Unit, dispatch: (Msg) -> Unit) {
     val routines = model.state.routines
     val next = nextRoutine(model)
     val active = model.state.active
     val free = active == null && !workoutRunning(model) && model.state.liveTraining == null
     val first = firstTraining(model)
-    val visit = todayView(model).visit?.takeIf { free && it.pending() }
+    val visit = todayView(model).visit?.takeIf { free && it.pending() && it.option?.target?.strength == true }
     // Today's planned routine is started from its visit, so choosing it again goes back to that.
     val usual = visit?.option?.target?.key ?: next.id
     val chosen = routines.find { it.id == chosenId && (it.id != usual || !free) }
@@ -123,18 +122,16 @@ internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) ->
             .padding(start = ScreenInset, end = ScreenInset, top = ScreenInset, bottom = ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-            ScreenTitle(stringResource(R.string.shared_train))
-            FlowRow {
-                if (free) TextButton(onClick = { dispatch(Msg.Activities.Plan) }) {
-                    LeadingIcon(Icons.Activity)
-                    Text(stringResource(R.string.ui_training_session))
-                }
-                TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { LeadingIcon(Icons.Timer); Text(stringResource(R.string.shared_timer)) }
-                TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.EXERCISES)) }) { Text(stringResource(R.string.shared_exercises)) }
-            }
-        }
+        DetailHeader(stringResource(R.string.shared_strength_training), { dispatch(Msg.Nav.ShowTrain()) })
+        if (free) FilledTonalButton(
+            onClick = { dispatch(Msg.Routines.PickFirst(true)) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight),
+        ) { Text(stringResource(R.string.shared_start_empty_workout)) }
         if (first) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { dispatch(Msg.Routines.Begin()) }) { LeadingIcon(Icons.Plus); Text(stringResource(R.string.ui_new_routine)) }
+                TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.PLAN)) }) { Text(stringResource(R.string.shared_plan_week)) }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.ui_train_today_plan_later), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.ui_try_a_sample_or_pick_exercises_as_you_go), color = EisenColors.MutedForeground)
@@ -171,22 +168,9 @@ internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) ->
             VisitCard(model, visit, dispatch)
         }
 
-        val begin: @Composable () -> Unit = {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (free) FilledTonalButton(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.shared_start_empty_workout))
-                }
-                if (first) {
-                    FilledTonalButton(onClick = { dispatch(Msg.Routines.Begin()) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_new_routine)) }
-                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.PLAN)) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_plan_week)) }
-                }
-            }
-        }
-        if (first) begin()
-
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (!free) stringResource(R.string.ui_your_routines) else if (others.isEmpty()) stringResource(R.string.ui_add_another_routine) else stringResource(R.string.ui_or_train_something_else),
+                if (others.isEmpty()) stringResource(R.string.ui_add_another_routine) else stringResource(R.string.ui_your_routines),
                 Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
             )
             if (!first) TextButton(onClick = { dispatch(Msg.Routines.Begin()) }) { LeadingIcon(Icons.Plus); Text(stringResource(R.string.ui_new_routine)) }
@@ -208,7 +192,7 @@ internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) ->
                 }
             }
         }
-        if (!first) begin()
+        TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.EXERCISES)) }) { Text(stringResource(R.string.shared_exercises)) }
     }
 }
 
@@ -234,7 +218,7 @@ private fun RoutineRow(model: Model, routine: Routine, seen: Set<String>, movabl
 
 /** What today's plan asks for. A lift starts here; an activity opens its session, a cardio visit left open its choice. */
 @Composable
-private fun VisitCard(model: Model, visit: PlannedVisit, dispatch: (Msg) -> Unit) {
+internal fun VisitCard(model: Model, visit: PlannedVisit, dispatch: (Msg) -> Unit) {
     val option = visit.option ?: return
     val start = { dispatch(Msg.Planning.Start(visit.occurrence)) }
     val lift = option.target.lifting(model)?.let(model.state::upcoming)
@@ -249,7 +233,7 @@ private fun VisitCard(model: Model, visit: PlannedVisit, dispatch: (Msg) -> Unit
     val open = option.target.cardio?.let { it.chosen == null } == true
     HeroCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Eyebrow(stringResource(R.string.ui_planned_today), color = EisenColors.Primary)
+            Eyebrow(stringResource(R.string.shared_planned_today), color = EisenColors.Primary)
             Text(option.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             Text(option.detail, color = EisenColors.MutedForeground)
             Button(
@@ -311,7 +295,7 @@ private fun Week(model: Model, plan: () -> Unit) {
     Column {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
             Text("${goal.done} of ${counted(goal.target, "workout")} this week", style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = plan) { Text(stringResource(R.string.ui_plan_week)) }
+            TextButton(onClick = plan) { Text(stringResource(R.string.shared_plan_week)) }
         }
         Row(
             Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Plan week", onClick = plan)

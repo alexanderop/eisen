@@ -493,7 +493,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
             }
             if (rows.isEmpty()) {
                 TextButton(onClick = {
-                    dispatch(Msg.Nav.ShowTrain())
+                    dispatch(Msg.Nav.ShowTrain(TrainPage.STRENGTH))
                     dispatch(Msg.Nav.OpenRoutine(next.id))
                 }) { LeadingIcon(Icons.AddExercise); Text(stringResource(R.string.shared_add_exercise)) }
                 Text(

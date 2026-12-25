@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.*
-import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.*
 
@@ -68,29 +67,36 @@ internal fun StepPicker(
         return
     }
     val custom = query.trim().takeIf { validActivityName(it) && left >= 60 && category in listOf("All", "Cardio", "Recovery") }
-    val results = remember(choices, category, query) {
+    val sports = (cardioSports + "Boxing").associateWith { sportLabel(it) }
+    val categories = mapOf(
+        "All" to stringResource(R.string.shared_all), "Recent" to stringResource(R.string.shared_recent),
+        "Saved" to stringResource(R.string.shared_saved), "Strength" to stringResource(R.string.shared_strength),
+        "Cardio" to stringResource(R.string.shared_hub_cardio), "WODs" to stringResource(R.string.shared_hub_wods),
+        "Timers" to stringResource(R.string.ui_step_timers), "Recovery" to stringResource(R.string.shared_recovery),
+    )
+    val results = remember(choices, category, query, sports) {
         choices.withIndex().filter { (_, item) ->
             (category == "All" || category == item.category) &&
-                (item.title.contains(query.trim(), true) || item.steps.any { block ->
+                (item.title.contains(query.trim(), true) || sports[item.title]?.contains(query.trim(), true) == true || item.steps.any { block ->
                     block.sport.contains(query.trim(), true) || block.guide?.lines?.any { it.contains(query.trim(), true) } == true
                 })
         }
     }
-    WorkoutSheet(if (state.liveTraining == null) "Add steps" else "Add next", close) {
+    WorkoutSheet(stringResource(if (state.liveTraining == null) R.string.ui_add_steps else R.string.ui_add_next), close) {
         OutlinedTextField(query, { query = it.take(80) }, Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.ui_search_workouts_and_activities)) }, singleLine = true)
-        val categories = listOf("All", "Recent", "Saved", "Strength", "Cardio", "WODs", "Timers", "Recovery")
-        ChipRow(contentPadding = PaddingValues(0.dp), selected = categories.indexOf(category)) {
+        val keys = categories.keys.toList()
+        ChipRow(contentPadding = PaddingValues(0.dp), selected = keys.indexOf(category)) {
             items(categories.size) { i ->
-                val label = categories[i]
-                FilterChip(category == label, onClick = { category = label }, label = { Text(label) })
+                val label = keys[i]
+                FilterChip(category == label, onClick = { category = label }, label = { Text(categories.getValue(label)) })
             }
         }
         if (steps.isNotEmpty()) {
-            Text(stringResource(R.string.ui_selected_steps, steps.joinToString(" → ", limit = 5) { it.sport }), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_selected_steps, steps.joinToString(" → ", limit = 5) { sports[it.sport] ?: it.sport }), style = MaterialTheme.typography.bodyMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { add(steps) }, enabled = left >= 0 && validBlocks(steps), modifier = Modifier.weight(1f)) {
-                    Text("Add ${counted(steps.size, "step")}")
+                    Text(if (steps.size == 1) stringResource(R.string.ui_step_one) else stringResource(R.string.ui_step_many, steps.size))
                 }
                 ActionIcon(Icons.Undo, stringResource(R.string.ui_undo_last_selection), onClick = { selected = selected.dropLast(1) })
             }
@@ -118,8 +124,8 @@ internal fun StepPicker(
                         .padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         StepBadge(block)
                         Column(Modifier.weight(1f)) {
-                            Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(if (fits) "${item.category} · $details" else "Not enough time left", color = EisenColors.MutedForeground,
+                            Text(if (item.category == "Cardio" || item.category == "Timers") sports[item.title] ?: item.title else item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(if (fits) "${categories.getValue(item.category)} · $details" else stringResource(R.string.ui_time_left), color = EisenColors.MutedForeground,
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         if (picked > 0) Text("×$picked", color = EisenColors.Rest)

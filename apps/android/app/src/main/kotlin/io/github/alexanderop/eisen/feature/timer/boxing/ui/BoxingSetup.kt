@@ -238,7 +238,7 @@ internal fun BoxingModeCard(config: TimerConfig, known: KnownCombos, onClick: ()
             Box(Modifier.size(width = 28.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(EisenColors.Primary))
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(TimerMode.BOXING.title, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.shared_hub_boxing), Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Text(timerSummary(config), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = EisenColors.Primary, maxLines = 1)
             }
             Spacer(Modifier.height(4.dp))
@@ -338,7 +338,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
     )
 
     Column(Modifier.fillMaxSize()) {
-        SetupHeader(TimerMode.BOXING, dispatch)
+        SetupHeader(TimerMode.BOXING, dispatch, setup.fromTrain)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val row = if (maxHeight < 420.dp) 44.dp else 52.dp
             Column(
@@ -930,7 +930,7 @@ private fun PickSheet(round: BoxingRound, choice: PickChoice, style: BoxingStyle
                         color = EisenColors.MutedForeground,
                     )
                 }
-                TextButton(onClick = { pick(Msg.Timer.PickAll) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_all), fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { pick(Msg.Timer.PickAll) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.shared_all), fontWeight = FontWeight.Bold) }
                 TextButton(onClick = { pick(Msg.Timer.PickNone) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_none), fontWeight = FontWeight.Bold) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 8.dp)) {

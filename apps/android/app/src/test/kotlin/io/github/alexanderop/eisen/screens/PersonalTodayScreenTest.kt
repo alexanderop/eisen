@@ -43,7 +43,7 @@ class PersonalTodayScreenTest {
         tap("Save 80 kg")
         has("Weighed in today")
         tap("Quick actions")
-        tap("Plan a session")
+        tap("Combine")
         tap("Cardio + boxing · 60 min")
         tap("Save as routine")
         type("Evening cardio")
@@ -82,7 +82,7 @@ class PersonalTodayScreenTest {
 
     @Test fun pausedBoxingCanAddRopeFromTodayWithoutLosingASecond() = with(app.screen) {
         tap("Quick actions")
-        tap("Plan a session")
+        tap("Combine")
         tap("Cardio + boxing · 60 min")
         tap("Start session")
         later(2)

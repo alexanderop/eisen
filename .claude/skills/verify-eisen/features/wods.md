@@ -1,6 +1,6 @@
 # WODs
 
-CrossFit-style workouts under Train → Timer: 21 built-in benchmarks (Fran, Cindy, Murph, Venus, ...)
+CrossFit-style workouts under Train → WODs: 21 built-in benchmarks (Fran, Cindy, Murph, Venus, ...)
 and the lifter's own. A WOD runs on a timer; a For Time WOD is ticked off item by item, and a later
 run can be measured against an earlier finish. Repeated bodyweight circuits such as Venus default to Last.
 
@@ -24,7 +24,7 @@ comparison. See WodsScreenTest and SessionBuilderScreenTest for the automated ro
 
 ## How to get to it (user POV)
 
-- Train → Timer, page `WODs` (the page the screen opens on with fresh data).
+- Train → WODs.
 - A card opens the detail; the play button described `Start <name>` starts at once.
 - `New WOD` opens the builder (not mapped yet).
 
@@ -44,7 +44,7 @@ eisenctl launch --state lifter
 `Thruster 43kg · Pull-ups`, `Best 7:42`.
 
 ```sh
-eisenctl tab Train && eisenctl tap Timer && eisenctl wait "Benchmarks"
+eisenctl tab Train && eisenctl tap WODs && eisenctl wait "Benchmarks"
 eisenctl has "My WODs" "Best 7 rounds" "Best 7:42" && eisenctl shot 01-wods
 eisenctl tap "Garage burner" && eisenctl wait "Start" && eisenctl has "10 × Kettlebell Swing 16kg" "BEST" && eisenctl shot 02-own-wod
 eisenctl tap "Back to the WODs" && eisenctl wait "Benchmarks"

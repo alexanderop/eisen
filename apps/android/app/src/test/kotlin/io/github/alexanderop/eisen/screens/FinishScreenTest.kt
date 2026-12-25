@@ -94,7 +94,7 @@ class FinishScreenTest {
     @Test @Fixture("short-timers")
     fun aCompletedTabataShowsWhatWasActuallyDone() = with(app.screen) {
         tap("Quick actions")
-        tap("Plan a session")
+        tap("Combine")
         tap("Boxing")
         tap("Timer for Boxing")
         tap("Quick Tabata")

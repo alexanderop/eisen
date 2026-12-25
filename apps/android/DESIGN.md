@@ -8,8 +8,10 @@ Four destinations surround Quick actions while browsing. Train contains Timer. A
 | Destination | What belongs here |
 | --- | --- |
 | Today | Start or resume the next workout, preview exercises, see the week, log food and weight. The gear opens Settings. |
-| Train | See the week and start the planned or next workout. Choose, create, edit and reorder routines. Plan week and Exercises open pages of their own, and Back returns. |
-| Train → Timer | Pick a WOD, configure a timer or boxing session, start a saved preset. |
+| Train | Open the current session or start the planned or next workout. Six fixed choices lead to training. Plan week stays in the heading, Exercises below the recent list. |
+| Train → Strength training | Start empty, check the week, preview loads, choose, create, edit and reorder routines. |
+| Train → WODs, Timer or Boxing | Open the WOD library, timer formats and presets, or the boxing coach directly. |
+| Train → Cardio or Combine | Pick an editable cardio block or assemble a session. |
 | Food | Read a day, log food, manage meals, daily foods and goals. |
 | Progress | Overview shows the Monday–Sunday goal, planned and completed sessions, highlights and the next lift. Strength and Activities share the week picker. Strength also keeps long-term charts and goals. Body shows weigh-ins, trends and nutrition. History filters the editable training log by sport and opens the period summary. Medals and Share recap are in the header. |
 
@@ -226,9 +228,15 @@ Preview shows the dashboard without activating its controls. Save as template im
 
 Unpinning from Progress or a card's detail saves at once. In the editor, removals take effect on Save layout. A removal follows [Delete a record](#delete-a-record). Undo restores every copy in its original row and position. Any later change to Today ends the offer.
 
+## Training overview
+
+[TrainingHub](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/TrainingHub.kt) keeps the six choices in the same order. Use two columns when space permits and one for large text or a narrow window. Use the selected accent for the main action. A first visit offers sample strength and WOD sessions below the choices. Once a session is active, reopening it takes precedence. Opening a paused session from Train leaves it paused.
+
+Tap the name for a preview and the separate Play action for an immediate start. Recently trained combines up to four distinct choices across the training logs. Existing routines and WODs resolve to the current definition. Deleted WODs drop out. Free workouts and missing routines can become new routine drafts. For a timer, use the recorded settings without overwriting current defaults. For a combined session, clear measurements before repeating. The named entry points open their own destination regardless of the previous timer page.
+
 ## First workout
 
-On a clean Today, Build my own workout opens a draft, Start empty workout starts on the first pick and Try a sample workout previews the unmodified samples before starting. On a populated dashboard the Start training card follows the workout and existing pins until the first strength workout. A saved grid decides its own order and visibility. Train and Quick actions keep Start empty workout available even on a blank dashboard. Choosing the first exercise starts the clock. Free workouts keep the next scheduled routine unchanged.
+On a clean Today, Build my own workout opens a draft, Start empty workout starts on the first pick and Try a sample workout previews the unmodified samples before starting. On a populated dashboard the Start training card follows the workout and existing pins until the first strength workout. A saved grid decides its own order and visibility. Train → Strength training and Quick actions keep Start empty workout available even on a blank dashboard. Choosing the first exercise starts the clock. Free workouts keep the next scheduled routine unchanged.
 
 New routines stay in a draft through activity recreation. Save routine adds to the rotation without logging a session. The [saved routine](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/RoutineSaved.kt) shows the exercises and offers Start workout, Make this my next workout and Schedule for another day. Choosing next changes the rotation immediately. Scheduling uses the shared calendar and time controls and commits a one-off visit only on Add to plan. Cancel preserves the routine. Save and start begins that routine immediately. Existing routines keep their inline editing. Save as routine from the recap or History copies logged set counts and the first completed count per exercise within routine limits. Exercise weights still belong to the lifter’s progression.
 
@@ -468,7 +476,7 @@ its work or rest context.
 
 ### Combine training steps
 
-Train → Training session and Quick actions → Plan a session open the same draft. Keep Timer and
+Train → Combine and Quick actions → Combine open the same draft. Quick actions also keeps Timer and
 Start empty workout available directly. Use [Add step](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/StepPicker.kt)
 to search across categories. Multiple picks are ordered, Undo removes the last choice and Cancel
 leaves the session alone. In live training, Add activity → Add step queues the selection immediately
@@ -489,7 +497,7 @@ lifter to switch equipment. See [SessionBuilderScreenTest](app/src/test/kotlin/i
 
 ### Follow a benchmark by exercise
 
-Train → Timer → Venus and a Venus step in Training session share the
+Train → WODs → Venus and a Venus step in Combine share the
 [exercise screen](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/BenchmarkScreen.kt).
 Show the current exercise, next movement and elapsed time. One tap completes a movement. The last
 movement advances the round automatically. Keep the primary action and Undo reachable while the

@@ -55,6 +55,9 @@ class LocalizedLayoutScreenTest {
 
     @Test fun editorGivesLabelsAndButtonsTheirOwnSpace() = with(app.screen) {
         tab("Training")
+        readable("Krafttraining")
+        readable("Kombinieren")
+        tap("Krafttraining")
         tap("Routine bearbeiten")
         tap("Hack Squat")
         readable("Wiederholungen")

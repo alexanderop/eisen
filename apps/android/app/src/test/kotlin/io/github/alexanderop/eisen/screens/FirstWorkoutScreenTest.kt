@@ -15,6 +15,7 @@ class FirstWorkoutScreenTest {
     @Fixture("food")
     @Test fun leavingAnEmptyEditorKeepsTheRotation() = with(app.screen) {
         tab("Train")
+        tap("Strength training")
         tap("New routine")
         tap("Back")
         app.restart()
@@ -87,6 +88,7 @@ class FirstWorkoutScreenTest {
         tap("Use layout")
         tap("Save layout")
         tab("Train")
+        tap("Strength training")
         tap("Start empty workout")
         tap("Search exercises")
         type("bench")

@@ -78,7 +78,7 @@ internal fun activities(msg: Msg.Activities, model: Model, env: Env): Next {
             val previous = state.activitySessions.find { it.id == msg.id } ?: return model.only()
             val routine = previous.routine
             if (draft != null) return model.only()
-            model.copy(activityDraft = ActivityDraft(routine.forRepeat().blocks, routine.name, routineSource = previous.routineSource)).only()
+            model.copy(activityDraft = ActivityDraft(routine.forRepeat().blocks, routine.name, routineSource = previous.routineSource, planning = msg.planning)).only()
         }
         is Msg.Activities.Use -> {
             val routine = state.activityRoutines.find { it.name == msg.name } ?: return model.only()

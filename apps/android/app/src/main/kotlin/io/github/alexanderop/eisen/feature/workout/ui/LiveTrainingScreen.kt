@@ -116,7 +116,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
             TextButton(onClick = { queue = QueueSheet.PLAN }) {
                 Icon(Icons.History, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.ui_session_plan))
+                Text(stringResource(R.string.shared_session_plan))
             }
             Spacer(Modifier.weight(1f))
             if (!over && live.mode != TrainingMode.STRENGTH) SessionVoice(model, dispatch)
@@ -145,7 +145,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
                         }
                     }
                 } else {
-                    Text(live.current.sport, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(sportLabel(live.current.sport), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     phase?.detail?.let { Text(it, color = EisenColors.MutedForeground, textAlign = TextAlign.Center) }
                     val label = if (paused) "Paused" else phase?.label ?: live.mode.label
                     val remaining = phase?.progress?.let { 1f - it } ?: (1f - elapsed.toFloat() / live.limit)
@@ -234,7 +234,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
             text = {
                 Column {
                     if (plan != null && !over) {
-                        TextButton(onClick = { discard = false; queue = QueueSheet.PLAN }) { Text(stringResource(R.string.ui_session_plan)) }
+                        TextButton(onClick = { discard = false; queue = QueueSheet.PLAN }) { Text(stringResource(R.string.shared_session_plan)) }
                         if (room >= 60) TextButton(onClick = { discard = false; queue = QueueSheet.ADD }) { Text(stringResource(R.string.shared_add_activity)) }
                         SessionVoice(model, dispatch)
                         if (next != null) TextButton(onClick = { discard = false; dispatch(if (recorded) Msg.Live.Next else Msg.Live.Skip) }) {

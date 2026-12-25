@@ -72,7 +72,8 @@ eisenctl tap "Add exercise" && eisenctl tap "Search exercises" && eisenctl type 
 for i in 1 2 3 4; do eisenctl has "1:00" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "1:00" 1 && eisenctl wait "GET READY" && eisenctl visible "Plank" "Set 1 of 3" "Tap to start now" "Cancel" && eisenctl small && eisenctl shot 14-hold-timer
 eisenctl tap "Cancel" && eisenctl tap "More options" && eisenctl tap "Discard workout" && eisenctl wait "Discard this workout\?" && eisenctl tap "Discard workout" && eisenctl wait "Settings"
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tab Train && for i in 1 2 3 4; do eisenctl has Timer 2>/dev/null && break; eisenctl scroll down; done
+eisenctl tap Timer && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start Quick Tabata" && eisenctl wait "WORK" 15 && eisenctl visible "End" "WORK" "[0-9]:[0-9]{2}" "Pause" && eisenctl small && eisenctl shot 15-timer-run
 eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisenctl wait "Back to the timers" && eisenctl tap "Back to the timers"
 for i in 1 2 3 4; do eisenctl has "Start Quick boxing" 2> /dev/null && break; eisenctl scroll down; done
@@ -86,7 +87,8 @@ eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eis
 for i in 1 2 3; do eisenctl visible "Weights" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Weights" && eisenctl wait "Bar weight" && eisenctl visible "Back" "Weights" "Unit" "Bar weight" && eisenctl small && eisenctl shot 19b-weights
 eisenctl back && eisenctl wait "Settings" && eisenctl back && eisenctl wait "Today"
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tab Train && for i in 1 2 3 4; do eisenctl has Timer 2>/dev/null && break; eisenctl scroll down; done
+eisenctl tap Timer && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start Quick Tabata" && eisenctl wait "Completed" 45 && eisenctl visible "Quick Tabata" "Completed" "What was it\?" "Boxing" "Running" "Again" "Done" "Don't count this run" && eisenctl small && eisenctl shot 20-timer-result
 sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl visible "What was it\?" "Boxing" "Running" "Done" "Close" && eisenctl small && eisenctl shot 20b-history-sheet
 eisenctl back && eisenctl wait "History"
@@ -124,7 +126,8 @@ eisenctl tap "Add exercise" && eisenctl tap "Search exercises" && eisenctl type 
 for i in 1 2 3 4; do eisenctl has "1:00" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "1:00" 1 && eisenctl wait "GET READY" && eisenctl visible "Plank" "Set 1 of 3" "Tap to start now" "Cancel" && eisenctl small && eisenctl shot 24-hold-timer
 eisenctl tap "Cancel" && eisenctl tap "More options" && eisenctl tap "Discard workout" && eisenctl wait "Discard this workout\?" && eisenctl tap "Discard workout" && eisenctl wait "Settings"
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tab Train && for i in 1 2 3 4; do eisenctl has Timer 2>/dev/null && break; eisenctl scroll down; done
+eisenctl tap Timer && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start Quick Tabata" && eisenctl wait "WORK" 15 && eisenctl visible "End" "WORK" "[0-9]:[0-9]{2}" "Pause" && eisenctl small && eisenctl shot 25-timer-run
 eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisenctl wait "Back to the timers" && eisenctl tap "Back to the timers"
 for i in 1 2 3 4; do eisenctl has "Start Quick boxing" 2> /dev/null && break; eisenctl scroll down; done
@@ -138,7 +141,8 @@ eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eis
 for i in 1 2 3; do eisenctl visible "Weights" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Weights" && eisenctl wait "Bar weight" && eisenctl visible "Back" "Weights" "Unit" "Bar weight" && eisenctl small && eisenctl shot 29b-weights
 eisenctl back && eisenctl wait "Settings" && eisenctl back && eisenctl wait "Today"
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tab Train && for i in 1 2 3 4; do eisenctl has Timer 2>/dev/null && break; eisenctl scroll down; done
+eisenctl tap Timer && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start Quick Tabata" && eisenctl wait "Completed" 45 && eisenctl visible "Quick Tabata" "Completed" "What was it\?" "Boxing" "Running" "Again" "Done" "Don't count this run" && eisenctl small && eisenctl shot 30-timer-result
 sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl visible "What was it\?" "Boxing" "Running" "Done" "Close" && eisenctl small && eisenctl shot 30b-history-sheet
 eisenctl back && eisenctl wait "History"
@@ -176,7 +180,8 @@ eisenctl tap "Add exercise" && eisenctl tap "Search exercises" && eisenctl type 
 for i in 1 2 3 4; do eisenctl has "1:00" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "1:00" 1 && eisenctl wait "GET READY" && eisenctl visible "Plank" "Set 1 of 3" "Tap to start now" "Cancel" && eisenctl small && eisenctl shot 34-hold-timer
 eisenctl tap "Cancel" && eisenctl tap "More options" && eisenctl tap "Discard workout" && eisenctl wait "Discard this workout\?" && eisenctl tap "Discard workout" && eisenctl wait "Settings"
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tab Train && for i in 1 2 3 4; do eisenctl has Timer 2>/dev/null && break; eisenctl scroll down; done
+eisenctl tap Timer && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start Quick Tabata" && eisenctl wait "WORK" 15 && eisenctl visible "End" "WORK" "[0-9]:[0-9]{2}" "Pause" && eisenctl small && eisenctl shot 35-timer-run
 eisenctl tap "End" && eisenctl wait "Discard" && eisenctl tap "Discard" && eisenctl wait "Back to the timers" && eisenctl tap "Back to the timers"
 for i in 1 2 3 4; do eisenctl has "Start Quick boxing" 2> /dev/null && break; eisenctl scroll down; done
@@ -190,7 +195,8 @@ eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eis
 for i in 1 2 3; do eisenctl visible "Weights" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Weights" && eisenctl wait "Bar weight" && eisenctl visible "Back" "Weights" "Unit" "Bar weight" && eisenctl small && eisenctl shot 39b-weights
 eisenctl back && eisenctl wait "Settings" && eisenctl back && eisenctl wait "Today"
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl tab Train && for i in 1 2 3 4; do eisenctl has Timer 2>/dev/null && break; eisenctl scroll down; done
+eisenctl tap Timer && for i in 1 2 3 4; do eisenctl has "Start Quick Tabata" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Start Quick Tabata" && eisenctl wait "Completed" 45 && eisenctl visible "Quick Tabata" "Completed" "What was it\?" "Boxing" "Running" "Again" "Done" "Don't count this run" && eisenctl small && eisenctl shot 40-timer-result
 sleep 1 && eisenctl tap "Done" && eisenctl tab Progress && eisenctl tap "History" && eisenctl wait "History" && eisenctl tap "Quick Tabata" && eisenctl wait "What was it\?" && eisenctl visible "What was it\?" "Boxing" "Running" "Done" "Close" && eisenctl small && eisenctl shot 40b-history-sheet
 eisenctl back && eisenctl wait "History"

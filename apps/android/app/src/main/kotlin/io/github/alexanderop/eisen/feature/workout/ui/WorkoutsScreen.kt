@@ -169,7 +169,12 @@ fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit, planner: @Composable (
                 )
             }
             saved != null -> RoutineSaved(model, saved, dispatch) { savedId = null }
-            else -> TrainOverview(model, chosenId, { chosenId = it }, dispatch)
+            page == TrainPage.STRENGTH -> StrengthOverview(model, chosenId, { chosenId = it }, dispatch)
+            page == TrainPage.CARDIO -> CardioOverview(model, dispatch)
+            else -> TrainingHub(model, dispatch) { id ->
+                chosenId = id
+                dispatch(Msg.Nav.ShowTrain(TrainPage.STRENGTH))
+            }
         }
     }
 }

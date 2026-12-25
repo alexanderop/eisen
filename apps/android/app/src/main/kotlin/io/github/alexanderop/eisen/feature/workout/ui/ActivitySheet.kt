@@ -141,7 +141,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             } else if (index != null && block != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(sportIcon(block.sport), contentDescription = null, Modifier.size(28.dp), tint = EisenColors.Primary)
-                    Text(block.sport, style = MaterialTheme.typography.headlineSmall)
+                    Text(sportLabel(block.sport), style = MaterialTheme.typography.headlineSmall)
                 }
                 if (block.tabata != null && !reviewing) {
                     Text(stringResource(R.string.ui_changing_the_minutes_replaces_tabata_with_a_countdown))
@@ -190,13 +190,13 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                         val repeat = last.routine.forRepeat().blocks
                         if (validBlocks(repeat)) OutlinedButton(onClick = { dispatch(Msg.Activities.Insert(0, repeat)) },
                             modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.ui_repeat_sports, repeat.joinToString(" → ", limit = 4) { it.sport }))
+                            Text(stringResource(R.string.ui_repeat_sports, repeat.map { sportLabel(it.sport) }.joinToString(" → ", limit = 4)))
                         }
                     }
                     FilledTonalButton(onClick = { dispatch(Msg.Activities.CardioBoxing) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.ui_cardio_boxing_60_min))
                     }
-                    Text("30 min on the cross trainer, then 3 rounds of boxing with Tabata.", color = EisenColors.MutedForeground)
+                    Text(stringResource(R.string.ui_mix_example), color = EisenColors.MutedForeground)
                 }
                 if (blocks.isEmpty() && model.state.activityRoutines.isNotEmpty()) {
                     Text(stringResource(R.string.ui_saved_routines), color = EisenColors.MutedForeground)
@@ -225,7 +225,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             } else {
                 if (draft.planning) SessionArt(blocks.map { if (it.mode == TrainingMode.STRENGTH) "Strength" else it.sport },
                     Modifier.fillMaxWidth().height(104.dp))
-                Text(draft.title ?: if (reviewing) "Review training" else if (draft.planning) "Session plan" else "Log training", style = MaterialTheme.typography.headlineSmall)
+                Text(draft.title ?: stringResource(when { reviewing -> R.string.ui_plan_review; draft.planning -> R.string.shared_session_plan; else -> R.string.ui_plan_log }), style = MaterialTheme.typography.headlineSmall)
                 val flexible = blocks.filter { it.guide?.open == true || it.guide?.format == "For Time" }
                 if (!reviewing && flexible.isNotEmpty()) {
                     val fixed = total - flexible.sumOf { it.durationSeconds }
@@ -243,7 +243,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 if (canMove) ReorderActivities(reordering) { reordering = !reordering }
                 blocks.forEachIndexed { i, part ->
                     if (canMove && reordering) {
-                        ReorderRow("${part.sport} · ${part.planLabel()}", i, blocks.size) { from, to ->
+                        ReorderRow("${sportLabel(part.sport)} · ${part.planLabel()}", i, blocks.size) { from, to ->
                             dispatch(Msg.Activities.Move(from, to))
                         }
                     } else PlanRow(part, reviewing, details = { if (part.guide != null && !reviewing) editing = i else details = i }, duration = { editing = i },
@@ -321,7 +321,7 @@ internal fun ActivityPicker(choices: ActivityChoices, remaining: Int, live: Bool
     if (!live) Text(stringResource(R.string.ui_choose_a_sport_then_tap_its_minutes_to_adjust), color = EisenColors.MutedForeground)
     else Text(stringResource(R.string.ui_more_activities), style = MaterialTheme.typography.titleMedium)
     if (choices.recent.isNotEmpty()) {
-        Text(stringResource(R.string.ui_recent), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.shared_recent), style = MaterialTheme.typography.titleMedium)
         SportChips(choices.recent, remaining, add)
         Text(stringResource(R.string.ui_more_sports), style = MaterialTheme.typography.titleMedium)
     }
@@ -347,7 +347,7 @@ private fun SportChips(choices: List<ActivityBlock>, remaining: Int, add: (Activ
             }) {
                 Icon(sportIcon(choice.sport), contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(choice.sport)
+                Text(sportLabel(choice.sport))
             }
         }
     }

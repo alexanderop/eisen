@@ -28,7 +28,7 @@ class WodsScreenTest {
 
     @Test fun `the list, an own WOD, the search and a detail`() {
         screen.tab("Train")
-        screen.tap("Timer")
+        screen.tap("WODs")
         screen.has("Benchmarks", "My WODs", "Best 7 rounds", "Best 7:42")
         screen.tap("Garage burner")
         screen.has("Start", "10 × Kettlebell Swing 16kg", "BEST")
@@ -44,7 +44,7 @@ class WodsScreenTest {
 
     @Test fun `Fran run against the best to a record, a first run of Grace, and a run ended without saving`() {
         screen.tab("Train")
-        screen.tap("Timer")
+        screen.tap("WODs")
         screen.tap("Fran")
         screen.tap("Start")
         screen.later(10)
@@ -95,7 +95,7 @@ class WodsScreenTest {
 
     @Test fun venusKeepsTheNextMovementVisibleAndReviewsEverySplit() = with(screen) {
         tab("Train")
-        tap("Timer")
+        tap("WODs")
         tap("Search WODs")
         type("Venu")
         await("Start Venus")
@@ -130,13 +130,13 @@ class WodsScreenTest {
 
     @Test fun `erase everything also removes a draft recovered after restart`() = with(screen) {
         tab("Train")
-        tap("Timer")
+        tap("WODs")
         tap("New WOD")
         val draft = app.files.resolve("wod-draft.json")
         waitUntil(5_000) { draft.isFile }
         app.restart()
         tab("Train")
-        tap("Timer")
+        tap("WODs")
         has("Continue")
         tab("Today")
         tap("Settings")
@@ -147,7 +147,7 @@ class WodsScreenTest {
         waitUntil(5_000) { !draft.exists() }
         app.restart()
         tab("Train")
-        tap("Timer")
+        tap("WODs")
         has("New WOD")
         gone("Continue")
     }

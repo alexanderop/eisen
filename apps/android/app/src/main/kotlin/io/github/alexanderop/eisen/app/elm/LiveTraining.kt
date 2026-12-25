@@ -211,6 +211,7 @@ internal fun liveUpdate(msg: Msg.Live, model: Model, env: Env): Next {
     return when (msg) {
         is Msg.Live.Start -> model.only()
         Msg.Live.Minimise -> nav(Msg.Nav.SelectTab(Tab.HOME), model.copy(liveMinimised = true), env)
+        Msg.Live.Inspect -> model.copy(liveMinimised = false, now = now).only()
         Msg.Live.Return -> {
             val open = model.copy(liveMinimised = false, now = now)
             if (live.pausedAt != null) liveUpdate(Msg.Live.Resume, open, env) else open.only()

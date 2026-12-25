@@ -133,7 +133,7 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
 @Composable
 private fun EmptyWeek(dispatch: (Msg) -> Unit) {
     EmptyPanel(stringResource(R.string.ui_no_sessions_yet), stringResource(R.string.ui_finish_a_workout_run_a_timer_or_log_an_activity_to_see_your_resul)) {
-        TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.shared_view_routines)) }
+        TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.STRENGTH)) }) { Text(stringResource(R.string.shared_view_routines)) }
         TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text(stringResource(R.string.shared_open_timer)) }
     }
 }

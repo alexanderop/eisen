@@ -42,7 +42,7 @@ class SessionTimersScreenTest {
 
     @Test fun addDuringBoxingAndKeepTheRestClockThroughRestart() = with(app.screen) {
         tap("Quick actions")
-        tap("Plan a session")
+        tap("Combine")
         tap("Cardio + boxing · 60 min")
         has("60 min", "Tabata · 3 × 10:00")
         tap("Timer for Boxing")
@@ -77,7 +77,7 @@ class SessionTimersScreenTest {
 
     @Test fun savedTimerAndSpontaneousRopeAfterTheLastBell() = with(app.screen) {
         tap("Quick actions")
-        tap("Plan a session")
+        tap("Combine")
         tap("Boxing")
         tap("Timer for Boxing")
         tap("Quick Tabata")

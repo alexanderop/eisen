@@ -151,6 +151,8 @@ data class TimerSetup(
     val config: TimerConfig,
     val presetId: String? = null,
     val name: String = "",
+    val fromTrain: Boolean = false,
+    val repeatName: String? = null,
     /** Boxing: the open round sheet, null while none is open. See [RoundSheet]. */
     val sheet: RoundSheet? = null,
     /** Boxing: the Undo of the template applied last, null while none is offered. See [TemplateUndo]. */

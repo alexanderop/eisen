@@ -14,7 +14,7 @@ class SessionBuilderScreenTest {
 
     @Test fun buildAndRepeatWithoutCopyingTheScore() = with(app.screen) {
         tab("Train")
-        tap("Training session")
+        tap("Combine")
         tap("Add step")
         type("Venu")
         tap("Venus")
@@ -56,7 +56,7 @@ class SessionBuilderScreenTest {
         assertEquals(((requireNotNull(session.finishedAt) - requireNotNull(session.startedAt)) / 1000).toInt(), block.seconds)
         assertEquals(json("[]"), saved("timerSessions"))
         tap("Quick actions")
-        tap("Plan a session")
+        tap("Combine")
         tap("Repeat · Venus")
         tap("Start session")
         has("Round 1 of 4", "Last finish")
@@ -71,7 +71,7 @@ class SessionBuilderScreenTest {
 
     @Test fun queueNewCircuitDuringTraining() = with(app.screen) {
         tap("Quick actions")
-        tap("Plan a session")
+        tap("Combine")
         tap("Cross trainer")
         tap("Start session")
         later(5)
@@ -88,7 +88,7 @@ class SessionBuilderScreenTest {
 
     @Test fun anHourOfCardioAdvancesWithoutTapping() = with(app.screen) {
         tap("Quick actions")
-        tap("Plan a session")
+        tap("Combine")
         tap("Warm-up + intervals + cooldown")
         has("Intervals · 25 min", "Cooldown · 20 min")
         tap("Add intervals")
@@ -118,7 +118,7 @@ class SessionBuilderScreenTest {
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     fun chooseSeveralStepsAndRecoverARemovalOnANarrowScreen() = with(app.screen) {
         tap("Quick actions")
-        tap("Plan a session")
+        tap("Combine")
         tap("Add step")
         type("Venu")
         tap("Venus")

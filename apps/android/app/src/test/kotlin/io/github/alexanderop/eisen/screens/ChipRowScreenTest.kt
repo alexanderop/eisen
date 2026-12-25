@@ -27,6 +27,7 @@ class ChipRowScreenTest {
 
     @Test fun `the muscle group chosen in the exercise picker stays in view when the picker opens again`() = with(app.screen) {
         tab("Train")
+        tap("Strength training")
         tap("Workout C")
         tap("Edit routine")
         tap("Add exercise")

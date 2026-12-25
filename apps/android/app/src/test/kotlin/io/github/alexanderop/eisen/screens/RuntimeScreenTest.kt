@@ -118,7 +118,6 @@ class RuntimeScreenTest {
     @Test fun completedRunsLeaveNoClockBehind() = with(app.screen) {
         tab("Train")
         tap("Timer")
-        tap("Timers")
         tap("Start Quick Tabata")
         later(40)
         has("Completed")

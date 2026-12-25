@@ -143,8 +143,14 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
     return when (msg) {
         is Msg.Timer.Open -> {
             // Boxing comes back with the rounds the lifter took off the end, while the process lives.
-            val removed = if (msg.mode == TimerMode.BOXING) model.boxingRemoved else emptyList()
-            model.nav { it.copy(tab = Tab.TIMER) }.copy(timerSetup = TimerSetup(lastTimerConfig(model, msg.mode), removed = removed), now = env.now).only()
+            val previous = msg.previousId?.let { id ->
+                model.state.timerSessions.find { it.id == id && it.wodId == null && it.config.mode == msg.mode }
+                    ?: return model.only()
+            }
+            val removed = if (msg.mode == TimerMode.BOXING && previous == null) model.boxingRemoved else emptyList()
+            val config = previous?.let { timerConfig(it.config) } ?: lastTimerConfig(model, msg.mode)
+            val setup = TimerSetup(config, removed = removed, fromTrain = msg.fromTrain, repeatName = previous?.name)
+            model.nav { it.copy(tab = Tab.TIMER) }.copy(timerSetup = setup, now = env.now).only()
         }
         is Msg.Timer.OpenPreset -> {
             val preset = model.state.timerPresets.firstOrNull { it.id == msg.id } ?: return model.only()
@@ -169,7 +175,7 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
                 val config = timerConfig(msg.config)
                 if (config == setup.config) return model.only()
                 val edited = model.timerSetup { it.copy(config = config) }
-                if (setup.presetId != null) return edited.only()
+                if (setup.presetId != null || setup.repeatName != null) return edited.only()
                 return edited.withState { it.copy(timerConfigs = it.timerConfigs + (config.mode to config)) }.only()
             }
             // Fewer rounds keep the ones that fell off the end, so raising the number brings them back.
@@ -336,7 +342,11 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
             if (setup?.config?.boxing != deleted.after) return cleared.only()
             replan(cleared, setup, deleted.before)
         }
-        Msg.Timer.CloseSetup -> if (model.timerSetup == null) model.only() else model.copy(timerSetup = null, now = env.now).only()
+        Msg.Timer.CloseSetup -> {
+            val setup = model.timerSetup ?: return model.only()
+            val closed = model.copy(timerSetup = null, now = env.now)
+            if (setup.fromTrain) nav(Msg.Nav.ShowTrain(), closed, env) else closed.only()
+        }
         is Msg.Timer.SetCalls -> {
             // The segmented choice only offers these; anything else from a backup becomes the nearest one below.
             val minutes = MINUTE_CALLS.last { it <= maxOf(0, msg.calls.minutes) }
@@ -375,9 +385,9 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
         Msg.Timer.Start -> {
             val setup = model.timerSetup ?: return model.only()
             if (model.timer is TimerState.Running) return model.only()
-            val name = setup.presetId?.let { id -> model.state.timerPresets.firstOrNull { it.id == id }?.name } ?: setup.config.mode.title
+            val name = setup.presetId?.let { id -> model.state.timerPresets.firstOrNull { it.id == id }?.name } ?: setup.repeatName ?: setup.config.mode.title
             // A saved boxing timer has combinations of its own. The mode's plan keeps the lifter's others.
-            startTimer(model, setup.config, name, env, remember = setup.presetId == null || setup.config.mode != TimerMode.BOXING)
+            startTimer(model, setup.config, name, env, remember = setup.repeatName == null && (setup.presetId == null || setup.config.mode != TimerMode.BOXING))
         }
         Msg.Timer.Again -> {
             val finished = model.timer as? TimerState.Finished ?: return model.only()
@@ -665,7 +675,7 @@ internal fun sheetAfter(sheet: RoundSheet?, event: SheetEvent): RoundSheet? = wh
  * One of a saved timer stays with it until "Update preset": the mode's own plan has combinations of its own to lose.
  */
 private fun boxingEdited(model: Model, setup: TimerSetup): Model {
-    if (setup.presetId != null) return model.copy(timerSetup = setup)
+    if (setup.presetId != null || setup.repeatName != null) return model.copy(timerSetup = setup)
     return model.copy(timerSetup = setup, boxingRemoved = setup.removed)
         .withState { it.copy(timerConfigs = it.timerConfigs + (TimerMode.BOXING to setup.config)) }
 }

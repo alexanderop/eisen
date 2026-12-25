@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.progress.ui
 
+import io.github.alexanderop.eisen.app.elm.TrainPage
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.RemoveGoal
@@ -133,7 +134,7 @@ internal fun StrengthScreen(
         if (history.isEmpty() || (range == Range.ALL && entries.isEmpty())) {
             Column(Gutter) {
                 EmptyPanel(stringResource(R.string.ui_no_lifts_yet), stringResource(R.string.ui_log_sets_in_a_workout_to_see_how_each_exercise_changes_over_time)) {
-                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.shared_view_routines)) }
+                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.STRENGTH)) }) { Text(stringResource(R.string.shared_view_routines)) }
                 }
             }
             return@Column

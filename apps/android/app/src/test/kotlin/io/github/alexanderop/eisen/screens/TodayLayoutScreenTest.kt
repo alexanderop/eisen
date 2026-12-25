@@ -233,7 +233,7 @@ class TodayLayoutScreenTest {
         has("Add your first card", "Settings", "Week planner")
         gone("Start workout", "Good morning.", "Weigh in")
         tab("Train")
-        tap("Start workout")
+        tap("Start Workout A")
         back()
         tab("Today")
         has("Resume workout")

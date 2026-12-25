@@ -177,7 +177,7 @@ internal fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, 
         if (items.isEmpty()) item(key = "empty") {
             Spacer(Modifier.height(12.dp))
             EmptyPanel(stringResource(R.string.shared_nothing_logged_yet), stringResource(R.string.ui_workouts_timers_and_logged_activities_will_appear_here)) {
-                TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.shared_view_routines)) }
+                TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.STRENGTH)) }) { Text(stringResource(R.string.shared_view_routines)) }
                 TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text(stringResource(R.string.shared_open_timer)) }
             }
         }

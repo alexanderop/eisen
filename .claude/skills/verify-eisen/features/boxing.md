@@ -36,7 +36,7 @@ eisenctl launch --state short-timers
 `6 rounds · 23:00 total`, and a tile per round (`1` `Jab only` `Fast`, ...).
 
 ```sh
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && eisenctl tap "Boxing" && eisenctl wait "Start"
+eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Boxing" && eisenctl wait "Start"
 eisenctl has "6 rounds · 23:00 total" "Jab only" && eisenctl shot 01-boxing-setup
 ```
 
@@ -107,7 +107,7 @@ after a restart and switching back to the original round settings.
 
 ```sh
 eisenctl launch --state short-timers
-eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Timers" && eisenctl tap Boxing
+eisenctl tab Train && eisenctl tap Timer && eisenctl tap Boxing
 eisenctl wait "Combinations I know" && eisenctl shot 01-boxing && eisenctl tap "Combinations I know"
 eisenctl wait "Double jab" && eisenctl tap "Double jab" && eisenctl wait "Use selected \(1\)" && eisenctl shot 02-checked
 eisenctl tap "Use selected \(1\)" && eisenctl wait "Only 1 selected combination · All sessions" && eisenctl shot 03-filtered
