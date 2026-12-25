@@ -131,7 +131,7 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             Modifier.fillMaxWidth().padding(start = ScreenInset, end = 8.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ScreenTitle(stringResource(R.string.ui_progress), Modifier.weight(1f))
+            ScreenTitle(stringResource(R.string.shared_progress), Modifier.weight(1f))
             ActionIcon(
                 MedalIcon,
                 stringResource(R.string.ui_medals),
@@ -140,7 +140,7 @@ fun HistoryScreen(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             )
             ActionIcon(
                 ShareIcon,
-                stringResource(R.string.ui_share_recap),
+                stringResource(R.string.shared_share_recap),
                 onClick = {
                     if (weekly) period = RecapPeriod.WEEK
                     sharing = true
@@ -226,7 +226,7 @@ internal fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () -
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = { closeThen(onClose) })
+            ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = { closeThen(onClose) })
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp),
@@ -260,7 +260,7 @@ internal fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () -
                         if (log.equipment == Equipment.BODYWEIGHT) {
                             Column(Modifier.weight(1f)) {
                                 Text(log.name, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text(stringResource(R.string.ui_added_weight), fontSize = 13.sp, color = EisenColors.MutedForeground)
+                                Text(stringResource(R.string.shared_added_weight), fontSize = 13.sp, color = EisenColors.MutedForeground)
                             }
                             AddedWeightStepper(
                                 value = log.weight,
@@ -339,14 +339,14 @@ internal fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () -
                 }
             }
             Button(onClick = { closeThen(onSave) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.ui_save_changes), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.shared_save_changes), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             FilledTonalButton(
                 onClick = { closeThen(onClose) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
             ) {
-                Text(stringResource(R.string.ui_cancel), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.shared_cancel), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }

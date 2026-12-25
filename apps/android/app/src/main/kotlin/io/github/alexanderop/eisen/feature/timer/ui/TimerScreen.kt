@@ -164,8 +164,8 @@ fun TimerScreen(model: Model, dispatch: (Msg) -> Unit) {
         confirmButton = { TextButton(onClick = {
             confirming = false
             dispatch(Msg.Timer.CloseSetup)
-        }) { Text(stringResource(R.string.ui_discard_changes)) } },
-        dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.ui_keep_editing)) } },
+        }) { Text(stringResource(R.string.shared_discard_changes)) } },
+        dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.shared_keep_editing)) } },
     )
     when {
         setup != null && setup.config.mode == TimerMode.BOXING -> BoxingSetupScreen(model, setup, send)
@@ -185,7 +185,7 @@ fun TimerScreen(model: Model, dispatch: (Msg) -> Unit) {
 @Composable
 private fun TimerHeading(model: Model, dispatch: (Msg) -> Unit) {
     Column {
-        ScreenTitle(stringResource(R.string.ui_timer), Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
+        ScreenTitle(stringResource(R.string.shared_timer), Modifier.padding(start = ScreenInset, end = ScreenInset, top = ScreenInset))
         PageSwitch(model.nav.timerPage) { dispatch(Msg.Nav.ShowTimerPage(it)) }
     }
 }
@@ -333,7 +333,7 @@ internal fun SwipeToDelete(name: String, onDelete: () -> Unit, modifier: Modifie
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Trash, contentDescription = null, tint = OnDestructive)
-                    Text(stringResource(R.string.ui_delete), color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.shared_delete), color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         },
@@ -374,7 +374,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                     OutlinedTextField(
                         value = setup.name,
                         onValueChange = { dispatch(Msg.Timer.EditName(it)) },
-                        label = { Text(stringResource(R.string.ui_name)) },
+                        label = { Text(stringResource(R.string.shared_name)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth(),
@@ -386,7 +386,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                     when (mode) {
                         TimerMode.TABATA -> {
                             SecondsWheel(stringResource(R.string.ui_work), config.work, timerWheelSeconds(5, 600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
-                            SecondsWheel(stringResource(R.string.ui_rest), config.rest, timerWheelSeconds(5, 300, config.rest), row, Modifier.weight(1f), editing) { v -> edit { it.copy(rest = v) } }
+                            SecondsWheel(stringResource(R.string.shared_rest), config.rest, timerWheelSeconds(5, 300, config.rest), row, Modifier.weight(1f), editing) { v -> edit { it.copy(rest = v) } }
                             if (editing.value == null) RoundsWheel(config.rounds, row, Modifier.weight(1f)) { v -> edit { it.copy(rounds = v) } }
                         }
                         TimerMode.EMOM -> {
@@ -394,9 +394,9 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                             if (editing.value == null) RoundsWheel(config.rounds, row, Modifier.weight(1f)) { v -> edit { it.copy(rounds = v) } }
                         }
                         TimerMode.AMRAP ->
-                            SecondsWheel(stringResource(R.string.ui_time), config.work, timerWheelSeconds(30, 3600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
+                            SecondsWheel(stringResource(R.string.shared_time), config.work, timerWheelSeconds(30, 3600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
                         TimerMode.FOR_TIME ->
-                            SecondsWheel(stringResource(R.string.ui_time_cap), config.work, timerCapSeconds(config.work), row, Modifier.weight(1f), editing, off = stringResource(R.string.ui_off)) { v -> edit { it.copy(work = v) } }
+                            SecondsWheel(stringResource(R.string.shared_time_cap), config.work, timerCapSeconds(config.work), row, Modifier.weight(1f), editing, off = stringResource(R.string.shared_off)) { v -> edit { it.copy(work = v) } }
                         // Boxing has a setup of its own, see BoxingSetup.kt.
                         TimerMode.BOXING -> Unit
                     }
@@ -409,7 +409,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                     fontWeight = FontWeight.ExtraBold,
                     color = EisenColors.Foreground,
                 )
-                SetupRow(VoiceIcon, stringResource(R.string.ui_voice), callsSummary(calls)) { voiceOpen = true }
+                SetupRow(VoiceIcon, stringResource(R.string.shared_voice), callsSummary(calls)) { voiceOpen = true }
                 PresetRows(model, setup, dispatch)
             }
         }
@@ -418,7 +418,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(64.dp),
             shapes = pressShapes(16.dp),
         ) {
-            Text(stringResource(R.string.ui_start), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.shared_start), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 
@@ -521,7 +521,7 @@ private fun PresetName(initial: String, onSave: (String) -> Unit, onClose: () ->
         modifier = Modifier.fillMaxWidth().focusRequester(focus),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = onClose) { Text(stringResource(R.string.ui_cancel)) }
-        TextButton(enabled = text.text.isNotBlank(), onClick = { onSave(text.text) }) { Text(stringResource(R.string.ui_save)) }
+        TextButton(onClick = onClose) { Text(stringResource(R.string.shared_cancel)) }
+        TextButton(enabled = text.text.isNotBlank(), onClick = { onSave(text.text) }) { Text(stringResource(R.string.shared_save)) }
     }
 }

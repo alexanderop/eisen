@@ -287,12 +287,17 @@ fun Screen.doubleTap(handle: String, index: Int = 0, gap: Double = 0.15) {
  */
 fun Screen.slide(from: String, fromIndex: Int, to: String) {
     awaitSavedUi()
-    val start = onAllNodes(matcher(from))[fromIndex].fetchSemanticsNode().boundsInRoot.center
-    onRoot().performTouchInput { down(start) }
+    val source = onAllNodes(matcher(from))[fromIndex].fetchSemanticsNode()
+    val start = source.boundsInRoot.center
+    // A tooltip can own another root. Keep the whole gesture in the source's coordinate space,
+    // even if holding replaces the source with the rep picker.
+    val rootId = generateSequence(source) { it.parent }.last().id
+    val surface = onNode(isRoot() and SemanticsMatcher("owns the press") { it.id == rootId })
+    surface.performTouchInput { down(start) }
     mainClock.advanceTimeBy(1_000)
     later(1)
     val end = onAllNodes(matcher(to)).onFirst().fetchSemanticsNode().boundsInRoot.center
-    onRoot().performTouchInput {
+    surface.performTouchInput {
         for (step in 1..4) moveTo(start + (end - start) * (step / 4f))
         up()
     }

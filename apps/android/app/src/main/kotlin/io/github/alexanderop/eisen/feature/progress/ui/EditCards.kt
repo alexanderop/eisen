@@ -71,13 +71,13 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
     val (home, groups) = remember(cards, query, shelf, family) { cards.catalog(query, shelf, true, family) }
     Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         ActionIcon(Icons.Back, if (family == null) "Back to layout" else "Back to cards", onClick = ::goBack)
-        Text(family?.title ?: "Add a card", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+        Text(family?.title ?: stringResource(R.string.shared_add_a_card), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold)
     }
     OutlinedTextField(query, ::updateQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
         label = { Text(stringResource(R.string.ui_search_cards_and_exercises)) },
         leadingIcon = { Icon(Icons.Search, null) },
-        trailingIcon = if (query.isEmpty()) null else ({ ActionIcon(Icons.Close, stringResource(R.string.ui_clear_search), onClick = { updateQuery("") }) }))
+        trailingIcon = if (query.isEmpty()) null else ({ ActionIcon(Icons.Close, stringResource(R.string.shared_clear_search), onClick = { updateQuery("") }) }))
     if (family == null) {
         val shelves = CardShelf.entries
         ChipRow(selected = shelves.indexOf(shelf)) {
@@ -91,7 +91,7 @@ internal fun CardPicker(cards: ProgressCards, draft: List<String>, back: () -> U
             if (family == null && shelf == CardShelf.ALL && query.isBlank() && suggestions.isNotEmpty()) item {
                 QuickAdd(suggestions) { add(it.key) }
             }
-            if (home.isNotEmpty()) item { Eyebrow(stringResource(R.string.ui_today)) }
+            if (home.isNotEmpty()) item { Eyebrow(stringResource(R.string.shared_today)) }
             items(home) { section ->
                 EisenCard(Modifier.fillMaxWidth(), onClick = { add(section.key) }) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

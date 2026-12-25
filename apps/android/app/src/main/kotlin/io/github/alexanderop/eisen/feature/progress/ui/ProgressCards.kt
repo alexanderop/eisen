@@ -68,12 +68,13 @@ internal fun PinButton(card: ProgressCard, cards: ProgressCards, dispatch: (Msg)
 }
 
 /** A row must still make sense when large type removes its chart. */
+@Composable
 private fun ProgressCard.rowPeriod(): String? = when {
     insight is GradeInsight && insight.grade == null -> "Last 30 days"
     insight is TopFoods || insight is FollowThrough || insight is SetEffort -> "Last 28 days"
     insight is BigThree || insight is RepRecords -> "All time"
     insight is MaxHistory || group == CardGroup.LIFTS -> points.lastOrNull()?.label
-    streakHistory != null -> "This week"
+    streakHistory != null -> stringResource(R.string.shared_this_week)
     else -> null
 }
 
@@ -145,7 +146,7 @@ internal fun todayProgressHeader(empty: Boolean, add: () -> Unit): LazyListScope
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             TextButton(onClick = add) {
                 Icon(Icons.Plus, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.ui_add_a_card), Modifier.padding(start = 4.dp))
+                Text(stringResource(R.string.shared_add_a_card), Modifier.padding(start = 4.dp))
             }
         }
     }
@@ -192,7 +193,7 @@ internal fun CardTitle(card: ProgressCard, small: Boolean = false) {
 internal fun CardValue(card: ProgressCard) {
     val value = card.latest
     if (value == null) {
-        Text(stringResource(R.string.ui_no_entries_yet), color = EisenColors.MutedForeground)
+        Text(stringResource(R.string.shared_no_entries_yet), color = EisenColors.MutedForeground)
         return
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), itemVerticalAlignment = Alignment.Bottom) {
@@ -253,7 +254,7 @@ internal fun CardChart(card: ProgressCard, count: Int) {
         Sparkline(card, Modifier.fillMaxWidth().height(62.dp), count, grid = true)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val period = counted(recent.size, card.group.period.dropLast(1))
-            val end = if (card.weekly) "This week" else recent.last().label
+            val end = if (card.weekly) stringResource(R.string.shared_this_week) else recent.last().label
             for (label in listOf(recent.first().label, period, end).distinct()) {
                 Text(label, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
             }

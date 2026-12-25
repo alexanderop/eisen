@@ -112,9 +112,9 @@ internal fun Layouts(presets: Map<String, TodayLayout>, back: () -> Unit, save: 
     Column(Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ActionIcon(Icons.Back, stringResource(R.string.ui_back_to_layout), onClick = back)
-            Text(stringResource(R.string.ui_my_templates), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.shared_my_templates), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         }
-        TextButton(onClick = save) { Text(stringResource(R.string.ui_save_as_template)) }
+        TextButton(onClick = save) { Text(stringResource(R.string.shared_save_as_template)) }
         Text(stringResource(R.string.ui_preview_a_template_then_use_it_and_save_your_layout), color = EisenColors.MutedForeground)
         LazyColumn(contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(choices) { (name, layout) ->

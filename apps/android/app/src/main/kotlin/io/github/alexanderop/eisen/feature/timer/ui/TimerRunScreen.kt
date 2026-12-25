@@ -1,5 +1,9 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
+import io.github.alexanderop.eisen.core.ui.largeText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.PaceTarget
@@ -244,7 +248,7 @@ private fun TimerRunScreen(state: TimerState.Running, now: Long, dispatch: (Msg)
                     modifier = Modifier.align(Alignment.CenterEnd).heightIn(min = 48.dp),
                     shapes = pressShapes(14.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-                ) { Text(stringResource(R.string.ui_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                ) { Text(stringResource(R.string.shared_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -298,7 +302,7 @@ private fun WodRunScreen(state: TimerState.Running, wod: Wod, app: AppState, now
             pause = { dispatch(if (paused) Msg.Timer.Resume else Msg.Timer.Pause) },
             modifier = Modifier.fillMaxSize().background(EisenColors.Background).keepScreenOn()
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 6.dp),
-            trailing = { TextButton(onClick = { dispatch(Msg.Timer.End) }) { Text(stringResource(R.string.ui_end)) } })
+            trailing = { TextButton(onClick = { dispatch(Msg.Timer.End) }) { Text(stringResource(R.string.shared_end)) } })
         if (state.ending) EndSheet(dispatch, wod = true)
         return
     }
@@ -321,13 +325,14 @@ private fun WodRunScreen(state: TimerState.Running, wod: Wod, app: AppState, now
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 20.dp, vertical = 6.dp),
     ) {
-        val compact = maxHeight < 600.dp
+        val compact = maxHeight < 600.dp || largeText()
         val controls = if (compact) 52.dp else 64.dp
         // The big button never shrinks below a thumb and keeps its distance from Pause: the ring gives way.
         val button = if (compact) 80.dp else (maxHeight * 0.14f).coerceIn(88.dp, 128.dp)
         val gap = if (compact) 8.dp else 12.dp
         // A short screen keeps the room for the clock: its round card goes without pictures.
-        val pictures = maxHeight >= 700.dp
+        val pictures = maxHeight >= 700.dp && !compact
+        val stackActions = largeText() || maxWidth < 300.dp
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(
@@ -345,12 +350,12 @@ private fun WodRunScreen(state: TimerState.Running, wod: Wod, app: AppState, now
                     modifier = Modifier.align(Alignment.CenterEnd).heightIn(min = 48.dp),
                     shapes = pressShapes(14.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-                ) { Text(stringResource(R.string.ui_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                ) { Text(stringResource(R.string.shared_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
             }
             PhaseWord(
                 when {
-                    paused -> "PAUSED"
-                    rest != null -> "REST"
+                    paused -> stringResource(R.string.shared_paused).uppercase()
+                    rest != null -> stringResource(R.string.shared_rest).uppercase()
                     else -> phaseName(view.phase).uppercase()
                 },
                 round = if (rounds) "$round/${wod.rounds}" else null,
@@ -375,9 +380,9 @@ private fun WodRunScreen(state: TimerState.Running, wod: Wod, app: AppState, now
             if (card != null) WodRoundCard(card, color, compact, pictures = pictures, playing = !paused) { app.findExercise(it) }
             Spacer(Modifier.height(gap))
             if (tapped) {
-                if (rest != null) SkipRest(button, enabled = !paused, dispatch)
-                else WodButton(wod, run.taps, app, button, color, enabled = !paused && view.phase != TimerPhase.READY, dispatch)
-                Spacer(Modifier.height(24.dp))
+                if (rest != null) SkipRest(button, enabled = !paused, stacked = stackActions, dispatch)
+                else WodButton(wod, run.taps, app, button, color, stackActions, enabled = !paused && view.phase != TimerPhase.READY, dispatch)
+                Spacer(Modifier.height(if (compact) 8.dp else 24.dp))
             }
             PauseButton(paused, controls, dispatch)
         }
@@ -390,13 +395,13 @@ private fun WodRunScreen(state: TimerState.Running, wod: Wod, app: AppState, now
 private fun PauseButton(paused: Boolean, height: Dp, dispatch: (Msg) -> Unit) {
     FilledTonalButton(
         onClick = { dispatch(if (paused) Msg.Timer.Resume else Msg.Timer.Pause) },
-        modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp).height(height),
+        modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp).heightIn(min = height),
         shapes = pressShapes(16.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = if (paused) EisenColors.Primary else EisenColors.Muted,
             contentColor = if (paused) EisenColors.OnPrimary else EisenColors.Foreground,
         ),
-    ) { Text(if (paused) stringResource(R.string.ui_resume) else stringResource(R.string.ui_pause), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
+    ) { Text(if (paused) stringResource(R.string.shared_resume) else stringResource(R.string.shared_pause), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
 }
 
 /**
@@ -439,28 +444,40 @@ private fun PhaseWord(word: String, round: String?, color: Color, size: androidx
 
 /**
  * In a rest the big button lets it end early, in the quiet style: the clock counts the rest anyway.
- * "Undo" stays beside it: the tap that started the rest may have been one too many.
+ * Keep Undo available even when it needs a separate row: the tap that started the rest may have been one too many.
  */
 @Composable
-private fun SkipRest(height: Dp, enabled: Boolean, dispatch: (Msg) -> Unit) {
-    Row(Modifier.fillMaxWidth().widthIn(max = 520.dp).height(height), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun SkipRest(height: Dp, enabled: Boolean, stacked: Boolean, dispatch: (Msg) -> Unit) {
+    FlowRow(
+        Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        maxItemsInEachRow = if (stacked) 1 else 2,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        val colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground)
         FilledTonalButton(
             onClick = { dispatch(Msg.Timer.Untap) },
-            modifier = Modifier.widthIn(min = 80.dp).height(minOf(height, 56.dp).coerceAtLeast(48.dp)),
+            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
             shape = RoundedCornerShape(14.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
+            contentPadding = PaddingValues(4.dp),
+            colors = colors,
         ) {
             LeadingIcon(Icons.Undo)
-            Text(stringResource(R.string.ui_undo), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = "Take back a step" })
+            Text(stringResource(R.string.shared_undo), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp,
+                modifier = Modifier.semantics { contentDescription = "Take back a step" })
         }
         FilledTonalButton(
             onClick = { dispatch(Msg.Timer.SkipRest) },
             enabled = enabled,
-            modifier = Modifier.weight(1f).fillMaxHeight(),
+            modifier = Modifier.weight(if (stacked) 1f else 1.35f).heightIn(min = if (stacked) 52.dp else height),
             shape = RoundedCornerShape(22.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-        ) { LeadingIcon(Icons.Skip); Text(stringResource(R.string.ui_skip_rest), fontWeight = FontWeight.Black, fontSize = 24.sp) }
+            contentPadding = PaddingValues(4.dp),
+            colors = colors,
+        ) {
+            LeadingIcon(Icons.Skip)
+            Text(stringResource(R.string.ui_skip_rest), fontWeight = FontWeight.Black, fontSize = 18.sp)
+        }
     }
 }
 
@@ -512,14 +529,14 @@ private fun WodRoundCard(card: RoundCard, color: Color, compact: Boolean, pictur
         }
         Box(Modifier.fillMaxWidth()) {
             // A short screen keeps the room for the clock: three lines in sight, the rest scrolls.
-            Column(Modifier.heightIn(max = row * (if (compact) 2 else 3) + bigRow).verticalScroll(scroll)) {
+            Column(Modifier.heightIn(max = row * (if (largeText()) 1 else if (compact) 2 else 3) + bigRow).verticalScroll(scroll)) {
                 card.lines.forEachIndexed { index, text ->
                     val done = current != null && index < current
                     val now = current == index
                     Row(Modifier.heightIn(min = if (pictures) PictureRow else 0.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (current != null) {
                             Box(Modifier.width(26.dp), contentAlignment = Alignment.CenterStart) {
-                                if (done) Icon(Icons.Check, contentDescription = "Done", tint = EisenColors.Primary, modifier = Modifier.size(20.dp))
+                                if (done) Icon(Icons.Check, contentDescription = stringResource(R.string.shared_done), tint = EisenColors.Primary, modifier = Modifier.size(20.dp))
                                 if (now) Box(Modifier.size(width = 5.dp, height = 22.dp).clip(RoundedCornerShape(3.dp)).background(color))
                             }
                         }
@@ -617,7 +634,7 @@ private fun PaceRow(pace: PaceLine) {
  * with the item to do now, "Done" with the very last, whose tap stops the clock.
  */
 @Composable
-private fun WodButton(wod: Wod, taps: Int, app: AppState, height: Dp, color: Color, enabled: Boolean, dispatch: (Msg) -> Unit) {
+private fun WodButton(wod: Wod, taps: Int, app: AppState, height: Dp, color: Color, stackActions: Boolean, enabled: Boolean, dispatch: (Msg) -> Unit) {
     val amrap = wod.timer.mode == TimerMode.AMRAP
     val (title, label, spoken) = if (amrap) {
         Triple(taps.toString(), "rounds done", "$taps ${if (taps == 1) "round" else "rounds"} done. Tap to count a round.")
@@ -625,19 +642,26 @@ private fun WodButton(wod: Wod, taps: Int, app: AppState, height: Dp, color: Col
         val next = wodButton(wod, taps, app)
         Triple(next.big, next.small, next.spoken)
     }
-    Row(Modifier.fillMaxWidth().widthIn(max = 520.dp).height(height), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val stacked = stackActions && !amrap
+    FlowRow(
+        Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        maxItemsInEachRow = if (stacked) 1 else 2,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         // Taking a tap back sits on the left, away from the thumb that taps the big button.
         FilledTonalButton(
             onClick = { dispatch(Msg.Timer.Untap) },
             enabled = taps > 0,
-            modifier = Modifier.widthIn(min = if (amrap) 64.dp else 80.dp).height(minOf(height, 56.dp).coerceAtLeast(48.dp)),
+            modifier = (if (stacked) Modifier.fillMaxWidth() else Modifier.widthIn(min = if (amrap) 64.dp else 80.dp)).heightIn(min = 52.dp),
             shape = RoundedCornerShape(14.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
         ) {
             if (!amrap) LeadingIcon(Icons.Undo)
             Text(
-                if (amrap) "−1" else "Undo",
+                if (amrap) "−1" else stringResource(R.string.shared_undo),
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = if (amrap) 18.sp else 15.sp,
                 maxLines = 1,
@@ -649,7 +673,7 @@ private fun WodButton(wod: Wod, taps: Int, app: AppState, height: Dp, color: Col
         Box(
             Modifier
                 .weight(1f)
-                .fillMaxHeight()
+                .heightIn(min = height)
                 .clip(pressedShape(press, 22.dp))
                 .background(if (enabled) color else EisenColors.Muted)
                 .clickable(press, ripple(), enabled = enabled, role = Role.Button, onClickLabel = if (amrap) "Count a round" else title) { dispatch(Msg.Timer.Tap) }
@@ -677,7 +701,7 @@ private fun WodButton(wod: Wod, taps: Int, app: AppState, height: Dp, color: Col
                     Spacer(Modifier.width(8.dp))
                     Text(title, color = ink, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(label, color = ink.copy(alpha = 0.8f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!stacked) Text(label, color = ink.copy(alpha = 0.8f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -770,16 +794,17 @@ internal fun Dial(run: TimerRun, view: TimerView, now: Long, size: Dp, color: Co
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 digits,
-                Modifier.alpha(if (paused) dim else 1f),
+                Modifier.fillMaxWidth(.8f).alpha(if (paused) dim else 1f),
+                textAlign = TextAlign.Center,
                 color = EisenColors.Foreground,
-                fontSize = maxOf(minDigits, size.value * if (digits.length <= 2) 0.44f else if (digits.length <= 4) 0.3f else 0.25f).sp,
+                autoSize = TextAutoSize.StepBased(12.sp, maxOf(13f, minDigits, size.value * if (digits.length <= 2) 0.44f else if (digits.length <= 4) 0.3f else 0.25f).sp),
                 fontWeight = FontWeight.Black,
                 letterSpacing = (-0.03).em,
                 style = TextStyle(fontFeatureSettings = "tnum"),
                 maxLines = 1,
             )
             // On a small ring the line under the digits stays inside it.
-            if (caption != null) Text(caption, color = EisenColors.MutedForeground, fontSize = if (size < 220.dp) 13.sp else 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            if (caption != null) Text(caption, Modifier.fillMaxWidth(.8f), textAlign = TextAlign.Center, color = EisenColors.MutedForeground, autoSize = TextAutoSize.StepBased(8.sp, if (size < 220.dp) 13.sp else 16.sp), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
@@ -981,7 +1006,7 @@ internal fun EndSheet(dispatch: (Msg) -> Unit, wod: Boolean = false) {
                 onClick = { answer(Msg.Timer.KeepGoing) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-            ) { Text(stringResource(R.string.ui_keep_going), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.shared_keep_going), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
             FilledTonalButton(
                 onClick = { answer(Msg.Timer.SaveAndEnd) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -992,7 +1017,7 @@ internal fun EndSheet(dispatch: (Msg) -> Unit, wod: Boolean = false) {
                 onClick = { answer(Msg.Timer.Discard) },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Destructive),
-            ) { Text(stringResource(R.string.ui_discard), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.shared_discard), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
         }
     }
 }
@@ -1037,7 +1062,7 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                         onClick = { dispatch(Msg.Timer.UndoFinish) },
                         modifier = Modifier.align(Alignment.CenterStart).heightIn(min = 48.dp),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-                    ) { Text(stringResource(R.string.ui_not_finished_undo), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+                    ) { Text(stringResource(R.string.shared_not_finished_undo), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
                 }
             }
             // Centred while it fits; at a large font it scrolls, so the chips never push the buttons off the screen.
@@ -1133,7 +1158,7 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                         if (record) {
                             Row(Modifier.background(EisenColors.Achievement, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 LeadingIcon(Icons.Trophy, EisenColors.Background)
-                                Text(stringResource(R.string.ui_new_record), color = EisenColors.Background, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(stringResource(R.string.shared_new_record), color = EisenColors.Background, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -1164,7 +1189,7 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                     onClick = { dispatch(Msg.Timer.Done) },
                     modifier = Modifier.weight(1f).heightIn(min = 60.dp),
                     shapes = pressShapes(16.dp),
-                ) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
+                ) { Text(stringResource(R.string.shared_done), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
             }
             // A run that was a test or went wrong is not a result: it leaves the history, with Undo.
             TextButton(

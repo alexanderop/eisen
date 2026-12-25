@@ -64,7 +64,7 @@ internal fun CardSheet(
                 if (card != null) Icon(cardIcon(card), null, Modifier.padding(end = 8.dp), tint = card.tint())
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 headerAction()
-                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
+                ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = close)
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp), content = body)
@@ -131,7 +131,7 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
     val primary = when {
         steps -> if (today(model) in model.state.dailySteps) "Edit steps" else "Log steps"
         replace -> action
-        firstWeight -> "Log weight"
+        firstWeight -> stringResource(R.string.shared_log_weight)
         goal != null -> if (goal.target == null) "Set lift goal" else "Edit lift goal"
         else -> null
     }

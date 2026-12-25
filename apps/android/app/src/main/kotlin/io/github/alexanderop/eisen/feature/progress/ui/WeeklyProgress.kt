@@ -53,7 +53,7 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                                 Icon(Icons.ChevronRight, null, tint = EisenColors.MutedForeground)
                             }
                         }
-                        WeekHeading("Exercises", "Latest attempt")
+                        WeekHeading(stringResource(R.string.shared_exercises), "Latest attempt")
                     }
                     if (week.lifts.isEmpty()) Text(stringResource(R.string.ui_no_sets_logged_this_week), color = EisenColors.MutedForeground)
                     else {
@@ -108,7 +108,7 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
                     NextLiftCard(week, show)
                     WeekHeading("Week in detail")
                     EisenCard {
-                        DetailRow(if (offset == 0) "Weekly goals" else "Plan and attendance",
+                        DetailRow(if (offset == 0) stringResource(R.string.shared_weekly_goals) else "Plan and attendance",
                             "${counted(week.report.sessions, "session")} · ${recapTime(week.report.seconds)}") { show("goals") }
                         DetailRow("Personal bests", counted(week.records.size, "new record")) { show("records") }
                         DetailRow("Nutrition", week.report.food ?: "No food logged") { show("nutrition") }
@@ -133,8 +133,8 @@ fun WeeklyProgress(model: Model, dispatch: (Msg) -> Unit, week: ProgressWeek, of
 @Composable
 private fun EmptyWeek(dispatch: (Msg) -> Unit) {
     EmptyPanel(stringResource(R.string.ui_no_sessions_yet), stringResource(R.string.ui_finish_a_workout_run_a_timer_or_log_an_activity_to_see_your_resul)) {
-        TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.ui_view_routines)) }
-        TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text(stringResource(R.string.ui_open_timer)) }
+        TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.shared_view_routines)) }
+        TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text(stringResource(R.string.shared_open_timer)) }
     }
 }
 

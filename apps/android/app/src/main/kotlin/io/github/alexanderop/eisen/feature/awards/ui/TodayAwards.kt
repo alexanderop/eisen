@@ -125,7 +125,7 @@ fun SavedAwardsReveal(model: Model) {
                         Shining(shine = true, size = 76.dp) { MedalArt(medal, 76.dp) }
                         Text(medal.name, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, textAlign = TextAlign.Center, lineHeight = 16.sp)
                         Text(
-                            if (medal.id in saved.records) "New record" else medal.group.title,
+                            if (medal.id in saved.records) stringResource(R.string.shared_new_record) else medal.group.title,
                             color = EisenColors.MutedForeground,
                             fontSize = 11.sp,
                             textAlign = TextAlign.Center,

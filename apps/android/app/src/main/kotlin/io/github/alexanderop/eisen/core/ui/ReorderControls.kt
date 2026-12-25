@@ -21,8 +21,8 @@ internal fun ReorderRow(label: String, index: Int, count: Int, move: (Int, Int) 
     Column {
         Text("${index + 1}. $label", Modifier.semantics { customActions = moveActions(index, count, move) })
         FlowRow {
-            TextButton(enabled = index > 0, onClick = { move(index, index - 1) }) { Text(stringResource(R.string.ui_move_up)) }
-            TextButton(enabled = index < count - 1, onClick = { move(index, index + 1) }) { Text(stringResource(R.string.ui_move_down)) }
+            TextButton(enabled = index > 0, onClick = { move(index, index - 1) }) { Text(stringResource(R.string.shared_move_up)) }
+            TextButton(enabled = index < count - 1, onClick = { move(index, index + 1) }) { Text(stringResource(R.string.shared_move_down)) }
         }
     }
 }

@@ -41,7 +41,7 @@ internal fun clockLabel(minute: Int) = rememberClockFormat()(minute)
 internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, onChange: (Int) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     if (minute == null) {
-        TextButton(onClick = { picking = true }) { Text(stringResource(R.string.ui_set_a_time)) }
+        TextButton(onClick = { picking = true }) { Text(stringResource(R.string.shared_set_a_time)) }
     } else {
         val shown = clockLabel(minute)
         Surface(
@@ -95,7 +95,7 @@ private fun TimeDialog(initial: Int, dismiss: () -> Unit, clear: (() -> Unit)? =
                 else TimePicker(state, colors = colors, layoutType = TimePickerLayoutType.Vertical)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     TextButton(onClick = { typing = !typing }) { Text(if (typing) stringResource(R.string.ui_clock) else stringResource(R.string.ui_keyboard)) }
-                    TextButton(onClick = dismiss) { Text(stringResource(R.string.ui_cancel)) }
+                    TextButton(onClick = dismiss) { Text(stringResource(R.string.shared_cancel)) }
                     TextButton(onClick = { confirm(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.ui_set_time)) }
                 }
             }

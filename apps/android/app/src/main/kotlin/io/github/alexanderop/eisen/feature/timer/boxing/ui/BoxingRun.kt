@@ -149,7 +149,7 @@ internal fun BoxingRunScreen(state: TimerState.Running, now: Long, dispatch: (Ms
                     modifier = Modifier.heightIn(min = 48.dp),
                     shapes = pressShapes(14.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-                ) { Text(stringResource(R.string.ui_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                ) { Text(stringResource(R.string.shared_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
             }
             Column(Modifier.weight(1f).fillMaxWidth().alpha(dim)) {
                 PhaseLine(view.phase, view.round, rounds, theme, color, compact)
@@ -181,7 +181,7 @@ internal fun BoxingRunScreen(state: TimerState.Running, now: Long, dispatch: (Ms
                     containerColor = if (paused) EisenColors.Primary else EisenColors.Muted,
                     contentColor = if (paused) EisenColors.OnPrimary else EisenColors.Foreground,
                 ),
-            ) { Text(if (paused) stringResource(R.string.ui_resume) else stringResource(R.string.ui_pause), fontWeight = FontWeight.ExtraBold, fontSize = 24.sp) }
+            ) { Text(if (paused) stringResource(R.string.shared_resume) else stringResource(R.string.shared_pause), fontWeight = FontWeight.ExtraBold, fontSize = 24.sp) }
         }
         // Paused: one big word over the combination, at full strength over the dimmed screen.
         if (paused) {

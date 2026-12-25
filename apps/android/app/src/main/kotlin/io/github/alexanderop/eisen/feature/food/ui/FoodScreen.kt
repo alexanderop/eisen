@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.food.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
@@ -346,7 +348,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         SourceDetail(model, day.day, nutrient) { nutrient = it }
     }
     if (rotation) FoodRotationSheet(model) { rotation = false }
-    if (weekly) FoodSheet(stringResource(R.string.ui_weekly_check_in), { weekly = false }) {
+    if (weekly) FoodSheet(stringResource(R.string.shared_weekly_check_in), { weekly = false }) {
         if (review != null) CheckInCard(review, model.state.settings.unit) { weekly = false; dispatch(it) }
         val week = foodWeek(model)
         if (week == null) Text(stringResource(R.string.ui_log_food_to_see_your_week_here), color = EisenColors.MutedForeground)
@@ -365,7 +367,7 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         var minute by rememberSaveable(editingIds) { mutableStateOf(editingTime.minute) }
         val entries = editingTime.entries
         val label = entries.singleOrNull()?.name ?: counted(entries.size, "food")
-        FoodSheet(stringResource(R.string.ui_change_time), { editingIds = null }) {
+        FoodSheet(stringResource(R.string.shared_change_time), { editingIds = null }) {
             Text("$label · ${day.title}", fontWeight = FontWeight.SemiBold)
             TimeField(minute, now) { minute = it }
             PrimaryButton(if (entries.size == 1) stringResource(R.string.ui_save_time) else "Set time for all $label", enabled = minute != null) {
@@ -596,11 +598,11 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
                     NameField(name) { name = it }
                     TextButton(onClick = { dispatch(Msg.Food.EditGroup(ids, null, choice?.picture)) }) { Text(stringResource(R.string.ui_use_automatic_name)) }
                 } else ChooseMealPicture(mealLook(model, group.entries.map(::mealItemOf)), picture) { picture = it }
-                PrimaryButton(stringResource(R.string.ui_save_changes), enabled = name.isNotBlank()) {
+                PrimaryButton(stringResource(R.string.shared_save_changes), enabled = name.isNotBlank()) {
                     dispatch(Msg.Food.EditGroup(ids, if (action == GroupAction.RENAME) name else choice?.name, picture))
                 }
             }
-            SecondaryButton(stringResource(R.string.ui_cancel)) { action = null; selected = emptyList(); name = look.title; picture = choice?.picture }
+            SecondaryButton(stringResource(R.string.shared_cancel)) { action = null; selected = emptyList(); name = look.title; picture = choice?.picture }
             return@FoodSheet
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -620,8 +622,8 @@ private fun GroupSheet(model: Model, group: TimeGroup, close: () -> Unit, dispat
                 }
             }
         }
-        if (model.state.meals.size < MAX_MEALS) SecondaryButton(stringResource(R.string.ui_save_as_meal)) { dispatch(Msg.Food.NewMealOf(ids)) }
-        if (model.state.dailies.size < MAX_DAILIES) SecondaryButton(stringResource(R.string.ui_schedule_meal)) { dispatch(Msg.Food.NewDaily(ids)) }
+        if (model.state.meals.size < MAX_MEALS) SecondaryButton(stringResource(R.string.shared_save_as_meal)) { dispatch(Msg.Food.NewMealOf(ids)) }
+        if (model.state.dailies.size < MAX_DAILIES) SecondaryButton(stringResource(R.string.shared_schedule_meal)) { dispatch(Msg.Food.NewDaily(ids)) }
         RemoveFromDiary { dispatch(Msg.Food.DeleteGroup(ids)) }
     }
 }
@@ -696,13 +698,13 @@ private fun EntryRow(entry: FoodEntry, icon: FoodIcon, time: String?, picking: B
             val line = listOfNotNull(time, "Daily".takeIf { entry.daily != null }, amount).joinToString(" · ")
             val detail = when {
                 picking -> line
-                time == null -> listOf(line, "Edit").filter { it.isNotEmpty() }.joinToString(" · ")
+                time == null -> listOf(line, stringResource(R.string.shared_edit)).filter { it.isNotEmpty() }.joinToString(" · ")
                 else -> listOfNotNull(time, "Daily".takeIf { entry.daily != null }, "${gramsText(entry.protein)} protein").joinToString(" · ")
             }
             if (onTime != null && !picking) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Pencil, null, Modifier.size(14.dp), tint = EisenColors.MutedForeground)
-                    Text(amount ?: "Edit", color = EisenColors.Foreground, fontSize = 13.sp)
+                    Text(amount ?: stringResource(R.string.shared_edit), color = EisenColors.Foreground, fontSize = 13.sp)
                 }
             }
             if (detail.isNotEmpty()) Text(detail, color = EisenColors.MutedForeground, fontSize = 13.sp)
@@ -757,7 +759,7 @@ private fun PickBar(chosen: List<FoodEntry>, canSave: Boolean, onClear: () -> Un
             Text("${kcalText(totals.kcal)} kcal · ${gramsText(totals.protein)} protein", color = EisenColors.MutedForeground, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Button(onClick = onSave, enabled = canSave, modifier = Modifier.height(52.dp), shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
-            ButtonLabel("Save as meal")
+            ButtonLabel(stringResource(R.string.shared_save_as_meal))
         }
     }
 }
@@ -791,7 +793,7 @@ private fun PlannedRow(daily: Daily, look: MealLook, modifier: Modifier, onOpen:
         FilledTonalButton(onClick = onLog, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Log ${daily.name} now" },
             shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 12.dp),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground)) {
-            Text(stringResource(R.string.ui_log))
+            Text(stringResource(R.string.shared_log))
         }
     }
 }
@@ -861,7 +863,7 @@ private fun ChipLabel(text: String, portion: String) {
             Text(text, Modifier.widthIn(max = ChipLabelMax), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(portion, style = MaterialTheme.typography.labelSmall, color = EisenColors.MutedForeground)
         }
-        Text(stringResource(R.string.ui_log), color = EisenColors.Primary, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.shared_log), color = EisenColors.Primary, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -879,13 +881,13 @@ private fun ManageFood(model: Model, picking: Boolean, copy: CopyOffer?, onRotat
             ManageRow(stringResource(R.string.ui_saved_meals), "${model.state.meals.size} saved", SaveIcon) { dispatch(Msg.Food.OpenMeals) }
             ManageRow(stringResource(R.string.ui_food_patterns), stringResource(R.string.ui_repeated_foods_and_suggested_schedules), Icons.Progress, onPatterns)
             ManageRow(stringResource(R.string.ui_schedules), if (count > 0) "$count active" else stringResource(R.string.ui_plan_food_for_specific_days), ClockIcon) { dispatch(Msg.Food.OpenDailies) }
-            ManageRow(stringResource(R.string.ui_weight), weight?.label ?: stringResource(R.string.ui_record_a_weigh_in), Icons.Scale) { dispatch(Msg.Weight.Open()) }
-            ManageRow(stringResource(R.string.ui_weekly_check_in), stringResource(R.string.ui_review_your_week), Icons.Progress, onWeek)
-            ManageRow(stringResource(R.string.ui_share_food_rotation), stringResource(R.string.ui_your_top_10_foods_as_a_story), ImageIcon, onRotation)
+            ManageRow(stringResource(R.string.shared_weight), weight?.label ?: stringResource(R.string.ui_record_a_weigh_in), Icons.Scale) { dispatch(Msg.Weight.Open()) }
+            ManageRow(stringResource(R.string.shared_weekly_check_in), stringResource(R.string.ui_review_your_week), Icons.Progress, onWeek)
+            ManageRow(stringResource(R.string.shared_share_food_rotation), stringResource(R.string.ui_your_top_10_foods_as_a_story), ImageIcon, onRotation)
         }
         Column {
             if (copy != null) MenuItem("${copy.label} · ${kcalText(copy.kcal)} kcal", Copy) { dispatch(Msg.Food.CopyDayBefore) }
-            if (canSaveMeal(model) && !picking) MenuItem("Save as meal", Icons.Plus) { dispatch(Msg.Food.NewMeal) }
+            if (canSaveMeal(model) && !picking) MenuItem(stringResource(R.string.shared_save_as_meal), Icons.Plus) { dispatch(Msg.Food.NewMeal) }
             if (model.state.mealPreferences.any { it.hidden }) MenuItem("Restore hidden suggestions", Icons.Plus) { dispatch(Msg.Food.RestoreSuggestions) }
             MenuItem("Copy day as Markdown", Copy) { dispatch(Msg.Food.CopyDay) }
             MenuItem("Food data", Info) { dispatch(Msg.Food.OpenCredit) }
@@ -947,35 +949,44 @@ private fun PlateWaiting(totals: io.github.alexanderop.eisen.feature.food.Totals
 @Composable
 internal fun FoodActions(dispatch: (Msg) -> Unit, modifier: Modifier = Modifier, fromToday: Boolean = false) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val compact = maxWidth < 300.dp || largeText()
-        FoodActionRow(dispatch, fromToday, compact)
-    }
-}
-
-@Composable
-private fun FoodActionRow(dispatch: (Msg) -> Unit, fromToday: Boolean, compact: Boolean) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val label = stringResource(R.string.shared_add_food)
+        val style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        val measured = rememberTextMeasurer().measure(label, style)
+        val labelWidth = with(LocalDensity.current) { measured.size.width.toDp() }
+        val scanWidth = 60.dp
+        val quickWidth = 98.dp
+        val gap = 8.dp
+        val padding = 8.dp
+        val stacked = largeText() || labelWidth + padding * 2 + scanWidth + quickWidth + gap * 2 + 24.dp > maxWidth
         val tonal = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground)
-        FilledTonalButton(onClick = { dispatch(if (fromToday) Msg.Food.OpenScan else Msg.Food.Scan) }, modifier = Modifier.width(60.dp).height(52.dp), shapes = pressShapes(14.dp), colors = tonal, contentPadding = PaddingValues(0.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (!largeText()) Icon(ScanIcon, null, Modifier.size(20.dp))
-                ButtonLabel("Scan")
+
+        @Composable fun Add(modifier: Modifier) {
+            Button(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = modifier.heightIn(min = 52.dp),
+                shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = padding)) {
+                if (!stacked) LeadingIcon(Icons.Plus)
+                Text(label, style = style, textAlign = TextAlign.Center)
             }
         }
-        Button(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = Modifier.weight(1f).height(52.dp), shapes = pressShapes(14.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-            if (!compact) LeadingIcon(Icons.Plus)
-            ButtonLabel("Add food")
-        }
-        FilledTonalButton(
-            onClick = { dispatch(Msg.Food.OpenQuick) },
-            modifier = Modifier.width(if (compact) 78.dp else 98.dp).height(52.dp),
-            shapes = pressShapes(14.dp),
-            colors = tonal,
-            contentPadding = PaddingValues(horizontal = 8.dp),
-        ) {
-            if (compact) Text("+ kcal", Modifier.semantics { contentDescription = "Quick kcal" }, maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp))
-            else ButtonLabel("Quick kcal")
+
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            if (stacked) Add(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                FilledTonalButton(onClick = { dispatch(if (fromToday) Msg.Food.OpenScan else Msg.Food.Scan) },
+                    modifier = (if (stacked) Modifier.weight(1f) else Modifier.width(scanWidth)).heightIn(min = 52.dp),
+                    shapes = pressShapes(14.dp), colors = tonal, contentPadding = PaddingValues(0.dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (!stacked) Icon(ScanIcon, null, Modifier.size(20.dp))
+                        Text("Scan", style = style)
+                    }
+                }
+                if (!stacked) Add(Modifier.weight(1f))
+                FilledTonalButton(onClick = { dispatch(Msg.Food.OpenQuick) },
+                    modifier = (if (stacked) Modifier.weight(1f) else Modifier.width(quickWidth)).heightIn(min = 52.dp),
+                    shapes = pressShapes(14.dp), colors = tonal, contentPadding = PaddingValues(0.dp)) {
+                    if (stacked) Text("+ kcal", Modifier.semantics { contentDescription = "Quick kcal" }, style = style)
+                    else ButtonLabel("Quick kcal")
+                }
+            }
         }
     }
 }
@@ -992,7 +1003,7 @@ internal fun ButtonLabel(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun SwipeEntry(name: String, separate: Boolean = false, onSwipe: () -> Unit, content: @Composable () -> Unit) {
-    val action = if (separate) "Separate" else "Delete"
+    val action = if (separate) "Separate" else stringResource(R.string.shared_delete)
     val ink = if (separate) MaterialTheme.colorScheme.onPrimary else OnDestructive
     // Not saved: an entry brought back by Undo comes back as a row, not as a swiped-away one.
     val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold = { it * 0.4f }) }

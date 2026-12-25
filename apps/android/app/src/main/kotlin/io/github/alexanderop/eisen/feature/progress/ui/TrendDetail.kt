@@ -31,11 +31,11 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
     val duration = card.insight as? WorkoutDuration
     val week = card.week
     if (week != null && week.current.value == null && !week.logged) {
-        EmptyPanel(stringResource(R.string.ui_nothing_logged_yet), week.metric.empty)
+        EmptyPanel(stringResource(R.string.shared_nothing_logged_yet), week.metric.empty)
         return
     }
     if (card.points.isEmpty()) {
-        EmptyPanel(card.insight?.subject ?: "No entries yet", when {
+        EmptyPanel(card.insight?.subject ?: stringResource(R.string.shared_no_entries_yet), when {
             duration != null -> "Finish a timed strength workout to see its duration."
             card.group == CardGroup.WEIGHT -> "Log your first weigh-in to see your progress."
             else -> "Log a set in a workout to see your progress."
@@ -75,7 +75,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
     } else if (sources != null) {
         NutritionReading(card, point, sources)
         if (point.food?.today == true && point.food.entries == 0 && logFood != null) {
-            Button(onClick = logFood, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_log_food)) }
+            Button(onClick = logFood, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_log_food)) }
         }
     } else if (card.group == CardGroup.WEIGHT) {
         WeightHeadline(card, points, point)
@@ -108,7 +108,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
                 playing = !playing
             }) {
                 Icon(if (playing) Pause else Play, null, Modifier.size(18.dp))
-                Text(if (playing) stringResource(R.string.ui_pause) else stringResource(R.string.ui_replay), Modifier.padding(start = 4.dp))
+                Text(if (playing) stringResource(R.string.shared_pause) else stringResource(R.string.ui_replay), Modifier.padding(start = 4.dp))
             }
         }
         LiftSets(point)
@@ -164,7 +164,7 @@ private fun MetricReading(card: ProgressCard, point: CardPoint, change: String?,
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, color = EisenColors.MutedForeground)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-            if (value == null) Text(if (latest) stringResource(R.string.ui_no_entry_today) else stringResource(R.string.ui_no_entry), style = MaterialTheme.typography.titleLarge)
+            if (value == null) Text(if (latest) stringResource(R.string.shared_no_entry_today) else stringResource(R.string.shared_no_entry), style = MaterialTheme.typography.titleLarge)
             else FlowRow(itemVerticalAlignment = Alignment.Bottom) {
                 Text(card.number(value), style = TabularNumbers, fontSize = 42.sp, fontWeight = FontWeight.Bold)
                 Text(card.reading(value).substringAfter(' '), Modifier.padding(start = 6.dp, bottom = 4.dp),

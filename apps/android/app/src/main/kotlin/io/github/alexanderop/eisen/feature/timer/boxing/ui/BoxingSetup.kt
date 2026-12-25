@@ -349,7 +349,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                     OutlinedTextField(
                         value = setup.name,
                         onValueChange = { dispatch(Msg.Timer.EditName(it)) },
-                        label = { Text(stringResource(R.string.ui_name)) },
+                        label = { Text(stringResource(R.string.shared_name)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth(),
@@ -390,7 +390,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                         ) {
                             Icon(Icons.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.ui_undo), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                            Text(stringResource(R.string.shared_undo), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                         }
                     }
                 }
@@ -431,7 +431,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
                 RoomChoice(plan.room) { dispatch(Msg.Timer.SetRoom(it)) }
                 StanceChoice(plan.stance) { dispatch(Msg.Timer.SetStance(it)) }
 
-                SetupRow(VoiceIcon, "Voice", boxingCallsSummary(calls)) { voiceOpen = true }
+                SetupRow(VoiceIcon, stringResource(R.string.shared_voice), boxingCallsSummary(calls)) { voiceOpen = true }
                 PresetRows(model, setup, dispatch)
             }
         }
@@ -440,7 +440,7 @@ internal fun BoxingSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) 
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(64.dp),
             shapes = pressShapes(16.dp),
         ) {
-            Text(stringResource(R.string.ui_start), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.shared_start), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 
@@ -671,7 +671,7 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
                         Text(stringResource(R.string.ui_speed_and_power), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             for (split in BOXING_SPLITS) {
-                                Chip(if (split == 0) "Off" else "${split}s", round.split == split, round.theme.tint, Modifier.weight(1f)) { change(round.copy(split = split)) }
+                                Chip(if (split == 0) stringResource(R.string.shared_off) else "${split}s", round.split == split, round.theme.tint, Modifier.weight(1f)) { change(round.copy(split = split)) }
                             }
                         }
                         Text(
@@ -693,12 +693,12 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
 
                 Text(stringResource(R.string.ui_this_round), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionButton("Move up", enabled = index > 0, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index - 1)) }
-                    ActionButton("Move down", enabled = index < config.rounds - 1, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index + 1)) }
+                    ActionButton(stringResource(R.string.shared_move_up), enabled = index > 0, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index - 1)) }
+                    ActionButton(stringResource(R.string.shared_move_down), enabled = index < config.rounds - 1, Modifier.weight(1f)) { dispatch(Msg.Timer.MoveRound(index, index + 1)) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionButton("Duplicate", enabled = config.rounds < MAX_BOXING_ROUNDS, Modifier.weight(1f)) { dispatch(Msg.Timer.DuplicateRound(index)) }
-                    ActionButton("Remove", enabled = config.rounds > 1, Modifier.weight(1f), destructive = true) { dispatch(Msg.Timer.RemoveRound(index)) }
+                    ActionButton(stringResource(R.string.shared_remove), enabled = config.rounds > 1, Modifier.weight(1f), destructive = true) { dispatch(Msg.Timer.RemoveRound(index)) }
                 }
                 OutlinedButton(
                     onClick = { dispatch(Msg.Timer.CopyToAll(index)) },
@@ -723,7 +723,7 @@ private fun RoundSheet(setup: TimerSetup, known: KnownCombos, calls: TimerCalls,
                 onClick = { dispatch(Msg.Timer.CloseRound) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 12.dp).height(56.dp),
                 shapes = pressShapes(16.dp),
-            ) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.shared_done), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
         }
     }
     if (sheet.picks != null && !free && !build) PickSheet(round, pickChoice(round, sheet.picks), plan.style, own, haptics, dispatch)
@@ -767,7 +767,7 @@ private fun CuesRow(round: BoxingRound, onChange: (BoxingCues) -> Unit) {
 private fun BurnoutRow(round: BoxingRound, work: Int, onChange: (Int) -> Unit) {
     ChipChoice("Non-stop finish", burnoutText(round, work)) {
         for (seconds in BOXING_BURNOUTS) {
-            Chip(if (seconds == 0) "Off" else "${seconds}s", round.burnout == seconds, round.theme.tint, Modifier.weight(1f)) { onChange(seconds) }
+            Chip(if (seconds == 0) stringResource(R.string.shared_off) else "${seconds}s", round.burnout == seconds, round.theme.tint, Modifier.weight(1f)) { onChange(seconds) }
         }
     }
 }
@@ -808,7 +808,7 @@ private fun ListenButton(heard: String?, tint: Color, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.ui_listen), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.shared_listen), fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(
                 heard ?: "Hear a call of this round",
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -940,7 +940,7 @@ private fun PickSheet(round: BoxingRound, choice: PickChoice, style: BoxingStyle
                 onClick = { dispatch(Msg.Timer.ClosePicks) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 12.dp).height(56.dp),
                 shapes = pressShapes(16.dp),
-            ) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.shared_done), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
         }
     }
 }
@@ -969,7 +969,7 @@ private fun KnownSheet(plan: BoxingPlan, known: KnownCombos, dispatch: (Msg) -> 
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f).padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.ui_combinations_i_know), Modifier.weight(1f).semantics { heading() }, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                TextButton(onClick = { selected = emptyList() }, enabled = selected.isNotEmpty()) { Text(stringResource(R.string.ui_clear)) }
+                TextButton(onClick = { selected = emptyList() }, enabled = selected.isNotEmpty()) { Text(stringResource(R.string.shared_clear)) }
             }
             Text(stringResource(R.string.ui_applies_to_all_boxing_sessions_including_saved_timers_build_up_an),
                 fontSize = 14.sp, color = EisenColors.MutedForeground)

@@ -105,7 +105,7 @@ internal fun FocusWorkout(
                 Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Elapsed(model.now, workout.startedAt)
             }
-            TextButton(onClick = { panel = Panel.REVIEW }) { LeadingIcon(Icons.Finish); Text(stringResource(R.string.ui_finish), fontWeight = FontWeight.Bold) }
+            TextButton(onClick = { panel = Panel.REVIEW }) { LeadingIcon(Icons.Finish); Text(stringResource(R.string.shared_finish), fontWeight = FontWeight.Bold) }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
             val compact = maxHeight < 680.dp || largeText()
@@ -148,9 +148,9 @@ internal fun FocusWorkout(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!compact) summaryIcon?.let { LeadingIcon(it, EisenColors.MutedForeground) }
                             Text(summary, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium,
-                                maxLines = if (compact && !large) 1 else 3, overflow = TextOverflow.Ellipsis)
+                                maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
-                        if (log.id in records) Text(stringResource(R.string.ui_new_record), fontWeight = FontWeight.Bold)
+                        if (log.id in records) Text(stringResource(R.string.shared_new_record), fontWeight = FontWeight.Bold)
                     }
                     if (!large && image != null) ExerciseTile(image, log.name, size = if (compact) 52.dp else 72.dp)
                 }
@@ -176,7 +176,7 @@ internal fun FocusWorkout(
                         if (next < 0 && workout.routineId == FREE_WORKOUT) {
                             TextButton(onClick = onAdd, colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Foreground)) {
                                 LeadingIcon(Icons.AddExercise)
-                                Text(stringResource(R.string.ui_add_exercise))
+                                Text(stringResource(R.string.shared_add_exercise))
                             }
                         }
                     }
@@ -227,7 +227,7 @@ internal fun FocusWorkout(
                     send(WorkoutEvent.TapSet(index, set))
                 } else edit(set)
             }
-            if (log.sets.size < MAX_SETS) SecondaryButton(stringResource(R.string.ui_add_set)) {
+            if (log.sets.size < MAX_SETS) SecondaryButton(stringResource(R.string.shared_add_set)) {
                 close()
                 send(WorkoutEvent.AddSet(log.id))
             }

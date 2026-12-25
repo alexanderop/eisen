@@ -36,16 +36,16 @@ internal fun WeekDetail(
     }
     val title = when (key) {
         "pick" -> "Choose week"
-        "goals" -> if (week.first == current) "Weekly goals" else "Plan and attendance"
+        "goals" -> if (week.first == current) stringResource(R.string.shared_weekly_goals) else "Plan and attendance"
         "volume" -> "Volume lifted"
         "records" -> "Personal bests"
         "nutrition" -> "Nutrition"
-        else -> day?.label ?: line?.name ?: visit?.title ?: "Progress"
+        else -> day?.label ?: line?.name ?: visit?.title ?: stringResource(R.string.shared_progress)
     }
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberFullSheetState(), containerColor = EisenColors.Card) {
         Row(Modifier.fillMaxWidth().padding(start = ScreenInset, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
+            ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = close)
         }
         key(key) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = ScreenInset)
@@ -55,7 +55,7 @@ internal fun WeekDetail(
                         for (offset in 0 downTo -3) {
                             val range = recapRange(LocalDate.parse(today(model)), RecapPeriod.WEEK, offset)
                             val label = when (offset) {
-                                0 -> "This week"
+                                0 -> stringResource(R.string.shared_this_week)
                                 -1 -> "Last week"
                                 else -> "${-offset} weeks ago"
                             }

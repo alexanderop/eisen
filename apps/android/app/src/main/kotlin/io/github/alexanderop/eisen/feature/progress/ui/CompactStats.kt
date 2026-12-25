@@ -138,7 +138,7 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
                 TileNote(stringResource(R.string.ui_last_28_days))
             }
             is SameLoad -> {
-                if (data.match == null) TileNote(stringResource(R.string.ui_no_matching_pair_yet))
+                if (data.match == null) TileNote(stringResource(R.string.shared_no_matching_pair_yet))
                 else {
                     TileValue(data.headline, third)
                     if (!third) TileNote(data.match.work)
@@ -147,7 +147,7 @@ internal fun CompactStat(card: ProgressCard, third: Boolean) {
             }
             is LiftTarget -> {
                 val goal = data.target
-                if (goal == null) TileNote(stringResource(R.string.ui_set_a_goal))
+                if (goal == null) TileNote(stringResource(R.string.shared_set_a_goal))
                 else {
                     TileValue(goal.percent ?: goal.title, third)
                     goal.fraction?.let { ProgressTrack(it, tint, animate = false) }
@@ -292,7 +292,7 @@ private fun ColumnScope.CompactReading(card: ProgressCard, third: Boolean) {
         MiniTrend(card, third)
         TileNote(when {
             card.streakHistory != null -> if (third) "Best · ${counted(card.streakHistory.best, "week")}" else "Consecutive weeks"
-            steps -> "Today"
+            steps -> stringResource(R.string.shared_today)
             else -> card.points.last().label
         })
     }

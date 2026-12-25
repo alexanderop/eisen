@@ -38,12 +38,12 @@ internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit, level: Boolean = tr
                 TextButton(onClick = { planner = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
                     Text(day.format(DateTimeFormatter.ofPattern(format, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])),
                         Modifier.weight(1f, fill = false), color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Icon(Icons.ChevronDown, stringResource(R.string.ui_week_planner), Modifier.size(18.dp), tint = Color.White)
+                    Icon(Icons.ChevronDown, stringResource(R.string.shared_week_planner), Modifier.size(18.dp), tint = Color.White)
                 }
             }
             if (level) LevelChip(model, dispatch)
-            if (edit != null) ActionIcon(Icons.Pencil, stringResource(R.string.ui_edit_cards), onClick = edit, tint = Color.White)
-            ActionIcon(Icons.Gear, stringResource(R.string.ui_settings), onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }, tint = Color.White)
+            if (edit != null) ActionIcon(Icons.Pencil, stringResource(R.string.shared_edit_cards), onClick = edit, tint = Color.White)
+            ActionIcon(Icons.Gear, stringResource(R.string.shared_settings), onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }, tint = Color.White)
         }
     }
     if (planner) {
@@ -70,7 +70,7 @@ internal fun TodayHeader(
     val name = model.state.greetingName.takeIf { it.isNotBlank() }?.let { ", $it" }.orEmpty()
     val title = when (moment) {
         TodayMoment.REST -> stringResource(R.string.ui_rest_day)
-        TodayMoment.ACTIVE -> stringResource(R.string.ui_in_progress)
+        TodayMoment.ACTIVE -> stringResource(R.string.shared_in_progress)
         TodayMoment.READY -> stringResource(R.string.ui_ready_to_train)
         TodayMoment.FINISHED -> stringResource(R.string.ui_nice_work_1_s, name)
         TodayMoment.PLAN -> when {

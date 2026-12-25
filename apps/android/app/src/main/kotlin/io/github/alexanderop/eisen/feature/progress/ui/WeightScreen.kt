@@ -91,11 +91,11 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                     Text(latest?.first ?: "No weights yet", style = MaterialTheme.typography.headlineLarge)
                 }
                 Button(onClick = { dispatch(Msg.Weight.Open()) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.ui_log_weight))
+                    Text(stringResource(R.string.shared_log_weight))
                 }
             }
             if (chart == null) {
-                Text(stringResource(R.string.ui_log_your_weight_on_a_few_mornings_to_see_your_trend), Modifier.padding(top = 12.dp), color = EisenColors.MutedForeground)
+                Text(stringResource(R.string.shared_log_your_weight_on_a_few_mornings_to_see_your_trend), Modifier.padding(top = 12.dp), color = EisenColors.MutedForeground)
                 return@Section
             }
             HorizontalDivider(Modifier.padding(vertical = 14.dp), color = EisenColors.Border)
@@ -189,7 +189,7 @@ private fun Reading(label: String, weight: String?, change: String?, onClick: ((
     ) {
         val style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
         Text(label, Modifier.weight(1.3f), style = style)
-        Text(weight ?: if (onClick != null) "Add" else "—", Modifier.weight(1f), fontWeight = FontWeight.Bold,
+        Text(weight ?: if (onClick != null) stringResource(R.string.shared_add) else "—", Modifier.weight(1f), fontWeight = FontWeight.Bold,
             style = style, textAlign = TextAlign.End,
             color = if (weight == null && onClick != null) EisenColors.Primary else EisenColors.Foreground)
         Text(change ?: "—", Modifier.weight(1f), style = style, textAlign = TextAlign.End, color = EisenColors.MutedForeground)
@@ -267,7 +267,7 @@ private fun toneColor(tone: Tone): androidx.compose.ui.graphics.Color = when (to
 @Composable
 private fun GoalSection(report: GoalReport?, dispatch: (Msg) -> Unit) {
     Section {
-        Text(stringResource(R.string.ui_goal), Modifier.semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.shared_goal), Modifier.semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         if (report == null) {
             Text(stringResource(R.string.ui_pick_a_weight_and_a_day_to_reach_it_by_and_follow_how_far_you_are), Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
         } else {

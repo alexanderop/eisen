@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.core.ui
 
+import androidx.compose.ui.res.stringResource
+import io.github.alexanderop.eisen.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -256,7 +258,7 @@ fun RepsPicker(state: RepsPickerState, modifier: Modifier = Modifier) {
             .fillMaxSize()
             .onGloballyPositioned { origin = it.positionInRoot() }
             .background(Color.Black.copy(alpha = 0.45f))
-            .clickable(interactionSource = null, indication = null, onClickLabel = "Close") { state.close() },
+            .clickable(interactionSource = null, indication = null, onClickLabel = stringResource(R.string.shared_close)) { state.close() },
     ) {
         val sides = with(density) { (insets.getLeft(this, direction) + insets.getRight(this, direction)).toDp() }
         val room = maxWidth - sides - PickerMargin * 2 - PickerPadding * 2
@@ -269,7 +271,7 @@ fun RepsPicker(state: RepsPickerState, modifier: Modifier = Modifier) {
                     numbers = pick.numbers,
                     selected = pick.selected,
                     onPick = state::choose,
-                    label = "Reps",
+                    label = stringResource(R.string.shared_reps),
                     modifier = Modifier
                         .shadow(12.dp, PickerShape)
                         .clip(PickerShape)

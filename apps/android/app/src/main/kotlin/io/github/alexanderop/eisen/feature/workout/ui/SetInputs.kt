@@ -38,9 +38,8 @@ internal fun SetInputs(log: ExerciseLog, draft: SetDraft, model: Model, plates: 
     val added = log.equipment == Equipment.BODYWEIGHT
     val target = log.targetReps?.let { if (log.repFloor == null) counted(it, "rep") else "${log.repFloor}–${counted(it, "rep")}" } ?: "max reps"
     val wide = !largeText()
-    val weightLabel = (if (added) "Added" else "Weight") + " (${unit.label})"
-    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(weightLabel, Modifier.weight(1f))
+    val weightLabel = (if (added) "Added" else stringResource(R.string.shared_weight)) + " (${unit.label})"
+    LabeledControl(weightLabel, color = EisenColors.Foreground) {
         if (isPlateLoaded(log.equipment)) {
             TextButton(onClick = plates, colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Foreground)) {
                 LeadingIcon(Icons.Workouts)
@@ -50,7 +49,7 @@ internal fun SetInputs(log: ExerciseLog, draft: SetDraft, model: Model, plates: 
     }
     Stepper(draft.weight, { draft.weight = it }, step, "weight", min = if (added) 0.0 else step,
         max = MAX_WEIGHT, snap = typedWeightSnap(log.equipment, unit), large = wide)
-    Text(stringResource(R.string.ui_reps), Modifier.fillMaxWidth().padding(vertical = 8.dp))
+    Text(stringResource(R.string.shared_reps), Modifier.fillMaxWidth().padding(vertical = 8.dp))
     IntStepper(draft.reps, { draft.reps = it }, "reps", max = MAX_LOGGED_REPS, large = wide)
     if (draft.weight != log.weight && log.sets.count { it == null } > 1) {
         val load = if (draft.remaining) draft.weight else log.weight
@@ -82,11 +81,11 @@ internal fun PlateGuide(log: ExerciseLog, draft: SetDraft, model: Model, close: 
         Stepper(weight, { weight = it }, step, "weight", min = step, max = MAX_WEIGHT,
             snap = typedWeightSnap(log.equipment, unit), large = true)
         PlateBreakdown(log, model, baseline, weight)
-        PrimaryButton(if (weight == draft.weight) "Done" else "Use ${fmt(weight, unit)}") {
+        PrimaryButton(if (weight == draft.weight) stringResource(R.string.shared_done) else "Use ${fmt(weight, unit)}") {
             draft.weight = weight
             close()
         }
-        SecondaryButton(stringResource(R.string.ui_cancel), onClick = close)
+        SecondaryButton(stringResource(R.string.shared_cancel), onClick = close)
     }
 }
 

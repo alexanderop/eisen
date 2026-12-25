@@ -94,7 +94,7 @@ internal fun ColumnScope.NutritionTile(card: ProgressCard, third: Boolean) {
         if (!third) card.goalLabel(point)?.let { TileNote(it) }
         ProgressTrack((value / goal).toFloat(), card.tint(), animate = false)
         if (!point.food.partial) TileNote(card.proteinStatus(point) ?: "${(value / goal * 100).roundToInt()}% today")
-    } else TileNote(stringResource(R.string.ui_today))
+    } else TileNote(stringResource(R.string.shared_today))
     when {
         third -> if (point.food?.partial == true) TileNote(stringResource(R.string.ui_partial_data))
         else -> {

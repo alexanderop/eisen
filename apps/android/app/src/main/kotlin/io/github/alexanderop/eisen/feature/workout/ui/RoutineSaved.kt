@@ -47,7 +47,7 @@ internal fun RoutineSaved(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             Button(onClick = {
                 dismiss()
                 dispatch(Msg.App.LaunchWorkout(routine.id, restored = false, fromHistory = false))
-            }, modifier = action) { LeadingIcon(Icons.Play); Text(stringResource(R.string.ui_start_workout)) }
+            }, modifier = action) { LeadingIcon(Icons.Play); Text(stringResource(R.string.shared_start_workout)) }
             val next = nextRoutine(model)
             Text("Next in rotation · ${next.name}", color = EisenColors.MutedForeground)
             if (next.id != routine.id) {
@@ -62,7 +62,7 @@ internal fun RoutineSaved(model: Model, routine: Routine, dispatch: (Msg) -> Uni
         } else {
             Text("Scheduled · ${planDayLabel(day)}", color = EisenColors.Primary)
         }
-        TextButton(onClick = dismiss, modifier = action) { Text(stringResource(R.string.ui_view_routines)) }
+        TextButton(onClick = dismiss, modifier = action) { Text(stringResource(R.string.shared_view_routines)) }
     }
 }
 
@@ -80,9 +80,9 @@ private fun ScheduleRoutine(
     val target = PlanTarget(routine.id, strength = true)
     val duplicate = destination.visits.any { it.occurrence.entry.target == target }
     Text(if (date == tomorrow.toString()) "Tomorrow · ${destination.label}" else destination.label)
-    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_pick_date)) }
+    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_pick_date)) }
     if (picking) DayPickerDialog(date, tomorrow.toString(), tomorrow.plusYears(10).toString(), { date = it }, { picking = false })
-    TextButton(onClick = { timing = true }) { Text(minute?.let { clockLabel(it) } ?: "Set a time") }
+    TextButton(onClick = { timing = true }) { Text(minute?.let { clockLabel(it) } ?: stringResource(R.string.shared_set_a_time)) }
     if (timing) VisitTimeDialog(minute, { timing = false }) { minute = it; timing = false }
     when {
         duplicate -> Text(stringResource(R.string.ui_already_planned_for_this_day))
@@ -92,6 +92,6 @@ private fun ScheduleRoutine(
     Button(onClick = {
         dispatch(Msg.Planning.Schedule(day, target, everyWeeks = 0, minute = minute))
         saved(day)
-    }, enabled = !duplicate && day > planningToday(model), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_to_plan)) }
-    TextButton(onClick = cancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_cancel)) }
+    }, enabled = !duplicate && day > planningToday(model), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_add_to_plan)) }
+    TextButton(onClick = cancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_cancel)) }
 }

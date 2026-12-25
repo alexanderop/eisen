@@ -1,0 +1,37 @@
+#!/bin/bash
+# Renders exercise figures with Blender, headless. Needs blender, ffmpeg and img2webp (brew install blender ffmpeg webp).
+#
+#   render --sheet [move...]   seven poses of each move in one picture, to check a movement. Prints its path.
+#   render [move...]           the finished loops, into apps/web/src/assets/figures/<move>.webp
+#
+# Without a move: all of them. Work files go to verify/figures (ignored by git).
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../../../.." && pwd)"
+work="$root/verify/figures"; assets="$root/apps/web/src/assets/figures"; mkdir -p "$work" "$assets"
+sheet=""; [ "${1:-}" = "--sheet" ] && { sheet=1; shift; }
+[ $# -gt 0 ] || set -- $(cd "$here" && python3 -c 'from moves import MOVES; print(*MOVES)')
+export here work assets sheet
+one() {
+  local m="$1" d; [ -n "$sheet" ] && d="$work/$m-sheet" || d="$work/$m"
+  mkdir -p "$d"; find "$d" -name '*.png' -delete
+  if ! blender -b --factory-startup --python-exit-code 1 -P "$here/figure.py" -- "$m" "$d" ${sheet:+--px 280 --sheet 7} > "$d/log.txt" 2>&1; then
+    echo "$m failed:"; grep -A20 Traceback "$d/log.txt" || tail -5 "$d/log.txt"; return 1; fi
+  # The screens draw a figure on this dark ground (MOTION_BACKGROUND).
+  local s; [ -n "$sheet" ] && s=280 || s=480
+  ffmpeg -v error -y -framerate 20 -i "$d/%03d.png" -filter_complex "color=0x0B0C0E:s=${s}x${s}:r=20[b];[b][0]overlay=shortest=1,format=rgb24" -start_number 0 "$d/flat%03d.png"
+  if [ -n "$sheet" ]; then ffmpeg -v error -y -i "$d/flat%03d.png" -vf tile=7x1 -frames:v 1 "$work/$m-sheet.png"
+  else img2webp -loop 0 -lossy -q 75 -m 6 -d 50 "$d"/flat*.png -o "$assets/$m.webp" > /dev/null 2>&1; echo "$m $(du -k "$assets/$m.webp" | cut -f1) KB"; fi
+}
+export -f one
+# Two at a time: six Blenders at once hang the Metal driver for good.
+printf '%s\n' "$@" | xargs -P 2 -I{} bash -c 'one {}'
+if [ -n "$sheet" ]; then
+  in=(); for m in "$@"; do in+=(-i "$work/$m-sheet.png"); done
+  if [ $# -gt 1 ]; then ffmpeg -v error -y "${in[@]}" -filter_complex "vstack=$#" -frames:v 1 "$work/sheet.png"; else cp "$work/$1-sheet.png" "$work/sheet.png"; fi
+  echo "$work/sheet.png"
+else
+  # The first frame of every loop is its still picture: all of them at once, to compare.
+  in=(); n=0; for m in "$@"; do in+=(-i "$work/$m/flat000.png"); n=$((n + 1)); done
+  ffmpeg -v error -y "${in[@]}" -filter_complex "$(for ((i = 0; i < n; i++)); do printf '[%d]' $i; done)concat=n=$n,scale=360:360,tile=5x$(((n + 4) / 5))" -frames:v 1 "$work/stills.png"
+  echo "$work/stills.png"
+fi

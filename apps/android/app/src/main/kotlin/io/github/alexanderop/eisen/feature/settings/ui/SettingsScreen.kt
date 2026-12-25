@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.settings.ui
 
+import androidx.compose.ui.platform.LocalWindowInfo
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.MaterialTheme
@@ -355,53 +356,53 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
             Entry.LANGUAGE -> LanguageOptions()
             Entry.GOALS -> Section {
                 SettingRow(
-                    stringResource(R.string.ui_weekly_goals), GoalIcon,
+                    stringResource(R.string.shared_weekly_goals), GoalIcon,
                     description = counted(model.state.weeklyGoals.workouts, "workout") + " per week",
                     onClick = { edit(SettingsEditor.WEEKLY) },
                 )
                 SettingRow(
-                    stringResource(R.string.ui_daily_step_goal), Icons.Progress,
+                    stringResource(R.string.shared_daily_step_goal), Icons.Progress,
                     description = model.state.stepGoal?.let { "%,d steps per day".format(java.util.Locale.US, it) } ?: stringResource(R.string.ui_no_target_set),
                     onClick = { edit(SettingsEditor.STEPS) },
                 )
-                SettingRow(stringResource(R.string.ui_nutrition_goals), Icons.Food, description = stringResource(R.string.ui_calories_macros_and_weight_plan), onClick = { edit(SettingsEditor.NUTRITION) })
+                SettingRow(stringResource(R.string.shared_nutrition_goals), Icons.Food, description = stringResource(R.string.ui_calories_macros_and_weight_plan), onClick = { edit(SettingsEditor.NUTRITION) })
             }
             Entry.WEIGHTS -> {
                 Section(stringResource(R.string.ui_equipment)) {
                     SettingRow(
                         icon = ScaleIcon,
-                        label = stringResource(R.string.ui_unit),
+                        label = stringResource(R.string.shared_unit),
                         description = if (workoutRunning(model)) stringResource(R.string.ui_finish_the_current_workout_to_change_it) else null,
                         value = UNITS.first { it.first == settings.unit }.second,
                         enabled = !workoutRunning(model),
                         onClick = { editing = Editing.WeightUnit },
                     )
-                    SettingRow(icon = WeightIcon, label = stringResource(R.string.ui_bar_weight), value = fmt(settings.bar, settings.unit), onClick = { editing = Editing.Bar })
+                    SettingRow(icon = WeightIcon, label = stringResource(R.string.shared_bar_weight), value = fmt(settings.bar, settings.unit), onClick = { editing = Editing.Bar })
                 }
-                Section(stringResource(R.string.ui_progression)) {
+                Section(stringResource(R.string.shared_progression)) {
                     SwitchRow(
                         icon = GaugeIcon,
-                        label = stringResource(R.string.ui_track_reps_in_reserve),
+                        label = stringResource(R.string.shared_track_reps_in_reserve),
                         description = stringResource(R.string.ui_rate_a_set_with_one_tap_after_it_1_s_or_more_left_, RIR_BOOST_FROM),
                         checked = settings.trackRir,
                         onToggle = ::toggleTrackRir,
                     )
                 }
-                Section(stringResource(R.string.ui_working_weights)) {
+                Section(stringResource(R.string.shared_working_weights)) {
                     if (exercises.isEmpty()) Note(stringResource(R.string.ui_no_exercises_in_your_workouts))
                     for (exercise in exercises) exerciseRow(exercise)
                 }
             }
             Entry.REST -> Section {
-                SettingRow(icon = TimerIcon, label = stringResource(R.string.ui_after_a_full_set), value = formatClock(settings.restDone), onClick = { editing = Editing.RestDone })
+                SettingRow(icon = TimerIcon, label = stringResource(R.string.shared_after_a_full_set), value = formatClock(settings.restDone), onClick = { editing = Editing.RestDone })
                 SettingRow(
                     icon = HourglassIcon,
-                    label = stringResource(R.string.ui_after_missed_reps),
+                    label = stringResource(R.string.shared_after_missed_reps),
                     value = formatClock(settings.restMissed),
                     onClick = { editing = Editing.RestMissed },
                 )
-                SwitchRow(icon = HourglassIcon, label = stringResource(R.string.ui_full_screen_rest_timer), checked = settings.restFullScreen, onToggle = ::toggleRestFullScreen)
-                SwitchRow(icon = VolumeIcon, label = stringResource(R.string.ui_sound_when_rest_ends), checked = settings.sound, onToggle = ::toggleSound)
+                SwitchRow(icon = HourglassIcon, label = stringResource(R.string.shared_full_screen_rest_timer), checked = settings.restFullScreen, onToggle = ::toggleRestFullScreen)
+                SwitchRow(icon = VolumeIcon, label = stringResource(R.string.shared_sound_when_rest_ends), checked = settings.sound, onToggle = ::toggleSound)
             }
             Entry.VOICE -> Section { TimerCallsControls(settings.timerCalls, dispatch) }
             Entry.HEART -> HeartSettings(model.heart, dispatch)
@@ -411,21 +412,21 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                     model.dataNotice?.let { Note(it, live = true) }
                     SettingRow(
                         icon = DownloadIcon,
-                        label = stringResource(R.string.ui_save_backup),
+                        label = stringResource(R.string.shared_save_backup),
                         description = stringResource(R.string.ui_save_a_copy_of_your_log_and_settings_android_may_also_back_up_thi),
                         trailing = Trailing.NONE,
                         onClick = { save.launch(backupFileName(model.now)) },
                     )
                     SettingRow(
                         icon = ShareIcon,
-                        label = stringResource(R.string.ui_send_backup),
+                        label = stringResource(R.string.shared_send_backup),
                         description = stringResource(R.string.ui_email_it_or_keep_it_in_another_app),
                         trailing = Trailing.NONE,
                         onClick = { dispatch(Msg.Data.SendBackup) },
                     )
                     SettingRow(
                         icon = UploadIcon,
-                        label = stringResource(R.string.ui_restore_backup),
+                        label = stringResource(R.string.shared_restore_backup),
                         trailing = Trailing.NONE,
                         // Some file managers do not call a .json file JSON, so any file can be picked and is checked after.
                         onClick = { restore.launch(arrayOf("application/json", "*/*")) },
@@ -434,7 +435,7 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                 Section(stringResource(R.string.ui_reset)) {
                     SettingRow(
                         icon = TrashIcon,
-                        label = stringResource(R.string.ui_erase_all_data),
+                        label = stringResource(R.string.shared_erase_all_data),
                         tone = EisenColors.Destructive,
                         trailing = Trailing.NONE,
                         onClick = { erasing = true },
@@ -477,7 +478,7 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
             onClose = { editing = null },
         )
         Editing.Bar -> NumberSheet(
-            title = stringResource(R.string.ui_bar_weight),
+            title = stringResource(R.string.shared_bar_weight),
             hint = stringResource(R.string.ui_the_empty_bar_plates_and_warmups_are_worked_out_fr),
             onClose = { editing = null },
         ) {
@@ -561,14 +562,14 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                 )
             },
             confirmButton = { TextButton(onClick = { dispatch(Msg.Data.ConfirmRestore(request)) }) { Text(stringResource(R.string.ui_replace_local_data)) } },
-            dismissButton = { TextButton(onClick = cancel) { Text(stringResource(R.string.ui_cancel)) } },
+            dismissButton = { TextButton(onClick = cancel) { Text(stringResource(R.string.shared_cancel)) } },
         )
     }
 
     if (erasing) {
         AlertDialog(
             onDismissRequest = { erasing = false },
-            title = { Text(stringResource(R.string.ui_erase_all_data_alt)) },
+            title = { Text(stringResource(R.string.ui_confirm_erase_all_data)) },
             text = {
                 Text(
                     stringResource(R.string.ui_this_erases_your_log_routines_and_settings_on_this_device_sync_wi) +
@@ -586,7 +587,7 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                     colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Destructive),
                 ) { Text(stringResource(R.string.ui_erase_everything)) }
             },
-            dismissButton = { TextButton(onClick = { erasing = false }) { Text(stringResource(R.string.ui_cancel)) } },
+            dismissButton = { TextButton(onClick = { erasing = false }) { Text(stringResource(R.string.shared_cancel)) } },
         )
     }
 }
@@ -619,7 +620,7 @@ private fun SettingRow(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
-    val stacked = largeText() && value != null
+    val stacked = value != null && (largeText() || LocalWindowInfo.current.containerDpSize.width < 360.dp)
     val supporting = listOfNotNull(value?.takeIf { stacked }, description).joinToString("\n")
     val action = if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier
     ListItem(
@@ -681,7 +682,7 @@ private fun Sheet(title: String, onClose: () -> Unit, content: @Composable Colum
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).semantics { heading() })
-            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
+            ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = close)
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp),
@@ -698,13 +699,13 @@ private fun Hint(text: String) {
 @Composable
 private fun DoneButton(onClick: () -> Unit) {
     Button(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text(stringResource(R.string.ui_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(stringResource(R.string.shared_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
 
 @Composable
 private fun UnitSheet(current: WeightUnit, onPick: (WeightUnit) -> Unit, onClose: () -> Unit) {
-    Sheet(stringResource(R.string.ui_unit), onClose) { close ->
+    Sheet(stringResource(R.string.shared_unit), onClose) { close ->
         Column(Modifier.selectableGroup()) {
             UNITS.forEachIndexed { index, (unit, label) ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)
@@ -786,7 +787,7 @@ private fun NumberSheet(title: String, hint: String, onClose: () -> Unit, steppe
 private fun AddedWeightSheet(exercise: Exercise, progress: ExerciseProgress, unit: WeightUnit, dispatch: (Msg) -> Unit, onClose: () -> Unit) {
     Sheet(exercise.name, onClose) { close ->
         Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.ui_added_weight), fontSize = 13.sp, color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.shared_added_weight), fontSize = 13.sp, color = EisenColors.MutedForeground)
             AddedWeightStepper(
                 value = progress.weight,
                 onValueChange = { dispatch(Msg.Workout(WorkoutEvent.SetWorkingWeight(exercise.id, it))) },
@@ -823,7 +824,7 @@ private fun WorkingWeightSheet(exercise: Exercise, progress: ExerciseProgress, u
         Hint(stringResource(R.string.ui_the_weight_your_next_workout_starts_with_changing_it_clears_misse))
         HorizontalDivider(color = EisenColors.Border)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (exercise.timed) stringResource(R.string.ui_add_after_all_holds) else stringResource(R.string.ui_add_after_all_reps), color = EisenColors.MutedForeground, modifier = Modifier.weight(1f))
+            Text(if (exercise.timed) stringResource(R.string.shared_add_after_all_holds) else stringResource(R.string.shared_add_after_all_reps), color = EisenColors.MutedForeground, modifier = Modifier.weight(1f))
             Stepper(
                 value = progress.increment,
                 onValueChange = { dispatch(Msg.Settings.SetIncrement(exercise.id, it)) },

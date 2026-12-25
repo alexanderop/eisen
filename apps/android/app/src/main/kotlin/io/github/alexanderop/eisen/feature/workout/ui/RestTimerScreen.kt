@@ -278,7 +278,7 @@ private class RestParts(
             }
             ActionIcon(
                 Icons.ChevronDown,
-                if (rest == null) "Close" else "Minimise rest timer",
+                if (rest == null) stringResource(R.string.shared_close) else "Minimise rest timer",
                 onClick = { dispatch(Msg.Rest.Minimise) },
                 tint = EisenColors.MutedForeground,
             )
@@ -436,7 +436,7 @@ private class RestParts(
                 val keys = numbers?.let { keyGrid(it.size, maxWidth - LIFT_GAP) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LIFT_GAP)) {
                     val weights = remember(log.equipment, unit, settings.bar, log.weight) { weightChoices(log.equipment, unit, settings.bar, log.weight) }
-                    val weightLabel = if (bodyweight) "Added weight" else "Weight"
+                    val weightLabel = if (bodyweight) stringResource(R.string.shared_added_weight) else stringResource(R.string.shared_weight)
                     WheelBox(if (bodyweight) "+${unit.label}" else unit.label, compact, Modifier.weight(1f), "Type ${weightLabel.lowercase()}", { typing = Typing.WEIGHT }) {
                         Wheel(
                             labels = remember(weights) { weights.map { if (bodyweight && it == 0.0) "BW" else formatNumber(it) } },
@@ -465,7 +465,7 @@ private class RestParts(
                                 labels = remember(choices) { choices.map { it.toString() } },
                                 selected = choices.indexOf(count).coerceAtLeast(0),
                                 onSettle = { setReps(choices[it]) },
-                                label = "Reps",
+                                label = stringResource(R.string.shared_reps),
                                 spoken = { counted(choices[it], "rep") },
                                 rowHeight = rowHeight,
                                 onType = { typing = Typing.REPS },
@@ -527,7 +527,7 @@ private class RestParts(
                     dispatch(Msg.Workout(WorkoutEvent.CorrectReps(screen.exercise, screen.set, it)))
                 }
             },
-            label = "Reps",
+            label = stringResource(R.string.shared_reps),
             modifier = Modifier.height(KEY * grid.shown).verticalScroll(scroll),
             columns = grid.columns,
             gap = 0.dp,
@@ -565,7 +565,7 @@ private class RestParts(
             modifier = Modifier.fillMaxWidth().padding(top = gap).height(buttonHeight),
             shapes = pressShapes(16.dp),
         ) {
-            Text(if (rest == null) stringResource(R.string.ui_done) else stringResource(R.string.ui_next_set), fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(if (rest == null) stringResource(R.string.shared_done) else stringResource(R.string.ui_next_set), fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
     }
 }

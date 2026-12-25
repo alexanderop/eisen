@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.feature.awards.ui
 
+import androidx.compose.ui.res.stringResource
+import io.github.alexanderop.eisen.R
 import io.github.alexanderop.eisen.core.ui.ActionIcon
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import androidx.compose.animation.core.RepeatMode
@@ -169,7 +171,7 @@ private fun MedalSheet(medal: Medal, onDismiss: () -> Unit) {
         Box(Modifier.fillMaxWidth().padding(end = 16.dp), contentAlignment = Alignment.CenterEnd) {
             ActionIcon(
                 Icons.Close,
-                "Close",
+                stringResource(R.string.shared_close),
                 onClick = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
                 tint = EisenColors.MutedForeground,
                 container = EisenColors.Muted,

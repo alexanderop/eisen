@@ -71,6 +71,20 @@ class UiConsistencyTest {
         }
     }
 
+    @Test fun sharedLabelsUseResourcesInTextButtonsAndIcons() {
+        val shared = labels("values", "shared").entries.associate { it.value to it.key }
+        val literal = Regex("""\b(?:Text|PrimaryButton|SecondaryButton|ScreenTitle|DetailHeader|ActionIcon|Icon)\(\s*(?:[\w.]+,\s*)?"([^"\n]+)"\s*[,)]""")
+        val problems = root.walk().filter { it.extension == "kt" }.flatMap { file ->
+            val source = file.readText()
+            literal.findAll(source).mapNotNull { match ->
+                val key = shared[match.groupValues[1]] ?: return@mapNotNull null
+                val line = source.take(match.range.first).count { it == '\n' } + 1
+                "${file.relativeTo(root)}:$line Use stringResource(R.string.$key) for this shared label."
+            }
+        }.toList()
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
     @Test fun sharedPickersOwnMaterialStateAndControls() {
         val files = root.walk().filter { it.extension == "kt" }.toList()
         assertTrue(files.isNotEmpty())

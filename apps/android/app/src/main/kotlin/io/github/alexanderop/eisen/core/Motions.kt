@@ -4,6 +4,9 @@ package io.github.alexanderop.eisen.core
  * Moving pictures of exercises: a figure doing one repetition, for the screens of a WOD. Each is a
  * strip of MOTION_FRAMES square frames side by side in the shared `motions` assets, drawn on the dark
  * colour MOTION_BACKGROUND. The same as the PWA's `domain/motions.ts`.
+ *
+ * Under the same name the `figures` assets hold the modelled figure for larger places. New ones: the
+ * exercise-figures skill.
  */
 
 const val MOTION_FRAMES = 6

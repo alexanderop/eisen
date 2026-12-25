@@ -25,7 +25,7 @@ import io.github.alexanderop.eisen.core.ui.*
 internal enum class SettingsEditor { LAYOUT, STEPS, WEEKLY, NUTRITION, PICTURES, PICTURE_STYLE }
 
 private enum class Group(val title: Int) {
-    TODAY(R.string.ui_today_and_goals), TRAINING(R.string.ui_training), APP(R.string.ui_app_preferences), DATA(R.string.ui_your_data),
+    TODAY(R.string.ui_today_and_goals), TRAINING(R.string.shared_training), APP(R.string.ui_app_preferences), DATA(R.string.ui_your_data),
 }
 
 /** Search the words people use as well as the labels. Show which control matched inside a page. */
@@ -33,39 +33,39 @@ internal enum class Entry(val title: Int, private val group: Group, terms: Strin
     PERSONAL(R.string.ui_personalise_today, Group.TODAY, "personalize profile first name greeting morning weigh-in weigh in home"),
     LAYOUT(R.string.ui_today_layout, Group.TODAY, "edit home screen dashboard choose arrange cards progress rows artwork level"),
     GOALS(R.string.ui_goals, Group.TODAY, "targets",
-        R.string.ui_weekly_goals to "workouts activity active days cardio minutes sport",
-        R.string.ui_daily_step_goal to "steps walking",
-        R.string.ui_nutrition_goals to "food calories kcal protein carbs fat macros weight plan pace"),
+        R.string.shared_weekly_goals to "workouts activity active days cardio minutes sport",
+        R.string.shared_daily_step_goal to "steps walking",
+        R.string.shared_nutrition_goals to "food calories kcal protein carbs fat macros weight plan pace"),
     WEIGHTS(R.string.ui_weights, Group.TRAINING, "strength lifting",
-        R.string.ui_unit to "units kg kilograms lb pounds",
-        R.string.ui_bar_weight to "equipment barbell plates",
-        R.string.ui_working_weights to "exercises increments",
-        R.string.ui_track_reps_in_reserve to "rir progression"),
+        R.string.shared_unit to "units kg kilograms lb pounds",
+        R.string.shared_bar_weight to "equipment barbell plates",
+        R.string.shared_working_weights to "exercises increments",
+        R.string.shared_track_reps_in_reserve to "rir progression"),
     REST(R.string.ui_rest_timer, Group.TRAINING, "duration",
-        R.string.ui_after_a_full_set to "reps done",
-        R.string.ui_after_missed_reps to "miss",
-        R.string.ui_full_screen_rest_timer to "full screen",
-        R.string.ui_sound_when_rest_ends to "audio alert"),
+        R.string.shared_after_a_full_set to "reps done",
+        R.string.shared_after_missed_reps to "miss",
+        R.string.shared_full_screen_rest_timer to "full screen",
+        R.string.shared_sound_when_rest_ends to "audio alert"),
     HEART(R.string.ui_heart_rate_monitor, Group.TRAINING, "bluetooth strap sensor pulse garmin polar bpm zones"),
     VOICE(R.string.ui_timer_voice, Group.TRAINING, "intervals audio sound announcements countdown",
-        R.string.ui_time_left_every to "minutes",
+        R.string.shared_time_left_every to "minutes",
         R.string.ui_halfway to "half",
         R.string.ui_last_30_and_10_seconds to "final",
         R.string.ui_rounds_and_rest to "phases",
         R.string.ui_3_2_1_beeps to "beeps",
-        R.string.ui_play_sample to "preview"),
+        R.string.shared_play_sample to "preview"),
     LANGUAGE(R.string.ui_language, Group.APP, "language sprache deutsch englisch german english system automatic automatisch"),
     ACCENT(R.string.ui_accent_colour, Group.APP, "color theme appearance " + Accent.entries.joinToString(" ") { it.label }),
     HAPTICS(R.string.ui_vibrate_on_taps, Group.APP, "vibration haptics feedback"),
     PICTURES(R.string.ui_food_pictures, Group.APP, "icons missing general request copy food bilder lebensmittel symbole"),
     PICTURE_STYLE(R.string.ui_food_picture_style, Group.APP, "icons packs plain original classic old new brand bilder symbole"),
     ABOUT(R.string.ui_about_eisen, Group.APP, "version build check for updates github releases"),
-    HEALTH(R.string.ui_health_connect, Group.DATA, "sync past workouts import food weight permissions google fit samsung health"),
+    HEALTH(R.string.shared_health_connect, Group.DATA, "sync past workouts import food weight permissions google fit samsung health"),
     BACKUPS(R.string.ui_backups_and_reset, Group.DATA, "file back up",
-        R.string.ui_save_backup to "copy export",
-        R.string.ui_send_backup to "share email",
-        R.string.ui_restore_backup to "import",
-        R.string.ui_erase_all_data to "delete");
+        R.string.shared_save_backup to "copy export",
+        R.string.shared_send_backup to "share email",
+        R.string.shared_restore_backup to "import",
+        R.string.shared_erase_all_data to "delete");
 
     private val aliases = terms.lowercase()
     private val controls = topics.toMap()
@@ -112,7 +112,7 @@ internal fun SettingsDirectory(
     BackHandler(enabled = page != null || query.isNotEmpty(), onBack = ::back)
     Column(Modifier.fillMaxSize().keyboardPadding()) {
         val current = page
-        DetailHeader(stringResource(current?.title ?: R.string.ui_settings), ::back)
+        DetailHeader(stringResource(current?.title ?: R.string.shared_settings), ::back)
         if (current != null) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = ScreenBottom)) {
                 detail(current)
@@ -124,7 +124,7 @@ internal fun SettingsDirectory(
                 placeholder = { Text(stringResource(R.string.ui_search_settings)) },
                 leadingIcon = { Icon(Icons.Search, null) },
                 trailingIcon = if (query.isEmpty()) null else {
-                    { ActionIcon(Icons.Close, stringResource(R.string.ui_clear_search), onClick = { query = "" }) }
+                    { ActionIcon(Icons.Close, stringResource(R.string.shared_clear_search), onClick = { query = "" }) }
                 },
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
@@ -142,7 +142,7 @@ internal fun SettingsDirectory(
             }
             val listScroll = if (query.isBlank()) scroll else key(query) { rememberScrollState() }
             Column(Modifier.fillMaxWidth().verticalScroll(listScroll).padding(bottom = ScreenBottom)) {
-                if (matches.isNotEmpty()) Section(stringResource(R.string.ui_working_weights)) {
+                if (matches.isNotEmpty()) Section(stringResource(R.string.shared_working_weights)) {
                     for (exercise in matches) exerciseRow(exercise)
                 }
                 if (groups.isEmpty() && matches.isEmpty()) {

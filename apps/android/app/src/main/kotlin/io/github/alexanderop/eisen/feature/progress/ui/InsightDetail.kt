@@ -224,7 +224,7 @@ private fun repsLeft(rir: Int) = when {
 @Composable
 private fun EffortDetail(insight: SetEffort) {
     if (insight.rated == 0) {
-        EmptyPanel(stringResource(R.string.ui_no_effort_ratings_yet), stringResource(R.string.ui_log_an_effort_rating_during_rest_to_see_it_here))
+        EmptyPanel(stringResource(R.string.ui_no_effort_ratings_yet), stringResource(R.string.shared_log_an_effort_rating_during_rest_to_see_it_here))
         Caption("${insight.headline} · 28 days")
         return
     }
@@ -281,7 +281,7 @@ private fun EffortStrip(counts: List<Int>, picked: Int?) {
 private fun SameLoadDetail(insight: SameLoad) {
     val match = insight.match
     if (match == null) {
-        EmptyPanel(stringResource(R.string.ui_no_matching_pair_yet), stringResource(R.string.ui_rate_the_final_set_in_two_workouts_with_the_same_weight_sets_and))
+        EmptyPanel(stringResource(R.string.shared_no_matching_pair_yet), stringResource(R.string.shared_rate_the_final_set_in_two_workouts_with_the_same_weight_sets_and))
         return
     }
     val before = match.previous.rir.coerceIn(0, MAX_RIR)
@@ -478,7 +478,7 @@ private fun ActiveDaysDetail(insight: ActiveDays) {
     }
     InsightStats(listOfNotNull(
         InsightStat("Sessions", sessions.toString(), Sky),
-        if (before == null) InsightStat("This week", weeks.lastOrNull()?.count { it.sessions > 0 }?.let { "$it of 7" } ?: "–") else null,
+        if (before == null) InsightStat(stringResource(R.string.shared_this_week), weeks.lastOrNull()?.count { it.sessions > 0 }?.let { "$it of 7" } ?: "–") else null,
         InsightStat("Longest run", counted(longest, "day")),
     ))
     InsightSection("By week")
@@ -506,7 +506,7 @@ private fun FoodRankingDetail(model: Model, insight: TopFoods, tint: Color, add:
     val first = insight.foods.firstOrNull()
     if (first == null) {
         EmptyPanel(stringResource(R.string.ui_no_foods_in_the_last_28_days), stringResource(R.string.ui_choose_a_food_in_your_diary_to_start_your_list))
-        Button(onClick = { add(null) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_log_food)) }
+        Button(onClick = { add(null) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_log_food)) }
         return
     }
     var selected by rememberSaveable { mutableStateOf(first.id) }
@@ -527,7 +527,7 @@ private fun FoodRankingDetail(model: Model, insight: TopFoods, tint: Color, add:
         }
     } else Caption("This food is no longer in your library.")
     var sharing by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { sharing = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_share_food_rotation)) }
+    OutlinedButton(onClick = { sharing = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_share_food_rotation)) }
     if (sharing) FoodRotationSheet(model) { sharing = false }
     Column(Modifier.selectableGroup()) {
         for (row in insight.foods) {
@@ -563,7 +563,7 @@ private fun BigThreeDetail(insight: BigThree) {
 private fun RepRecordDetail(insight: RepRecords) {
     val first = insight.records.firstOrNull()
     if (first == null) {
-        EmptyPanel(insight.subject, stringResource(R.string.ui_log_a_weighted_set_to_see_your_rep_records))
+        EmptyPanel(insight.subject, stringResource(R.string.shared_log_a_weighted_set_to_see_your_rep_records))
         return
     }
     var selected by rememberSaveable { mutableIntStateOf(first.reps) }

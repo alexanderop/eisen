@@ -96,6 +96,15 @@ For example, [Strength profile](app/src/main/kotlin/io/github/alexanderop/eisen/
 uses ExerciseTile in every size and in detail, including before a comparison exists. Use the same tile
 when adding an exercise to a planned session.
 
+## Exercise figures
+
+A WOD and a benchmark show the exercise moving. From 80 dp it is the modelled figure: white, the working muscles and the
+outlines in lime, equipment in graphite, on the figures' dark ground. Below 80 dp it is the flat strip, which stays
+readable in a list row. Use [ExerciseMotion](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/Motion.kt), which chooses by size.
+The figure stands still in the middle of the movement when paused, off screen or with the system's animations off.
+Every strip has a figure of the same name. Make new ones with the
+[exercise-figures skill](../../.claude/skills/exercise-figures/SKILL.md), never from another product's clips.
+
 ## Food pictures
 
 When a card ranks foods, show each food’s picture beside its name, including the second and third
@@ -238,11 +247,25 @@ as the fallback. Deutsch and English stay readable in either language. Selection
 Choose System default to undo an override. Android stores the choice and also exposes it in App languages.
 It is a device preference, so it has no Today card or entry in workout backups.
 
+### Reuse translations
+
+Search [shared English labels](app/src/main/res/values/shared.xml) and their
+[German translations](app/src/main/res/values-de/shared.xml) before adding copy.
+Use the same key for the same meaning, e.g. `stringResource(R.string.shared_cancel)`.
+When another screen needs a message from `interface.xml`, move it to both `shared.xml` files,
+rename its `ui_` prefix to `shared_` and update all callers. Keep screen-specific messages in
+the two `interface.xml` files. Match meaning and grammar across languages. For example, a
+pause button and the paused status need distinct messages even if a translation coincides.
 Use default English resources and matching German resources in `values-de` for new interface copy.
 Resolve them in Compose, keep stored identifiers and user-entered names unchanged, and use numbered
 arguments or plurals for variable text.
 
 ### Log a set
+
+Use [LabeledControl](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/LabeledControl.kt)
+for a label beside a stepper or Plates. Let the control move below the label when they cannot
+fit together. Give text buttons a minimum height so a second line remains visible. In the set
+table, use the compact column label with the full accessible name. Keep the full label in forms.
 
 [Focus](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/FocusWorkout.kt) uses the shared numeric steppers
 [inline](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/SetInputs.kt) so the Log button can show the actual result

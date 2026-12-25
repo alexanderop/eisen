@@ -99,9 +99,9 @@ internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.ui_weight), fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
+            Text(stringResource(R.string.shared_weight), fontWeight = FontWeight.SemiBold, color = EisenColors.Foreground)
             if (card == null) {
-                Text(stringResource(R.string.ui_log_your_weight_on_a_few_mornings_to_see_your_trend), color = EisenColors.MutedForeground, fontSize = 14.sp)
+                Text(stringResource(R.string.shared_log_your_weight_on_a_few_mornings_to_see_your_trend), color = EisenColors.MutedForeground, fontSize = 14.sp)
             } else {
                 Column(Modifier.clearAndSetSemantics { contentDescription = card.label }) {
                     val change = card.change
@@ -117,7 +117,7 @@ internal fun WeightCardRow(card: WeightCard?, onLog: () -> Unit) {
         }
         val today = card?.loggedToday == true
         TextButton(onClick = onLog, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = if (today) "Change today's weight" else "Log weight" }) {
-            Text(if (today) stringResource(R.string.ui_change) else stringResource(R.string.ui_log), fontWeight = FontWeight.SemiBold)
+            Text(if (today) stringResource(R.string.shared_change) else stringResource(R.string.shared_log), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -134,7 +134,7 @@ internal fun CheckInCard(checkIn: CheckIn.Shown, unit: WeightUnit, dispatch: (Ms
     val start = burnTryStart(offer.burn ?: Estimate.Learning(0), unit)
     EisenCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Eyebrow(stringResource(R.string.ui_weekly_check_in), color = EisenColors.Primary)
+            Eyebrow(stringResource(R.string.shared_weekly_check_in), color = EisenColors.Primary)
             CheckInBody(view, start, unit)
             noteText(offer.note)?.let { Text(it, color = EisenColors.MutedForeground, fontSize = 13.sp) }
             Text(LOGGED_DAY_NOTE, color = EisenColors.MutedForeground, fontSize = 13.sp)
@@ -153,7 +153,7 @@ fun WeightSheet(model: Model, dispatch: (Msg) -> Unit) {
     val sheet = model.weight.sheet ?: return
     val view = weightSheetView(model) ?: return
     val unit = view.unit
-    FoodSheet("Weight", { dispatch(Msg.Weight.Close) }) {
+    FoodSheet(stringResource(R.string.shared_weight), { dispatch(Msg.Weight.Close) }) {
         HistoricalDay(sheet.day, today(model), view.title) { dispatch(Msg.Weight.PickDay(it)) }
         Stepper(
             value = sheet.value,
@@ -170,7 +170,7 @@ fun WeightSheet(model: Model, dispatch: (Msg) -> Unit) {
         view.logged?.let { Text("Logged $it on this day. Save replaces it.", color = EisenColors.MutedForeground) }
         Text(stringResource(R.string.ui_one_weight_a_day_the_same_time_each_morning_reads_best), color = EisenColors.MutedForeground, fontSize = 13.sp)
         PrimaryButton("Save ${entryNumberText(sheet.value)} ${unit.label}") { dispatch(Msg.Weight.Save) }
-        if (view.logged != null) SecondaryButton(stringResource(R.string.ui_delete)) { dispatch(Msg.Weight.Delete) }
+        if (view.logged != null) SecondaryButton(stringResource(R.string.shared_delete)) { dispatch(Msg.Weight.Delete) }
     }
 }
 

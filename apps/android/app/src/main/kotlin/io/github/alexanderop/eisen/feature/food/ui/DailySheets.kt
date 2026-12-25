@@ -94,7 +94,7 @@ private fun AllDailiesSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> 
         var query by rememberSaveable { mutableStateOf("") }
         FoodSheet("Choose a food", { choose = false }) {
             OutlinedTextField(value = query, onValueChange = { query = it.take(80) }, singleLine = true,
-                label = { Text(stringResource(R.string.ui_search_foods)) }, leadingIcon = { Icon(Icons.Search, null) }, modifier = Modifier.fillMaxWidth())
+                label = { Text(stringResource(R.string.shared_search_foods)) }, leadingIcon = { Icon(Icons.Search, null) }, modifier = Modifier.fillMaxWidth())
             val meals = model.state.meals.filter { it.name.contains(query.trim(), ignoreCase = true) }
             val foods = knownFoods(model).filter { it.name.contains(query.trim(), ignoreCase = true) }.take(30)
             if (meals.isEmpty() && foods.isEmpty()) Text(stringResource(R.string.ui_no_matching_foods_on_this_phone))
@@ -166,13 +166,13 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
                     item.amount?.let { amountText(it, item.unit) }?.let { "$it ${item.name}" } ?: item.name
                 }, color = EisenColors.MutedForeground, fontSize = 13.sp, maxLines = 2)
             }
-            Text(stringResource(R.string.ui_edit), color = EisenColors.Primary)
+            Text(stringResource(R.string.shared_edit), color = EisenColors.Primary)
         }
         if (editing) {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(MAX_MEAL_NAME) },
-                label = { Text(stringResource(R.string.ui_name)) },
+                label = { Text(stringResource(R.string.shared_name)) },
                 singleLine = true,
                 shape = SectionShape,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -210,7 +210,7 @@ private fun EditDailySheet(model: Model, sheet: DailySheet.Edit, dispatch: (Msg)
                 }
             }
         }
-        Section(stringResource(R.string.ui_repeat)) {
+        Section(stringResource(R.string.shared_repeat)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     if (sheet.days.isEmpty()) "Pick a day" else daysText(sheet.days),

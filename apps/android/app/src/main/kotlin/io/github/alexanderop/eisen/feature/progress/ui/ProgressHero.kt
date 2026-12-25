@@ -54,7 +54,7 @@ internal fun ProgressHero(model: Model, week: ProgressWeek, show: (String) -> Un
     val message = when {
         !current -> "${week.matched} of ${week.scheduled.size} planned visits complete".takeIf { week.scheduled.isNotEmpty() }
             ?: counted(week.report.activeDays, "active day")
-        done >= goal -> "Weekly goal reached"
+        done >= goal -> stringResource(R.string.shared_weekly_goal_reached)
         next != null -> "${goal - done} left · ${next.option?.title} on ${LocalDate.ofEpochDay(next.occurrence.entry.day).format(dayName)}"
         else -> "${goal - done} left this week"
     }
@@ -85,7 +85,7 @@ internal fun ProgressHero(model: Model, week: ProgressWeek, show: (String) -> Un
                     val num = week.visits.count { it.day == plan.day }
                     val planned = plan.visits.any { !it.done && !it.occurrence.entry.skipped }
                     val now = plan.day == today
-                    val desc = listOfNotNull(plan.label, if (now) "Today" else null, counted(num, "session"),
+                    val desc = listOfNotNull(plan.label, if (now) stringResource(R.string.shared_today) else null, counted(num, "session"),
                         if (planned) (if (plan.day < today) "Missed visit" else "Planned") else null).joinToString(", ")
                     Column(Modifier.weight(1f).clickable { show("day:${plan.day}") }
                         .clearAndSetSemantics { contentDescription = desc }.padding(vertical = 6.dp),

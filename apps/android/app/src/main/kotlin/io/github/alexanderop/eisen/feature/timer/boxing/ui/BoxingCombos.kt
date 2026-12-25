@@ -106,7 +106,7 @@ internal fun OwnCombos(plan: BoxingPlan, onPlay: (String) -> Unit, onEdit: (Stri
                     .clip(OwnShape)
                     .background(EisenColors.Card)
                     .border(1.dp, EisenColors.Border, OwnShape)
-                    .clickable(role = Role.Button, onClickLabel = "Edit") { onEdit(own.id) }
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.shared_edit)) { onEdit(own.id) }
                     .heightIn(min = 60.dp)
                     .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -178,9 +178,9 @@ internal fun ComboBuilder(
                     fontWeight = FontWeight.ExtraBold,
                 )
                 TextButton(onClick = { set(emptyList()) }, enabled = moves.isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.ui_clear), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.shared_clear), fontWeight = FontWeight.Bold)
                 }
-                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = onClose)
+                ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = onClose)
             }
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -269,7 +269,7 @@ internal fun ComboBuilder(
                         shape = RoundedCornerShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Destructive),
-                    ) { Text(stringResource(R.string.ui_delete), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                    ) { Text(stringResource(R.string.shared_delete), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
                 }
                 FilledTonalButton(
                     onClick = { onListen(moves) },
@@ -281,14 +281,14 @@ internal fun ComboBuilder(
                 ) {
                     Icon(Icons.Play, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.ui_listen), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.shared_listen), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 Button(
                     onClick = { onSave(moves) },
                     enabled = moves.size >= MIN_OWN_MOVES,
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     shape = RoundedCornerShape(16.dp),
-                ) { Text(stringResource(R.string.ui_save), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+                ) { Text(stringResource(R.string.shared_save), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
             }
         }
     }

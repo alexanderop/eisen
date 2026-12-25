@@ -102,7 +102,7 @@ private fun GradeDetail(
             UNGRADED -> "Ungraded foods"
             else -> "Grade $grade foods"
         }, style = MaterialTheme.typography.titleMedium)
-        if (grade != null) TextButton(onClick = { onGrade(null) }) { Text(stringResource(R.string.ui_show_all)) }
+        if (grade != null) TextButton(onClick = { onGrade(null) }) { Text(stringResource(R.string.shared_show_all)) }
     }
     if (grade != null) Text("${report.energy.getValue(grade)} kcal · ${counted(ranked.size, "food")}")
     if (grade == UNGRADED) Text(stringResource(R.string.ui_includes_quick_calories_and_entries_without_a_complete_eligible_l))
@@ -150,7 +150,7 @@ private fun GradeDetail(
             if (row.food != null) Icon(Icons.ChevronRight, null)
         }
     }
-    if (limit < ranked.size) TextButton(onClick = { limit += 20 }) { Text(stringResource(R.string.ui_show_more_foods)) }
+    if (limit < ranked.size) TextButton(onClick = { limit += 20 }) { Text(stringResource(R.string.shared_show_more_foods)) }
 
 }
 
@@ -173,7 +173,7 @@ private fun CompareLabels(row: GradedFood, report: GradeReport) {
         for (food in choices.take(limit)) {
             TextButton(onClick = { comparison = food.key }) { Text("${food.name} · ${food.grade}") }
         }
-        if (limit < choices.size) TextButton(onClick = { limit += 10 }) { Text(stringResource(R.string.ui_show_more_foods)) }
+        if (limit < choices.size) TextButton(onClick = { limit += 10 }) { Text(stringResource(R.string.shared_show_more_foods)) }
     } else {
         Text("Per 100 ${label.unit.label} · ${row.name} (${row.grade}) vs ${other.name} (${other.grade})",
             fontWeight = FontWeight.Bold)

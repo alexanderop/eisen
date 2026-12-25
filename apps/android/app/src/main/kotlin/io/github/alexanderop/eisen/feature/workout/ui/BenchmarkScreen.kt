@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -104,6 +105,8 @@ fun BenchmarkRun(
     val exercise = plan.exercise(index)
     BoxWithConstraints(modifier) {
         val compact = maxHeight < 600.dp
+        // The figure takes the height that the clock, the lines and the buttons leave, which is less with large text.
+        val figure = if (compact) 86.dp else (maxHeight - 460.dp * LocalDensity.current.fontScale).coerceIn(144.dp, 280.dp)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -116,22 +119,22 @@ fun BenchmarkRun(
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (previous.isNotEmpty()) Lane(plan, if (target == PaceTarget.BEST) "Best" else "Last time",
                     previous.count { it * 1000 <= elapsed }, false)
-                Lane(plan, "Today", index, true)
+                Lane(plan, stringResource(R.string.shared_today), index, true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (paused) stringResource(R.string.ui_paused) else stringResource(R.string.ui_elapsed), color = EisenColors.MutedForeground)
+                        Text(if (paused) stringResource(R.string.shared_paused) else stringResource(R.string.ui_elapsed), color = EisenColors.MutedForeground)
                         Text(formatClock((elapsed / 1000).toInt()), fontSize = 38.sp, fontWeight = FontWeight.Black)
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                         Text(when {
-                            reference == null -> "Time cap"
+                            reference == null -> stringResource(R.string.shared_time_cap)
                             target == PaceTarget.BEST -> "Personal best"
                             else -> "Last finish"
                         }, color = EisenColors.MutedForeground)
                         Text(formatClock(reference?.seconds ?: cap), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                ExerciseMotion(exercise, if (compact) 86.dp else 144.dp, playing = !paused)
+                ExerciseMotion(exercise, figure, playing = !paused)
                 Text(plan.line(index), Modifier.semantics { heading() }, fontSize = 28.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 val nextRound = if (!last && plan.round(index + 1) != plan.round(index)) "Round ${plan.round(index + 1)} · " else ""
@@ -143,9 +146,9 @@ fun BenchmarkRun(
                 Text(if (last) "Finish ${plan.name}" else "${exercise.name} done →", fontWeight = FontWeight.Bold, fontSize = 19.sp)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!paused && index > 0) FilledTonalButton(onClick = undo, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_undo)) }
+                if (!paused && index > 0) FilledTonalButton(onClick = undo, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.shared_undo)) }
                 FilledTonalButton(onClick = pause, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(if (paused) stringResource(R.string.ui_resume) else stringResource(R.string.ui_pause))
+                    Text(if (paused) stringResource(R.string.shared_resume) else stringResource(R.string.shared_pause))
                 }
             }
         }

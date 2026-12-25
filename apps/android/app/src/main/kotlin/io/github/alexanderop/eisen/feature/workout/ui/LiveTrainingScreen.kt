@@ -81,7 +81,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
         if (live.exerciseSplits.size == plan.steps) {
             Column(frame.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${plan.name} · ${formatClock((elapsed / 1000).toInt())}", style = MaterialTheme.typography.headlineLarge)
-                TextButton(onClick = { dispatch(Msg.Live.Round(-1)) }) { Text(stringResource(R.string.ui_not_finished_undo)) }
+                TextButton(onClick = { dispatch(Msg.Live.Round(-1)) }) { Text(stringResource(R.string.shared_not_finished_undo)) }
                 Button(onClick = { dispatch(Msg.Live.Next) }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (next == null) stringResource(R.string.ui_review_session) else "Start ${next.sport}")
                 }
@@ -134,13 +134,13 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
                         Text("Up next · ${next.sport}", style = MaterialTheme.typography.headlineMedium)
                         Text(next.guide?.summary() ?: next.tabata?.summary() ?: activityDuration(next.durationSeconds), color = EisenColors.MutedForeground)
                         if (next.guide == null && resolvedMode(next) != TrainingMode.STRENGTH) Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { queue = QueueSheet.NEXT }) { Text(stringResource(R.string.ui_edit_timer)) }
+                            TextButton(onClick = { queue = QueueSheet.NEXT }) { Text(stringResource(R.string.shared_edit_timer)) }
                             SessionVoice(model, dispatch)
                         }
                     } else {
                         Text(stringResource(R.string.ui_plan_complete), style = MaterialTheme.typography.headlineLarge)
                         if (room >= rope(model).durationSeconds) {
-                            Text(stringResource(R.string.ui_keep_going), color = EisenColors.Primary)
+                            Text(stringResource(R.string.shared_keep_going), color = EisenColors.Primary)
                             ExtraRope(model, true, { queue = QueueSheet.ROPE }) { dispatch(Msg.Live.Add(it, start = true)) }
                         }
                     }
@@ -187,7 +187,7 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
                                 if (live.completedRounds > 0) ActionIcon(Icons.Undo, stringResource(R.string.ui_undo_round), enabled = !paused,
                                     onClick = { dispatch(Msg.Live.Round(-1)) })
                                 FilledTonalButton(enabled = recorded && !paused, onClick = { dispatch(Msg.Live.Round(1)) }) {
-                                    Text(if (plan.format == "For Time" && round == plan.rounds) stringResource(R.string.ui_finish_workout) else stringResource(R.string.ui_round_done))
+                                    Text(if (plan.format == "For Time" && round == plan.rounds) stringResource(R.string.shared_finish_workout) else stringResource(R.string.ui_round_done))
                                 }
                             }
                         }
@@ -203,14 +203,14 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
             else Spacer(Modifier.weight(1f))
             if (room >= 60) TextButton(onClick = { queue = QueueSheet.ADD }) {
                 Icon(Icons.Plus, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.ui_add_activity))
+                Text(stringResource(R.string.shared_add_activity))
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!over) FilledTonalButton(
                 onClick = { dispatch(if (paused) Msg.Live.Resume else Msg.Live.Pause) },
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-            ) { Text(if (paused) stringResource(R.string.ui_resume) else stringResource(R.string.ui_pause)) }
+            ) { Text(if (paused) stringResource(R.string.shared_resume) else stringResource(R.string.shared_pause)) }
             Button(
                 onClick = { dispatch(Msg.Live.Next) },
                 enabled = recorded, modifier = Modifier.weight(if (over) 1f else 1.4f).heightIn(min = 56.dp),
@@ -230,12 +230,12 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
     if (discard) {
         AlertDialog(
             onDismissRequest = { discard = false },
-            title = { Text(stringResource(R.string.ui_end_training_alt)) },
+            title = { Text(stringResource(R.string.ui_confirm_end_training)) },
             text = {
                 Column {
                     if (plan != null && !over) {
                         TextButton(onClick = { discard = false; queue = QueueSheet.PLAN }) { Text(stringResource(R.string.ui_session_plan)) }
-                        if (room >= 60) TextButton(onClick = { discard = false; queue = QueueSheet.ADD }) { Text(stringResource(R.string.ui_add_activity)) }
+                        if (room >= 60) TextButton(onClick = { discard = false; queue = QueueSheet.ADD }) { Text(stringResource(R.string.shared_add_activity)) }
                         SessionVoice(model, dispatch)
                         if (next != null) TextButton(onClick = { discard = false; dispatch(if (recorded) Msg.Live.Next else Msg.Live.Skip) }) {
                             Text(if (recorded) stringResource(R.string.ui_next_activity) else stringResource(R.string.ui_skip_activity))
@@ -248,8 +248,8 @@ private fun LiveTrainingContent(model: Model, live: LiveTraining, dispatch: (Msg
                 TextButton(onClick = { dispatch(Msg.Live.Finish) }, enabled = recorded || live.done.isNotEmpty()) { Text(stringResource(R.string.ui_review_now)) }
             },
             dismissButton = {
-                TextButton(onClick = { discard = false }) { Text(stringResource(R.string.ui_keep_training)) }
-                TextButton(onClick = { dispatch(Msg.Live.Discard) }) { Text(stringResource(R.string.ui_discard_session), color = EisenColors.Destructive) }
+                TextButton(onClick = { discard = false }) { Text(stringResource(R.string.shared_keep_training)) }
+                TextButton(onClick = { dispatch(Msg.Live.Discard) }) { Text(stringResource(R.string.shared_discard_session), color = EisenColors.Destructive) }
             },
         )
     }

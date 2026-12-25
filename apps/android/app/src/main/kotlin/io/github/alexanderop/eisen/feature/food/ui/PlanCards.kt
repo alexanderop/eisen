@@ -135,7 +135,7 @@ internal fun WeekPlanCard(week: WeekPlan, dispatch: (Msg) -> Unit) {
                 ) { Text(stringResource(R.string.ui_make_a_plan_that_fits), color = Amber, fontWeight = FontWeight.Bold) }
             }
         } else {
-            Eyebrow(stringResource(R.string.ui_this_week))
+            Eyebrow(stringResource(R.string.shared_this_week))
         }
         WeekBars(week)
         val planned = week.planned

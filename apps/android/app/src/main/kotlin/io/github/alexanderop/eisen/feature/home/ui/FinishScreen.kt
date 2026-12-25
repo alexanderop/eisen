@@ -83,7 +83,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                         dispatch(Msg.Nav.OpenTrainingLog)
                     }) { Text(stringResource(R.string.ui_view_history)) }
                     recap.workout?.let { workout ->
-                        TextButton(onClick = { dispatch(Msg.Routines.Begin(workout.id)) }) { Text(stringResource(R.string.ui_save_as_routine)) }
+                        TextButton(onClick = { dispatch(Msg.Routines.Begin(workout.id)) }) { Text(stringResource(R.string.shared_save_as_routine)) }
                     }
                 }
                 if (recap.workout != null) {
@@ -101,7 +101,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
         }
         Button(onClick = { dispatch(Msg.Nav.SelectTab(Tab.HOME)) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 56.dp),
-            shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+            shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.shared_done), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
     }
     val open = panel ?: return
     if (open == Panel.VISIT && next != null) {
@@ -124,7 +124,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                     else -> recap.title
                 }
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
+                ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = close)
             }
             when (open) {
                 Panel.DETAILS -> {
@@ -165,7 +165,7 @@ private fun FinishWeek(model: Model, next: PlannedVisit?) {
     FlowRow(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (reached) LeadingIcon(Icons.Goal, EisenColors.Primary)
-            Text(if (reached) stringResource(R.string.ui_weekly_goal_reached) else stringResource(R.string.ui_this_week), fontWeight = FontWeight.Bold)
+            Text(if (reached) stringResource(R.string.shared_weekly_goal_reached) else stringResource(R.string.shared_this_week), fontWeight = FontWeight.Bold)
         }
         Text("${goal.done} of ${counted(goal.target, "workout")}", color = if (reached) EisenColors.Primary else EisenColors.MutedForeground)
     }

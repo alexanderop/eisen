@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import io.github.alexanderop.eisen.core.ui.LabeledControl
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
@@ -160,7 +161,7 @@ fun WorkoutsScreen(model: Model, dispatch: (Msg) -> Unit, planner: @Composable (
             }
             page == TrainPage.PLAN -> planner(overview)
             page == TrainPage.EXERCISES -> Column(Modifier.fillMaxSize()) {
-                Box(Modifier.padding(horizontal = ScreenInset)) { DetailHeader(stringResource(R.string.ui_exercises), overview) }
+                Box(Modifier.padding(horizontal = ScreenInset)) { DetailHeader(stringResource(R.string.shared_exercises), overview) }
                 ExerciseLibrary(
                     exercises = exercises(model),
                     onCreate = { name, equipment, timed -> dispatch(Msg.Exercises.AddCustom(name, equipment, timed = timed)) },
@@ -210,7 +211,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
         title = { Text(stringResource(R.string.ui_discard_this_routine)) },
         text = { Text(stringResource(R.string.ui_your_saved_routines_and_workouts_will_stay_as_they_are)) },
         confirmButton = { TextButton(onClick = { dispatch(Msg.Nav.CloseRoutine) }) { Text(stringResource(R.string.ui_discard_draft)) } },
-        dismissButton = { TextButton(onClick = { discarding = false }) { Text(stringResource(R.string.ui_keep_editing)) } },
+        dismissButton = { TextButton(onClick = { discarding = false }) { Text(stringResource(R.string.shared_keep_editing)) } },
     )
     val focus = LocalFocusManager.current
     val scroll = rememberScrollState()
@@ -258,7 +259,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             value = routine.name,
             onValueChange = { dispatch(Msg.Routines.Rename(routine.id, it)) },
             modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) dispatch(Msg.Routines.CommitName(routine.id)) },
-            label = { Text(stringResource(R.string.ui_name)) },
+            label = { Text(stringResource(R.string.shared_name)) },
             placeholder = { if (isDraft) Text("Workout ${model.state.routines.size + 1}") },
             singleLine = true,
             shape = MaterialTheme.shapes.small,
@@ -267,7 +268,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
         )
 
         if (routine.slots.isEmpty()) {
-            EmptyPanel(stringResource(R.string.ui_no_exercises_yet), stringResource(R.string.ui_add_your_first_exercise_to_set_up_this_routine))
+            EmptyPanel(stringResource(R.string.shared_no_exercises_yet), stringResource(R.string.ui_add_your_first_exercise_to_set_up_this_routine))
         }
 
         routine.slots.forEachIndexed { index, slot ->
@@ -298,11 +299,11 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
 
         Button(
             onClick = { focus.clearFocus(); picking = true },
-            modifier = Modifier.fillMaxWidth().height(ButtonHeight),
+            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight),
             shape = MaterialTheme.shapes.medium,
         ) {
             LeadingIcon(Icons.AddExercise)
-            Text(stringResource(R.string.ui_add_exercise), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(R.string.shared_add_exercise), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         if (isDraft) {
             Text(stringResource(R.string.ui_save_for_later_without_logging_a_workout_use_train_to_start_it_an), color = EisenColors.MutedForeground)
@@ -313,7 +314,7 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
                 FilledTonalButton(onClick = { dispatch(Msg.Routines.Save(routine.id, true)) }, enabled = ready,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_save_and_start)) }
             }
-            TextButton(onClick = { leave() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_cancel)) }
+            TextButton(onClick = { leave() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_cancel)) }
         }
         if (workoutRunning(model)) {
             Text(
@@ -331,10 +332,10 @@ private fun RoutineEditor(model: Model, routine: Routine, dispatch: (Msg) -> Uni
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.ui_place_in_the_rotation), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MoveButton("Move up", ArrowUp, enabled = position > 0, modifier = Modifier.weight(1f)) {
+                    MoveButton(stringResource(R.string.shared_move_up), ArrowUp, enabled = position > 0, modifier = Modifier.weight(1f)) {
                         dispatch(Msg.Routines.Move(position, position - 1))
                     }
-                    MoveButton("Move down", ArrowDown, enabled = position < routines.lastIndex, modifier = Modifier.weight(1f)) {
+                    MoveButton(stringResource(R.string.shared_move_down), ArrowDown, enabled = position < routines.lastIndex, modifier = Modifier.weight(1f)) {
                         dispatch(Msg.Routines.Move(position, position + 1))
                     }
                 }
@@ -394,7 +395,7 @@ private fun SwipeToRemove(enabled: Boolean, onRemove: () -> Unit, content: @Comp
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Trash, contentDescription = null, tint = OnDestructive)
-                    Text(stringResource(R.string.ui_remove), color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.shared_remove), color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         },
@@ -434,7 +435,7 @@ private fun SlotCard(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Change", onClick = onToggle)
+                .clickable(role = Role.Button, onClickLabel = if (open) stringResource(R.string.shared_close) else stringResource(R.string.shared_change), onClick = onToggle)
                 .semantics {
                     stateDescription = if (open) "Expanded" else "Collapsed"
                     customActions = actions
@@ -466,14 +467,12 @@ private fun SlotCard(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.ui_sets), modifier = Modifier.weight(1f), color = EisenColors.MutedForeground)
+                LabeledControl(stringResource(R.string.shared_sets)) {
                     IntStepper(slot.sets, { update(slot.copy(sets = it)) }, label = "sets", min = 1, max = MAX_SETS)
                 }
                 // A timed exercise is held for seconds instead of done for reps.
                 val timed = exercise?.timed == true
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (timed) stringResource(R.string.ui_hold) else stringResource(R.string.ui_reps), modifier = Modifier.weight(1f), color = EisenColors.MutedForeground)
+                LabeledControl(if (timed) stringResource(R.string.shared_hold) else stringResource(R.string.shared_reps)) {
                     val reps = slot.reps
                     when {
                         reps == null -> Text(if (timed) stringResource(R.string.ui_as_long_as_possible) else stringResource(R.string.ui_as_many_as_possible), fontWeight = FontWeight.Bold)
@@ -493,8 +492,7 @@ private fun SlotCard(
                 if (exercise != null) {
                     val equipment = exercise.equipment
                     val body = equipment == Equipment.BODYWEIGHT
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (body) stringResource(R.string.ui_added_weight) else stringResource(R.string.ui_weight), Modifier.weight(1f), color = EisenColors.MutedForeground)
+                    LabeledControl(if (body) stringResource(R.string.shared_added_weight) else stringResource(R.string.shared_weight)) {
                         if (body) AddedWeightStepper(weight, onLoad, unit)
                         else Stepper(
                             value = weight, onValueChange = onLoad, label = "weight",
@@ -505,14 +503,14 @@ private fun SlotCard(
                 }
                 if (draft) {
                     TextButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (open) stringResource(R.string.ui_hide_options) else stringResource(R.string.ui_more_options))
+                        Text(if (open) stringResource(R.string.ui_hide_options) else stringResource(R.string.shared_more_options))
                     }
                 }
                 if (!open) return@Column
                 if (canMove) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MoveButton("Move up", ArrowUp, index > 0, Modifier.weight(1f)) { onMove(index, index - 1) }
-                        MoveButton("Move down", ArrowDown, index < routine.slots.lastIndex, Modifier.weight(1f)) {
+                        MoveButton(stringResource(R.string.shared_move_up), ArrowUp, index > 0, Modifier.weight(1f)) { onMove(index, index - 1) }
+                        MoveButton(stringResource(R.string.shared_move_down), ArrowDown, index < routine.slots.lastIndex, Modifier.weight(1f)) {
                             onMove(index, index + 1)
                         }
                     }
@@ -544,7 +542,7 @@ private fun SlotCard(
                     )
                 }
                 if (slot.reps != null && exercise != null && exercise.equipment != Equipment.BODYWEIGHT) {
-                    OutlinedButton(onClick = onPlan, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_progression)) }
+                    OutlinedButton(onClick = onPlan, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_progression)) }
                 }
                 ConfirmButton(
                     label = "Remove from workout",

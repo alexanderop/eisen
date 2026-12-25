@@ -44,7 +44,7 @@ internal fun SourceDetail(model: Model, end: String, nutrient: Nutrient, onSelec
     val date = mix.daily.last().first
     val first = mix.daily.first().first
     val range = if (days == 1) "" else "${first.format(shortDate)} – "
-    val oneDay = if (end == today(model)) "Today" else "1 day"
+    val oneDay = if (end == today(model)) stringResource(R.string.shared_today) else "1 day"
     if (largeText() || gridColumnLimit() < 3) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (option in Nutrient.entries) {

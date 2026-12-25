@@ -68,11 +68,11 @@ internal fun PlanBuilder(model: Model, first: Long, initial: Map<Long, PlanTarge
     if (blocked != null) Text("${planDayLabel(blocked)} is no longer available. Change your days or repeat length.",
         color = EisenColors.Warn)
     if (!preview) {
-        DetailHeader(stringResource(R.string.ui_new_plan), back)
+        DetailHeader(stringResource(R.string.shared_new_plan), back)
         Eyebrow("1 of 2 · Choose your days")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { start -= 7 }, enabled = start > firstOfWeek(model)) { Text(stringResource(R.string.ui_earlier_week)) }
-            TextButton(onClick = { start += 7 }) { Text(stringResource(R.string.ui_later_week)) }
+            TextButton(onClick = { start -= 7 }, enabled = start > firstOfWeek(model)) { Text(stringResource(R.string.shared_earlier_week)) }
+            TextButton(onClick = { start += 7 }) { Text(stringResource(R.string.shared_later_week)) }
         }
         Text("${days.first().label} – ${days.last().label}", style = MaterialTheme.typography.titleLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -87,11 +87,11 @@ internal fun PlanBuilder(model: Model, first: Long, initial: Map<Long, PlanTarge
         }
         Text("Suggested from your training days and weekly goal of ${model.state.weeklyGoals.workouts}. Existing bookings stay in place.",
             color = EisenColors.MutedForeground)
-        Eyebrow(stringResource(R.string.ui_training))
+        Eyebrow(stringResource(R.string.shared_training))
         ChoiceGroup(Focus.entries, focus, { it.label }, { focus = it })
         Eyebrow(stringResource(R.string.ui_time_per_session))
         ChoiceGroup(listOf(null, 20, 30, 45), minutes, { it?.let { m -> "$m min" } ?: "As saved" }, { minutes = it })
-        Eyebrow(stringResource(R.string.ui_repeat))
+        Eyebrow(stringResource(R.string.shared_repeat))
         ChoiceGroup(Repeat.entries, repeat, { it.label }, { repeat = it })
         if (repeat == Repeat.FIXED) IntStepper(length, { length = it }, "weeks", min = 2, max = MAX_PLAN_WEEKS,
             format = { "$it weeks" })

@@ -37,7 +37,7 @@ fun StrengthSets(sets: List<StrengthSet>, unit: WeightUnit, targets: List<String
         sets.forEachIndexed { index, set ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(set.summary(unit), Modifier.weight(1f))
-                TextButton(onClick = { onChange(sets.filterIndexed { i, _ -> i != index }) }) { Text(stringResource(R.string.ui_remove)) }
+                TextButton(onClick = { onChange(sets.filterIndexed { i, _ -> i != index }) }) { Text(stringResource(R.string.shared_remove)) }
             }
         }
         OutlinedTextField(
@@ -47,7 +47,7 @@ fun StrengthSets(sets: List<StrengthSet>, unit: WeightUnit, targets: List<String
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 reps, { if (it.all(Char::isDigit)) reps = it.take(4) }, Modifier.weight(1f),
-                label = { Text(stringResource(R.string.ui_reps)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                label = { Text(stringResource(R.string.shared_reps)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             OutlinedTextField(
                 weight, { if (it.length <= 8 && it.all { c -> c.isDigit() || c == '.' || c == ',' }) weight = it },
@@ -57,7 +57,7 @@ fun StrengthSets(sets: List<StrengthSet>, unit: WeightUnit, targets: List<String
         }
         Text(stringResource(R.string.ui_leave_load_empty_for_bodyweight), color = EisenColors.MutedForeground)
         FilledTonalButton(onClick = { onChange(sets + entry) }, enabled = entry.valid() && sets.size < MAX_SPORT_SETS) {
-            Text(stringResource(R.string.ui_log_set))
+            Text(stringResource(R.string.shared_log_set))
         }
     }
 }
