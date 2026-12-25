@@ -53,7 +53,7 @@ internal fun LiftHeadline(model: Model, card: ProgressCard, point: CardPoint, ch
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${point.label} · ${liftLabel(measure)}", color = EisenColors.MutedForeground, fontSize = 13.sp)
                 if (value == null) {
-                    Text(stringResource(R.string.ui_no_entry), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.shared_no_entry), style = MaterialTheme.typography.titleLarge)
                 } else {
                     val (number, unit) = liftHeadline(measure, value, card.unit)
                     FlowRow(itemVerticalAlignment = Alignment.Bottom) {

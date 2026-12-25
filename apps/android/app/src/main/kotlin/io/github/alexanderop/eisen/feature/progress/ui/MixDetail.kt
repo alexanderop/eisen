@@ -241,7 +241,7 @@ private fun Bars(card: ProgressCard, mix: CardMix, words: MixWords, colors: List
             Text("${selected?.let { mix.slices[it].label } ?: words.all} by ${words.per}", Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium)
             if (selected != null) TextButton(onClick = showAll, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.ui_show_all), color = EisenColors.Primary)
+                Text(stringResource(R.string.shared_show_all), color = EisenColors.Primary)
             } else if (words.per == "week") {
                 Text(stringResource(R.string.ui_week_starting), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
             }

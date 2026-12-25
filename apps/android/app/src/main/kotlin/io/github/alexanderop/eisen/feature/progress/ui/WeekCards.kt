@@ -90,7 +90,7 @@ internal fun WeekCard(card: ProgressCard, week: WeekAnalysis) {
         card.weekLeader(week, now)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         Sparkline(card, Modifier.fillMaxWidth().height(62.dp), 8, grid = true)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            for (label in listOf(card.points.takeLast(8).first().label, "8 weeks", "This week")) {
+            for (label in listOf(card.points.takeLast(8).first().label, "8 weeks", stringResource(R.string.shared_this_week))) {
                 Text(label, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -123,7 +123,7 @@ internal fun ColumnScope.WeekTile(card: ProgressCard, week: WeekAnalysis, third:
             Sparkline(card, Modifier.fillMaxWidth().height(if (third) 20.dp else 34.dp), if (third) 4 else 8)
         }
     }
-    TileNote(stringResource(R.string.ui_this_week))
+    TileNote(stringResource(R.string.shared_this_week))
     if (third && week.metric == WeekMetric.VOLUME) now.comparison?.let {
         Muted("${it.label} · ${card.reading(it.baseline)}")
     }

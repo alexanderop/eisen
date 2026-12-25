@@ -1,6 +1,8 @@
 package io.github.alexanderop.eisen.feature.health.platform
 
 import android.os.Bundle
+import androidx.compose.ui.res.stringResource
+import io.github.alexanderop.eisen.R
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -77,7 +79,7 @@ class HealthRationaleActivity : ComponentActivity() {
                     )
                     for (paragraph in PARAGRAPHS) Text(paragraph, fontSize = 16.sp, color = EisenColors.Foreground)
                     Button(onClick = ::finish, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text("Done", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(stringResource(R.string.shared_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
                 }
             }

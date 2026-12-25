@@ -79,7 +79,7 @@ internal fun UsualMeals(model: Model, meals: List<UsualMeal>, dispatch: (Msg) ->
             if (usual != first) HorizontalDivider(color = EisenColors.Border)
             Row(Modifier.fillMaxWidth().noteSeen(ids, model.food.day, dispatch), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Adjust") {
+                Row(Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.shared_adjust)) {
                     dispatch(Msg.Food.Usual(ids, UsualAction.ADJUST))
                 }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MealPicture(mealLook(model, meal.items, meal))
@@ -91,25 +91,25 @@ internal fun UsualMeals(model: Model, meals: List<UsualMeal>, dispatch: (Msg) ->
                             "${item.amount?.let { amountText(it, item.unit) }.orEmpty()} ${item.name}"
                         }, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                             color = EisenColors.MutedForeground)
-                        Text(stringResource(R.string.ui_adjust), color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.shared_adjust), color = EisenColors.Primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 if (usual == first && !largeText()) {
                     FilledTonalButton(onClick = { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) },
                         contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.ui_log_meal))
+                        Text(stringResource(R.string.shared_log_meal))
                     }
                 } else if (usual != first) {
                     TextButton(onClick = { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) },
                         modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Log ${meal.name}" }) {
-                        Text(stringResource(R.string.ui_log))
+                        Text(stringResource(R.string.shared_log))
                     }
                     UsualOptions(usual, dispatch)
                 }
             }
             if (usual.changed.isNotEmpty()) TextButton(onClick = { dispatch(Msg.Food.Usual(ids, UsualAction.PORTIONS)) },
                 modifier = Modifier.heightIn(min = 48.dp)) { Text(portionsLabel(usual)) }
-            if (usual == first && largeText()) SecondaryButton(stringResource(R.string.ui_log_meal)) { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) }
+            if (usual == first && largeText()) SecondaryButton(stringResource(R.string.shared_log_meal)) { dispatch(Msg.Food.Usual(ids, UsualAction.LOG)) }
         }
         Spacer(Modifier.height(6.dp))
     }

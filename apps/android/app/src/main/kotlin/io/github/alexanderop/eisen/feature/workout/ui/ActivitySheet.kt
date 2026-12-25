@@ -91,7 +91,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
     if (timerIndex != null && timerIndex in blocks.indices) {
         val part = blocks[timerIndex]
         SessionTimerSheet(part, model, dispatch, MAX_ACTIVITY_MINUTES * 60 - total + part.durationSeconds,
-            "Save changes", onClose = { timing = null }) {
+            stringResource(R.string.shared_save_changes), onClose = { timing = null }) {
             dispatch(Msg.Activities.Put(timerIndex, it))
             timing = null
         }
@@ -102,7 +102,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
             onDismissRequest = { discard = false },
             title = { Text(stringResource(R.string.ui_discard_training)) },
             text = { Text(stringResource(R.string.ui_this_session_has_not_been_saved_to_history)) },
-            confirmButton = { TextButton(onClick = { dispatch(Msg.Activities.Close) }) { Text(stringResource(R.string.ui_discard_session)) } },
+            confirmButton = { TextButton(onClick = { dispatch(Msg.Activities.Close) }) { Text(stringResource(R.string.shared_discard_session)) } },
             dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.ui_keep_reviewing)) } },
         )
         return
@@ -121,7 +121,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                         TextButton(onClick = {
                             dispatch(Msg.Activities.Insert(at.coerceAtMost(blocks.size), listOf(step)))
                             removed = null
-                        }) { Text(stringResource(R.string.ui_undo)) }
+                        }) { Text(stringResource(R.string.shared_undo)) }
                     }
                 }
             }
@@ -145,7 +145,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 }
                 if (block.tabata != null && !reviewing) {
                     Text(stringResource(R.string.ui_changing_the_minutes_replaces_tabata_with_a_countdown))
-                    TextButton(onClick = { editing = null; timing = index }) { Text(stringResource(R.string.ui_edit_timer)) }
+                    TextButton(onClick = { editing = null; timing = index }) { Text(stringResource(R.string.shared_edit_timer)) }
                 }
                 if (block.guide != null && !reviewing) {
                     Text(block.guide.summary(), color = EisenColors.Rest)
@@ -177,11 +177,11 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                     editing = null
                 }) { Text(stringResource(R.string.ui_remove_activity), color = EisenColors.Destructive) }
             } else if (picking) {
-                Text(if (!blocks.isEmpty()) stringResource(R.string.ui_add_activity) else if (draft.planning) stringResource(R.string.ui_plan_a_session) else stringResource(R.string.ui_log_activity), style = MaterialTheme.typography.headlineSmall)
+                Text(if (!blocks.isEmpty()) stringResource(R.string.shared_add_activity) else if (draft.planning) stringResource(R.string.shared_plan_a_session) else stringResource(R.string.shared_log_activity), style = MaterialTheme.typography.headlineSmall)
                 if (draft.planning && blocks.isEmpty()) {
                     Text(stringResource(R.string.ui_combine_cardio_strength_timers_and_workouts_in_one_session), color = EisenColors.MutedForeground)
                     Button(onClick = { stepPicker = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-                        Text(stringResource(R.string.ui_add_step))
+                        Text(stringResource(R.string.shared_add_step))
                     }
                     OutlinedButton(onClick = { cardio = blocks.size }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.ui_warm_up_intervals_cooldown))
@@ -190,7 +190,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                         val repeat = last.routine.forRepeat().blocks
                         if (validBlocks(repeat)) OutlinedButton(onClick = { dispatch(Msg.Activities.Insert(0, repeat)) },
                             modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.ui_repeat_alt) + repeat.joinToString(" → ", limit = 4) { it.sport })
+                            Text(stringResource(R.string.ui_repeat_sports, repeat.joinToString(" → ", limit = 4) { it.sport }))
                         }
                     }
                     FilledTonalButton(onClick = { dispatch(Msg.Activities.CardioBoxing) }, modifier = Modifier.fillMaxWidth()) {
@@ -251,7 +251,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 }
                 val plans = blocks.mapNotNull { benchmark(it) }
                 if (reviewing && live != null) {
-                    if (canUndoBenchmark(live)) TextButton(onClick = { dispatch(Msg.Live.Round(-1)) }) { Text(stringResource(R.string.ui_not_finished_undo)) }
+                    if (canUndoBenchmark(live)) TextButton(onClick = { dispatch(Msg.Live.Round(-1)) }) { Text(stringResource(R.string.shared_not_finished_undo)) }
                     blocks.forEach { block ->
                         val plan = benchmark(block)
                         if (plan != null && block.exerciseSplits.size == plan.steps) {
@@ -273,11 +273,11 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 }
                 if (remaining > 0 && !reviewing) {
                     if (draft.planning || blocks.any { it.guide != null }) {
-                        OutlinedButton(onClick = { stepPicker = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_step)) }
-                    } else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_activity)) }
+                        OutlinedButton(onClick = { stepPicker = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_add_step)) }
+                    } else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_add_activity)) }
                 }
                 TextButton(onClick = { naming = !naming }) {
-                    Text(if (naming) stringResource(R.string.ui_cancel_routine) else stringResource(R.string.ui_save_as_routine))
+                    Text(if (naming) stringResource(R.string.ui_cancel_routine) else stringResource(R.string.shared_save_as_routine))
                 }
                 val duplicate = model.state.activityRoutines.any { it.name.equals(name.trim(), ignoreCase = true) }
                 if (naming) {
@@ -301,7 +301,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 if (!naming && canStart) {
                     if (model.state.active == null) {
                         Button(onClick = { dispatch(Msg.Live.Start(target)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-                            Text(if (draft.planning) stringResource(R.string.ui_start_session) else stringResource(R.string.ui_start_training))
+                            Text(if (draft.planning) stringResource(R.string.shared_start_session) else stringResource(R.string.ui_start_training))
                         }
                     } else {
                         Text(stringResource(R.string.ui_finish_your_active_workout_to_start_live_training), color = EisenColors.MutedForeground)
@@ -309,7 +309,7 @@ fun ActivitySheet(model: Model, dispatch: (Msg) -> Unit, calories: @Composable (
                 }
             }
             TextButton(onClick = ::back) {
-                Text(if (editing != null || choosing || details != null || reordering) stringResource(R.string.ui_back) else if (reviewing) stringResource(R.string.ui_discard) else stringResource(R.string.ui_cancel))
+                Text(if (editing != null || choosing || details != null || reordering) stringResource(R.string.shared_back) else if (reviewing) stringResource(R.string.shared_discard) else stringResource(R.string.shared_cancel))
             }
         }
     }
@@ -362,5 +362,5 @@ private fun DurationPicker(initial: Int, limit: Int, done: (Int) -> Unit) {
             FilledTonalButton(onClick = { done(value) }) { Text("$value min") }
         }
     }
-    Button(onClick = { done(minutes) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_done)) }
+    Button(onClick = { done(minutes) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_done)) }
 }

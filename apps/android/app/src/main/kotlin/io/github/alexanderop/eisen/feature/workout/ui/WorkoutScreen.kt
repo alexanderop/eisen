@@ -100,7 +100,7 @@ import io.github.alexanderop.eisen.core.ui.rememberLazyReorderState
 import io.github.alexanderop.eisen.core.ui.ConfettiBurst
 import io.github.alexanderop.eisen.app.elm.liveRecords
 
-private enum class Mode(val label: Int) { FOCUS(R.string.ui_focus), WORKOUT(R.string.ui_workout), WARMUP(R.string.ui_warmup) }
+private enum class Mode(val label: Int) { FOCUS(R.string.ui_focus), WORKOUT(R.string.ui_workout), WARMUP(R.string.shared_warmup) }
 
 private val ChevronLeft = pathIcon("ChevronLeft", "m15 18-6-6 6-6")
 private val MoreVertical = pathIcon(
@@ -228,23 +228,23 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 navigationIcon = {
                     TextButton(onClick = { dispatch(Msg.Nav.CloseWorkout) }) {
                         Icon(ChevronLeft, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Text(stringResource(R.string.ui_back), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.shared_back), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 },
                 actions = {
                     TextButton(onClick = { send(WorkoutEvent.RequestFinish) }) {
                         LeadingIcon(Icons.Finish)
-                        Text(stringResource(R.string.ui_finish), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.shared_finish), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Box {
-                        ActionIcon(MoreVertical, stringResource(R.string.ui_more_options), onClick = { menuOpen = true }, glyph = Modifier.size(20.dp))
+                        ActionIcon(MoreVertical, stringResource(R.string.shared_more_options), onClick = { menuOpen = true }, glyph = Modifier.size(20.dp))
                         DropdownMenu(
                             expanded = menuOpen,
                             onDismissRequest = { menuOpen = false },
                             containerColor = EisenColors.Muted,
                         ) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.ui_discard_workout), fontWeight = FontWeight.SemiBold) },
+                                text = { Text(stringResource(R.string.shared_discard_workout), fontWeight = FontWeight.SemiBold) },
                                 onClick = {
                                     menuOpen = false
                                     send(WorkoutEvent.RequestDiscard)
@@ -324,11 +324,11 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                             }
                         }
                         item(key = "add") {
-                            SecondaryButton(stringResource(R.string.ui_add_exercise), Modifier.animateItem()) { picking = true }
+                            SecondaryButton(stringResource(R.string.shared_add_exercise), Modifier.animateItem()) { picking = true }
                         }
                         if (doneCount == ordered.size) {
                             item(key = "finish") {
-                                PrimaryButton(stringResource(R.string.ui_finish_workout), Modifier.animateItem(), onClick = { send(WorkoutEvent.RequestFinish) })
+                                PrimaryButton(stringResource(R.string.shared_finish_workout), Modifier.animateItem(), onClick = { send(WorkoutEvent.RequestFinish) })
                             }
                         }
                         item(key = "hint") {
@@ -444,12 +444,12 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
             },
             confirmButton = {
                 TextButton(onClick = { send(WorkoutEvent.Confirm) }) {
-                    if (nothingLogged) Text(stringResource(R.string.ui_discard_workout), color = EisenColors.Destructive, fontWeight = FontWeight.Bold)
-                    else { LeadingIcon(Icons.Finish); Text(stringResource(R.string.ui_finish_workout), fontWeight = FontWeight.Bold) }
+                    if (nothingLogged) Text(stringResource(R.string.shared_discard_workout), color = EisenColors.Destructive, fontWeight = FontWeight.Bold)
+                    else { LeadingIcon(Icons.Finish); Text(stringResource(R.string.shared_finish_workout), fontWeight = FontWeight.Bold) }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { send(WorkoutEvent.Cancel) }) { Text(stringResource(R.string.ui_keep_going), color = EisenColors.Foreground) }
+                TextButton(onClick = { send(WorkoutEvent.Cancel) }) { Text(stringResource(R.string.shared_keep_going), color = EisenColors.Foreground) }
             },
         )
     }

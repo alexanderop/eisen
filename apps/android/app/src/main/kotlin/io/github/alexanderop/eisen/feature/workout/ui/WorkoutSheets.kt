@@ -68,7 +68,7 @@ internal fun WorkoutSheet(title: String, onDismiss: () -> Unit, content: @Compos
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close, tint = EisenColors.MutedForeground, container = EisenColors.Muted)
+            ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = close, tint = EisenColors.MutedForeground, container = EisenColors.Muted)
         }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
@@ -100,12 +100,12 @@ internal fun EditExerciseSheet(
     WorkoutSheet(log.name, onDismiss) { close ->
         if (log.equipment == Equipment.BODYWEIGHT) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SheetRow(stringResource(R.string.ui_added_weight)) { AddedWeightStepper(log.weight, onWeightChange, unit) }
+                SheetRow(stringResource(R.string.shared_added_weight)) { AddedWeightStepper(log.weight, onWeightChange, unit) }
                 Text(ADDED_WEIGHT_HINT, color = EisenColors.MutedForeground, fontSize = 13.sp)
             }
         } else {
             val step = stepFor(log.equipment, unit)
-            SheetRow(stringResource(R.string.ui_weight)) {
+            SheetRow(stringResource(R.string.shared_weight)) {
                 Stepper(
                     value = log.weight,
                     onValueChange = onWeightChange,
@@ -133,7 +133,7 @@ internal fun EditExerciseSheet(
         }
         if (log.targetReps != null && log.equipment != Equipment.BODYWEIGHT) {
             val step = incrementStep(unit)
-            SheetRow(if (log.timed) stringResource(R.string.ui_add_after_all_holds) else stringResource(R.string.ui_add_after_all_reps)) {
+            SheetRow(if (log.timed) stringResource(R.string.shared_add_after_all_holds) else stringResource(R.string.shared_add_after_all_reps)) {
                 Stepper(
                     value = increment,
                     onValueChange = onIncrementChange,
@@ -146,8 +146,8 @@ internal fun EditExerciseSheet(
                 )
             }
         }
-        PrimaryButton(stringResource(R.string.ui_done), onClick = close)
-        if (canDefer) SecondaryButton(stringResource(R.string.ui_do_later), onClick = onDefer)
+        PrimaryButton(stringResource(R.string.shared_done), onClick = close)
+        if (canDefer) SecondaryButton(stringResource(R.string.shared_do_later), onClick = onDefer)
         if (canRemove) {
             // A new exercise must not inherit an armed button from the one shown before.
             androidx.compose.runtime.key(log.id) {
@@ -167,11 +167,11 @@ internal fun RepsEntrySheet(
     onDismiss: () -> Unit,
 ) {
     WorkoutSheet(title, onDismiss) {
-        SheetRow(stringResource(R.string.ui_reps)) {
+        SheetRow(stringResource(R.string.shared_reps)) {
             IntStepper(value = reps, onValueChange = onRepsChange, label = "reps", max = MAX_LOGGED_REPS, onDone = { onSave(it) })
         }
         PrimaryButton(stringResource(R.string.ui_save_set)) { onSave(reps) }
-        SecondaryButton(stringResource(R.string.ui_clear_set)) { onSave(null) }
+        SecondaryButton(stringResource(R.string.shared_clear_set)) { onSave(null) }
     }
 }
 
@@ -182,7 +182,7 @@ internal fun RepsEntrySheet(
 @Composable
 internal fun TypeWeightSheet(log: ExerciseLog, unit: WeightUnit, onWeightChange: (Double) -> Unit, onDismiss: () -> Unit) {
     val bodyweight = log.equipment == Equipment.BODYWEIGHT
-    WorkoutSheet(if (bodyweight) stringResource(R.string.ui_added_weight) else stringResource(R.string.ui_weight), onDismiss) { close ->
+    WorkoutSheet(if (bodyweight) stringResource(R.string.shared_added_weight) else stringResource(R.string.shared_weight), onDismiss) { close ->
         if (bodyweight) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SheetRow(log.name) { AddedWeightStepper(log.weight, onWeightChange, unit, autoFocus = true, onDone = { close() }) }
@@ -205,18 +205,18 @@ internal fun TypeWeightSheet(log: ExerciseLog, unit: WeightUnit, onWeightChange:
                 )
             }
         }
-        PrimaryButton(stringResource(R.string.ui_done), onClick = close)
+        PrimaryButton(stringResource(R.string.shared_done), onClick = close)
     }
 }
 
 /** The reps of a max-reps set just done, typed instead of turned on the rest screen's wheel. */
 @Composable
 internal fun TypeRepsSheet(name: String, reps: Int, onRepsChange: (Int) -> Unit, onDismiss: () -> Unit) {
-    WorkoutSheet(stringResource(R.string.ui_reps), onDismiss) { close ->
+    WorkoutSheet(stringResource(R.string.shared_reps), onDismiss) { close ->
         SheetRow(name) {
             IntStepper(value = reps, onValueChange = onRepsChange, label = "reps", max = MAX_LOGGED_REPS, autoFocus = true, onDone = { close() })
         }
-        PrimaryButton(stringResource(R.string.ui_done), onClick = close)
+        PrimaryButton(stringResource(R.string.shared_done), onClick = close)
     }
 }
 

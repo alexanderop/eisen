@@ -17,7 +17,7 @@ internal fun CardioSettings(plan: CardioPlan, update: (CardioPlan) -> Unit) {
     Text(stringResource(R.string.ui_one_cardio_session), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.ui_pick_one_activity_to_schedule_it_or_several_to_decide_on_the_day), color = EisenColors.MutedForeground)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(plan.choices.isEmpty(), { update(plan.copy(choices = emptyList())) }, label = { Text(stringResource(R.string.ui_any_cardio)) })
+        FilterChip(plan.choices.isEmpty(), { update(plan.copy(choices = emptyList())) }, label = { Text(stringResource(R.string.shared_any_cardio)) })
         cardioActivities.forEach { sport ->
             val selected = sport in plan.choices
             FilterChip(selected, {
@@ -51,7 +51,7 @@ internal fun CardioChoice(occurrence: Occurrence, dispatch: (Msg) -> Unit, close
         close()
     }
     if (!choosing) {
-        if (plan.chosen == null) Text(plan.choices.ifEmpty { listOf("Any cardio") }.joinToString(" or "),
+        if (plan.chosen == null) Text(plan.choices.ifEmpty { listOf(stringResource(R.string.shared_any_cardio)) }.joinToString(" or "),
             color = EisenColors.MutedForeground)
         FilledTonalButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
             Text(if (plan.chosen == null) stringResource(R.string.ui_choose_activity) else stringResource(R.string.ui_change_activity))
@@ -64,6 +64,6 @@ internal fun CardioChoice(occurrence: Occurrence, dispatch: (Msg) -> Unit, close
             FilledTonalButton(onClick = { choose(sport) }) { Text(sport) }
         }
         if (plan.chosen != null) TextButton(onClick = { choose(null) }) { Text(stringResource(R.string.ui_decide_later)) }
-        TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.ui_cancel)) }
+        TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.shared_cancel)) }
     }
 }

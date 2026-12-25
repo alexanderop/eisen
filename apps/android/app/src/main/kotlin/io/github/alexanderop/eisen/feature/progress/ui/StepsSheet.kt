@@ -34,12 +34,12 @@ internal fun StepsCard(card: ProgressCard) {
         CardTitle(card)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                if (total == null) Text(stringResource(R.string.ui_no_entry_today), color = EisenColors.MutedForeground)
+                if (total == null) Text(stringResource(R.string.shared_no_entry_today), color = EisenColors.MutedForeground)
                 else Text(card.number(total), style = TabularNumbers, fontSize = 34.sp,
                     fontWeight = FontWeight.Bold)
                 val note = when {
                     total == null -> "Log your steps" + (goal?.let { " · Goal ${card.number(it.toDouble())}" } ?: "")
-                    goal == null -> "Today"
+                    goal == null -> stringResource(R.string.shared_today)
                     total >= goal -> "Goal reached"
                     else -> "${card.number(goal - total)} to go"
                 }
@@ -83,9 +83,9 @@ internal fun StepHistory(
     val total = point.value
     val target = card.goal
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(if (selected == points.lastIndex) stringResource(R.string.ui_today) else point.label, color = EisenColors.MutedForeground)
+        Text(if (selected == points.lastIndex) stringResource(R.string.shared_today) else point.label, color = EisenColors.MutedForeground)
         if (total == null) {
-            Text(if (selected == points.lastIndex) stringResource(R.string.ui_no_entry_today) else stringResource(R.string.ui_no_entry), style = MaterialTheme.typography.titleLarge)
+            Text(if (selected == points.lastIndex) stringResource(R.string.shared_no_entry_today) else stringResource(R.string.shared_no_entry), style = MaterialTheme.typography.titleLarge)
         } else {
             Text(card.number(total), fontSize = 42.sp, fontWeight = FontWeight.Bold, style = TabularNumbers)
             if (target != null && target > 0) {
@@ -117,8 +117,8 @@ internal fun StepHistory(
             Row(Modifier.fillMaxWidth().clickable { log(day) }.heightIn(min = 56.dp).padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (day == now) stringResource(R.string.ui_today) else point.label)
-                    if (point.value != null) Text(if (day in model.state.dailySteps) stringResource(R.string.ui_manual) else stringResource(R.string.ui_health_connect),
+                    Text(if (day == now) stringResource(R.string.shared_today) else point.label)
+                    if (point.value != null) Text(if (day in model.state.dailySteps) stringResource(R.string.ui_manual) else stringResource(R.string.shared_health_connect),
                         style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
                 }
                 Text(card.reading(point.value), fontWeight = FontWeight.SemiBold)
@@ -134,7 +134,7 @@ private fun StepConnection(model: Model, dispatch: (Msg) -> Unit) {
     if (!sync.enabled && model.health.availability != HealthAvailability.AVAILABLE) return
     HorizontalDivider(color = EisenColors.Border)
     Column {
-        Text(stringResource(R.string.ui_health_connect), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.shared_health_connect), style = MaterialTheme.typography.titleMedium)
         Text("Read the last $STEP_DAYS days of step totals when Eisen opens. Manual entries take priority.",
             style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,7 +176,7 @@ internal fun StepGoalSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> U
     val goal = model.state.stepGoal
     var input by rememberSaveable { mutableStateOf(goal?.toString().orEmpty()) }
     val total = input.toIntOrNull()?.takeIf { it in 1..MAX_DAILY_STEPS }
-    CardSheet("Daily step goal", "Save goal", { dispatch(Msg.Steps.Goal(total)); close() }, close, enabled = total != null) {
+    CardSheet(stringResource(R.string.shared_daily_step_goal), stringResource(R.string.shared_save_goal), { dispatch(Msg.Steps.Goal(total)); close() }, close, enabled = total != null) {
         StepField("Steps per day", input, { input = it })
         if (goal != null) RemoveGoal("Remove goal", "daily step goal") { dispatch(Msg.Steps.Goal(null)); close() }
     }

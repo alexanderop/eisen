@@ -91,7 +91,7 @@ internal fun FocusSets(log: ExerciseLog, unit: WeightUnit, next: Int, ratings: B
     val showRir = ratings && !log.timed && log.targetReps != null
     val bodyweight = log.equipment == Equipment.BODYWEIGHT
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SetColumns("Set", unit.label, if (log.timed) "Time" else "Reps", if (showRir) "RIR" else null,
+        SetColumns("Set", unit.label, if (log.timed) stringResource(R.string.shared_time) else stringResource(R.string.shared_reps), if (showRir) "RIR" else null,
             modifier = Modifier.heightIn(min = 26.dp), heading = true)
         log.sets.forEachIndexed { i, reps ->
             val rir = rirOf(log, i)?.takeIf { showRir }
@@ -146,7 +146,7 @@ private fun SetColumns(
         Cell(load, 1.2f)
         Cell(target, 1f)
         if (rir != null) Cell(rir, .8f)
-        if (logged) Text(stringResource(R.string.ui_edit), color = EisenColors.Foreground, style = MaterialTheme.typography.labelLarge)
+        if (logged) Text(stringResource(R.string.shared_edit), color = EisenColors.Foreground, style = MaterialTheme.typography.labelLarge)
         else Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
             if (!heading) Icon(Icons.ChevronRight, null, Modifier.size(20.dp), tint = color)
         }

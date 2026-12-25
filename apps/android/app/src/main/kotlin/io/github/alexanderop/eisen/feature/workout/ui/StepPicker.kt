@@ -87,7 +87,7 @@ internal fun StepPicker(
             }
         }
         if (steps.isNotEmpty()) {
-            Text(stringResource(R.string.ui_selected_alt) + steps.joinToString(" → ", limit = 5) { it.sport }, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_selected_steps, steps.joinToString(" → ", limit = 5) { it.sport }), style = MaterialTheme.typography.bodyMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { add(steps) }, enabled = left >= 0 && validBlocks(steps), modifier = Modifier.weight(1f)) {
                     Text("Add ${counted(steps.size, "step")}")
@@ -99,7 +99,7 @@ internal fun StepPicker(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FilledTonalButton(onClick = { creating = true }, enabled = left >= 60) { Text(stringResource(R.string.ui_create_workout)) }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = close) { Text(stringResource(R.string.ui_cancel)) }
+            TextButton(onClick = close) { Text(stringResource(R.string.shared_cancel)) }
         }
         if (results.isEmpty() && custom != null) {
             OutlinedButton(onClick = { add(steps + ActivityBlock(custom, minOf(15, left / 60), mode = TrainingMode.COUNTDOWN)) }) {
@@ -158,7 +158,7 @@ private fun CircuitEditor(room: Int, close: () -> Unit, add: (ActivityBlock) -> 
             Text(parsed.summary(), style = MaterialTheme.typography.titleMedium)
             parsed.lines.forEach { Text(it) }
             if (parsed.format == "For Time") {
-                Text(stringResource(R.string.ui_time_cap))
+                Text(stringResource(R.string.shared_time_cap))
                 IntStepper(minutes, { minutes = it }, "Time cap in minutes", min = 1, max = 60, format = { "$it min" })
             }
             val result = guidedBlock(name, parsed.copy(seconds = minutes * 60, work = minutes * 60))
@@ -166,7 +166,7 @@ private fun CircuitEditor(room: Int, close: () -> Unit, add: (ActivityBlock) -> 
             Button(onClick = { add(result) }, enabled = result.durationSeconds <= room && validActivityName(name.trim()),
                 modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_to_session)) }
         }
-        TextButton(onClick = close) { Text(stringResource(R.string.ui_cancel)) }
+        TextButton(onClick = close) { Text(stringResource(R.string.shared_cancel)) }
     }
 }
 
@@ -215,7 +215,7 @@ internal fun CardioIntervals(model: Model, room: Int, existing: ActivityBlock?, 
         if (total * 60 > room) Text(stringResource(R.string.ui_this_exceeds_the_24_hour_session_limit), color = EisenColors.Warn)
         Button(onClick = { add(guidedBlock(sport, guide)) }, enabled = guide.valid() && total * 60 <= room,
             modifier = Modifier.fillMaxWidth()) { Text(if (existing == null) stringResource(R.string.ui_add_intervals) else stringResource(R.string.ui_apply_intervals)) }
-        TextButton(onClick = close) { Text(stringResource(R.string.ui_cancel)) }
+        TextButton(onClick = close) { Text(stringResource(R.string.shared_cancel)) }
     }
 }
 
@@ -236,7 +236,7 @@ internal fun GuidedStepEditor(block: ActivityBlock, room: Int, apply: (ActivityB
             TimeField("Rounds", rounds, 1, 100) { rounds = it }
         }
         DurationRow(Modifier.fillMaxWidth()) { editing ->
-            SecondsWheel(if (guide.format == "For Time") "Time cap" else "Time", seconds,
+            SecondsWheel(if (guide.format == "For Time") stringResource(R.string.shared_time_cap) else stringResource(R.string.shared_time), seconds,
                 timerWheelSeconds(5, 3600, seconds), 48.dp, Modifier.weight(1f), editing) { seconds = it }
         }
     }

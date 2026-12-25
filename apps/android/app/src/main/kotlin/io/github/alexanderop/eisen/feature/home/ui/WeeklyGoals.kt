@@ -27,7 +27,7 @@ internal fun GoalEditor(model: Model, onSave: (WeeklyGoals) -> Unit, onClose: ()
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(stringResource(R.string.ui_weekly_goals), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.shared_weekly_goals), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.ui_monday_to_sunday_set_optional_goals_to_zero_to_turn_them_off), color = EisenColors.MutedForeground)
         GoalNumber("Workouts", goals.workouts, MAX_WEEKLY_SESSIONS, min = 1) { goals = goals.copy(workouts = it) }
         GoalNumber("Active days", goals.activeDays, 7) { goals = goals.copy(activeDays = it) }
@@ -70,7 +70,7 @@ internal fun GoalEditor(model: Model, onSave: (WeeklyGoals) -> Unit, onClose: ()
             }
         }
         Button(onClick = { onSave(goals) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_save_weekly_goals)) }
-        TextButton(onClick = onClose) { Text(stringResource(R.string.ui_cancel)) }
+        TextButton(onClick = onClose) { Text(stringResource(R.string.shared_cancel)) }
     }
 }
 

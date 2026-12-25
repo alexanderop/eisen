@@ -168,7 +168,7 @@ internal fun ExerciseCard(
                 ExerciseTile(image, log.name, size = 40.dp)
                 Column(Modifier.weight(1f)) {
                     Text(log.name, fontWeight = FontWeight.Bold)
-                    if (record) RecordBadge("New record")
+                    if (record) RecordBadge(stringResource(R.string.shared_new_record))
                     Text(log.sets.joinToString(" · ") { it?.let { count -> setText(count, log.timed) } ?: "" },
                         color = EisenColors.Primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
@@ -195,8 +195,8 @@ internal fun ExerciseCard(
                 ) {
                     if (!item.done && !first) ExerciseTile(image, log.name, size = 40.dp)
                     Column(Modifier.weight(1f)) {
-                        Text(if (item.done) stringResource(R.string.ui_sets) else log.name, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        if (record && !item.done) RecordBadge("New record")
+                        Text(if (item.done) stringResource(R.string.shared_sets) else log.name, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        if (record && !item.done) RecordBadge(stringResource(R.string.shared_new_record))
                         Text(
                             buildAnnotatedString {
                                 append("${log.sets.size}×${log.goalText()} ")
@@ -212,7 +212,7 @@ internal fun ExerciseCard(
                 }
                 SetsGrid(log, lastSets, showRir, onTap, holds)
                 if (log.sets.size < MAX_SETS) {
-                    androidx.compose.material3.TextButton(onClick = onAddSet) { LeadingIcon(Icons.AddSet); Text(stringResource(R.string.ui_add_set)) }
+                    androidx.compose.material3.TextButton(onClick = onAddSet) { LeadingIcon(Icons.AddSet); Text(stringResource(R.string.shared_add_set)) }
                 }
                 if (hint) {
                     Text(HOLD_HINT, color = EisenColors.MutedForeground, fontSize = 13.sp)
@@ -456,7 +456,7 @@ internal fun DeferSwipe(enabled: Boolean, onDefer: () -> Unit, content: @Composa
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
                     LeadingIcon(Icons.Later, MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text(stringResource(R.string.ui_do_later), color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.shared_do_later), color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold)
                 }
             }
         },

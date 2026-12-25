@@ -368,7 +368,7 @@ private fun WodSearchField(query: String, onQuery: (String) -> Unit, onFocus: (B
             {
                 ActionIcon(
                     Icons.Close,
-                    "Clear search",
+                    stringResource(R.string.shared_clear_search),
                     onClick = {
                         text = ""
                         sent = ""
@@ -530,8 +530,8 @@ private fun NoMatch(text: String, chip: Boolean, dispatch: (Msg) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = EisenColors.MutedForeground, textAlign = TextAlign.Center)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (chip) SecondaryButton(stringResource(R.string.ui_show_all), Icons.ChevronDown, Modifier) { dispatch(Msg.Wods.Filter(WodFilter.ALL)) }
-            SecondaryButton(stringResource(R.string.ui_clear_search), Icons.Close, Modifier) { dispatch(Msg.Wods.ClearSearch) }
+            if (chip) SecondaryButton(stringResource(R.string.shared_show_all), Icons.ChevronDown, Modifier) { dispatch(Msg.Wods.Filter(WodFilter.ALL)) }
+            SecondaryButton(stringResource(R.string.shared_clear_search), Icons.Close, Modifier) { dispatch(Msg.Wods.ClearSearch) }
         }
     }
 }
@@ -549,13 +549,13 @@ private fun PendingDraft(name: String, dispatch: (Msg) -> Unit) {
                 onClick = { dispatch(Msg.Wods.ContinueDraft) },
                 modifier = Modifier.weight(1f).height(52.dp),
                 shape = RowShape,
-            ) { Text(stringResource(R.string.ui_continue), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
+            ) { Text(stringResource(R.string.shared_continue), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
             FilledTonalButton(
                 onClick = { dispatch(Msg.Wods.DiscardDraft) },
                 modifier = Modifier.weight(1f).height(52.dp),
                 shape = RowShape,
                 colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Destructive),
-            ) { Text(stringResource(R.string.ui_discard), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            ) { Text(stringResource(R.string.shared_discard), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         }
     }
 }
@@ -703,14 +703,14 @@ internal fun WodDetail(model: Model, wod: Wod, dispatch: (Msg) -> Unit) {
                 }
             }
             if (plan != null && last != null) PacePicker(target) { target = it }
-            SetupRow(VoiceIcon, "Voice", callsSummary(calls)) { voiceOpen = true }
+            SetupRow(VoiceIcon, stringResource(R.string.shared_voice), callsSummary(calls)) { voiceOpen = true }
             if (isLibraryWod(wod.id)) {
                 SecondaryButton(stringResource(R.string.ui_edit_a_copy), CopyIcon, Modifier.fillMaxWidth()) { dispatch(Msg.Wods.Copy(wod.id)) }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SecondaryButton(stringResource(R.string.ui_edit), Icons.Pencil, Modifier.weight(1f)) { dispatch(Msg.Wods.Edit(wod.id)) }
+                    SecondaryButton(stringResource(R.string.shared_edit), Icons.Pencil, Modifier.weight(1f)) { dispatch(Msg.Wods.Edit(wod.id)) }
                     // Gone at once, with Undo in the snackbar, like a saved timer.
-                    SecondaryButton(stringResource(R.string.ui_delete), Icons.Trash, Modifier.weight(1f), destructive = true) { dispatch(Msg.Wods.Delete(wod.id)) }
+                    SecondaryButton(stringResource(R.string.shared_delete), Icons.Trash, Modifier.weight(1f), destructive = true) { dispatch(Msg.Wods.Delete(wod.id)) }
                 }
             }
         }
@@ -721,7 +721,7 @@ internal fun WodDetail(model: Model, wod: Wod, dispatch: (Msg) -> Unit) {
         ) {
             Icon(Icons.Play, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
-            Text(stringResource(R.string.ui_start), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.shared_start), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
     if (voiceOpen) VoiceSheet(calls, dispatch, onClose = { voiceOpen = false })
@@ -755,7 +755,7 @@ private fun MotionSheet(exercise: Exercise, line: String, onClose: () -> Unit) {
                 onClick = { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shapes = pressShapes(16.dp),
-            ) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
+            ) { Text(stringResource(R.string.shared_done), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
         }
     }
 }
@@ -888,7 +888,7 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    ValueRow("Time cap", if (wod.timer.work == 0) "Off" else holdText(wod.timer.work)) { number = Number.CAP }
+                    ValueRow(stringResource(R.string.shared_time_cap), if (wod.timer.work == 0) stringResource(R.string.shared_off) else holdText(wod.timer.work)) { number = Number.CAP }
                 }
                 TimerMode.AMRAP -> ValueRow("Time", holdText(wod.timer.work)) { number = Number.TIME }
                 TimerMode.EMOM -> {
@@ -925,7 +925,7 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
             }
             AddMovement(enabled = wod.items.size < MAX_WOD_ITEMS) { picking = true }
 
-            SectionTitle("Preview")
+            SectionTitle(stringResource(R.string.shared_preview))
             WodCard(wod(wod), find, unit, wodBest(model.state.timerSessions, wod.id), onOpen = null, onStart = null)
         }
         Button(
@@ -934,15 +934,16 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(64.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
-            Text(if (wod.items.isEmpty()) stringResource(R.string.ui_add_a_movement_to_save) else stringResource(R.string.ui_save), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(if (wod.items.isEmpty()) stringResource(R.string.ui_add_a_movement_to_save) else stringResource(R.string.shared_save), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 
+    val offLabel = stringResource(R.string.shared_off)
     when (number) {
         Number.ROUNDS -> WheelSheet("Rounds", (1..MAX_WOD_ROUNDS).toList(), wod.rounds, { it.toString() }, { counted(it, "round") }, onClose = { number = null }) {
             dispatch(Msg.Wods.SetRounds(it))
         }
-        Number.CAP -> WheelSheet("Time cap", timerCapSeconds(wod.timer.work), wod.timer.work, { if (it == 0) "Off" else holdText(it) }, { spokenSeconds(it, "Off") }, duration = true, onClose = { number = null }) { v ->
+        Number.CAP -> WheelSheet(stringResource(R.string.shared_time_cap), timerCapSeconds(wod.timer.work), wod.timer.work, { if (it == 0) offLabel else holdText(it) }, { spokenSeconds(it, offLabel) }, duration = true, onClose = { number = null }) { v ->
             timer { it.copy(work = v) }
         }
         Number.TIME -> WheelSheet("Time", timerWheelSeconds(30, 3600, wod.timer.work), wod.timer.work, ::holdText, { spokenSeconds(it, null) }, duration = true, onClose = { number = null }) { v ->
@@ -1009,15 +1010,15 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
     if (model.wods.builder is Builder.Asking) {
         AlertDialog(
             onDismissRequest = { dispatch(Msg.Wods.KeepEditing) },
-            title = { Text(stringResource(R.string.ui_discard_changes_alt)) },
+            title = { Text(stringResource(R.string.ui_confirm_discard_changes)) },
             text = { Text(stringResource(R.string.ui_what_you_changed_in_this_wod_is_not_saved)) },
             confirmButton = {
                 TextButton(
                     onClick = { dispatch(Msg.Wods.Discard) },
                     colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Destructive),
-                ) { Text(stringResource(R.string.ui_discard)) }
+                ) { Text(stringResource(R.string.shared_discard)) }
             },
-            dismissButton = { TextButton(onClick = { dispatch(Msg.Wods.KeepEditing) }) { Text(stringResource(R.string.ui_keep_editing)) } },
+            dismissButton = { TextButton(onClick = { dispatch(Msg.Wods.KeepEditing) }) { Text(stringResource(R.string.shared_keep_editing)) } },
         )
     }
 }
@@ -1161,7 +1162,7 @@ private fun WheelSheet(
                 onClick = { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shapes = pressShapes(16.dp),
-            ) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
+            ) { Text(stringResource(R.string.shared_done), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
         }
     }
 }
@@ -1299,13 +1300,13 @@ private fun ItemSheet(
                 ) {
                     Icon(Icons.Trash, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.ui_remove), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(stringResource(R.string.shared_remove), fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 }
                 Button(
                     onClick = { close(onClose) },
                     modifier = Modifier.weight(1f).height(56.dp),
                     shapes = pressShapes(16.dp),
-                ) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+                ) { Text(stringResource(R.string.shared_done), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
             }
         }
     }

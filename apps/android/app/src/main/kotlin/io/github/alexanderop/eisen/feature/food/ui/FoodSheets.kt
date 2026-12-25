@@ -204,7 +204,7 @@ internal fun FoodSheet(title: String, onDismiss: () -> Unit, actions: @Composabl
             actions()
             ActionIcon(
                 Icons.Close,
-                "Close",
+                stringResource(R.string.shared_close),
                 onClick = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
                 tint = EisenColors.MutedForeground,
                 container = EisenColors.Muted,
@@ -466,7 +466,7 @@ private fun OwnSheet(sheet: FoodSheet.Own, editing: Food?, dispatch: (Msg) -> Un
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(MAX_FOOD_NAME) },
-                label = { Text(stringResource(R.string.ui_name)) },
+                label = { Text(stringResource(R.string.shared_name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 modifier = Modifier.weight(1f).focusRequester(focus),
@@ -504,7 +504,7 @@ private fun OwnSheet(sheet: FoodSheet.Own, editing: Food?, dispatch: (Msg) -> Un
         }
         if (editing != null) {
             ConfirmButton("Delete food", "Tap again to delete", onConfirm = { dispatch(Msg.Food.DeleteOwn(editing.id)) }, modifier = Modifier.fillMaxWidth())
-            Text(stringResource(R.string.ui_what_you_logged_of_it_keeps_its_numbers), color = EisenColors.MutedForeground, fontSize = 13.sp)
+            Text(stringResource(R.string.shared_what_you_logged_of_it_keeps_its_numbers), color = EisenColors.MutedForeground, fontSize = 13.sp)
         }
     }
     if (sheet.picker == IconPicker.Open) IconPickerSheet(icon, onPick = { dispatch(Msg.Food.PickIcon(it)) }, onClose = { dispatch(Msg.Food.CloseIcons) })
@@ -572,14 +572,14 @@ private fun PhotoSheet(step: LabelStep, dispatch: (Msg) -> Unit, close: () -> Un
             }
             LabelStep.Choose -> {
                 Text(stringResource(R.string.ui_the_nutrition_table_straight_on_close_enough_that_its_numbers_fil))
-                PrimaryButton(stringResource(R.string.ui_take_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.CAMERA)) }
-                SecondaryButton(stringResource(R.string.ui_choose_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.PICKER)) }
+                PrimaryButton(stringResource(R.string.shared_take_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.CAMERA)) }
+                SecondaryButton(stringResource(R.string.shared_choose_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.PICKER)) }
             }
             is LabelStep.Waiting -> Waiting(if (step.source == PhotoSource.CAMERA) "Waiting for the camera…" else "Waiting for the photo…")
             LabelStep.Reading -> Waiting("Reading the label…")
             LabelStep.NothingFound -> {
                 Text(stringResource(R.string.ui_no_nutrition_table_found_on_this_photo_one_straight_on_with_sharp))
-                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.RetryPhoto) }
+                PrimaryButton(stringResource(R.string.shared_try_again)) { dispatch(Msg.Food.RetryPhoto) }
                 SecondaryButton(stringResource(R.string.ui_type_it_in)) { dispatch(Msg.Food.TypeItIn) }
             }
             is LabelStep.Failed -> {
@@ -589,7 +589,7 @@ private fun PhotoSheet(step: LabelStep, dispatch: (Msg) -> Unit, close: () -> Un
                         PhotoFailure.UNREADABLE -> "This photo could not be read."
                     },
                 )
-                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.RetryPhoto) }
+                PrimaryButton(stringResource(R.string.shared_try_again)) { dispatch(Msg.Food.RetryPhoto) }
                 SecondaryButton(stringResource(R.string.ui_type_it_in)) { dispatch(Msg.Food.TypeItIn) }
             }
         }
@@ -695,7 +695,7 @@ internal fun NutritionGoalSheet(model: Model, onSave: (Msg.Food.SaveGoal) -> Uni
             }
             Switch(checked = adjust, onCheckedChange = null)
         }
-        PrimaryButton(stringResource(R.string.ui_save_goal)) { onSave(Msg.Food.SaveGoal(kcal, protein, carbs, fat, chosen)) }
+        PrimaryButton(stringResource(R.string.shared_save_goal)) { onSave(Msg.Food.SaveGoal(kcal, protein, carbs, fat, chosen)) }
     }
 }
 
@@ -735,7 +735,7 @@ private fun LookupSheet(lookup: Lookup, dispatch: (Msg) -> Unit, close: () -> Un
             }
             is Lookup.Failed -> {
                 Text(failureText(lookup.why), color = EisenColors.Warn)
-                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.Retry) }
+                PrimaryButton(stringResource(R.string.shared_try_again)) { dispatch(Msg.Food.Retry) }
                 SecondaryButton(stringResource(R.string.ui_type_another_barcode)) { dispatch(Msg.Food.TypeBarcode) }
             }
         }

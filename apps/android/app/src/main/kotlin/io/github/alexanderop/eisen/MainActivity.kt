@@ -249,12 +249,12 @@ class MainActivity : ComponentActivity() {
 
 private val Tab.label: Int
     get() = when (this) {
-        Tab.HOME -> R.string.ui_today
-        Tab.WORKOUTS -> R.string.ui_train
-        Tab.TIMER -> R.string.ui_timer
+        Tab.HOME -> R.string.shared_today
+        Tab.WORKOUTS -> R.string.shared_train
+        Tab.TIMER -> R.string.shared_timer
         Tab.FOOD -> R.string.ui_food
-        Tab.HISTORY -> R.string.ui_progress
-        Tab.SETTINGS -> R.string.ui_settings
+        Tab.HISTORY -> R.string.shared_progress
+        Tab.SETTINGS -> R.string.shared_settings
     }
 
 private val Tab.icon: ImageVector
@@ -492,7 +492,7 @@ private fun UiEvents(dispatch: (Msg) -> Unit) {
             title = { Text(stringResource(R.string.ui_show_timers_on_your_lock_screen)) },
             text = { Text(stringResource(R.string.ui_allow_notifications_to_follow_rest_and_training_timers_outside_ei)) },
             confirmButton = {
-                TextButton(onClick = { answer(ask = true) }) { Text(stringResource(R.string.ui_continue)) }
+                TextButton(onClick = { answer(ask = true) }) { Text(stringResource(R.string.shared_continue)) }
             },
             dismissButton = { TextButton(onClick = { answer(ask = false) }) { Text(stringResource(R.string.ui_not_now)) } },
         )

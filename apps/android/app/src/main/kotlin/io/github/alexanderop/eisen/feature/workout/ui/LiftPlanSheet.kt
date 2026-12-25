@@ -24,7 +24,7 @@ internal fun LiftPlanSheet(
     val unit = model.settings.unit
     val rules = draft.rules
     fun update(next: LiftRules) { draft = draft.copy(rules = next) }
-    WorkoutSheet("Progression", close) {
+    WorkoutSheet(stringResource(R.string.shared_progression), close) {
         Text("${exercise.name} · ${routine.name}", fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.ui_these_rules_apply_only_here_starting_next_workout_your_saved_sets), color = EisenColors.MutedForeground)
         ChoiceGroup(LiftMode.entries.filter { !exercise.timed || it != LiftMode.RANGE }, rules.mode,
@@ -72,6 +72,6 @@ internal fun LiftPlanSheet(
             close()
             dispatch(Msg.Settings.LiftPlan(routine.id, slot.exerciseId, draft))
         }
-        SecondaryButton(stringResource(R.string.ui_cancel), onClick = close)
+        SecondaryButton(stringResource(R.string.shared_cancel), onClick = close)
     }
 }

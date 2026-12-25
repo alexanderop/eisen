@@ -133,7 +133,7 @@ internal fun StrengthScreen(
         if (history.isEmpty() || (range == Range.ALL && entries.isEmpty())) {
             Column(Gutter) {
                 EmptyPanel(stringResource(R.string.ui_no_lifts_yet), stringResource(R.string.ui_log_sets_in_a_workout_to_see_how_each_exercise_changes_over_time)) {
-                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.ui_view_routines)) }
+                    TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.shared_view_routines)) }
                 }
             }
             return@Column
@@ -147,7 +147,7 @@ internal fun StrengthScreen(
             return@Column
         }
         Section(Gutter) {
-            SectionHead("Exercises", "First → latest")
+            SectionHead(stringResource(R.string.shared_exercises), "First → latest")
             Text(stringResource(R.string.ui_completed_lifts_total_reps_or_longest_holds), style = MaterialTheme.typography.bodyMedium,
                 color = EisenColors.MutedForeground, modifier = Modifier.padding(bottom = 8.dp))
             for (option in logged) {
@@ -181,7 +181,7 @@ internal fun StrengthScreen(
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(selected.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = { picked = null })
+                ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = { picked = null })
             }
             val detail = byExercise.getValue(selected.id)
             val shown = if (recent) detail.filter { it.time >= now - weeks * 7 * 86_400_000L }.ifEmpty { detail } else detail
@@ -200,13 +200,13 @@ private fun LiftGoal(model: Model, id: String, onEdit: () -> Unit) {
     val goal = liftGoalCard(model, id)
     Column(Modifier.padding(top = 16.dp)) {
         HorizontalDivider(color = EisenColors.Border)
-        Text(stringResource(R.string.ui_goal), Modifier.padding(top = 12.dp).semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.shared_goal), Modifier.padding(top = 12.dp).semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         if (goal == null) {
             Text(stringResource(R.string.ui_pick_a_weight_and_a_day_to_lift_it_by_and_follow_how_far_you_are), Modifier.padding(top = 4.dp, bottom = 12.dp), color = EisenColors.MutedForeground)
         } else {
             GoalWay(goal, "")
         }
-        OutlinedButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (goal == null) stringResource(R.string.ui_set_a_goal) else stringResource(R.string.ui_change_goal)) }
+        OutlinedButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (goal == null) stringResource(R.string.shared_set_a_goal) else stringResource(R.string.ui_change_goal)) }
     }
 }
 
@@ -254,7 +254,7 @@ internal fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, cl
                 },
                 enabled = liftGoalAhead(model, id, value),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) { Text(stringResource(R.string.ui_save_goal)) }
+            ) { Text(stringResource(R.string.shared_save_goal)) }
             if (view.hasGoal) {
                 RemoveGoal("Remove goal", "lift goal") {
                     dispatch(Msg.LiftGoals.Clear(id))

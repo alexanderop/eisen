@@ -40,7 +40,7 @@ internal fun LiveToday(model: Model, live: LiveTraining, dispatch: (Msg) -> Unit
         ) {
             header()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(when { over -> "Activity complete"; paused -> "Paused"; else -> "In progress" },
+                Text(when { over -> "Activity complete"; paused -> stringResource(R.string.shared_paused); else -> stringResource(R.string.shared_in_progress) },
                     Modifier.weight(1f), color = color, fontWeight = FontWeight.Bold)
                 Text(formatClock(trained), fontWeight = FontWeight.Bold)
             }
@@ -53,7 +53,7 @@ internal fun LiveToday(model: Model, live: LiveTraining, dispatch: (Msg) -> Unit
                     Text(formatClock(phase?.left ?: seconds.toInt()), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                         autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 48.sp),
                         maxLines = 1, fontWeight = FontWeight.ExtraBold)
-                    Text(if (over) stringResource(R.string.ui_done) else phase?.label?.substringBefore(" · ") ?: live.mode.label,
+                    Text(if (over) stringResource(R.string.shared_done) else phase?.label?.substringBefore(" · ") ?: live.mode.label,
                         color = color, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
@@ -62,11 +62,11 @@ internal fun LiveToday(model: Model, live: LiveTraining, dispatch: (Msg) -> Unit
                 ?: "Activity ${live.index + 1} of ${live.plan.size}", color = EisenColors.MutedForeground)
             next?.let { Text("Up next · ${it.sport} · ${activityDuration(it.durationSeconds)}", color = color) }
             Button(onClick = { dispatch(Msg.Live.Return) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(if (paused && !over) stringResource(R.string.ui_resume_session) else stringResource(R.string.ui_return_to_session), fontWeight = FontWeight.Bold)
+                Text(if (paused && !over) stringResource(R.string.shared_resume_session) else stringResource(R.string.ui_return_to_session), fontWeight = FontWeight.Bold)
             }
             if (roomForActivity(live, model.now) >= 60) TextButton(onClick = { queue = QueueSheet.ADD }) {
                 Icon(Icons.Plus, null)
-                Text(stringResource(R.string.ui_add_activity))
+                Text(stringResource(R.string.shared_add_activity))
             }
         }
     }

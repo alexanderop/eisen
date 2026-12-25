@@ -42,7 +42,7 @@ internal fun RecoveryCard(model: Model, dispatch: (Msg) -> Unit) {
                     dispatch(Msg.Planning.Change(original, original.entry.copy(day = destination, minute = null)))
                 }) { Text("Move to $label") }
                 TextButton(onClick = { dispatch(Msg.Planning.Change(original, original.entry.copy(skipped = true))) }) {
-                    Text(stringResource(R.string.ui_skip_this_visit))
+                    Text(stringResource(R.string.shared_skip_this_visit))
                 }
             }
         }
@@ -136,7 +136,7 @@ internal fun SuggestedWeek(model: Model, days: List<PlanDay>, customize: (List<P
                         Text(entry.target.option(model)?.title.orEmpty(), style = MaterialTheme.typography.titleMedium)
                     }
                     TextButton(onClick = { moving = if (moving == index) null else index }) {
-                        Text(if (moving == index) stringResource(R.string.ui_cancel) else stringResource(R.string.ui_move))
+                        Text(if (moving == index) stringResource(R.string.shared_cancel) else stringResource(R.string.ui_move))
                     }
                 }
                 if (moving == index) {

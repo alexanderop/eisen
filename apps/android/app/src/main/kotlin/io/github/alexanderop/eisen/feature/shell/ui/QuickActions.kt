@@ -65,7 +65,7 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.ui_quick_actions), Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             if (model.liveMinimised) {
-                Action(Icons.Resume, stringResource(R.string.ui_resume_session)) {
+                Action(Icons.Resume, stringResource(R.string.shared_resume_session)) {
                     open = false
                     dispatch(Msg.Live.Return)
                 }
@@ -76,7 +76,7 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                 val option = visit?.option
                 val routine = nextRoutine(model)
                 when {
-                    active -> Action(Icons.Resume, stringResource(R.string.ui_resume_workout)) {
+                    active -> Action(Icons.Resume, stringResource(R.string.shared_resume_workout)) {
                         open = false
                         dispatch(Msg.Nav.OpenWorkout)
                     }
@@ -87,27 +87,27 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                     }
                     visit != null && option != null -> {
                         val ready = today.moment == TodayMoment.READY && option.target.cardio == null
-                        val verb = if (option.target.strength || ready) stringResource(R.string.ui_start) else stringResource(R.string.ui_open)
+                        val verb = if (option.target.strength || ready) stringResource(R.string.shared_start) else stringResource(R.string.ui_open)
                         Action(Icons.Workouts, "$verb ${option.title}") {
                             open = false
                             dispatch(Msg.Planning.Start(visit.occurrence, directly = ready))
                         }
                     }
                     routine.slots.any { findExercise(model, it.exerciseId) != null } ->
-                        Action(Icons.Workouts, stringResource(R.string.ui_start_1_s, routine.name)) {
+                        Action(Icons.Workouts, stringResource(R.string.shared_start_named_workout, routine.name)) {
                             open = false
                             dispatch(Msg.Workout(WorkoutEvent.Start))
                         }
                 }
-                if (!active) Action(Icons.Workouts, stringResource(R.string.ui_start_empty_workout)) {
+                if (!active) Action(Icons.Workouts, stringResource(R.string.shared_start_empty_workout)) {
                     open = false
                     dispatch(Msg.Routines.PickFirst(true))
                 }
-                if (!active) Action(Icons.Plan, stringResource(R.string.ui_plan_a_session)) {
+                if (!active) Action(Icons.Plan, stringResource(R.string.shared_plan_a_session)) {
                     open = false
                     dispatch(Msg.Activities.Plan)
                 }
-                Action(Icons.Activity, stringResource(R.string.ui_log_activity)) {
+                Action(Icons.Activity, stringResource(R.string.shared_log_activity)) {
                     open = false
                     dispatch(Msg.Activities.Open)
                 }
@@ -118,7 +118,7 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                 }
             }
             val logged = weighedToday(model)
-            Action(Icons.Scale, if (logged) stringResource(R.string.ui_update_weight) else stringResource(R.string.ui_log_weight)) {
+            Action(Icons.Scale, if (logged) stringResource(R.string.shared_update_weight) else stringResource(R.string.shared_log_weight)) {
                 open = false
                 dispatch(Msg.Weight.Open())
             }
@@ -126,7 +126,7 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
                 open = false
                 logSteps = true
             }
-            Action(Icons.Food, stringResource(R.string.ui_log_food)) {
+            Action(Icons.Food, stringResource(R.string.shared_log_food)) {
                 open = false
                 dispatch(Msg.Food.OpenAdd)
             }

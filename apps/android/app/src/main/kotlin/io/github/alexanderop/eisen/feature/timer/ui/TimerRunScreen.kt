@@ -244,7 +244,7 @@ private fun TimerRunScreen(state: TimerState.Running, now: Long, dispatch: (Msg)
                     modifier = Modifier.align(Alignment.CenterEnd).heightIn(min = 48.dp),
                     shapes = pressShapes(14.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-                ) { Text(stringResource(R.string.ui_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                ) { Text(stringResource(R.string.shared_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -298,7 +298,7 @@ private fun WodRunScreen(state: TimerState.Running, wod: Wod, app: AppState, now
             pause = { dispatch(if (paused) Msg.Timer.Resume else Msg.Timer.Pause) },
             modifier = Modifier.fillMaxSize().background(EisenColors.Background).keepScreenOn()
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 6.dp),
-            trailing = { TextButton(onClick = { dispatch(Msg.Timer.End) }) { Text(stringResource(R.string.ui_end)) } })
+            trailing = { TextButton(onClick = { dispatch(Msg.Timer.End) }) { Text(stringResource(R.string.shared_end)) } })
         if (state.ending) EndSheet(dispatch, wod = true)
         return
     }
@@ -345,7 +345,7 @@ private fun WodRunScreen(state: TimerState.Running, wod: Wod, app: AppState, now
                     modifier = Modifier.align(Alignment.CenterEnd).heightIn(min = 48.dp),
                     shapes = pressShapes(14.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
-                ) { Text(stringResource(R.string.ui_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                ) { Text(stringResource(R.string.shared_end), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
             }
             PhaseWord(
                 when {
@@ -396,7 +396,7 @@ private fun PauseButton(paused: Boolean, height: Dp, dispatch: (Msg) -> Unit) {
             containerColor = if (paused) EisenColors.Primary else EisenColors.Muted,
             contentColor = if (paused) EisenColors.OnPrimary else EisenColors.Foreground,
         ),
-    ) { Text(if (paused) stringResource(R.string.ui_resume) else stringResource(R.string.ui_pause), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
+    ) { Text(if (paused) stringResource(R.string.shared_resume) else stringResource(R.string.shared_pause), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
 }
 
 /**
@@ -452,7 +452,7 @@ private fun SkipRest(height: Dp, enabled: Boolean, dispatch: (Msg) -> Unit) {
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = EisenColors.Muted, contentColor = EisenColors.Foreground),
         ) {
             LeadingIcon(Icons.Undo)
-            Text(stringResource(R.string.ui_undo), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = "Take back a step" })
+            Text(stringResource(R.string.shared_undo), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.semantics { contentDescription = "Take back a step" })
         }
         FilledTonalButton(
             onClick = { dispatch(Msg.Timer.SkipRest) },
@@ -519,7 +519,7 @@ private fun WodRoundCard(card: RoundCard, color: Color, compact: Boolean, pictur
                     Row(Modifier.heightIn(min = if (pictures) PictureRow else 0.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (current != null) {
                             Box(Modifier.width(26.dp), contentAlignment = Alignment.CenterStart) {
-                                if (done) Icon(Icons.Check, contentDescription = "Done", tint = EisenColors.Primary, modifier = Modifier.size(20.dp))
+                                if (done) Icon(Icons.Check, contentDescription = stringResource(R.string.shared_done), tint = EisenColors.Primary, modifier = Modifier.size(20.dp))
                                 if (now) Box(Modifier.size(width = 5.dp, height = 22.dp).clip(RoundedCornerShape(3.dp)).background(color))
                             }
                         }
@@ -637,7 +637,7 @@ private fun WodButton(wod: Wod, taps: Int, app: AppState, height: Dp, color: Col
         ) {
             if (!amrap) LeadingIcon(Icons.Undo)
             Text(
-                if (amrap) "−1" else "Undo",
+                if (amrap) "−1" else stringResource(R.string.shared_undo),
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = if (amrap) 18.sp else 15.sp,
                 maxLines = 1,
@@ -981,7 +981,7 @@ internal fun EndSheet(dispatch: (Msg) -> Unit, wod: Boolean = false) {
                 onClick = { answer(Msg.Timer.KeepGoing) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-            ) { Text(stringResource(R.string.ui_keep_going), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.shared_keep_going), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
             FilledTonalButton(
                 onClick = { answer(Msg.Timer.SaveAndEnd) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -992,7 +992,7 @@ internal fun EndSheet(dispatch: (Msg) -> Unit, wod: Boolean = false) {
                 onClick = { answer(Msg.Timer.Discard) },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Destructive),
-            ) { Text(stringResource(R.string.ui_discard), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.shared_discard), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
         }
     }
 }
@@ -1037,7 +1037,7 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                         onClick = { dispatch(Msg.Timer.UndoFinish) },
                         modifier = Modifier.align(Alignment.CenterStart).heightIn(min = 48.dp),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-                    ) { Text(stringResource(R.string.ui_not_finished_undo), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+                    ) { Text(stringResource(R.string.shared_not_finished_undo), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
                 }
             }
             // Centred while it fits; at a large font it scrolls, so the chips never push the buttons off the screen.
@@ -1133,7 +1133,7 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                         if (record) {
                             Row(Modifier.background(EisenColors.Achievement, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 LeadingIcon(Icons.Trophy, EisenColors.Background)
-                                Text(stringResource(R.string.ui_new_record), color = EisenColors.Background, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(stringResource(R.string.shared_new_record), color = EisenColors.Background, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -1164,7 +1164,7 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                     onClick = { dispatch(Msg.Timer.Done) },
                     modifier = Modifier.weight(1f).heightIn(min = 60.dp),
                     shapes = pressShapes(16.dp),
-                ) { Text(stringResource(R.string.ui_done), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
+                ) { Text(stringResource(R.string.shared_done), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
             }
             // A run that was a test or went wrong is not a result: it leaves the history, with Undo.
             TextButton(

@@ -63,7 +63,7 @@ internal fun FoodPicturesSheet(model: Model, dispatch: (Msg) -> Unit, close: () 
             visible.take(limit).forEach { picture ->
                 PictureRow(picture, Modifier.clickable(role = Role.Button) { selected = picture.key })
             }
-            if (visible.size > limit) SecondaryButton(stringResource(R.string.ui_show_more_foods)) { limit += 30 }
+            if (visible.size > limit) SecondaryButton(stringResource(R.string.shared_show_more_foods)) { limit += 30 }
         }
     }
     pictures.firstOrNull { it.key == selected }?.let {
@@ -177,8 +177,8 @@ internal fun RequestSheet(
             dispatch(Msg.Food.CopyText(text))
             copied = true
         }
-        SecondaryButton(if (copied) "Done" else "Cancel", close)
-        Text(stringResource(R.string.ui_preview), fontWeight = FontWeight.Bold)
+        SecondaryButton(if (copied) stringResource(R.string.shared_done) else stringResource(R.string.shared_cancel), close)
+        Text(stringResource(R.string.shared_preview), fontWeight = FontWeight.Bold)
         text.split("\n\n").forEach { Text(it) }
     }
 }

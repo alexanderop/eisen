@@ -206,7 +206,7 @@ fun ShareWorkoutSheet(workout: Workout, history: List<Workout>, onDismiss: () ->
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
+            ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = close)
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp),

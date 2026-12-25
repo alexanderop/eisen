@@ -40,7 +40,7 @@ internal fun ExtraRope(model: Model, startNow: Boolean, edit: () -> Unit, add: (
                 Text(block.tabata?.summary().orEmpty(), style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
             }
         }
-        FilledTonalButton(onClick = { add(block) }) { Text(if (startNow) stringResource(R.string.ui_start) else stringResource(R.string.ui_queue_next)) }
+        FilledTonalButton(onClick = { add(block) }) { Text(if (startNow) stringResource(R.string.shared_start) else stringResource(R.string.ui_queue_next)) }
     }
 }
 
@@ -80,7 +80,7 @@ internal fun SessionQueue(
     if (editing != null) {
         val changing = sheet == QueueSheet.NEXT
         val action = when {
-            changing -> "Save changes"
+            changing -> stringResource(R.string.shared_save_changes)
             start -> "Start ${editing.sport}"
             else -> "Queue next"
         }
@@ -101,14 +101,14 @@ internal fun SessionQueue(
                     }
                     if (index == live.index) Text(stringResource(R.string.ui_current), color = EisenColors.Primary)
                     if (index == live.index + 1 && block.guide == null && resolvedMode(block) != TrainingMode.STRENGTH) {
-                        TextButton(onClick = { open(QueueSheet.NEXT) }) { Text(stringResource(R.string.ui_edit_timer)) }
+                        TextButton(onClick = { open(QueueSheet.NEXT) }) { Text(stringResource(R.string.shared_edit_timer)) }
                     }
                 }
             }
-            if (room >= 60) Button(onClick = { open(QueueSheet.ADD) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_activity)) }
+            if (room >= 60) Button(onClick = { open(QueueSheet.ADD) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_add_activity)) }
         }
     } else {
-        WorkoutSheet(if (start) "Keep going" else "Add next", ::close) {
+        WorkoutSheet(if (start) stringResource(R.string.shared_keep_going) else "Add next", ::close) {
             val status = when {
                 live.over(model.now) -> "Finished"
                 live.pausedAt != null -> "Paused"
@@ -118,7 +118,7 @@ internal fun SessionQueue(
                 Text("$status · ${live.current.sport}", Modifier.weight(1f), color = EisenColors.MutedForeground)
                 Text(formatClock((live.elapsed(model.now) / 1000).toInt()))
             }
-            if (room >= 60) OutlinedButton(onClick = { building = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_add_step)) }
+            if (room >= 60) OutlinedButton(onClick = { building = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shared_add_step)) }
             val quick = room >= rope(model).durationSeconds
             if (quick) ExtraRope(model, start, { open(QueueSheet.ROPE) }, ::add)
             HorizontalDivider()

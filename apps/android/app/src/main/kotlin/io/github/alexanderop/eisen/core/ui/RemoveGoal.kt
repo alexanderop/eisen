@@ -18,6 +18,6 @@ internal fun RemoveGoal(label: String, description: String, remove: () -> Unit) 
         confirmButton = {
             TextButton(onClick = { pending = false; remove() }) { Text(stringResource(R.string.ui_save_removal), color = EisenColors.Destructive) }
         },
-        dismissButton = { TextButton(onClick = { pending = false }) { Text(stringResource(R.string.ui_cancel)) } },
+        dismissButton = { TextButton(onClick = { pending = false }) { Text(stringResource(R.string.shared_cancel)) } },
     )
 }

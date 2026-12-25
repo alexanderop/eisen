@@ -176,9 +176,9 @@ internal fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, 
         item(key = "switch") { LogSwitch(HistoryView.LOG, { dispatch(Msg.Nav.ShowHistory(it)) }) }
         if (items.isEmpty()) item(key = "empty") {
             Spacer(Modifier.height(12.dp))
-            EmptyPanel(stringResource(R.string.ui_nothing_logged_yet), stringResource(R.string.ui_workouts_timers_and_logged_activities_will_appear_here)) {
-                TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.ui_view_routines)) }
-                TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text(stringResource(R.string.ui_open_timer)) }
+            EmptyPanel(stringResource(R.string.shared_nothing_logged_yet), stringResource(R.string.ui_workouts_timers_and_logged_activities_will_appear_here)) {
+                TextButton(onClick = { dispatch(Msg.Nav.ShowTrain()) }) { Text(stringResource(R.string.shared_view_routines)) }
+                TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { Text(stringResource(R.string.shared_open_timer)) }
             }
         }
         // The weeks have headings: a week is only a filter when it was picked on another page.
@@ -350,7 +350,7 @@ private fun SwipeToDelete(name: String, shape: Shape, onDelete: () -> Unit, modi
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Trash, contentDescription = null, tint = OnDestructive)
-                    Text(stringResource(R.string.ui_delete), color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.shared_delete), color = OnDestructive, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         },
@@ -382,7 +382,7 @@ private fun SessionSheet(
         Column(Modifier.padding(start = ScreenInset, end = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = close)
+                ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = close)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(line, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
@@ -414,7 +414,7 @@ private fun TimerSheet(item: LogItem.Interval, onDelete: () -> Unit, onClose: ()
         }
         Spacer(Modifier.height(16.dp))
         Button(onClick = close, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.ui_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(R.string.shared_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }
@@ -440,7 +440,7 @@ private fun ActivityDetail(item: LogItem.Manual, model: Model, calories: @Compos
         HeartChart(session.heart)
         calories()
         Button(onClick = onRepeat, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.ui_repeat), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(R.string.shared_repeat), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }
@@ -466,14 +466,14 @@ private fun WorkoutDetail(
                 ActionIcon(MoreIcon, "More options for ${workout.name}", onClick = { menuOpen = true })
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.ui_save_as_routine)) },
+                        text = { Text(stringResource(R.string.shared_save_as_routine)) },
                         onClick = {
                             menuOpen = false
                             onSaveRoutine()
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.ui_delete), color = EisenColors.Destructive) },
+                        text = { Text(stringResource(R.string.shared_delete), color = EisenColors.Destructive) },
                         leadingIcon = { Icon(Icons.Trash, contentDescription = null, tint = EisenColors.Destructive) },
                         onClick = {
                             menuOpen = false

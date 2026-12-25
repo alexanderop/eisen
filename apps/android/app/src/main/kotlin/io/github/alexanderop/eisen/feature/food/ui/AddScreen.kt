@@ -118,7 +118,7 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
         CenterAlignedTopAppBar(
             title = { Text(stringResource(R.string.ui_add_food), fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }) },
             navigationIcon = {
-                ActionIcon(Icons.Back, stringResource(R.string.ui_back), onClick = { dispatch(Msg.Food.CloseAdd) })
+                ActionIcon(Icons.Back, stringResource(R.string.shared_back), onClick = { dispatch(Msg.Food.CloseAdd) })
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = EisenColors.Background),
         )
@@ -185,12 +185,12 @@ private fun SearchRow(query: String, dispatch: (Msg) -> Unit) {
         OutlinedTextField(
             value = query,
             onValueChange = { dispatch(Msg.Food.Search(it.take(MAX_FOOD_QUERY))) },
-            label = { Text(stringResource(R.string.ui_search_foods)) },
+            label = { Text(stringResource(R.string.shared_search_foods)) },
             shape = RoundedCornerShape(15.dp),
             singleLine = true,
             leadingIcon = { Icon(Icons.Search, contentDescription = null) },
             trailingIcon = if (query.isEmpty()) null else ({
-                ActionIcon(Icons.Close, stringResource(R.string.ui_clear_search), onClick = { dispatch(Msg.Food.Search("")) })
+                ActionIcon(Icons.Close, stringResource(R.string.shared_clear_search), onClick = { dispatch(Msg.Food.Search("")) })
             }),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { dispatch(Msg.Food.SubmitSearch) }),
@@ -231,7 +231,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.suggestions(model: Mo
         item(key = "usual-meal") {
             Eyebrow(if (plateIds.isEmpty()) "Usually around now" else "Usually together", Modifier.padding(vertical = 6.dp))
             val seen = if (plateIds.isEmpty()) Modifier.noteSeen(routine.preference.ids, model.food.day, dispatch) else Modifier
-            Box(seen) { SecondaryButton(stringResource(R.string.ui_add_alt) + missing.joinToString(" + ") { it.name.substringBefore(',') }) {
+            Box(seen) { SecondaryButton(stringResource(R.string.ui_add_missing_foods, missing.joinToString(" + ") { it.name.substringBefore(',') })) {
                 dispatch(Msg.Food.Usual(routine.preference.ids, UsualAction.PLATE))
             } }
         }
@@ -343,7 +343,7 @@ private fun FoodRow(name: String, icon: FoodIcon, meal: MealLook? = null, detail
             Text(name, fontWeight = FontWeight.SemiBold)
             val entry = onPlate?.entry
             if (entry == null) Text(detail, color = EisenColors.MutedForeground, fontSize = 13.sp)
-            else Text(listOfNotNull(entry.amount?.let { amountText(it, entry.unit) }, "${kcalText(entry.kcal)} kcal", "Edit").joinToString(" · "),
+            else Text(listOfNotNull(entry.amount?.let { amountText(it, entry.unit) }, "${kcalText(entry.kcal)} kcal", stringResource(R.string.shared_edit)).joinToString(" · "),
                 color = EisenColors.Primary, fontSize = 13.sp)
         }
         if (onPlate != null) {
@@ -404,7 +404,7 @@ private fun PlateBar(model: Model, plate: List<PlateItem>, compact: Boolean, dis
             }
         }
         if (day != null) Text(afterMeal(day, totals), fontWeight = FontWeight.SemiBold)
-        PrimaryButton(stringResource(R.string.ui_done)) { editing = false }
+        PrimaryButton(stringResource(R.string.shared_done)) { editing = false }
         TextButton(onClick = { dispatch(Msg.Food.ClearPlate) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_clear_selection)) }
     }
 }

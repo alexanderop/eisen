@@ -212,7 +212,7 @@ private fun AllMealsSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> Un
                 item.amount?.let { "${amountText(it, item.unit)} ${item.name}" } ?: item.name
             }, color = EisenColors.MutedForeground)
             PrimaryButton("Log ${kcalText(mealTotals(meal).kcal)} kcal") { dispatch(Msg.Food.AddMeal(meal.id)) }
-            if (model.state.dailies.size < MAX_DAILIES) SecondaryButton(stringResource(R.string.ui_schedule_meal)) { dispatch(Msg.Food.ScheduleMeal(meal.id)) }
+            if (model.state.dailies.size < MAX_DAILIES) SecondaryButton(stringResource(R.string.shared_schedule_meal)) { dispatch(Msg.Food.ScheduleMeal(meal.id)) }
             SecondaryButton(stringResource(R.string.ui_edit_meal)) { dispatch(Msg.Food.EditMeal(meal.id)) }
             ConfirmButton("Remove saved meal", "Tap again to delete", onConfirm = {
                 selected = null
@@ -293,12 +293,12 @@ private fun EditMealSheet(model: Model, meal: Meal, sheet: MealSheet.Edit, dispa
                 if (naming) {
                     NameField(name) { name = it }
                     PrimaryButton(stringResource(R.string.ui_save_meal), enabled = name.isNotBlank()) { dispatch(Msg.Food.SaveUsual(name, picture)) }
-                } else SecondaryButton(stringResource(R.string.ui_save_as_meal)) { naming = true }
+                } else SecondaryButton(stringResource(R.string.shared_save_as_meal)) { naming = true }
             }
             return@FoodSheet
         }
         PrimaryButton(stringResource(R.string.ui_save_meal), enabled = name.isNotBlank() && sheet.rows.isNotEmpty()) { dispatch(Msg.Food.SaveMeal(name, picture)) }
         ConfirmButton("Delete meal", "Tap again to delete", onConfirm = { dispatch(Msg.Food.DeleteMeal(meal.id)) }, modifier = Modifier.fillMaxWidth())
-        Text(stringResource(R.string.ui_what_you_logged_of_it_keeps_its_numbers), color = EisenColors.MutedForeground, fontSize = 13.sp)
+        Text(stringResource(R.string.shared_what_you_logged_of_it_keeps_its_numbers), color = EisenColors.MutedForeground, fontSize = 13.sp)
     }
 }

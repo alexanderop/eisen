@@ -124,14 +124,14 @@ internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) ->
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-            ScreenTitle(stringResource(R.string.ui_train))
+            ScreenTitle(stringResource(R.string.shared_train))
             FlowRow {
                 if (free) TextButton(onClick = { dispatch(Msg.Activities.Plan) }) {
                     LeadingIcon(Icons.Activity)
                     Text(stringResource(R.string.ui_training_session))
                 }
-                TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { LeadingIcon(Icons.Timer); Text(stringResource(R.string.ui_timer)) }
-                TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.EXERCISES)) }) { Text(stringResource(R.string.ui_exercises)) }
+                TextButton(onClick = { dispatch(Msg.Nav.SelectTab(Tab.TIMER)) }) { LeadingIcon(Icons.Timer); Text(stringResource(R.string.shared_timer)) }
+                TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.EXERCISES)) }) { Text(stringResource(R.string.shared_exercises)) }
             }
         }
         if (first) {
@@ -144,11 +144,11 @@ internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) ->
         if (active != null) {
             HeroCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Eyebrow(stringResource(R.string.ui_in_progress), color = EisenColors.Primary)
+                    Eyebrow(stringResource(R.string.shared_in_progress), color = EisenColors.Primary)
                     Text(active.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                     Button(onClick = { dispatch(Msg.Nav.OpenWorkout) }, Modifier.fillMaxWidth().heightIn(min = ButtonHeight), shape = MaterialTheme.shapes.medium) {
                         LeadingIcon(Icons.Resume)
-                        Text(stringResource(R.string.ui_resume_workout))
+                        Text(stringResource(R.string.shared_resume_workout))
                     }
                 }
             }
@@ -159,7 +159,7 @@ internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) ->
             val label = when {
                 !free -> stringResource(R.string.ui_routine)
                 chosen != null -> "Instead of ${visit?.option?.title ?: next.name}"
-                else -> stringResource(R.string.ui_next_up)
+                else -> stringResource(R.string.shared_next_up)
             }
             key(shown.id) {
                 WorkoutCard(model, shown, label, shown.name, edit = { dispatch(Msg.Nav.OpenRoutine(shown.id)) }, start = if (!free) null else ({
@@ -174,7 +174,7 @@ internal fun TrainOverview(model: Model, chosenId: String?, choose: (String?) ->
         val begin: @Composable () -> Unit = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (free) FilledTonalButton(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.ui_start_empty_workout))
+                    Text(stringResource(R.string.shared_start_empty_workout))
                 }
                 if (first) {
                     FilledTonalButton(onClick = { dispatch(Msg.Routines.Begin()) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_new_routine)) }
@@ -255,7 +255,7 @@ private fun VisitCard(model: Model, visit: PlannedVisit, dispatch: (Msg) -> Unit
             Button(
                 onClick = { if (open) dispatch(Msg.Nav.ShowTrain(TrainPage.PLAN)) else start() },
                 Modifier.fillMaxWidth().heightIn(min = ButtonHeight), shape = MaterialTheme.shapes.medium,
-            ) { Text(if (open) stringResource(R.string.ui_choose_in_week_planner) else stringResource(R.string.ui_open_planned_session)) }
+            ) { Text(if (open) stringResource(R.string.ui_choose_in_week_planner) else stringResource(R.string.shared_open_planned_session)) }
         }
     }
 }
@@ -292,12 +292,12 @@ private fun WorkoutCard(model: Model, routine: Routine, label: String, title: St
             }
             val action = Modifier.fillMaxWidth().heightIn(min = ButtonHeight)
             if (lifts.isEmpty()) {
-                Text(stringResource(R.string.ui_no_exercises_yet), color = EisenColors.MutedForeground)
-                Button(onClick = edit, action, shape = MaterialTheme.shapes.medium) { LeadingIcon(Icons.AddExercise); Text(stringResource(R.string.ui_add_exercise)) }
+                Text(stringResource(R.string.shared_no_exercises_yet), color = EisenColors.MutedForeground)
+                Button(onClick = edit, action, shape = MaterialTheme.shapes.medium) { LeadingIcon(Icons.AddExercise); Text(stringResource(R.string.shared_add_exercise)) }
             } else if (start != null) {
                 Button(onClick = start, action, shape = MaterialTheme.shapes.medium) {
                     LeadingIcon(Icons.Play)
-                    Text(stringResource(R.string.ui_start_workout), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.shared_start_workout), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         }

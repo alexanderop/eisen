@@ -238,6 +238,15 @@ as the fallback. Deutsch and English stay readable in either language. Selection
 Choose System default to undo an override. Android stores the choice and also exposes it in App languages.
 It is a device preference, so it has no Today card or entry in workout backups.
 
+### Reuse translations
+
+Search [shared English labels](app/src/main/res/values/shared.xml) and their
+[German translations](app/src/main/res/values-de/shared.xml) before adding copy.
+Use the same key for the same meaning, e.g. `stringResource(R.string.shared_cancel)`.
+When another screen needs a message from `interface.xml`, move it to both `shared.xml` files,
+rename its `ui_` prefix to `shared_` and update all callers. Keep screen-specific messages in
+the two `interface.xml` files. Match meaning and grammar across languages. For example, a
+pause button and the paused status need distinct messages even if a translation coincides.
 Use default English resources and matching German resources in `values-de` for new interface copy.
 Resolve them in Compose, keep stored identifiers and user-entered names unchanged, and use numbered
 arguments or plurals for variable text.

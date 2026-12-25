@@ -37,7 +37,7 @@ internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Un
             }
             Text(label, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
             if (shake) TextButton(onClick = { editing = true }, contentPadding = PaddingValues(0.dp)) {
-                Text(stringResource(R.string.ui_adjust))
+                Text(stringResource(R.string.shared_adjust))
             }
         }
         FilledTonalButton(
@@ -50,7 +50,7 @@ internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Un
                     else -> dispatch(Msg.Food.OpenAdd)
                 }
             },
-        ) { Text(if (logged != null) stringResource(R.string.ui_undo) else if (shake) stringResource(R.string.ui_log_shake) else stringResource(R.string.ui_log_food)) }
+        ) { Text(if (logged != null) stringResource(R.string.shared_undo) else if (shake) stringResource(R.string.ui_log_shake) else stringResource(R.string.shared_log_food)) }
     }
     if (!editing || usual == null || logged != null) return
     var halves by rememberSaveable(usual.preference.ids) { mutableIntStateOf(2) }
@@ -73,7 +73,7 @@ internal fun FinishFood(model: Model, finish: FinishState, dispatch: (Msg) -> Un
             Button(onClick = {
                 editing = false
                 dispatch(Msg.Home.LogFinishMeal(usual.preference.ids, halves))
-            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_log_meal)) }
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.shared_log_meal)) }
         }
     }
 }

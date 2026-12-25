@@ -66,9 +66,9 @@ internal fun NextLoads(model: Model, dispatch: (Msg) -> Unit) {
                 if (change.undo != null) SecondaryButton("Undo · ${fmt(change.undo.weight, unit)}") { select(null) }
                 if (why) {
                     HorizontalDivider(color = EisenColors.Border)
-                    Text(stringResource(R.string.ui_today_alt) + log.sets.mapIndexed { i, reps ->
+                    Text(stringResource(R.string.ui_today_sets, log.sets.mapIndexed { i, reps ->
                         reps?.let { "${setText(it, log.timed)} × ${fmt(log.weightAt(i), unit)}" } ?: "–"
-                    }.joinToString("  /  "), style = MaterialTheme.typography.bodySmall)
+                    }.joinToString("  /  ")), style = MaterialTheme.typography.bodySmall)
                     Text("Target · ${log.sets.size} × ${log.goalText()} at ${fmt(log.weight, unit)}", color = EisenColors.MutedForeground)
                     if (isPlateLoaded(log.equipment)) {
                         BarbellPlates(loadFor(change.to, log.equipment, model.settings).plates, unit, Modifier.height(60.dp))
@@ -78,7 +78,7 @@ internal fun NextLoads(model: Model, dispatch: (Msg) -> Unit) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { why = !why }) { Text(if (why) stringResource(R.string.ui_hide_details) else stringResource(R.string.ui_why_this_weight)) }
                     TextButton(onClick = { editing = log.id }) { Text(stringResource(R.string.ui_adjust_once)) }
-                    if (slot != null) TextButton(onClick = { rules = log.id }) { Text(stringResource(R.string.ui_progression)) }
+                    if (slot != null) TextButton(onClick = { rules = log.id }) { Text(stringResource(R.string.shared_progression)) }
                 }
             }
         }
@@ -95,7 +95,7 @@ internal fun NextLoads(model: Model, dispatch: (Msg) -> Unit) {
                     max = MAX_WEIGHT, large = true)
                 if (isPlateLoaded(log.equipment)) Text(platesText(weight, log.equipment, model.settings))
                 PrimaryButton("Use ${fmt(weight, unit)}") { editing = null; select(weight) }
-                SecondaryButton(stringResource(R.string.ui_cancel)) { editing = null }
+                SecondaryButton(stringResource(R.string.shared_cancel)) { editing = null }
             }
         }
     }

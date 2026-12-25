@@ -86,7 +86,7 @@ fun <T> SectionTabs(options: List<Pair<T, String>>, selected: T, onSelect: (T) -
 @Composable
 fun DetailHeader(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        ActionIcon(Icons.Back, stringResource(R.string.ui_back), onClick = onBack)
+        ActionIcon(Icons.Back, stringResource(R.string.shared_back), onClick = onBack)
         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
     }
 }

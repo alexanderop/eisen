@@ -97,7 +97,7 @@ internal fun PeriodOverview(model: Model, report: Recap, picker: @Composable () 
             report.food?.let { Detail(it) }
         }
         if (overview.goals.isNotEmpty()) {
-            Heading("Weekly goals")
+            Heading(stringResource(R.string.shared_weekly_goals))
             for (goal in overview.goals) {
                 val name = if (goal.label == "Workouts" && goal.unit.isEmpty()) "Sessions" else goal.label
                 Meter(name, "${goal.done} / ${goal.target}${goal.unit}", goal.done.toFloat() / goal.target)

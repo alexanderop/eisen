@@ -116,15 +116,15 @@ fun BenchmarkRun(
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (previous.isNotEmpty()) Lane(plan, if (target == PaceTarget.BEST) "Best" else "Last time",
                     previous.count { it * 1000 <= elapsed }, false)
-                Lane(plan, "Today", index, true)
+                Lane(plan, stringResource(R.string.shared_today), index, true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (paused) stringResource(R.string.ui_paused) else stringResource(R.string.ui_elapsed), color = EisenColors.MutedForeground)
+                        Text(if (paused) stringResource(R.string.shared_paused) else stringResource(R.string.ui_elapsed), color = EisenColors.MutedForeground)
                         Text(formatClock((elapsed / 1000).toInt()), fontSize = 38.sp, fontWeight = FontWeight.Black)
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                         Text(when {
-                            reference == null -> "Time cap"
+                            reference == null -> stringResource(R.string.shared_time_cap)
                             target == PaceTarget.BEST -> "Personal best"
                             else -> "Last finish"
                         }, color = EisenColors.MutedForeground)
@@ -143,9 +143,9 @@ fun BenchmarkRun(
                 Text(if (last) "Finish ${plan.name}" else "${exercise.name} done →", fontWeight = FontWeight.Bold, fontSize = 19.sp)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!paused && index > 0) FilledTonalButton(onClick = undo, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_undo)) }
+                if (!paused && index > 0) FilledTonalButton(onClick = undo, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.shared_undo)) }
                 FilledTonalButton(onClick = pause, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(if (paused) stringResource(R.string.ui_resume) else stringResource(R.string.ui_pause))
+                    Text(if (paused) stringResource(R.string.shared_resume) else stringResource(R.string.shared_pause))
                 }
             }
         }

@@ -69,7 +69,7 @@ private fun Competition(model: Model, profile: StrengthProfile, dispatch: (Msg) 
         Button(enabled = sample != null, onClick = { dispatch(Msg.Home.StrengthReference(key)); editing = false }) {
             Text(stringResource(R.string.ui_compare_lifts))
         }
-        if (saved != null) TextButton(onClick = { editing = false }) { Text(stringResource(R.string.ui_cancel)) }
+        if (saved != null) TextButton(onClick = { editing = false }) { Text(stringResource(R.string.shared_cancel)) }
     } else if (saved != null) {
         val category = if (saved.first() == 'M') "Men" else "Women"
         InsightSection("$category · ${competitionAges[saved[1].digitToInt()]} · ${competitionWeights[saved[2].digitToInt()]} kg")

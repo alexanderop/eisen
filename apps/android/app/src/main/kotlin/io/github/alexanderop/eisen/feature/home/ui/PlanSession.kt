@@ -51,7 +51,7 @@ internal fun PlanSession(model: Model, edit: SessionEdit, dispatch: (Msg) -> Uni
         else dispatch(Msg.Planning.Change(source, PlanChange(edit.day, target, minute = minute)))
         back()
     }, enabled = valid, modifier = Modifier.fillMaxWidth()) {
-        Text(when { moving -> "Move to ${planDayLabel(edit.day)}"; source == null -> "Add to plan"; else -> "Save this session" })
+        Text(when { moving -> "Move to ${planDayLabel(edit.day)}"; source == null -> stringResource(R.string.shared_add_to_plan); else -> "Save this session" })
     }
     if (moving) TextButton(onClick = {
         dispatch(Msg.Planning.Schedule(edit.day, target, 0, minute))
@@ -72,15 +72,15 @@ private fun LiftDraft(model: Model, routine: Routine, update: (Routine) -> Unit)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ExerciseTile(exercise?.image, exercise?.name.orEmpty())
                         Text(exercise?.name ?: "Unavailable", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { update(routine.copy(slots = slots - slot)) }) { Text(stringResource(R.string.ui_remove)) }
+                        TextButton(onClick = { update(routine.copy(slots = slots - slot)) }) { Text(stringResource(R.string.shared_remove)) }
                     }
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.ui_sets))
+                        Text(stringResource(R.string.shared_sets))
                         IntStepper(slot.sets, { change(slot.copy(sets = it)) }, "sets", min = 1, max = MAX_SETS)
                     }
                     val timed = exercise?.timed == true
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                        Text(if (timed) stringResource(R.string.ui_hold) else stringResource(R.string.ui_reps))
+                        Text(if (timed) stringResource(R.string.shared_hold) else stringResource(R.string.shared_reps))
                         val reps = slot.reps
                         if (reps == null) TextButton(onClick = { change(slot.copy(reps = if (timed) DEFAULT_HOLD_SECONDS else 5)) }) {
                             Text(stringResource(R.string.ui_max_set_a_target))
@@ -119,7 +119,7 @@ private fun ActivityBlocks(model: Model, session: ActivityRoutine, update: (Acti
             TextButton(onClick = {
                 update(session.copy(blocks = blocks.toMutableList().apply { add(at.coerceAtMost(size), block) }))
                 removed = null
-            }) { Text(stringResource(R.string.ui_undo)) }
+            }) { Text(stringResource(R.string.shared_undo)) }
         }
     }
     if (blocks.isNotEmpty()) {
@@ -160,7 +160,7 @@ private fun ActivityBlocks(model: Model, session: ActivityRoutine, update: (Acti
         }
     }
     if (session.minutes > MAX_ACTIVITY_MINUTES) Text(stringResource(R.string.ui_shorten_the_session_to_24_hours_or_less), color = EisenColors.Warn)
-    Eyebrow(stringResource(R.string.ui_add_activity))
+    Eyebrow(stringResource(R.string.shared_add_activity))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         sportOptions(model).forEach { option ->
             val block = option.activity?.blocks?.firstOrNull() ?: return@forEach

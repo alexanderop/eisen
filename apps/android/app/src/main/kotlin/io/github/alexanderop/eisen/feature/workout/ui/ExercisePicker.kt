@@ -163,7 +163,7 @@ fun ExercisePickerSheet(
                         replacing != null -> "Replace $replacing for today"
                         routinePicker -> "Add exercises"
                         multi -> "Add movements"
-                        else -> "Add exercise"
+                        else -> stringResource(R.string.shared_add_exercise)
                     },
                     modifier = Modifier.weight(1f).semantics { heading() },
                     fontSize = 20.sp,
@@ -171,7 +171,7 @@ fun ExercisePickerSheet(
                 )
                 ActionIcon(
                     Icons.Close,
-                    "Close",
+                    stringResource(R.string.shared_close),
                     onClick = { close(onDismiss) },
                     tint = EisenColors.MutedForeground,
                     container = EisenColors.Muted,
@@ -261,9 +261,9 @@ internal fun ColumnScope.ExerciseLibrary(
         ModalBottomSheet(onDismissRequest = { detail = null }, containerColor = EisenColors.Card) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(exercise.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                Text(listOf(groupTitle(exercise.group), kindLabel(exercise.id, exercise.equipment), if (exercise.timed) "Timed" else "Reps").joinToString(" · "), color = EisenColors.MutedForeground)
+                Text(listOf(groupTitle(exercise.group), kindLabel(exercise.id, exercise.equipment), if (exercise.timed) "Timed" else stringResource(R.string.shared_reps)).joinToString(" · "), color = EisenColors.MutedForeground)
                 exercise.image?.let { ExerciseBanner(it, Modifier.fillMaxWidth().height(180.dp)) }
-                FilledTonalButton(onClick = { detail = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_close)) }
+                FilledTonalButton(onClick = { detail = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.shared_close)) }
             }
         }
     }
@@ -333,7 +333,7 @@ private fun ColumnScope.PickList(
         placeholder = { Text(stringResource(R.string.ui_search_exercises)) },
         leadingIcon = { Icon(Icons.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {
-            { ActionIcon(Icons.Close, stringResource(R.string.ui_clear_search), onClick = { onQuery("") }) }
+            { ActionIcon(Icons.Close, stringResource(R.string.shared_clear_search), onClick = { onQuery("") }) }
         } else {
             null
         },
@@ -456,7 +456,7 @@ private fun PickRow(exercise: Exercise, browse: Boolean, ticked: Boolean?, onPic
             }
             if (exercise.group == CUSTOM_GROUP && onDelete != null) {
                 ConfirmButton(
-                    label = "Delete",
+                    label = stringResource(R.string.shared_delete),
                     confirmLabel = "Confirm",
                     onConfirm = onDelete,
                     ghost = true,
@@ -499,7 +499,7 @@ private fun CreateForm(
                 onName(text)
             },
             modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
-            label = { Text(stringResource(R.string.ui_name)) },
+            label = { Text(stringResource(R.string.shared_name)) },
             placeholder = { Text(stringResource(R.string.ui_cable_lateral_raise)) },
             singleLine = true,
             shape = MaterialTheme.shapes.small,

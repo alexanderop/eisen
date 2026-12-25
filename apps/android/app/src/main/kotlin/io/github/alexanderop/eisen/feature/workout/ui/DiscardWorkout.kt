@@ -113,9 +113,9 @@ private fun DiscardWorkoutSheet(workout: Workout, now: Long, onDiscard: () -> Un
             ) {
                 Icon(Icons.Trash, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.ui_discard_workout), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.shared_discard_workout), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
-            SecondaryButton(stringResource(R.string.ui_keep_going)) { close(onKeep) }
+            SecondaryButton(stringResource(R.string.shared_keep_going)) { close(onKeep) }
         }
     }
 }

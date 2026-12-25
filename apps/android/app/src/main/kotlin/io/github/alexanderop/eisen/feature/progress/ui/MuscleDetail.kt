@@ -54,7 +54,7 @@ internal fun MuscleDetail(groups: List<MuscleWork>, report: MuscleReport, lastTr
             Caption("Direct sets with 0–2 reps in reserve (RIR). Stripes mean no ratings.")
         }
         MapMode.RECENT -> {
-            HeatLegend("${period.days}+ days ago", "Today")
+            HeatLegend("${period.days}+ days ago", stringResource(R.string.shared_today))
             Caption("Includes assisting sets. Stripes mean never logged.")
         }
         MapMode.SETS -> {
@@ -134,7 +134,7 @@ private fun MuscleStory(row: MuscleTraining, dispatch: (Msg) -> Unit) = key(row.
             if (edit) {
                 IntStepper(value, { value = it }, "weekly sets", min = 1, max = MAX_MUSCLE_TARGET)
                 Button(onClick = { dispatch(Msg.Home.MuscleTarget(row.muscle, value)); edit = false }) { Text(stringResource(R.string.ui_save_target)) }
-                TextButton(onClick = { edit = false }) { Text(stringResource(R.string.ui_cancel)) }
+                TextButton(onClick = { edit = false }) { Text(stringResource(R.string.shared_cancel)) }
             } else {
                 OutlinedButton(onClick = { edit = true }) {
                     Text(if (row.target == null) stringResource(R.string.ui_set_weekly_target) else stringResource(R.string.ui_edit_weekly_target))

@@ -66,7 +66,7 @@ internal fun FoodRotationSheet(model: Model, close: () -> Unit) {
         )
         ChoiceGroup(listOf(Accent.LIME, Accent.MINT, Accent.VIOLET), color, { it.label }, { color = it })
         val ready = picture.takeIf { renderedTitle == title } as? Picture.Ready
-        if (failed) Text(stringResource(R.string.ui_couldn_t_share_this_file_try_again))
+        if (failed) Text(stringResource(R.string.shared_couldn_t_share_this_file_try_again))
         if (picture == Picture.Failed) Text(stringResource(R.string.ui_couldn_t_draw_the_image_try_another_color))
         ShareRow(ImageIcon, "Share story", "9:16 PNG · Up to 10 foods from the last 28 days", ready != null && !busy) {
             if (ready != null && !busy) {

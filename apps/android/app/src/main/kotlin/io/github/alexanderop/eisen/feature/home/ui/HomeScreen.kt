@@ -262,7 +262,7 @@ internal fun HomeScreen(
         if (layout != null && add != null) item {
             TextButton(onClick = add, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
                 Icon(Icons.Plus, null)
-                Text(if (rows.isEmpty()) stringResource(R.string.ui_add_your_first_card) else stringResource(R.string.ui_add_a_card))
+                Text(if (rows.isEmpty()) stringResource(R.string.ui_add_your_first_card) else stringResource(R.string.shared_add_a_card))
             }
         }
     }
@@ -325,7 +325,7 @@ private fun HomeSection(
                 style = MaterialTheme.typography.bodyMedium)
             FilledTonalButton(onClick = { dispatch(Msg.Routines.PickFirst(true)) }, modifier = action) {
                 LeadingIcon(Icons.Play)
-                Text(stringResource(R.string.ui_start_empty_workout))
+                Text(stringResource(R.string.shared_start_empty_workout))
             }
             Text(stringResource(R.string.ui_pick_your_first_exercise_to_start_the_clock), color = EisenColors.MutedForeground,
                 style = MaterialTheme.typography.bodyMedium)
@@ -340,7 +340,7 @@ private fun HomeSection(
                     Text(sample.slots.mapNotNull { findExercise(model, it.exerciseId)?.name }.joinToString(" · "))
                     FilledTonalButton(onClick = {
                         dispatch(Msg.App.LaunchWorkout(sample.id, restored = false, fromHistory = false))
-                    }, modifier = action) { Text(stringResource(R.string.ui_start_1_s, sample.name)) }
+                    }, modifier = action) { Text(stringResource(R.string.shared_start_named_workout, sample.name)) }
                 }
             }
         }
@@ -366,7 +366,7 @@ private fun HomeSection(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Food, null)
                 Text("Protein · ${todayProtein(model).label}", Modifier.weight(1f), color = EisenColors.MutedForeground)
-                TextButton(onClick = { dispatch(Msg.Food.OpenAdd) }) { Text(stringResource(R.string.ui_log_food)) }
+                TextButton(onClick = { dispatch(Msg.Food.OpenAdd) }) { Text(stringResource(R.string.shared_log_food)) }
             }
             view.visit?.let { VisitFocus(model, it, false, dispatch) }
         }
@@ -437,7 +437,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
         Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val inset = Modifier
             val onTint = EisenColors.MutedForeground
-            if (active == null) Eyebrow(stringResource(R.string.ui_next_up), inset, color = onTint)
+            if (active == null) Eyebrow(stringResource(R.string.shared_next_up), inset, color = onTint)
             else {
                 val sets = active.exercises.flatMap { it.sets }
                 val done = sets.count { it != null }
@@ -495,7 +495,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                 TextButton(onClick = {
                     dispatch(Msg.Nav.ShowTrain())
                     dispatch(Msg.Nav.OpenRoutine(next.id))
-                }) { LeadingIcon(Icons.AddExercise); Text(stringResource(R.string.ui_add_exercise)) }
+                }) { LeadingIcon(Icons.AddExercise); Text(stringResource(R.string.shared_add_exercise)) }
                 Text(
                     stringResource(R.string.ui_add_exercises_to_this_routine_in_train),
                     modifier = inset.padding(vertical = 12.dp),
@@ -503,7 +503,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                 )
             } else {
                 val expansion = stringResource(if (expanded) R.string.ui_expanded else R.string.ui_collapsed)
-                val preview = if (expanded) stringResource(R.string.ui_hide_exercises) else stringResource(R.string.ui_view_exercises)
+                val preview = if (expanded) stringResource(R.string.shared_hide_exercises) else stringResource(R.string.shared_view_exercises)
                 if (active == null) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -569,7 +569,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
             if (active != null) {
                 Button(onClick = { dispatch(Msg.Nav.OpenWorkout) }, modifier = button, shape = MaterialTheme.shapes.medium) {
                     LeadingIcon(Icons.Resume)
-                    Text(stringResource(R.string.ui_resume_workout), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.shared_resume_workout), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 // The same question and Undo as the workout screen's menu, see WorkoutSessionHost.
                 TextButton(
@@ -578,7 +578,7 @@ private fun NextCard(model: Model, dispatch: (Msg) -> Unit, selected: String? = 
                     colors = ButtonDefaults.textButtonColors(contentColor = EisenColors.Destructive),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
-                    Text(stringResource(R.string.ui_discard_workout), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.shared_discard_workout), style = MaterialTheme.typography.labelLarge)
                 }
             } else if (largeText() || rows.isEmpty()) {
                 StartWorkout(dispatch, button, rows.isNotEmpty())
@@ -592,6 +592,6 @@ private fun StartWorkout(dispatch: (Msg) -> Unit, modifier: Modifier, enabled: B
     Button(onClick = { dispatch(Msg.Workout(WorkoutEvent.Start)) }, enabled = enabled,
         modifier = modifier.heightIn(min = 48.dp), shapes = pressShapes(14.dp)) {
         LeadingIcon(Icons.Play)
-        Text(stringResource(R.string.ui_start_workout), fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.shared_start_workout), fontWeight = FontWeight.Bold)
     }
 }

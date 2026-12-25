@@ -44,8 +44,8 @@ internal fun DishSheet(model: Model, step: DishStep, dispatch: (Msg) -> Unit, cl
             DishStep.Choose -> when (model.food.dishAi) {
                 DishAi.READY -> {
                     Text(stringResource(R.string.ui_the_whole_plate_from_above_in_good_light_this_phone_names_the_foo))
-                    PrimaryButton(stringResource(R.string.ui_take_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.CAMERA)) }
-                    SecondaryButton(stringResource(R.string.ui_choose_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.PICKER)) }
+                    PrimaryButton(stringResource(R.string.shared_take_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.CAMERA)) }
+                    SecondaryButton(stringResource(R.string.shared_choose_a_photo)) { dispatch(Msg.Food.ChoosePhoto(PhotoSource.PICKER)) }
                 }
                 DishAi.DOWNLOADING -> {
                     Waiting("Downloading Gemini Nano…")
@@ -61,7 +61,7 @@ internal fun DishSheet(model: Model, step: DishStep, dispatch: (Msg) -> Unit, cl
             is DishStep.Found -> Found(model, step, dispatch)
             DishStep.NothingFound -> {
                 Text(stringResource(R.string.ui_no_food_found_on_this_photo_the_whole_plate_from_above_in_good_li))
-                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.RetryPhoto) }
+                PrimaryButton(stringResource(R.string.shared_try_again)) { dispatch(Msg.Food.RetryPhoto) }
             }
             is DishStep.Failed -> {
                 Text(
@@ -71,7 +71,7 @@ internal fun DishSheet(model: Model, step: DishStep, dispatch: (Msg) -> Unit, cl
                         DishFailure.MODEL -> "The phone's model gave no answer. It may be busy: try again in a moment."
                     },
                 )
-                PrimaryButton(stringResource(R.string.ui_try_again)) { dispatch(Msg.Food.RetryPhoto) }
+                PrimaryButton(stringResource(R.string.shared_try_again)) { dispatch(Msg.Food.RetryPhoto) }
             }
         }
     }

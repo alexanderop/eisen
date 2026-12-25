@@ -82,7 +82,7 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                 }
             }
             is RepRecords -> {
-                if (insight.records.isEmpty()) Text(stringResource(R.string.ui_log_a_weighted_set_to_see_your_rep_records))
+                if (insight.records.isEmpty()) Text(stringResource(R.string.shared_log_a_weighted_set_to_see_your_rep_records))
                 for (set in insight.records.take(4)) RecordRow("${counted(set.reps, "rep")} · ${set.date}", set.weight)
                 if (insight.records.size > 4) Note("View all ${insight.records.size} records")
             }
@@ -127,7 +127,7 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                 if (insight.trained.isEmpty()) Text(stringResource(R.string.ui_log_a_working_set_in_a_workout_to_start_the_map))
                 else {
                     MuscleMap(report.heat(MapMode.RECENT), null, null, "Muscles by days since their last set")
-                    HeatLegend("${report.period.days}+ days ago", "Today")
+                    HeatLegend("${report.period.days}+ days ago", stringResource(R.string.shared_today))
                     Note("Longest gaps first · Stripes mean never trained")
                     for (group in insight.trained) {
                         RecordRow(group.name, listOfNotNull(group.recency, report.date(group.daysAgo)).joinToString(" · "))
@@ -136,7 +136,7 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
                 if (insight.never.isNotEmpty()) Note("Never trained · ${insight.never.joinToString { it.name }}")
             }
             is SetEffort -> {
-                if (insight.rated == 0) Text(stringResource(R.string.ui_log_an_effort_rating_during_rest_to_see_it_here))
+                if (insight.rated == 0) Text(stringResource(R.string.shared_log_an_effort_rating_during_rest_to_see_it_here))
                 else {
                     EffortBar(insight, Modifier.fillMaxWidth().height(14.dp))
                     for ((i, count) in insight.counts.withIndex()) {
@@ -150,7 +150,7 @@ internal fun InsightCard(card: ProgressCard, insight: TrainingInsight) {
             }
             is SameLoad -> {
                 val match = insight.match
-                if (match == null) Text(stringResource(R.string.ui_rate_the_final_set_in_two_workouts_with_the_same_weight_sets_and))
+                if (match == null) Text(stringResource(R.string.shared_rate_the_final_set_in_two_workouts_with_the_same_weight_sets_and))
                 else {
                     Text(match.work, fontWeight = FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,

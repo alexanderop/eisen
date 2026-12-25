@@ -67,24 +67,24 @@ internal fun ExerciseList(
                 if (arranging && position >= 0) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         TextButton(enabled = position > 0, onClick = { move(position, position - 1) },
-                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} up" }) { Text(stringResource(R.string.ui_move_up)) }
+                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} up" }) { Text(stringResource(R.string.shared_move_up)) }
                         TextButton(enabled = position < open.lastIndex, onClick = { move(position, position + 1) },
-                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} down" }) { Text(stringResource(R.string.ui_move_down)) }
+                            modifier = Modifier.semantics { contentDescription = "Move ${log.name} down" }) { Text(stringResource(R.string.shared_move_down)) }
                     }
                 }
             }
         }
-        if (defer != null) SecondaryButton(stringResource(R.string.ui_do_later), onClick = defer)
+        if (defer != null) SecondaryButton(stringResource(R.string.shared_do_later), onClick = defer)
         if (!isStarted(workout.exercises[current])) {
             SecondaryButton("Replace ${workout.exercises[current].name}", onClick = replace)
         }
-        SecondaryButton(stringResource(R.string.ui_add_exercise), onClick = add)
+        SecondaryButton(stringResource(R.string.shared_add_exercise), onClick = add)
         if (workout.exercises[current].sets.size < MAX_SETS) {
-            SecondaryButton(stringResource(R.string.ui_add_set), onClick = addSet)
+            SecondaryButton(stringResource(R.string.shared_add_set), onClick = addSet)
         }
         Text(stringResource(R.string.ui_changes_here_apply_to_this_workout_only), color = EisenColors.MutedForeground)
         SecondaryButton(stringResource(R.string.ui_workout_overview), onClick = overview)
-        SecondaryButton(stringResource(R.string.ui_warmup), onClick = warmup)
+        SecondaryButton(stringResource(R.string.shared_warmup), onClick = warmup)
     }
 }
 
@@ -109,8 +109,8 @@ internal fun WorkoutReview(workout: Workout, close: () -> Unit, finish: () -> Un
         val nothing = workout.exercises.all { log -> log.sets.all { it == null } }
         if (nothing) Text(stringResource(R.string.ui_nothing_logged_this_workout_will_not_be_saved))
         else if (!isComplete(workout)) Text(stringResource(R.string.ui_unstarted_exercises_are_skipped_started_exercises_keep_their_weig))
-        PrimaryButton(if (nothing) "Discard workout" else "Finish workout", onClick = finish)
-        SecondaryButton(stringResource(R.string.ui_keep_training), onClick = close)
+        PrimaryButton(if (nothing) stringResource(R.string.shared_discard_workout) else stringResource(R.string.shared_finish_workout), onClick = finish)
+        SecondaryButton(stringResource(R.string.shared_keep_training), onClick = close)
     }
 }
 
@@ -150,7 +150,7 @@ internal fun FocusEditor(
             IntStepper(reps, { reps = it }, "reps", max = maxOf(MAX_LOGGED_REPS, current ?: 0), large = true)
         }
         val added = log.equipment == Equipment.BODYWEIGHT
-        Text((if (added) "Added weight" else "Weight") + " (${unit.label})", fontWeight = FontWeight.Bold)
+        Text((if (added) stringResource(R.string.shared_added_weight) else stringResource(R.string.shared_weight)) + " (${unit.label})", fontWeight = FontWeight.Bold)
         val step = stepFor(log.equipment, unit)
         Stepper(kg, { kg = it }, step, "weight", min = if (added) 0.0 else step, max = MAX_WEIGHT,
             snap = typedWeightSnap(log.equipment, unit), large = true)
@@ -161,7 +161,7 @@ internal fun FocusEditor(
             Text(stringResource(R.string.ui_reps_in_reserve_optional), fontWeight = FontWeight.Bold)
             EffortChoices(rating) { rating = it }
         }
-        PrimaryButton(if (set == null) "Update weight" else if (current == null) "Log set" else "Save changes") {
+        PrimaryButton(if (set == null) stringResource(R.string.shared_update_weight) else if (current == null) stringResource(R.string.shared_log_set) else stringResource(R.string.shared_save_changes)) {
             if (set == null) {
                 send(WorkoutEvent.SetWeight(index, kg, keepLogged = true))
             } else {
@@ -173,8 +173,8 @@ internal fun FocusEditor(
             close()
         }
         if (set != null && current != null) {
-            SecondaryButton(stringResource(R.string.ui_cancel), onClick = close)
-            SecondaryButton(stringResource(R.string.ui_clear_set), contentColor = EisenColors.Destructive) {
+            SecondaryButton(stringResource(R.string.shared_cancel), onClick = close)
+            SecondaryButton(stringResource(R.string.shared_clear_set), contentColor = EisenColors.Destructive) {
                 clear()
                 close()
             }

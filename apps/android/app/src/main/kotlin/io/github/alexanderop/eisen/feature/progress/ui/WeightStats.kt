@@ -84,7 +84,7 @@ internal fun WeightStat(card: ProgressCard, count: Int) {
         CardTitle(card)
         val reading = point?.weight
         if (point == null || reading == null) {
-            Text(stringResource(R.string.ui_no_entries_yet), color = EisenColors.MutedForeground)
+            Text(stringResource(R.string.shared_no_entries_yet), color = EisenColors.MutedForeground)
             Text(stringResource(R.string.ui_log_a_weigh_in_to_see_your_progress), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             return@Column
         }

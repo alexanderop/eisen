@@ -22,7 +22,7 @@ import io.github.alexanderop.eisen.feature.workout.*
 @Composable
 internal fun VisitTime(minute: Int?, update: (Int?) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { picking = true }) { Text(minute?.let { clockLabel(it) } ?: stringResource(R.string.ui_set_a_time)) }
+    TextButton(onClick = { picking = true }) { Text(minute?.let { clockLabel(it) } ?: stringResource(R.string.shared_set_a_time)) }
     if (picking) VisitTimeDialog(minute, { picking = false }) {
         picking = false
         update(it)
@@ -69,7 +69,7 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(option.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold)
-                    Icon(Icons.ChevronDown, stringResource(R.string.ui_view_exercises))
+                    Icon(Icons.ChevronDown, stringResource(R.string.shared_view_exercises))
                 }
                 Text("${counted(strength.slots.size, "exercise")} · ${counted(strength.slots.sumOf { it.sets }, "set")}",
                     color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
@@ -77,13 +77,13 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
             Button(onClick = start, modifier = Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                 LeadingIcon(Icons.Play)
-                Text(stringResource(R.string.ui_start_planned_workout))
+                Text(stringResource(R.string.shared_start_planned_workout))
             }
         }
         return
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (expanded) TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.ui_hide_exercises)) }
+        if (expanded) TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.shared_hide_exercises)) }
         if (ready && routine != null) SessionArt(routine.blocks.map { it.sport }, Modifier.fillMaxWidth().height(192.dp))
         if (ready && strength != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
@@ -124,10 +124,10 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
         Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp), shape = MaterialTheme.shapes.medium) {
             if (target.strength || ready) LeadingIcon(Icons.Play)
             Text(when {
-                target.strength -> stringResource(R.string.ui_start_planned_workout)
-                target.cardio != null -> stringResource(R.string.ui_open_planned_session)
-                ready -> stringResource(R.string.ui_start_session)
-                time == null -> stringResource(R.string.ui_open_planned_session)
+                target.strength -> stringResource(R.string.shared_start_planned_workout)
+                target.cardio != null -> stringResource(R.string.shared_open_planned_session)
+                ready -> stringResource(R.string.shared_start_session)
+                time == null -> stringResource(R.string.shared_open_planned_session)
                 else -> stringResource(R.string.ui_view_plan)
             }, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
@@ -135,9 +135,9 @@ internal fun VisitFocus(model: Model, visit: PlannedVisit, ready: Boolean, dispa
             if (ready && routine != null && target.cardio == null) TextButton(onClick = { dispatch(Msg.Planning.Start(occurrence)) }) { Text(stringResource(R.string.ui_view_plan)) }
             TextButton(onClick = { change = true }) {
                 Text(when {
-                    time == null -> stringResource(R.string.ui_set_a_time)
+                    time == null -> stringResource(R.string.shared_set_a_time)
                     ready -> "Today · ${clockLabel(time)}"
-                    else -> stringResource(R.string.ui_change_time)
+                    else -> stringResource(R.string.shared_change_time)
                 })
             }
         }
@@ -157,7 +157,7 @@ internal fun MorningWeight(model: Model, dispatch: (Msg) -> Unit) {
             Text(if (last == null) stringResource(R.string.ui_optional) else (if (logged) "" else "Last time · ") + last.value,
                 color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
         }
-        Icon(if (logged) Icons.ChevronRight else Icons.Plus, if (logged) stringResource(R.string.ui_change_today_s_weight) else stringResource(R.string.ui_log_weight))
+        Icon(if (logged) Icons.ChevronRight else Icons.Plus, if (logged) stringResource(R.string.ui_change_today_s_weight) else stringResource(R.string.shared_log_weight))
     }
 }
 
@@ -173,7 +173,7 @@ internal fun RestFocus(model: Model, next: PlannedVisit?, dispatch: (Msg) -> Uni
     }
     protein.progress?.let { ProgressTrack(it, EisenColors.Rest) }
     FilledTonalButton(onClick = { dispatch(Msg.Food.OpenAdd) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text(stringResource(R.string.ui_log_food))
+        Text(stringResource(R.string.shared_log_food))
     }
     TextButton(onClick = showPlan) { Text(stringResource(R.string.ui_change_rest_day)) }
     val entry = next?.occurrence?.entry ?: return

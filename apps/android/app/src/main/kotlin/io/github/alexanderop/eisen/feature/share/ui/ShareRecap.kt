@@ -71,8 +71,8 @@ fun ShareRecapSheet(source: Recap, picker: @Composable () -> Unit, onDismiss: ()
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.ui_share_recap), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = onDismiss)
+                Text(stringResource(R.string.shared_share_recap), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = onDismiss)
             }
             Column(Modifier.padding(horizontal = 16.dp)) { picker() }
             val inset = Modifier.padding(horizontal = 16.dp)
@@ -118,7 +118,7 @@ fun ShareRecapSheet(source: Recap, picker: @Composable () -> Unit, onDismiss: ()
             val stem = report.range.fileStem
             val ready = picture as? Picture.Ready
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                if (failure) Text(stringResource(R.string.ui_couldn_t_share_this_file_try_again), inset)
+                if (failure) Text(stringResource(R.string.shared_couldn_t_share_this_file_try_again), inset)
                 val status = when (picture) {
                     null -> "Preparing image…"
                     Picture.Failed -> "Couldn’t draw the image"

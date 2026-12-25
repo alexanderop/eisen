@@ -88,7 +88,7 @@ fun TimerCallsControls(calls: TimerCalls, dispatch: (Msg) -> Unit, modifier: Mod
         ) {
             Icon(Icons.Play, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.ui_play_sample), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(R.string.shared_play_sample), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }
@@ -100,7 +100,7 @@ private fun MinutesChoice(calls: TimerCalls, set: (TimerCalls) -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(ClockIcon, contentDescription = null, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(16.dp))
-            Text(stringResource(R.string.ui_time_left_every), fontSize = 16.sp, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.shared_time_left_every), fontSize = 16.sp, modifier = Modifier.semantics { heading() })
         }
         ChoiceGroup(MINUTE_CALLS, calls.minutes, ::minutesLabel, { set(calls.copy(minutes = it)) }, Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
     }
@@ -131,8 +131,8 @@ internal fun VoiceSheet(calls: TimerCalls, dispatch: (Msg) -> Unit, onClose: () 
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState, containerColor = EisenColors.Card) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.ui_voice), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).semantics { heading() })
-            ActionIcon(Icons.Close, stringResource(R.string.ui_close), onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() } })
+            Text(stringResource(R.string.shared_voice), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).semantics { heading() })
+            ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() } })
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             TimerCallsControls(calls, dispatch, boxing = boxing)

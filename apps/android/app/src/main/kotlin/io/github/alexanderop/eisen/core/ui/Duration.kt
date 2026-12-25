@@ -121,8 +121,8 @@ internal fun ExactDuration(title: String, value: Int, choices: List<Int>, close:
         if (cap && value % unit != 0) Text("Current cap · ${holdText(value)}")
         Text(seconds?.let { spokenSeconds(it, null) } ?: "$label · ${limits.first}–${limits.last}")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (cap) TextButton(onClick = { change(0); close() }) { Text(stringResource(R.string.ui_off)) }
-            TextButton(onClick = close) { Text(stringResource(R.string.ui_cancel)) }
+            if (cap) TextButton(onClick = { change(0); close() }) { Text(stringResource(R.string.shared_off)) }
+            TextButton(onClick = close) { Text(stringResource(R.string.shared_cancel)) }
             TextButton(enabled = seconds != null, onClick = { seconds?.let(change); close() }) { Text(stringResource(R.string.ui_set_duration)) }
         }
     }

@@ -50,7 +50,7 @@ fun DayPickerDialog(day: String, first: String, last: String, onPick: (String) -
                 onDismiss()
             }) { Text(stringResource(R.string.ui_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.shared_cancel)) } },
     ) {
         DatePicker(state)
     }
@@ -61,10 +61,10 @@ internal fun HistoricalDay(day: String, today: String, label: String, choose: (S
     val yesterday = LocalDate.parse(today).minusDays(1).toString()
     var picking by rememberSaveable { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(day == today, { choose(today) }, { Text(stringResource(R.string.ui_today)) })
+        FilterChip(day == today, { choose(today) }, { Text(stringResource(R.string.shared_today)) })
         FilterChip(day == yesterday, { choose(yesterday) }, { Text(stringResource(R.string.ui_yesterday)) })
         val other = day != today && day != yesterday
-        FilterChip(other, { picking = true }, { Text(if (other) label else stringResource(R.string.ui_pick_date)) })
+        FilterChip(other, { picking = true }, { Text(if (other) label else stringResource(R.string.shared_pick_date)) })
     }
     if (picking) DayPickerDialog(day, "1900-01-01", today, choose) { picking = false }
 }
