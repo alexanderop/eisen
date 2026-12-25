@@ -21,6 +21,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,10 +46,10 @@ import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
 import io.github.alexanderop.eisen.core.ui.rememberHaptics
 import kotlinx.coroutines.launch
 
-private val ClockIcon = pathIcon("Clock", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0", "M12 6v6l4 2")
+internal val ClockIcon = pathIcon("Clock", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0", "M12 6v6l4 2")
 private val HalfIcon = pathIcon("Halfway", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0", "M12 2v20")
 private val FlagIcon = pathIcon("Final", "M4 22V4", "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z")
-private val RepeatIcon = pathIcon("Rounds", "m17 2 4 4-4 4", "M3 11v-1a4 4 0 0 1 4-4h14", "m7 22-4-4 4-4", "M21 13v1a4 4 0 0 1-4 4H3")
+internal val RepeatIcon = pathIcon("Rounds", "m17 2 4 4-4 4", "M3 11v-1a4 4 0 0 1 4-4h14", "m7 22-4-4 4-4", "M21 13v1a4 4 0 0 1-4 4H3")
 private val BeepIcon = pathIcon("Beeps", "M2 12h3l3-8 4 16 3-8h7")
 
 /** "Off", "1 min", ...: the segmented choice of how often the minutes left are said. */
@@ -106,9 +107,9 @@ private fun MinutesChoice(calls: TimerCalls, set: (TimerCalls) -> Unit) {
     }
 }
 
-/** The row itself is the switch, like in Settings. */
+/** The row itself is the switch, like in Settings. [neutral] keeps the accent for the main button behind it. */
 @Composable
-private fun CallSwitch(icon: ImageVector, label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun CallSwitch(icon: ImageVector, label: String, checked: Boolean, neutral: Boolean = false, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -120,7 +121,9 @@ private fun CallSwitch(icon: ImageVector, label: String, checked: Boolean, onCha
         Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(16.dp))
         Text(label, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null)
+        Switch(checked = checked, onCheckedChange = null, colors = if (!neutral) SwitchDefaults.colors() else SwitchDefaults.colors(
+            checkedTrackColor = EisenColors.Foreground, checkedThumbColor = EisenColors.Background,
+            uncheckedThumbColor = EisenColors.MutedForeground, uncheckedBorderColor = EisenColors.MutedForeground))
     }
 }
 

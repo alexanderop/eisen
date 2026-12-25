@@ -26,11 +26,8 @@ import io.github.alexanderop.eisen.R
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.timer.TimerMode
-import io.github.alexanderop.eisen.feature.timer.WOD_MODES
 import io.github.alexanderop.eisen.feature.timer.ui.CardShape
 import io.github.alexanderop.eisen.feature.timer.wod.*
-
-private val shuffle = pathIcon("Shuffle", "M3 5h2c5 0 8 14 13 14h3m-3-3 3 3-3 3", "M3 19h2c2 0 3-1 5-4m4-6c2-3 3-4 5-4h2m-3-3 3 3-3 3")
 
 @Composable
 internal fun IdeaEntry(resume: Boolean, dispatch: (Msg) -> Unit) {
@@ -76,7 +73,7 @@ internal fun WorkoutIdeas(model: Model, dispatch: (Msg) -> Unit) {
             }
         }
         if (ideas.noMatch) Text(stringResource(R.string.idea_empty),
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.Primary)
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.Warn)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             // Two words do not fit side by side in large text, so the way back becomes its icon.
             if (!filtering && largeText()) ActionIcon(Icons.Undo, stringResource(R.string.idea_previous),
@@ -96,14 +93,6 @@ internal fun WorkoutIdeas(model: Model, dispatch: (Msg) -> Unit) {
     }
 }
 
-private val gearLabels = mapOf(
-    Gear.NONE to R.string.idea_none, Gear.KB to R.string.idea_kb, Gear.DB to R.string.idea_db,
-    Gear.DB2 to R.string.idea_db2, Gear.BAR to R.string.idea_bar, Gear.BARBELL to R.string.idea_barbell,
-    Gear.BOX to R.string.idea_box, Gear.ROPE to R.string.idea_rope, Gear.WALL to R.string.idea_wall,
-    Gear.BALL to R.string.idea_ball, Gear.RACK to R.string.idea_rack, Gear.BENCH to R.string.idea_bench,
-    Gear.TARGET to R.string.idea_target, Gear.ROWER to R.string.idea_rower, Gear.OUTDOORS to R.string.idea_outdoors,
-)
-
 @Composable
 private fun Option(label: String, on: Boolean, subject: String? = null, change: () -> Unit) {
     val haptics = rememberHaptics()
@@ -111,58 +100,6 @@ private fun Option(label: String, on: Boolean, subject: String? = null, change: 
         Text(label, Modifier.semantics { if (subject != null) contentDescription = "$label · $subject" }, fontWeight = FontWeight.SemiBold)
     },
         shape = CircleShape, colors = chipColors(), border = null, modifier = Modifier.heightIn(min = 48.dp))
-}
-
-@Composable
-private fun Choices(title: Int, content: @Composable FlowRowScope.() -> Unit) {
-    Text(stringResource(title), Modifier.padding(top = 6.dp).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), content = content)
-}
-
-@Composable
-private fun IdeaOptions(f: IdeaFilters, change: (IdeaFilters) -> Unit) {
-    var more by rememberSaveable { mutableStateOf(false) }
-    Choices(R.string.idea_equipment) {
-        for ((gear, label) in gearLabels) {
-            if (!more && gear !in f.gear && gear !in listOf(Gear.NONE, Gear.KB, Gear.DB, Gear.DB2, Gear.BAR, Gear.BARBELL)) continue
-            Option(stringResource(label), if (gear == Gear.NONE) f.gear.isEmpty() else gear in f.gear) {
-                val next = when {
-                    gear == Gear.NONE -> emptySet()
-                    gear in f.gear -> f.gear - gear
-                    gear == Gear.DB -> f.gear - Gear.DB2 + gear
-                    gear == Gear.DB2 -> f.gear - Gear.DB + gear
-                    else -> f.gear + gear
-                }
-                change(f.copy(gear = next, focus = if (f.focus == Focus.MIX && Gear.KB !in next) Focus.ANY else f.focus))
-            }
-        }
-        TextButton(onClick = { more = !more }) { Text(stringResource(if (more) R.string.idea_less else R.string.idea_more)) }
-    }
-    Text(stringResource(R.string.idea_remember), color = EisenColors.MutedForeground, fontSize = 14.sp)
-    Choices(R.string.idea_focus) {
-        Option(stringResource(R.string.idea_any), f.focus == Focus.ANY) { change(f.copy(focus = Focus.ANY)) }
-        if (Gear.KB in f.gear) Option(stringResource(R.string.idea_mix), f.focus == Focus.MIX) { change(f.copy(focus = Focus.MIX)) }
-        if (f.gear.isNotEmpty()) Option(stringResource(R.string.idea_body), f.focus == Focus.BODY) { change(f.copy(focus = Focus.BODY)) }
-        Option(stringResource(R.string.idea_upper), f.focus == Focus.UPPER) { change(f.copy(focus = Focus.UPPER)) }
-    }
-    Text(stringResource(R.string.idea_time), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    ChoiceGroup(ideaMinutes, f.minutes, { "$it min" }, { change(f.copy(minutes = it)) })
-    Choices(R.string.idea_format) {
-        Option(stringResource(R.string.idea_random), f.mode == null) { change(f.copy(mode = null)) }
-        for (mode in WOD_MODES) Option(mode.title, f.mode == mode) { change(f.copy(mode = mode)) }
-    }
-    if (f.mode != TimerMode.TABATA) {
-        val efforts = listOf(R.string.idea_easy, R.string.idea_normal, R.string.idea_hard).map { stringResource(it) }
-        Text(stringResource(R.string.idea_effort), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        ChoiceGroup(Effort.entries, f.effort, { efforts[it.ordinal] }, { change(f.copy(effort = it)) })
-    }
-    Choices(R.string.idea_options) {
-        Option(stringResource(R.string.idea_nojump), f.noJump) { change(f.copy(noJump = !f.noJump)) }
-        Option(stringResource(R.string.idea_standing), f.standing) { change(f.copy(standing = !f.standing)) }
-        Option(stringResource(R.string.idea_compact), f.compact) { change(f.copy(compact = !f.compact)) }
-        Option(stringResource(R.string.idea_quiet), f.quiet) { change(f.copy(quiet = !f.quiet)) }
-        Option(stringResource(R.string.idea_advanced), f.advanced) { change(f.copy(advanced = !f.advanced)) }
-    }
 }
 
 @Composable

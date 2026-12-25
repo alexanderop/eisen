@@ -182,14 +182,6 @@ internal fun FocusEditor(
     }
 }
 
-private val effortFaces = listOf(
-    "M7 9l3 2-3 1m10-3-3 2 3 1 M8 17q4-5 8 0",
-    "M7 9l3 1m4 0 3-1 M9 16q3-2 6 0",
-    "M8 9v1m8-1v1 M9 15h6",
-    "M8 9v1m8-1v1 M8 15q4 4 8 0",
-    "M7 10q1.5-3 3 0m4 0q1.5-3 3 0 M7 14q5 7 10 0",
-).mapIndexed { index, face -> pathIcon("Effort$index", "M12 1.5a10.5 10.5 0 1 1 0 21a10.5 10.5 0 1 1 0-21Z", face) }
-
 @Composable
 internal fun EffortPrompt(set: Int, rating: Int?, onRate: (Int?) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -221,7 +213,7 @@ internal fun EffortChoices(rating: Int?, onRate: (Int?) -> Unit) {
             ) {
                 Column(Modifier.padding(vertical = 6.dp).heightIn(min = 48.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Icon(effortFaces[value], null, Modifier.size(24.dp))
+                    Icon(WorkoutIcons.Effort[value], null, Modifier.size(24.dp))
                     Text(rirText(value), fontWeight = FontWeight.Bold)
                 }
             }

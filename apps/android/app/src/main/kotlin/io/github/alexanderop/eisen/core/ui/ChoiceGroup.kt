@@ -13,6 +13,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -31,6 +32,7 @@ private val MIN_LABEL = 9.sp
  * One choice out of a few, as a connected button group: the options share the width, the chosen one
  * is lime and round, and a pressed one squares its corners. TalkBack reads each option as a radio
  * button in a group, with its label (or [description]) as the handle. A long label shrinks a little instead of being cut.
+ * [icon] puts a picture before each label. [neutral] lights the chosen one white, on a page whose main button has the accent.
  * Choosing ticks like a switch ([Haptic.TOGGLE_ON]); tapping the chosen one again does nothing.
  */
 @Composable
@@ -42,13 +44,15 @@ fun <T> ChoiceGroup(
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 15.sp,
     description: ((T) -> String)? = null,
+    icon: ((T) -> ImageVector)? = null,
+    neutral: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     val colors = ToggleButtonDefaults.colors(
         containerColor = EisenColors.Muted,
         contentColor = EisenColors.Foreground,
-        checkedContainerColor = EisenColors.Primary,
-        checkedContentColor = EisenColors.OnPrimary,
+        checkedContainerColor = if (neutral) EisenColors.Foreground else EisenColors.Primary,
+        checkedContentColor = if (neutral) EisenColors.Background else EisenColors.OnPrimary,
     )
     val leading = ButtonGroupDefaults.connectedLeadingButtonShapes()
     val middle = ButtonGroupDefaults.connectedMiddleButtonShapes()
@@ -88,6 +92,7 @@ fun <T> ChoiceGroup(
                         colors = colors,
                         contentPadding = PaddingValues(horizontal = 6.dp),
                     ) {
+                        if (icon != null) LeadingIcon(icon(option))
                         Text(
                             label(option),
                             fontWeight = FontWeight.Bold,

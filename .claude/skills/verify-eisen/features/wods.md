@@ -51,12 +51,12 @@ eisenctl tap "Garage burner" && eisenctl wait "Start" && eisenctl has "10 × Ket
 eisenctl tap "Back to the WODs" && eisenctl wait "Benchmarks"
 ```
 
-**Find a workout** (`wod-ideas`). `Find a workout` opens the equipment, the focus, the time and the format;
+**Find a workout** (`wod-ideas`). `Find a workout` opens the equipment, the minutes and the effort, with `Focus`, `Format` and `Preferences` in sheets;
 `Show ideas` the first idea with its figures, `Keep` beside each movement, `Previous` and `New idea`.
 `Save as my WOD` asks for a name and opens the saved WOD.
 
 ```sh
-eisenctl tap "Find a workout" && eisenctl wait "Show ideas" && eisenctl tap "Kettlebell" && eisenctl tap "Kettlebell \+ bodyweight" && eisenctl shot 02a-filters
+eisenctl tap "Find a workout" && eisenctl wait "Show ideas" && eisenctl tap "Kettlebell" && eisenctl tap "Focus" && eisenctl wait "Bodyweight only" && eisenctl tap "Kettlebell \+ bodyweight" && eisenctl wait "Show ideas" && eisenctl shot 02a-filters
 eisenctl tap "Show ideas" && eisenctl wait "Idea 1" && eisenctl shot 02b-idea
 eisenctl tap "Keep.*" && eisenctl tap "New idea" && eisenctl wait "Idea 2" && eisenctl has "Kept.*" && eisenctl shot 02c-kept
 eisenctl tap "Previous" && eisenctl wait "Idea 1"

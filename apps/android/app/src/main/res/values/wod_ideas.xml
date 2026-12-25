@@ -2,7 +2,6 @@
     <string name="idea_find">Find a workout</string>
     <string name="idea_resume">Last idea</string>
     <string name="idea_equipment">What do you have?</string>
-    <string name="idea_remember">You can always use bodyweight. We remember your equipment when you generate a workout.</string>
     <string name="idea_none">No equipment</string>
     <string name="idea_kb">Kettlebell</string>
     <string name="idea_db">1 dumbbell</string>
@@ -25,7 +24,7 @@
     <string name="idea_body">Bodyweight only</string>
     <string name="idea_mix">Kettlebell + bodyweight</string>
     <string name="idea_upper">Upper body</string>
-    <string name="idea_time">Time available</string>
+    <string name="idea_time">Minutes</string>
     <string name="idea_format">Format</string>
     <string name="idea_effort">Effort</string>
     <string name="idea_easy">Easy</string>
@@ -55,4 +54,12 @@
     <string name="idea_save">Save as my WOD</string>
     <string name="idea_saved">View saved WOD</string>
     <string name="idea_confirm">Save to My WODs</string>
+    <string name="idea_focus_row">Focus</string>
+    <string name="idea_options_none">None</string>
+    <string name="idea_options_on">%1$d on</string>
+    <string name="idea_random_hint">A different format each time</string>
+    <string name="idea_fortime_hint">Finish the work as fast as you can</string>
+    <string name="idea_amrap_hint">As many rounds as possible</string>
+    <string name="idea_emom_hint">New work every minute</string>
+    <string name="idea_tabata_hint">20 s work, 10 s rest</string>
 </resources>

@@ -2,7 +2,6 @@
     <string name="idea_find">Workout finden</string>
     <string name="idea_resume">Letzte Idee</string>
     <string name="idea_equipment">Was hast du da?</string>
-    <string name="idea_remember">Bodyweight geht immer. Beim Erstellen merken wir uns deine Geräte.</string>
     <string name="idea_none">Ohne Geräte</string>
     <string name="idea_kb">Kettlebell</string>
     <string name="idea_db">1 Kurzhantel</string>
@@ -25,7 +24,7 @@
     <string name="idea_body">Nur Bodyweight</string>
     <string name="idea_mix">Kettlebell + Bodyweight</string>
     <string name="idea_upper">Oberkörper</string>
-    <string name="idea_time">Zeitbudget</string>
+    <string name="idea_time">Minuten</string>
     <string name="idea_format">Modus</string>
     <string name="idea_effort">Intensität</string>
     <string name="idea_easy">Leicht</string>
@@ -55,4 +54,12 @@
     <string name="idea_save">Als eigenes WOD speichern</string>
     <string name="idea_saved">Gespeichertes WOD öffnen</string>
     <string name="idea_confirm">In Meine WODs speichern</string>
+    <string name="idea_focus_row">Fokus</string>
+    <string name="idea_options_none">Keine</string>
+    <string name="idea_options_on">%1$d aktiv</string>
+    <string name="idea_random_hint">Jedes Mal ein anderer Modus</string>
+    <string name="idea_fortime_hint">So schnell wie möglich fertig werden</string>
+    <string name="idea_amrap_hint">So viele Runden wie möglich</string>
+    <string name="idea_emom_hint">Jede Minute neue Arbeit</string>
+    <string name="idea_tabata_hint">20 s Arbeit, 10 s Pause</string>
 </resources>

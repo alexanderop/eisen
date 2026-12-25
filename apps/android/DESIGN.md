@@ -88,6 +88,8 @@ on destinations and tabs, and on Eisen's own actions (Finish, Do later, Add set,
 | First lift, previous result, record | Sparkle, history clock, trophy with text. In History the trophy stands alone beside a lift, and with a count on a session. | Focus workout and [History](app/src/main/kotlin/io/github/alexanderop/eisen/feature/history/ui/HistoryScreen.kt) |
 | Weekly goal reached, streak | Checked target, flame | [Progress](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/ProgressHero.kt) |
 | Volume, sets, time, sport | Dumbbell, layers, stopwatch, sport symbol | [Weekly progress](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/WeeklyProgress.kt) |
+| Equipment, workout format, movement limit | [WorkoutIcons](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/WorkoutIcons.kt), and the sport symbol where one exists | Find a workout |
+| Effort | The faces of reps in reserve | Focus workout and Find a workout |
 | More load or reps | Rising line or up arrow beside the signed change | Only show a weekly increase for a comparable result. Leave gaps, mixed loads and missed targets unmarked. |
 
 ## Pictures across screens
@@ -521,6 +523,11 @@ Today resumes the same session through its existing control.
 
 Train → WODs → Find a workout opens the
 [idea generator](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/wod/ui/WorkoutIdeas.kt).
+The filters are [IdeaOptions](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/wod/ui/IdeaOptions.kt).
+Equipment tiles, minutes and effort are on the page. Focus, Format and Preferences are rows that show what is chosen and
+open a sheet: one choice closes it, switches stay until Close. Every choice has a picture. Selections are white, with an
+outline and a check on a tile, so Show ideas is the only accent among the filters. The tiles go from three in a row to
+two or one before a word would break.
 Equipment is a hard limit and is remembered. What someone feels like today is a separate choice. Show one
 idea at a time. New idea draws again, Previous returns to the exact earlier idea and Keep holds one
 movement while the rest changes. Changing filters is a draft until Show ideas, so Back restores the idea.
