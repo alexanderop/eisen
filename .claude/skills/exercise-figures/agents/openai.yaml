@@ -1,0 +1,4 @@
+interface:
+  display_name: "Eisen Exercise Figures"
+  short_description: "Make the animated 3D figure of an exercise"
+  default_prompt: "Use $exercise-figures to add an animated figure for an exercise."

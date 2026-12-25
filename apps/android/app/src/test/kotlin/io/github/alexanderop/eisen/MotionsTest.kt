@@ -51,6 +51,20 @@ class MotionsTest {
         }
     }
 
+    @Test fun `every strip has a looping figure of the same name, and the skill can make each again`() {
+        val names = MOTIONS.values.toSet()
+        val files = File("../../web/src/assets/figures").listFiles().orEmpty().filter { it.extension == "webp" }
+        assertEquals(names, files.map { it.nameWithoutExtension }.toSet())
+        for (file in files) {
+            val bytes = file.readBytes()
+            val (width, height) = webpSize(bytes)
+            assertEquals("${file.name} is square", width, height)
+            assertTrue("${file.name} moves", String(bytes, 12, 4) == "VP8X" && bytes[20].toInt() and 0x02 != 0)
+        }
+        val moves = File("../../../.claude/skills/exercise-figures/scripts/moves.py").readText()
+        assertEquals(names, Regex("""(?m)^add\("([a-z-]+)"""").findAll(moves).map { it.groupValues[1] }.toSet())
+    }
+
     /** The canvas size from a WebP header: lossy, lossless or extended. */
     private fun webpSize(bytes: ByteArray): Pair<Int, Int> {
         fun u(at: Int) = bytes[at].toInt() and 0xFF

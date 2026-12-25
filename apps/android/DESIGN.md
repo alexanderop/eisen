@@ -96,6 +96,15 @@ For example, [Strength profile](app/src/main/kotlin/io/github/alexanderop/eisen/
 uses ExerciseTile in every size and in detail, including before a comparison exists. Use the same tile
 when adding an exercise to a planned session.
 
+## Exercise figures
+
+A WOD and a benchmark show the exercise moving. From 80 dp it is the modelled figure: white, the working muscles and the
+outlines in lime, equipment in graphite, on the figures' dark ground. Below 80 dp it is the flat strip, which stays
+readable in a list row. Use [ExerciseMotion](app/src/main/kotlin/io/github/alexanderop/eisen/core/ui/Motion.kt), which chooses by size.
+The figure stands still in the middle of the movement when paused, off screen or with the system's animations off.
+Every strip has a figure of the same name. Make new ones with the
+[exercise-figures skill](../../.claude/skills/exercise-figures/SKILL.md), never from another product's clips.
+
 ## Food pictures
 
 When a card ranks foods, show each food’s picture beside its name, including the second and third

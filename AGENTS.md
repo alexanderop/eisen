@@ -39,6 +39,8 @@ when bypasses can be identified reliably. Keep the existing checks.
 
 - For “make a video about X” or a social demo of an Eisen feature, use the repository
   [eisen-reel skill](.claude/skills/eisen-reel/SKILL.md). Prefer it over a personal showcase skill.
+- For a new or changed animated exercise figure use the
+  [exercise-figures skill](.claude/skills/exercise-figures/SKILL.md). Never take them from another product.
 - For “do UX research about …”, a UX/UI review or a new-user walkthrough of an Eisen flow,
   use the project [ux-research skill](.claude/skills/ux-research/SKILL.md). Both Claude Code and
   Codex share this workflow.

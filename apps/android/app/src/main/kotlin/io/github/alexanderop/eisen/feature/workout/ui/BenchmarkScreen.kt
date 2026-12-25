@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -104,6 +105,8 @@ fun BenchmarkRun(
     val exercise = plan.exercise(index)
     BoxWithConstraints(modifier) {
         val compact = maxHeight < 600.dp
+        // The figure takes the height that the clock, the lines and the buttons leave, which is less with large text.
+        val figure = if (compact) 86.dp else (maxHeight - 460.dp * LocalDensity.current.fontScale).coerceIn(144.dp, 280.dp)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -131,7 +134,7 @@ fun BenchmarkRun(
                         Text(formatClock(reference?.seconds ?: cap), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                ExerciseMotion(exercise, if (compact) 86.dp else 144.dp, playing = !paused)
+                ExerciseMotion(exercise, figure, playing = !paused)
                 Text(plan.line(index), Modifier.semantics { heading() }, fontSize = 28.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 val nextRound = if (!last && plan.round(index + 1) != plan.round(index)) "Round ${plan.round(index + 1)} · " else ""
