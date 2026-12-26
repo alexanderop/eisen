@@ -116,6 +116,7 @@ internal fun wods(msg: Msg.Wods, model: Model, env: Env): Next {
             else editDraft(model) { it.copy(timer = msg.config) }
         // With a scheme the scheme says how many rounds there are.
         is Msg.Wods.SetRounds -> if (draft == null || draft.wod.scheme.isNotEmpty()) model.only() else editDraft(model) { it.copy(rounds = msg.rounds) }
+        is Msg.Wods.SetStations -> editDraft(model) { it.copy(stations = msg.on) }
         // A chip: the custom field closes and keeps its text for the next time it opens.
         is Msg.Wods.SetScheme -> if (draft == null) model.only() else editScheme(model, draft, typed = null, msg.scheme)
         Msg.Wods.ChooseCustom -> {
@@ -304,12 +305,14 @@ private fun setMode(model: Model, draft: WodDraft, mode: TimerMode): Next {
     val kept = draft.kept + (leaving to current.timer)
     val keptRounds = if (forTime) current.rounds else draft.keptRounds
     val keptScheme = if (forTime) current.scheme else draft.keptScheme
+    val keptStations = if (leaving == TimerMode.EMOM) current.stations else draft.keptStations
     val items = if (leaving == TimerMode.TABATA) current.items.map { if (it.amount == 0) withMax(it, false) else it } else current.items
     val next = current.copy(
         timer = kept[mode] ?: DEFAULT_TIMERS.getValue(mode),
         rounds = if (mode == TimerMode.FOR_TIME) keptRounds else 1,
         scheme = if (mode == TimerMode.FOR_TIME) keptScheme else emptyList(),
         items = items,
+        stations = keptStations,
     )
     // The custom field closes; a custom scheme that comes back with For Time opens it again with its numbers.
     val changed = draft.copy(
@@ -317,6 +320,7 @@ private fun setMode(model: Model, draft: WodDraft, mode: TimerMode): Next {
         kept = kept,
         keptRounds = keptRounds,
         keptScheme = keptScheme,
+        keptStations = keptStations,
         typed = null,
         keptTyped = draft.typed ?: draft.keptTyped,
     )

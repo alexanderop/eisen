@@ -5,6 +5,7 @@ import io.github.alexanderop.eisen.app.elm.IdeaAction
 import io.github.alexanderop.eisen.app.elm.activitySheet
 import io.github.alexanderop.eisen.app.elm.activitySheetFits
 import io.github.alexanderop.eisen.app.elm.draft
+import io.github.alexanderop.eisen.app.elm.flushHeart
 import io.github.alexanderop.eisen.app.elm.restScreen
 import io.github.alexanderop.eisen.app.elm.repsQuestion
 import io.github.alexanderop.eisen.app.elm.hold
@@ -322,7 +323,8 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
         assertTrue(where, after.cmds.none { it is Cmd.SaveRest || it is Cmd.ScheduleRestAlarms || it is Cmd.CancelRestAlarms || it is Cmd.ShowRestCountdown })
         assertEquals(where, step.model.repsQuestion, after.model.repsQuestion)
     }
-    if (event is WorkoutEvent.RateSet && after.model != step.model) {
+    // Any workout message writes the waiting heart readings, also one that changes nothing else.
+    if (event is WorkoutEvent.RateSet && after.model != step.model.flushHeart()) {
         reached.rated++
         assertEquals(where, event.rir, rirOf(after.workout.exercises[event.exercise], event.set))
         assertEquals(where, step.workout.exercises[event.exercise].sets, after.workout.exercises[event.exercise].sets)
@@ -339,7 +341,7 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
             reached.picked++
         }
     }
-    if (event is WorkoutEvent.CorrectReps && after.model != step.model) {
+    if (event is WorkoutEvent.CorrectReps && after.model != step.model.flushHeart()) {
         reached.corrected++
         assertEquals(where, step.model.restScreen, after.model.restScreen)
         assertEquals(where, event.reps, after.workout.exercises[event.exercise].sets[event.set])
@@ -385,9 +387,13 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
         assertSame(where, step.model, after.model)
         reached.guarded++
     }
-    // The run is kept in its file exactly when it changed, with that run.
+    // The run is kept in its file exactly when it changed, with that run. A heart reading comes every second, so
+    // those are written in batches of 15 and may change nothing but the trace.
     val kept = after.cmds.filterIsInstance<Cmd.SaveTimer>()
-    assertEquals(where, if (run != step.model.timerRun) listOf(Cmd.SaveTimer(run)) else emptyList<Cmd>(), kept)
+    val reading = msg is Msg.HeartRate.Reading && run != null
+    if (reading) assertEquals(where, step.model.timerRun, run?.copy(heart = step.model.timerRun?.heart))
+    val due = run != step.model.timerRun && (!reading || (run?.heart?.points?.size ?: 0) % 15 == 0)
+    assertEquals(where, if (due) listOf(Cmd.SaveTimer(run)) else emptyList<Cmd>(), kept)
     if (run != null && step.model.timerRun == null) reached.timed++
     // A round counts only when the one before is at least the tap guard ago.
     val wasRunning = step.model.timer as? TimerState.Running

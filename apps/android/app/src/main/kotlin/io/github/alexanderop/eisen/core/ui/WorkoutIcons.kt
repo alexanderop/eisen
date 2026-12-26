@@ -7,8 +7,6 @@ package io.github.alexanderop.eisen.core.ui
 object WorkoutIcons {
     val Body = pathIcon("Body", "M12 2.5a2 2 0 1 0 0 4 2 2 0 1 0 0-4z", "M4 9.5q8 2.5 16 0", "M12 11v4", "M8.5 21.5 12 15l3.5 6.5")
     val Kettlebell = pathIcon("Kettlebell", "M8.3 10.2 7.5 6.5Q7 3 10 3h4q3 0 2.5 3.5l-.8 3.7", "M12 9a6.5 6.5 0 0 0-4.5 11.2h9A6.5 6.5 0 0 0 12 9z")
-    val KettlebellPlus = pathIcon("Kettlebell plus", "M6.3 11.2 5.5 8Q5.2 5 8 5h2q2.8 0 2.5 3l-.8 3.2",
-        "M9 10.5a5.5 5.5 0 0 0-3.8 9.5h7.6A5.5 5.5 0 0 0 9 10.5z", "M19 3v6M16 6h6")
     val Dumbbell = pathIcon("Dumbbell", "M9 12h6M6 7h3v10H6zM15 7h3v10h-3zM3 9.5v5M21 9.5v5")
     val Dumbbells = pathIcon("Dumbbells", "M9 6.5h6M6 3.5h3v6H6zM15 3.5h3v6h-3zM3 5.5v2M21 5.5v2",
         "M9 17.5h6M6 14.5h3v6H6zM15 14.5h3v6h-3zM3 16.5v2M21 16.5v2")
@@ -21,9 +19,10 @@ object WorkoutIcons {
     val Ball = pathIcon("Ball", "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18z", "M5.8 5.5q5 6.5 0 13M18.2 5.5q-5 6.5 0 13")
     val WallBall = pathIcon("Wall ball", "M15 2a6 6 0 1 0 0 12 6 6 0 1 0 0-12z", "M15 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z",
         "M6 15a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7z")
-    val Anything = pathIcon("Anything", "M12 2.5l4.5 7.5h-9z", "M7 14a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7z", "M14 14h7v7h-7z")
-    val UpperBody = pathIcon("Upper body", "M12 2a2.7 2.7 0 1 0 0 5.4A2.7 2.7 0 1 0 12 2z",
-        "M3.5 17v-2.5q0-4 4.5-4h8q4.5 0 4.5 4V17", "M7.5 14.5 9 21.5h6l1.5-7")
+    val Countdown = pathIcon("Countdown", "M4 5h16M4 12h10M4 19h5")
+    val Checklist = pathIcon("Checklist", "M11 6h9M11 12h9M11 18h9", "M4 6l1.2 1.2L7.5 5M4 12l1.2 1.2L7.5 11M4 18h2.5")
+    val Swap = pathIcon("Swap", "M7 4 3 8l4 4M3 8h14", "M17 12l4 4-4 4M21 16H7")
+    val Least = pathIcon("Least trained", "M4 20V5M9 20v-7M14 20v-3M20 4v12M17 13l3 3 3-3")
     val Intervals = pathIcon("Intervals", "M3 6h5v12H3zM11.5 14v4M15 6h5v12h-5z")
     val NoJump = pathIcon("No jumping", "M12 21V3M7.5 7.5 12 3l4.5 4.5", "M4.5 18.5l15-7")
     val NoFloor = pathIcon("No floor", "M5 11.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6z", "M9.5 14.5H21M2 19.5h20", "M5 4l14 18")

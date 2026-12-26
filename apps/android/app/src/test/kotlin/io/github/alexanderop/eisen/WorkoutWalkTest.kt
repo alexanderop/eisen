@@ -155,6 +155,7 @@ internal fun randomMsg(model: Model, random: java.util.Random): Msg {
                 { Msg.Wods.SetMode(pick(TimerMode.entries)) },
                 { Msg.Wods.SetTimer(TimerConfig(if (random.nextInt(4) > 0) draft.wod.timer.mode else pick(TimerMode.entries), random.nextInt(900) - 10, random.nextInt(60), random.nextInt(70) - 2)) },
                 { Msg.Wods.SetRounds(random.nextInt(70) - 2) },
+                { Msg.Wods.SetStations(random.nextBoolean()) },
                 { Msg.Wods.SetScheme(pick(SCHEMES + listOf(emptyList(), listOf(0, 5, 2000), List(14) { it }))) },
                 { Msg.Wods.AddItem(exerciseId) },
                 { Msg.Wods.AddItems(listOf(exerciseId, pick(WOD_LIBRARY).items.first().exerciseId, "nope")) },
@@ -307,7 +308,7 @@ internal fun randomMsg(model: Model, random: java.util.Random): Msg {
         { Msg.Timer.Tick },
         { Msg.Nav.ShowHistory(pick(HistoryView.entries)) },
         { Msg.Nav.ShowTimerPage(pick(TimerPage.entries)) },
-        { Msg.Wods.Ideas(pick(listOf(IdeaAction.Open, IdeaAction.Generate, IdeaAction.Back, IdeaAction.Previous, IdeaAction.Start))) },
+        { Msg.Wods.Ideas(pick(listOf(IdeaAction.Open, IdeaAction.Generate, IdeaAction.Back, IdeaAction.Previous, IdeaAction.Start, IdeaAction.Swap(random.nextInt(-1, 9))))) },
         { Msg.Wods.Filter(pick(WodFilter.entries)) },
         {
             pick(

@@ -10,6 +10,8 @@ import io.github.alexanderop.eisen.feature.awards.SavedAwards
 import io.github.alexanderop.eisen.feature.workout.Slot
 import io.github.alexanderop.eisen.feature.timer.TimerConfig
 import io.github.alexanderop.eisen.feature.timer.TimerMode
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import io.github.alexanderop.eisen.feature.timer.TimerPreset
@@ -364,6 +366,7 @@ val Builder.draft: WodDraft?
  *   └─────────────┘  SetScheme (Same or a preset chip),     └──────────────────────┘
  *                    SetMode: keptTyped = typed
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class WodDraft(
     val wod: Wod,
@@ -371,6 +374,8 @@ data class WodDraft(
     val kept: Map<TimerMode, TimerConfig> = emptyMap(),
     val keptRounds: Int = 1,
     val keptScheme: List<Int> = emptyList(),
+    /** Left out of the draft file when false. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val keptStations: Boolean = false,
     @Transient val typed: String? = null,
     @Transient val keptTyped: String = "",
 )

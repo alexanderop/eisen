@@ -1,6 +1,8 @@
 package io.github.alexanderop.eisen.feature.timer.wod
 
 import io.github.alexanderop.eisen.core.counted
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -63,9 +65,10 @@ data class WodItem(
  * forTime: [rounds] rounds of the items, as fast as possible. With a [scheme] like 21-15-9 every
  * round has its own count for the items counted in reps, and there are as many rounds as numbers.
  * amrap: the items over and over until the time is up. The lifter counts rounds by tapping.
- * emom: all items at the start of every interval.
+ * emom: all items at the start of every interval, or with [stations] one item per interval, taking turns.
  * tabata: one item per round, taking turns.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Wod(
     val id: String,
@@ -77,6 +80,8 @@ data class Wod(
     /** For Time only: reps per round. Empty = every round as the items say. */
     val scheme: List<Int>,
     val items: List<WodItem>,
+    /** EMOM only: every interval has its own item. Left out of the file when false. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val stations: Boolean = false,
 )
 
 const val MAX_WOD_NAME = 40
@@ -118,6 +123,7 @@ fun wod(draft: Wod): Wod {
                 load = roundTo(item.load.coerceIn(0.0, MAX_WOD_LOAD), 0.5),
             )
         },
+        stations = draft.stations && timer.mode == TimerMode.EMOM,
     )
 }
 
@@ -226,9 +232,12 @@ fun roundsGapText(rounds: Int): String {
     return "$count ${if (count == 1) "round" else "rounds"} ${if (rounds > 0) "ahead" else "behind"}"
 }
 
-/** What there is to do in this round. A Tabata takes its items in turns, one per round. */
+/** True when the clock hands the items out one by one: a Tabata, and an EMOM with stations. */
+fun takesTurns(workout: Wod): Boolean = workout.timer.mode == TimerMode.TABATA || workout.stations
+
+/** What there is to do in this round: everything, or the one item whose turn it is. */
 fun roundItems(workout: Wod, round: Int): List<WodItem> {
-    if (workout.timer.mode != TimerMode.TABATA || workout.items.isEmpty()) return workout.items
+    if (!takesTurns(workout) || workout.items.isEmpty()) return workout.items
     return listOf(workout.items[Math.floorMod(round - 1, workout.items.size)])
 }
 
@@ -290,7 +299,7 @@ fun wodFormat(workout: Wod): String {
     val timer = workout.timer
     return when {
         timer.mode == TimerMode.AMRAP -> "AMRAP ${holdText(timer.work)}"
-        timer.mode == TimerMode.EMOM -> "EMOM ${timer.rounds} × ${holdText(timer.work)}"
+        timer.mode == TimerMode.EMOM -> "EMOM ${timer.rounds} × ${holdText(timer.work)}" + if (workout.stations) " · one each" else ""
         timer.mode == TimerMode.TABATA -> "Tabata ${timer.rounds} × ${holdText(timer.work)} / ${holdText(timer.rest)}"
         workout.scheme.isNotEmpty() -> "${workout.scheme.joinToString("-")} · For Time"
         workout.rounds > 1 -> "${counted(workout.rounds, "round")} · For Time"
@@ -312,6 +321,7 @@ fun sameWork(a: Wod, b: Wod): Boolean {
         workout.rounds,
         workout.scheme,
         workout.items,
+        workout.stations,
     )
     return work(a) == work(b)
 }

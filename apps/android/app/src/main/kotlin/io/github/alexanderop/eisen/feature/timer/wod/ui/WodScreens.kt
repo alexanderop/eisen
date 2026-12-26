@@ -158,6 +158,8 @@ import io.github.alexanderop.eisen.core.ui.ChoiceGroup
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.pressShapes
 import io.github.alexanderop.eisen.core.ui.ExerciseMotion
+import io.github.alexanderop.eisen.feature.timer.ui.CallSwitch
+import io.github.alexanderop.eisen.feature.timer.ui.RepeatIcon
 import io.github.alexanderop.eisen.feature.timer.wod.SuggestionKind
 import io.github.alexanderop.eisen.feature.timer.wod.WodSuggestion
 import io.github.alexanderop.eisen.app.elm.bannerMotions
@@ -895,6 +897,7 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
                 TimerMode.EMOM -> {
                     ValueRow("Every", holdText(wod.timer.work)) { number = Number.EVERY }
                     ValueRow("Rounds", wod.timer.rounds.toString()) { number = Number.INTERVALS }
+                    CallSwitch(RepeatIcon, stringResource(R.string.idea_turns), wod.stations) { dispatch(Msg.Wods.SetStations(it)) }
                 }
                 TimerMode.TABATA -> {
                     ValueRow("Work", holdText(wod.timer.work)) { number = Number.WORK }

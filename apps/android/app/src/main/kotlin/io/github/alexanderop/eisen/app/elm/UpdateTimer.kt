@@ -947,8 +947,14 @@ fun roundCard(run: TimerRun, view: TimerView, state: AppState): RoundCard? {
             if (view.phase == TimerPhase.REST) {
                 val next = view.round + 1
                 RoundCard("Up next · Round $next of ${wod.timer.rounds}", roundLines(wod, next, find, unit), upNext = true, exercises = roundExercises(wod, next, find))
-            } else RoundCard("Round $round of ${wod.timer.rounds}", roundLines(wod, round, find, unit), exercises = roundExercises(wod, round, find))
+            } else RoundCard("Round $round of ${wod.timer.rounds}" + nextStation(wod, round, find), roundLines(wod, round, find, unit), exercises = roundExercises(wod, round, find))
     }
+}
+
+/** Stations change without a rest between them, so the coming one is named while there is time to get ready: " · next Plank". */
+private fun nextStation(wod: Wod, round: Int, find: FindExercise): String {
+    if (!wod.stations || round >= wod.timer.rounds) return ""
+    return roundItems(wod, round + 1).singleOrNull()?.let { find(it.exerciseId) }?.let { " · next ${it.name}" }.orEmpty()
 }
 
 /** The exercises of [roundLines], line for line. */

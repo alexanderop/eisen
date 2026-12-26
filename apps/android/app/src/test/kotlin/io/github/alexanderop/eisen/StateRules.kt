@@ -26,7 +26,9 @@ val STATE_RULES: Map<String, (Step, Msg, Step) -> Unit> = mapOf(
             if (msg.action !is IdeaAction.Save) assertEquals(before.state.wods, after.state.wods)
             val ideas = after.model.wods.ideas
             if (ideas.page == IdeaPage.PREVIEW) assertTrue(ideas.current != null)
-            if (ideas.kept != null) assertTrue(ideas.current?.items?.any { it.exerciseId == ideas.kept } == true)
+            // A new idea or a swap is one step back away: it never rewrites the ideas before it.
+            val earlier = before.model.wods.ideas.history
+            if (msg.action is IdeaAction.Swap && ideas.history != earlier) assertEquals(earlier.takeLast(29), ideas.history.dropLast(1))
         }
     },
     "rounds belong to the current guided step" to { before, _, after ->

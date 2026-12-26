@@ -524,15 +524,28 @@ Today resumes the same session through its existing control.
 Train → WODs → Find a workout opens the
 [idea generator](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/wod/ui/WorkoutIdeas.kt).
 The filters are [IdeaOptions](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/wod/ui/IdeaOptions.kt).
-Equipment tiles, minutes and effort are on the page. Focus, Format and Preferences are rows that show what is chosen and
+Equipment and muscle tiles, minutes and effort are on the page. Format and Preferences are rows that show what is chosen and
 open a sheet: one choice closes it, switches stay until Close. Every choice has a picture. Selections are white, with an
-outline and a check on a tile, so Show ideas is the only accent among the filters. The tiles go from three in a row to
-two or one before a word would break.
-Equipment is a hard limit and is remembered. What someone feels like today is a separate choice. Show one
-idea at a time. New idea draws again, Previous returns to the exact earlier idea and Keep holds one
-movement while the rest changes. Changing filters is a draft until Show ideas, so Back restores the idea.
+outline and a check on a tile, so Show ideas is the only accent among the filters. The tiles go from three or four in a row
+to fewer before a word would break.
+Equipment is a hard limit and is remembered. Muscles are a separate choice for today: several at once, Full body when none
+is chosen. They are a hard limit too. Only when the equipment has fewer than four direct exercises are helping ones let in, and
+the idea says so. Cardio in between adds at most one movement. "Least logged this week" chooses the two muscle groups
+with the fewest sets in seven days, from logged lifting and saved WODs, and shows only when something was logged in four weeks.
+
+There are six formats: Countdown, Chipper, Rounds, AMRAP, EMOM stations and Tabata mix. The
+[generator](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/wod/Ideas.kt) picks one that has not come up
+lately, casts two to nine movements that contrast, and solves the reps for the minutes. The page says what is
+special about the idea, how long it is likely to take and what it trains. The research is in
+[workout-variety-ux](../../docs/brainstorm/workout-variety-ux.md).
+
+Show one idea at a time. New idea draws again. The swap icon beside a movement replaces it with another for the same muscle, as a
+new idea, so Previous takes back a swap as well as a draw. The icon is off when nothing else fits.
+Changing filters is a draft until Show ideas, so Back restores the idea.
 When nothing fits, say so and leave the filters as they are. Never loosen a filter silently.
 Start runs the idea without adding it to My WODs. Save asks for a name and opens the saved WOD.
+
+EMOM stations give every minute its own movement. The same switch, One exercise per interval, is in the WOD builder.
 
 Every movement the generator can suggest has a 3D figure. Amounts are starting points for the chosen time.
 There is no Today card: an idea is a passing choice, and a saved or finished one already appears in

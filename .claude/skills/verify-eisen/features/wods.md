@@ -21,7 +21,7 @@ comparison. See WodsScreenTest and SessionBuilderScreenTest for the automated ro
   result says by how much.
 - `wod-own` shows a WOD the lifter built, with its best.
 - `wod-end` ends a run without saving it.
-- `wod-ideas` finds a workout for the equipment at hand, keeps a movement, goes back and saves it.
+- `wod-ideas` finds a workout for the equipment and the muscles, swaps a movement, goes back and saves it.
 
 ## How to get to it (user POV)
 
@@ -51,14 +51,14 @@ eisenctl tap "Garage burner" && eisenctl wait "Start" && eisenctl has "10 × Ket
 eisenctl tap "Back to the WODs" && eisenctl wait "Benchmarks"
 ```
 
-**Find a workout** (`wod-ideas`). `Find a workout` opens the equipment, the minutes and the effort, with `Focus`, `Format` and `Preferences` in sheets;
-`Show ideas` the first idea with its figures, `Keep` beside each movement, `Previous` and `New idea`.
+**Find a workout** (`wod-ideas`). `Find a workout` opens the equipment, the muscles, the minutes and the effort, with `Format` and `Preferences` in sheets;
+`Show ideas` the first idea with its figures, `Swap <name>` beside each movement, `Previous` and `New idea`.
 `Save as my WOD` asks for a name and opens the saved WOD.
 
 ```sh
-eisenctl tap "Find a workout" && eisenctl wait "Show ideas" && eisenctl tap "Kettlebell" && eisenctl tap "Focus" && eisenctl wait "Bodyweight only" && eisenctl tap "Kettlebell \+ bodyweight" && eisenctl wait "Show ideas" && eisenctl shot 02a-filters
+eisenctl tap "Find a workout" && eisenctl wait "Show ideas" && eisenctl tap "Kettlebell" && eisenctl tap "Abs" && eisenctl wait "Cardio in between" && eisenctl shot 02a-filters
 eisenctl tap "Show ideas" && eisenctl wait "Idea 1" && eisenctl shot 02b-idea
-eisenctl tap "Keep.*" && eisenctl tap "New idea" && eisenctl wait "Idea 2" && eisenctl has "Kept.*" && eisenctl shot 02c-kept
+eisenctl tap "Swap .*" && eisenctl wait "Idea 2" && eisenctl shot 02c-swapped
 eisenctl tap "Previous" && eisenctl wait "Idea 1"
 eisenctl tap "Save as my WOD" && eisenctl wait "Save to My WODs" && eisenctl tap "Save to My WODs" && eisenctl wait "Back to the WODs" && eisenctl shot 02d-saved
 jq -e '(.wods | length == 2) and (.settings.wodGear == ["KB"])' "$(eisenctl state 02e-idea-saved)"

@@ -587,6 +587,9 @@ sealed interface Msg {
         data class SetTimer(val config: TimerConfig) : Wods
         data class SetRounds(val rounds: Int) : Wods
 
+        /** EMOM: one movement per interval, taking turns, instead of all of them every time. */
+        data class SetStations(val on: Boolean) : Wods
+
         /** "Same each round" (empty: every round as the items say) or a preset chip. Closes the custom field. */
         data class SetScheme(val scheme: List<Int>) : Wods
 
