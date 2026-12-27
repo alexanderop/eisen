@@ -9,7 +9,13 @@ skill=.claude/skills/verify-eisen
 mkdir -p "$tmp/$skill/bin" "$tmp/$skill/fixtures/labels" "$tmp/apps/android/app/src/main/res/drawable-nodpi" \
   "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/build-tools/37"
 cp "$skill/bin/eisenctl" "$tmp/$skill/bin/"
-cp "$skill/release-journey" "$tmp/$skill/"
+# The fake loses its device after the first screen read. Require that read to
+# succeed, then exercise the failure path without polling a dead device for
+# the real journey's startup timeout.
+cat > "$tmp/$skill/release-journey" <<'STEPS'
+wait "Start workout" 0
+has "Start workout"
+STEPS
 cd "$tmp"
 touch "$skill/fixtures/labels/vanille-eis.jpg" eisen.apk
 printf '#!/bin/sh\necho resources\n' > "$ANDROID_HOME/build-tools/37/aapt2"
@@ -110,7 +116,7 @@ if "$skill/bin/eisenctl" release-smoke --apk eisen.apk > result 2>&1; then
   echo 'A lost device must fail the release' >&2
   exit 1
 fi
-if ! grep -q 'release-smoke: FAILED' result || ! grep -q 'disconnected during the journey' result; then
+if ! grep -q 'release-smoke: FAILED: has Start workout' result || ! grep -q 'disconnected during the journey' result; then
   cat result >&2
   exit 1
 fi
