@@ -137,7 +137,7 @@
     <string name="ui_combinations_i_know">Bekannte Kombinationen</string>
     <string name="ui_combine_cardio_strength_timers_and_workouts_in_one_session">Kombiniere Cardio, Krafttraining, Timer und Workouts in einer Einheit.</string>
     <string name="ui_compare_lifts">Übungen vergleichen</string>
-    <string name="ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv">Vergleiche ähnliche Lebensmittel. Eiweiß, Ballaststoffe, Zusatzstoffe und Verarbeitung bleiben unberücksichtigt. Die Bewertung bildet die Gesamtqualität nicht ab.</string>
+    <string name="ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv">Vergleiche ähnliche Lebensmittel. Die Note berücksichtigt verfügbare Zusatzdaten, lässt aber u. a. Ballaststoffe und die Eiweißqualität außen vor. Keine Gesamtbewertung.</string>
     <string name="ui_compare_the_same_target_across_sessions_a_planned_light_day_doesn">Vergleiche dasselbe Ziel über mehrere Einheiten. Geplante leichte Tage zählen nicht als Fehlversuch.</string>
     <string name="ui_compare_with">Vergleich mit</string>
     <string name="ui_compare_with_another_logged_food">Mit einem anderen eingetragenen Lebensmittel vergleichen</string>
@@ -154,7 +154,7 @@
     <string name="ui_create_a_routine_with_exercises_in_train_routines_first">Erstelle zuerst unter „Training → Routinen“ eine Routine mit Übungen.</string>
     <string name="ui_create_workout">Workout erstellen</string>
     <string name="ui_current">Aktuell</string>
-    <string name="ui_current_labels_applied_to_past_entries_grades_cover_only_total_su">Aktuelle Etiketten auf früheren Einträgen. Die Gehalte umfassen nur Gesamtzucker, gesättigtes Fett und Salz pro 100 g oder 100 ml.</string>
+    <string name="ui_current_labels_applied_to_past_entries_grades_cover_only_total_su">Aktuelle Etikettendaten werden für frühere Einträge verwendet. Zucker, gesättigtes Fett und Salz plus bekannte Zusatzdaten pro 100 g oder ml.</string>
     <string name="ui_custom_sport">Benutzerdefinierter Sport</string>
     <string name="ui_customize_days_and_repeat">Tage anpassen und wiederholen</string>
     <string name="ui_daily_calorie_goals">Tägliche Kalorienziele</string>
@@ -892,4 +892,19 @@
     <string name="diary_combine_hint">Wähle mindestens zwei Lebensmittel oder Mahlzeiten. Zeiten und Nährwerte bleiben gleich.</string>
     <string name="diary_combine_confirm">Zu einer Mahlzeit verbinden</string>
     <string name="diary_group_help">Gemeinsam eingetragene Lebensmittel als eine Mahlzeit anzeigen.</string>
+    <string name="ui_eisen_food_grade">Eisen-Bewertung · %1$s</string>
+    <string name="ui_eisen_food_ungraded">unbewertet</string>
+    <string name="ui_eisen_food_unknown">unbekannt</string>
+    <string name="ui_eisen_food_grade_scope">A ist die beste Note in diesem Check, kein allgemeines Gesundheitsurteil. Zusatzdaten können fehlen.</string>
+    <string name="ui_eisen_food_polyols">Zuckeralkohole (Polyole) · %1$s</string>
+    <string name="ui_eisen_food_high_polyols">Viele Zuckeralkohole</string>
+    <string name="ui_eisen_food_sweeteners">Süßungsmittel erkannt</string>
+    <string name="ui_eisen_food_processing">Hochverarbeitet (NOVA 4)</string>
+    <string name="ui_eisen_food_protein_source">Enthält Kollagen oder Gelatine</string>
+    <string name="ui_eisen_food_high_polyols_explanation">Mehr als 10 g pro 100 g oder ml: übermäßiger Verzehr kann Verdauungsbeschwerden verursachen oder abführend wirken. Höchstens Note C.</string>
+    <string name="ui_eisen_food_sweeteners_explanation">Höchstens Note B. Süßungsmittel allein belegen kein Gesundheitsrisiko.</string>
+    <string name="ui_eisen_food_processing_explanation">Höchstens Note B. NOVA beschreibt die Verarbeitung, nicht die Sicherheit eines einzelnen Lebensmittels.</string>
+    <string name="ui_eisen_food_protein_explanation">Die Eiweißqualität für Muskelaufbau ist unterschiedlich. Der Kollagen- oder Gelatineanteil ist unbekannt; es gibt keinen Eiweißbonus oder -abzug.</string>
+    <string name="ui_eisen_food_base_points">Nährstoffpunkte vor Zusatzbewertung: %1$d</string>
+    <string name="ui_eisen_food_comparison_context">Verarbeitung und Süßungsmittel können ebenfalls die Note beeinflussen. Öffne das jeweilige Etikett für Details.</string>
 </resources>

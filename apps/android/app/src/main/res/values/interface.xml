@@ -137,7 +137,7 @@
     <string name="ui_combinations_i_know">Combinations I know</string>
     <string name="ui_combine_cardio_strength_timers_and_workouts_in_one_session">Combine cardio, strength, timers and workouts in one session.</string>
     <string name="ui_compare_lifts">Compare lifts</string>
-    <string name="ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv">Compare similar foods. This check leaves out protein, fibre, additives and processing. It cannot tell you overall food quality.</string>
+    <string name="ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv">Compare similar foods. Available context affects the grade, but fibre and protein quality are not scored. This is not an overall food quality rating.</string>
     <string name="ui_compare_the_same_target_across_sessions_a_planned_light_day_doesn">Compare the same target across sessions. A planned light day doesn’t count as a miss.</string>
     <string name="ui_compare_with">Compare with</string>
     <string name="ui_compare_with_another_logged_food">Compare with another logged food</string>
@@ -154,7 +154,7 @@
     <string name="ui_create_a_routine_with_exercises_in_train_routines_first">Create a routine with exercises in Train → Routines first.</string>
     <string name="ui_create_workout">Create workout</string>
     <string name="ui_current">Current</string>
-    <string name="ui_current_labels_applied_to_past_entries_grades_cover_only_total_su">Current labels applied to past entries. Grades cover only total sugars, saturated fat and salt per 100 g or 100 ml.</string>
+    <string name="ui_current_labels_applied_to_past_entries_grades_cover_only_total_su">Current labels applied to past entries. Grades use sugars, saturated fat and salt plus available context per 100 g or 100 ml.</string>
     <string name="ui_custom_sport">Custom sport</string>
     <string name="ui_customize_days_and_repeat">Customize days and repeat</string>
     <string name="ui_daily_calorie_goals">Daily calorie goals</string>
@@ -892,4 +892,19 @@
     <string name="diary_combine_hint">Select at least two foods or meals. Times and nutrition stay the same.</string>
     <string name="diary_combine_confirm">Combine into one meal</string>
     <string name="diary_group_help">Show foods saved together in one log as a meal.</string>
+    <string name="ui_eisen_food_grade">Eisen grade · %1$s</string>
+    <string name="ui_eisen_food_ungraded">ungraded</string>
+    <string name="ui_eisen_food_unknown">unknown</string>
+    <string name="ui_eisen_food_grade_scope">A is best in this check, not an overall health rating. Context may be incomplete.</string>
+    <string name="ui_eisen_food_polyols">Sugar alcohols (polyols) · %1$s</string>
+    <string name="ui_eisen_food_high_polyols">High sugar alcohol content</string>
+    <string name="ui_eisen_food_sweeteners">Sweeteners detected</string>
+    <string name="ui_eisen_food_processing">Highly processed (NOVA 4)</string>
+    <string name="ui_eisen_food_protein_source">Contains collagen or gelatin</string>
+    <string name="ui_eisen_food_high_polyols_explanation">More than 10 g per 100 g or ml: excess may cause digestive discomfort or laxative effects. Grade C at best.</string>
+    <string name="ui_eisen_food_sweeteners_explanation">Grade B at best. The presence of sweeteners alone does not establish a health risk.</string>
+    <string name="ui_eisen_food_processing_explanation">Grade B at best. NOVA describes processing, not the safety of a specific food.</string>
+    <string name="ui_eisen_food_protein_explanation">Protein quality for muscle building varies. The share of collagen or gelatin is unknown; no protein bonus or deduction is calculated.</string>
+    <string name="ui_eisen_food_base_points">Nutrient points before context: %1$d</string>
+    <string name="ui_eisen_food_comparison_context">Processing and sweeteners may affect the grade too. Open each label for its context.</string>
 </resources>

@@ -428,7 +428,7 @@ As with food pictures, the user can omit barcodes, copy the text or cancel. Noth
 
 Food grades on Today covers 30 days. Frequent foods saves a grade and rolling period. Closing
 a changed filter keeps the original card. Update card replaces only the selected copy.
-The grade uses current labels for sugars, saturated fat and salt and cannot measure overall diet quality.
+The grade uses current labels for sugars, saturated fat and salt plus known sweetener, polyol and processing context. A context flag may cap the letter; unknown context stays unknown. The detail explains the base points, adjustments and protein-source caveat. It cannot measure overall diet quality.
 
 ### Review a recurring food
 

@@ -143,6 +143,9 @@ private fun GradeDetail(
                     val high = label.bands.zip(label.values).filter { (band, value) -> value != null && value > band.high }
                     if (label.grade != null && high.isNotEmpty()) Text(stringResource(R.string.ui_high_in) + high.joinToString { it.first.name.lowercase() },
                         style = MaterialTheme.typography.bodySmall)
+                    if (label.grade != null) label.context.filter { it.minimumPoints > 0 }.forEach {
+                        Text(contextName(it), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 val days = "${row.days} of ${counted(report.days, "day")}"
                 Text(if (calories) "${row.kcal} kcal · $days" else "$days · ${row.kcal} kcal")
@@ -182,6 +185,8 @@ private fun CompareLabels(row: GradedFood, report: GradeReport) {
             val right = second.values[i] ?: continue
             Text("${band.name} · ${labelNumber(left)} g vs ${labelNumber(right)} g")
         }
+        Text(stringResource(R.string.ui_eisen_food_polyols, "${label.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.ui_eisen_food_unknown)} vs ${second.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.ui_eisen_food_unknown)}"))
+        Text(stringResource(R.string.ui_eisen_food_comparison_context))
         TextButton(onClick = { comparison = null }) { Text(stringResource(R.string.ui_choose_another_food)) }
     }
 }

@@ -321,12 +321,29 @@ internal fun productLabel(food: Food, details: String?, unit: FoodUnit): FoodLab
     val categories = (product["categories_tags"] as? JsonArray)?.mapNotNull { it.text() }.orEmpty()
     val excluded = categories.any { it in setOf("en:alcoholic-beverages", "en:beers", "en:wines", "en:spirits") } ||
         (grams("alcohol") ?: 0.0) > 0.0
+    val ingredientText = product["ingredients_text"].text()?.take(4000)?.takeIf { it.isNotBlank() }
+    val tags = (product["additives_tags"] as? JsonArray)?.mapNotNull { it.text()?.lowercase() }.orEmpty()
+    val sweeteners = tags.any { sweetenerTag.matches(it) } || sweetenerIngredient.containsMatchIn(ingredientText.orEmpty())
+    val collagen = collagenIngredient.containsMatchIn(ingredientText.orEmpty())
     return FoodLabel(
         if ("en:beverages" in categories) FoodUnit.ML else unit,
         grams("sugars"), grams("saturated-fat"), grams("salt"),
         if (excluded) LabelSource.EXCLUDED else LabelSource.OFF,
         count("ingredients_n"), count("additives_n"),
-        product["ingredients_text"].text()?.take(4000)?.takeIf { it.isNotBlank() },
+        ingredientText,
         count("nova_group")?.takeIf { it in 1..4 },
+        polyols = grams("polyols"),
+        sweeteners = true.takeIf { sweeteners },
+        collagenOrGelatin = true.takeIf { collagen },
     )
 }
+
+
+// OFF taxonomy identifiers and explicit English/German ingredient names, not product-name guesses.
+// Missing tags or incomplete ingredient text never establish absence.
+private val sweetenerTag = Regex("""en:e(?:420|421|950|951|952|953|954|955|957|959|960|961|962|964|965|966|967|968|969)(?:[a-z][a-z0-9]*)?""")
+private val sweetenerIngredient = Regex(
+    """\b(?:acesulfam(?:e)?(?:[- ]k)?|aspartam(?:e)?|cyclamat(?:e)?|saccharin(?:e)?|sucralos(?:e)?|sukralose|steviolglycosides|steviolglykoside|steviol glycosides|stevia|sorbit(?:ol|sirup)?|mannit(?:ol)?|maltit(?:ol|sirup)?|lactit(?:ol)?|laktit(?:ol)?|xylit(?:ol)?|erythrit(?:ol)?|isomalt|thaumatin|neotam(?:e)?|advantam(?:e)?)\b""",
+    RegexOption.IGNORE_CASE,
+)
+private val collagenIngredient = Regex("""\b(?:collagen(?: hydrolysate| peptides)?|kollagen(?:hydrolysat|peptide)?|gelatin(?:e)?)\b""", RegexOption.IGNORE_CASE)

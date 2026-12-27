@@ -45,6 +45,7 @@ import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.food.FoodLabel
 import io.github.alexanderop.eisen.feature.food.FoodUnit
 import io.github.alexanderop.eisen.feature.food.LabelSource
+import io.github.alexanderop.eisen.feature.food.LabelContext
 import io.github.alexanderop.eisen.feature.food.amountText
 import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.labelNumber
@@ -106,7 +107,7 @@ internal fun LabelCheck(label: FoodLabel?, open: () -> Unit) {
             .clickable(role = Role.Button, onClick = open).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Text("Sugars, saturated fat & salt · ${grade ?: "ungraded"}", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.ui_eisen_food_grade, grade ?: stringResource(R.string.ui_eisen_food_ungraded)), fontWeight = FontWeight.Bold)
         if (grade != null) {
             Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 "ABCDE".forEachIndexed { index, letter ->
@@ -127,7 +128,10 @@ internal fun LabelCheck(label: FoodLabel?, open: () -> Unit) {
             label?.processing?.let { "NOVA $it" },
         )
         if (counts.isNotEmpty()) Text(counts.joinToString(" · "), fontSize = 14.sp)
-        if (grade != null) Text("A is best for these three values only.", color = EisenColors.MutedForeground, fontSize = 13.sp)
+        if (grade != null) {
+            label.context.forEach { Text(contextName(it), color = EisenColors.MutedForeground, fontSize = 13.sp) }
+            Text(stringResource(R.string.ui_eisen_food_grade_scope), color = EisenColors.MutedForeground, fontSize = 13.sp)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (grade != null) Text(if (label.source == LabelSource.REVIEWED) stringResource(R.string.ui_label_checked) else stringResource(R.string.ui_automatic), color = EisenColors.MutedForeground)
             Text(title, color = EisenColors.Primary, fontWeight = FontWeight.SemiBold)
@@ -182,6 +186,7 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
             "4104060030772" -> "https://www.andechser-natur.de/de/bio-produkte/bio-skyr-natur-fettfrei-400g"
             "4014400400007" -> "https://www.toffifee.de/de/ueber-toffifee"
             "4104420230866" -> "https://www.alnatura.de/produkte/eiweissbrot-200337"
+            "4066447893229" -> "https://www.dm.de/p/d/3066256/sportness-protein-fruit-gums"
             else -> null
         }
         LabelSource.EXCLUDED -> null
@@ -203,7 +208,20 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
                 Text("Low ≤ ${labelNumber(band.low)} g · High > ${labelNumber(band.high)} g", color = EisenColors.MutedForeground)
             }
         }
+        Text(stringResource(R.string.ui_eisen_food_polyols, label.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.ui_eisen_food_unknown)))
+        label.context.forEach { context ->
+            Column {
+                Text(contextName(context), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(when (context) {
+                    LabelContext.HIGH_POLYOLS -> R.string.ui_eisen_food_high_polyols_explanation
+                    LabelContext.SWEETENERS -> R.string.ui_eisen_food_sweeteners_explanation
+                    LabelContext.ULTRA_PROCESSED -> R.string.ui_eisen_food_processing_explanation
+                    LabelContext.COLLAGEN_OR_GELATIN -> R.string.ui_eisen_food_protein_explanation
+                }), color = EisenColors.MutedForeground)
+            }
+        }
         if (label.points != null) {
+            if (label.points != label.nutrientPoints) Text(stringResource(R.string.ui_eisen_food_base_points, label.nutrientPoints ?: 0))
             Text("Eisen grade ${label.grade} · Points: ${label.points}", fontWeight = FontWeight.Bold)
         } else Text(stringResource(R.string.ui_all_three_values_are_needed_missing_values_don_t_count_as_zero))
         Text(stringResource(R.string.ui_uk_front_of_pack_thresholds_eisen_gives_low_0_points_medium_1_and))
@@ -219,3 +237,12 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
         Text(stringResource(R.string.ui_check_the_package_for_allergens_and_the_current_recipe), color = EisenColors.MutedForeground)
     }
 }
+
+
+@Composable
+internal fun contextName(context: LabelContext): String = stringResource(when (context) {
+    LabelContext.HIGH_POLYOLS -> R.string.ui_eisen_food_high_polyols
+    LabelContext.SWEETENERS -> R.string.ui_eisen_food_sweeteners
+    LabelContext.ULTRA_PROCESSED -> R.string.ui_eisen_food_processing
+    LabelContext.COLLAGEN_OR_GELATIN -> R.string.ui_eisen_food_protein_source
+})

@@ -372,12 +372,38 @@ class FoodScreenTest {
         screen.tap("Search foods")
         screen.type("skyr")
         screen.tap("Skyr Natur")
-        screen.await("Sugars, saturated fat & salt · A")
+        screen.await("Eisen grade · A")
         screen.has("Ingredients: 2 · Additives: 0 · NOVA 1")
         screen.tap("How we got this grade")
         screen.has("Eisen grade A · Points: 0", "Milk, cultures")
         screen.back()
         screen.has("Add 270 kcal to the plate")
+        screen.tap("Close")
+        assertEquals(json("[]"), saved("foodLog"))
+    }
+
+    @Test fun `label context changes the grade without changing food or logging it`() {
+        File(app.files, "off/product/4066447893229.json").writeText("""
+            {"status":1,"product":{"code":"4066447893229","product_name":"Protein Fruit Gums",
+            "brands":"Sportness","quantity":"90 g","product_quantity":90,"product_quantity_unit":"g",
+            "nutriments":{"energy-kcal_100g":252,"proteins_100g":31,"carbohydrates_100g":53,"fat_100g":0.5,
+            "sugars_100g":0.5,"saturated-fat_100g":0.1,"salt_100g":0.24,"polyols_100g":53},
+            "ingredients_text":"Maltitsirup, Kollagenhydrolysat, Gelatine, Sucralose",
+            "additives_tags":["en:e965","en:e955"]}}
+        """.trimIndent())
+        screen.tab("Food")
+        screen.tap("Add food")
+        screen.tap("Type a barcode")
+        barcode("4066447893229")
+        screen.await(Regex("Protein Fruit Gums is on the plate, 1 food now.*"))
+        screen.tap("Close")
+        screen.tap("Plate, 1 food · 227 kcal")
+        screen.tap("Protein Fruit Gums, 90 g, 227 kcal")
+        screen.has("Eisen grade · C", "High sugar alcohol content", "Contains collagen or gelatin")
+        screen.tap("How we got this grade")
+        screen.has("Sugar alcohols (polyols) · 53 g", "Nutrient points before context: 0", "Eisen grade C · Points: 2")
+        screen.back()
+        screen.has("Update selection")
         screen.tap("Close")
         assertEquals(json("[]"), saved("foodLog"))
     }
