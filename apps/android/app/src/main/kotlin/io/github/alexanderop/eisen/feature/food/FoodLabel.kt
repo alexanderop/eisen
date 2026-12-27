@@ -5,6 +5,12 @@ import java.math.RoundingMode
 
 enum class LabelSource { USDA, OFF, REVIEWED, EXCLUDED }
 
+// Evidence flags, not safety classifications. Floors prevent the same sweetener/processing
+// context being counted several times. Protein source is information, never a guessed amount.
+enum class LabelContext(val minimumPoints: Int) {
+    HIGH_POLYOLS(2), SWEETENERS(1), ULTRA_PROCESSED(1), COLLAGEN_OR_GELATIN(0),
+}
+
 data class FoodLabel(
     val unit: FoodUnit,
     val sugars: Double?,
@@ -15,14 +21,30 @@ data class FoodLabel(
     val additives: Int? = null,
     val ingredientText: String? = null,
     val processing: Int? = null,
+    val polyols: Double? = null,
+    val sweeteners: Boolean? = null,
+    val collagenOrGelatin: Boolean? = null,
 ) {
     val bands get() = if (unit == FoodUnit.ML) drinkBands else foodBands
     val values get() = listOf(sugars, saturates, salt)
-    val points: Int? get() {
+    val nutrientPoints: Int? get() {
         if (source == LabelSource.EXCLUDED) return null
         var total = 0
         for ((band, value) in bands.zip(values)) total += band.points(value ?: return null)
         return total
+    }
+
+    val context: List<LabelContext> get() = buildList {
+        if (source != LabelSource.EXCLUDED) {
+            if (polyols != null && polyols > 10.0 && polyols <= 100.0) add(LabelContext.HIGH_POLYOLS)
+            if (sweeteners == true) add(LabelContext.SWEETENERS)
+            if (processing == 4) add(LabelContext.ULTRA_PROCESSED)
+            if (collagenOrGelatin == true) add(LabelContext.COLLAGEN_OR_GELATIN)
+        }
+    }
+
+    val points: Int? get() = nutrientPoints?.let { base ->
+        maxOf(base, context.maxOfOrNull { it.minimumPoints } ?: 0)
     }
 
     val grade: String? get() = when (points) {
@@ -57,12 +79,15 @@ internal fun labelNumber(value: Double): String {
 internal fun parseLabels(text: String): Map<String, FoodLabel> = buildMap {
     for (line in text.lineSequence()) {
         val fields = line.split('\t')
-        if (fields.size != 8 || line.startsWith('#')) continue
+        if (fields.size !in 8..12 || line.startsWith('#')) continue
         val source = LabelSource.entries.firstOrNull { it.name.equals(fields[7], ignoreCase = true) } ?: continue
         val unit = FoodUnit.entries.firstOrNull { it.label == fields[1] } ?: continue
-        fun grams(i: Int) = fields[i].toDoubleOrNull()?.takeIf { it in 0.0..100.0 }
-        fun count(i: Int) = fields[i].toIntOrNull()?.takeIf { it >= 0 }
-        put(fields[0], FoodLabel(unit, grams(2), grams(3), grams(4), source, count(5), count(6)))
+        fun grams(i: Int) = fields.getOrNull(i)?.toDoubleOrNull()?.takeIf { it in 0.0..100.0 }
+        fun count(i: Int) = fields.getOrNull(i)?.toIntOrNull()?.takeIf { it >= 0 }
+        fun flag(i: Int) = when (fields.getOrNull(i)) { "1" -> true; "0" -> false; else -> null }
+        put(fields[0], FoodLabel(unit, grams(2), grams(3), grams(4), source, count(5), count(6),
+            processing = count(11)?.takeIf { it in 1..4 }, polyols = grams(8),
+            sweeteners = flag(9), collagenOrGelatin = flag(10)))
     }
 }
 
@@ -72,7 +97,7 @@ internal fun labelFor(food: Food, labels: Map<String, FoodLabel>, details: Strin
     val code = food.barcode ?: return null
     val stored = labels[code]
     val current = productLabel(food, details ?: food.offProductJson, stored?.unit ?: food.unit) ?: return stored
-    // Keep a single source for the three values. Never combine partial labels from different recipes.
+    // Keep a single source for every scoring input. Never combine partial labels from different recipes.
     val base = when {
         stored == null -> current
         stored.source == LabelSource.REVIEWED || stored.source == LabelSource.EXCLUDED -> stored
@@ -84,7 +109,6 @@ internal fun labelFor(food: Food, labels: Map<String, FoodLabel>, details: Strin
         ingredients = current.ingredients ?: base.ingredients,
         additives = current.additives ?: base.additives,
         ingredientText = current.ingredientText,
-        processing = current.processing,
     )
 }
 
@@ -96,14 +120,18 @@ internal fun gradeRequests(foods: List<Food>, barcode: Boolean, note: String): L
     }
 
 internal fun scoreRequest(food: Food, label: FoodLabel?, barcode: Boolean, note: String): String =
-    "Eisen label review · v1\n" + scoreDetails(food, label, barcode, note)
+    "Eisen label review · v2\n" + scoreDetails(food, label, barcode, note)
 
 private fun scoreDetails(food: Food, label: FoodLabel?, barcode: Boolean, note: String): String {
     val text = buildString {
         appendLine(listOf(food.brand, food.name).filter { it.isNotBlank() }.joinToString(" · "))
         if (food.source == FoodSource.PLAIN) appendLine("FoodData Central ID: ${food.id.removePrefix("fdc:")}")
         if (barcode && food.barcode != null) appendLine("Barcode: ${food.barcode}")
-        appendLine("Three-nutrient grade: ${label?.grade ?: "unavailable"}")
+        appendLine("Eisen grade: ${label?.grade ?: "unavailable"}")
+        if (label != null && label.source != LabelSource.EXCLUDED) {
+            appendLine("Per 100 ${label.unit.label}: sugars ${label.sugars?.let(::labelNumber) ?: "unknown"} g, saturated fat ${label.saturates?.let(::labelNumber) ?: "unknown"} g, salt ${label.salt?.let(::labelNumber) ?: "unknown"} g, polyols ${label.polyols?.let(::labelNumber) ?: "unknown"} g")
+            appendLine("Context: ${label.context.joinToString { it.name.lowercase() }.ifEmpty { "none detected" }}; NOVA ${label.processing ?: "unknown"}")
+        }
         if (note.isNotBlank()) appendLine(note.trim().take(160))
     }.trim()
     return if (!barcode && !food.barcode.isNullOrBlank()) text.replace(food.barcode, "") else text

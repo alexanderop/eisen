@@ -19,11 +19,13 @@ class FoodLabelTest {
     private val pudding = Food("off:4002971243901", "Caramel", barcode = "4002971243901", kcal = 76.0, source = FoodSource.SCANNED)
 
     @Test fun catalogue() {
-        assertEquals(350, labels.size)
-        assertEquals(316, labels.values.count { it.grade != null })
-        assertEquals(3, labels.values.count { it.source == LabelSource.REVIEWED })
+        assertEquals(351, labels.size)
+        assertEquals(317, labels.values.count { it.grade != null })
+        assertEquals(4, labels.values.count { it.source == LabelSource.REVIEWED })
         assertEquals("B", labels["4104420230866"]?.grade)
         assertEquals("E", labels["4014400400007"]?.grade)
+        assertEquals("C", labels["4066447893229"]?.grade)
+        assertEquals(53.0, labels["4066447893229"]?.polyols)
         val label = labelFor(pudding, labels, null)
         assertEquals("A", label?.grade)
         assertEquals(13, label?.ingredients)
@@ -59,6 +61,45 @@ class FoodLabelTest {
         assertEquals("A", labelFor(pudding, labels, raw.replace("4002971243901", "4056489000006"))?.grade)
         val privateText = scoreRequest(pudding.copy(name = "Caramel 4002971243901"), partial, false, "Check 4002971243901")
         assertFalse(privateText.contains("4002971243901"))
+    }
+
+    @Test fun polyolRichFoodCannotReceiveTheBestGrade() {
+        val raw = """{"code":"4066447893229","nutriments":{"sugars_100g":0.5,"saturated-fat_100g":0.1,"salt_100g":0.24,"polyols_100g":53},"ingredients_text":"Maltitsirup, Kollagenhydrolysat, Gelatine, Sucralose","additives_tags":["en:e965","en:e955"]}"""
+        val food = pudding.copy(id = "off:4066447893229", barcode = "4066447893229", name = "Protein Fruit Gums", kcal = 252.0, protein = 31.0)
+        assertEquals("C", labelFor(food, emptyMap(), raw)?.grade)
+        // The rule is based on the label, not a particular product or its name.
+        val other = food.copy(id = "off:12345678", barcode = "12345678", name = "Other snack")
+        assertEquals("C", labelFor(other, emptyMap(), raw.replace("4066447893229", "12345678"))?.grade)
+    }
+
+    @Test fun sweetenedAndHighlyProcessedLowNutrientLabelsAreNotUnqualifiedA() {
+        val base = """{"code":"4002971243901","nutriments":{"sugars_100g":4,"saturated-fat_100g":1,"salt_100g":0.2}"""
+        assertEquals("B", labelFor(pudding, emptyMap(), base + ""","additives_tags":["en:e955"]}""")?.grade)
+        assertEquals("B", labelFor(pudding, emptyMap(), base + ""","nova_group":4}""")?.grade)
+        assertEquals("B", labelFor(pudding, emptyMap(), base + ""","ingredients_text":"Milch, Sucralose"}""")?.grade)
+        assertEquals("A", labelFor(pudding, emptyMap(), base + ""","ingredients_n":13,"additives_n":7}""")?.grade)
+    }
+
+    @Test fun contextualFloorsAreMonotoneAndDoNotCountTheSameIssueTwice() {
+        val plain = FoodLabel(FoodUnit.G, 4.0, 0.1, 0.2, LabelSource.OFF)
+        assertEquals("A", plain.copy(processing = 1).grade)
+        assertEquals("A", plain.copy(polyols = 10.0).grade)
+        assertEquals("C", plain.copy(polyols = 10.001, sweeteners = true, processing = 4).grade)
+        assertEquals("D", plain.copy(sugars = 23.0, polyols = 53.0, sweeteners = true).grade)
+        assertEquals("E", plain.copy(sugars = 23.0, salt = 2.0, polyols = 53.0).grade)
+        assertNull(plain.copy(salt = null, polyols = 53.0).grade)
+        assertNull(plain.copy(source = LabelSource.EXCLUDED, polyols = 53.0).grade)
+        assertEquals("A", plain.copy(collagenOrGelatin = true).grade)
+    }
+
+    @Test fun reviewedLabelDoesNotBorrowOtherFormulationsContext() {
+        val raw = """{"code":"4066447893229","nutriments":{"sugars_100g":0,"saturated-fat_100g":0,"salt_100g":0,"polyols_100g":0},"nova_group":1}"""
+        val food = pudding.copy(id = "off:4066447893229", barcode = "4066447893229")
+        val label = labelFor(food, labels, raw)
+        assertEquals(LabelSource.REVIEWED, label?.source)
+        assertEquals("C", label?.grade)
+        assertEquals(53.0, label?.polyols)
+        assertNull(label?.processing)
     }
 
     @Test fun splitUsesEnergyAndRequiresKnownValues() {

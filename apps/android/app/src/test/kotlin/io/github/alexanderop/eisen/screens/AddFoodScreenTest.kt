@@ -99,7 +99,7 @@ class AddFoodScreenTest {
     fun gradeAndReviewAreReachableWithLargeText() = with(screen) {
         tap("Add food")
         tap("Banana")
-        has("Sugars, saturated fat & salt · B")
+        has("Eisen grade · B")
         tap("How we got this grade")
         has("Eisen grade B · Points: 1")
         tap("Request a score review")
