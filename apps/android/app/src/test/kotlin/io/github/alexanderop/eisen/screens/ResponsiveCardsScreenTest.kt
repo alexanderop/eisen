@@ -65,7 +65,7 @@ class ResponsiveCardsScreenTest {
 
     @Test @Fixture("food-history")
     fun frequentFoodsShowPicturesBeyondTheFirstResult(): Unit = with(app.screen) {
-        row("frequent-grade:B:30d")
+        row("frequent-grade:A:30d")
         inView("Apple")
         has(Regex("Banana · .* days"))
         onNodeWithTag("food-picture:BANANA", useUnmergedTree = true).assertExists()

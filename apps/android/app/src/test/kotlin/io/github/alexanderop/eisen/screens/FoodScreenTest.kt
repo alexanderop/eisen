@@ -365,7 +365,7 @@ class FoodScreenTest {
     @Test fun `label review shows ingredients independently of the nutrient grade and does not log a scan`() {
         File(app.files, "off/product/4056489000006.json").writeText("""
             {"product":{"code":"4056489000006","ingredients_text":"Milk, cultures","ingredients_n":2,
-            "additives_n":0,"nova_group":1,"nutriments":{"sugars_100g":4,"saturated-fat_100g":0.2,"salt_100g":0.1}}}
+            "additives_n":0,"nova_group":1,"nutriments":{"sugars_100g":4,"saturated-fat_100g":0.2,"salt_100g":0.1},"nutriscore":{"2023":{"nutriscore_computed":1,"nutriscore_applicable":1,"category_available":1,"preparation":"as_sold","estimated":0,"grade":"a","score":0,"data":{"is_beverage":0,"is_fat_oil_nuts_seeds":0}}}}}
         """.trimIndent())
         screen.tab("Food")
         screen.tap("Add food")
@@ -382,7 +382,7 @@ class FoodScreenTest {
         assertEquals(json("[]"), saved("foodLog"))
     }
 
-    @Test fun `label context changes the grade without changing food or logging it`() {
+    @Test fun `label context remains separate from the grade without changing food or logging it`() {
         File(app.files, "off/product/4066447893229.json").writeText("""
             {"status":1,"product":{"code":"4066447893229","product_name":"Protein Fruit Gums",
             "brands":"Sportness","quantity":"90 g","product_quantity":90,"product_quantity_unit":"g",
@@ -399,9 +399,9 @@ class FoodScreenTest {
         screen.tap("Close")
         screen.tap("Plate, 1 food · 227 kcal")
         screen.tap("Protein Fruit Gums, 90 g, 227 kcal")
-        screen.has("Eisen grade · C", "High sugar alcohol content", "Contains collagen or gelatin")
+        screen.has("Eisen grade · A", "High sugar alcohol content", "Contains collagen or gelatin")
         screen.tap("How we got this grade")
-        screen.has("Sugar alcohols (polyols) · 53 g", "Nutrient points before context: 0", "Eisen grade C · Points: 2")
+        screen.has("Sugar alcohols (polyols) · 53 g", "Eisen grade A · Points: unknown")
         screen.back()
         screen.has("Update selection")
         screen.tap("Close")

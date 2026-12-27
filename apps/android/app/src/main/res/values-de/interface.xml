@@ -37,7 +37,7 @@
     <string name="ui_all_exercises">Alle Übungen</string>
     <string name="ui_all_exercises_complete">Alle Übungen abgeschlossen</string>
     <string name="ui_all_logged_foods_have_a_specific_picture">Alle protokollierten Lebensmittel haben ein spezifisches Bild.</string>
-    <string name="ui_all_three_values_are_needed_missing_values_don_t_count_as_zero">Alle drei Werte werden benötigt. Fehlende Werte zählen nicht als Null.</string>
+    <string name="ui_all_three_values_are_needed_missing_values_don_t_count_as_zero">Nicht genug Daten für eine verlässliche Note. Fehlende Werte sind nicht null.</string>
     <string name="ui_allow_notifications_to_follow_rest_and_training_timers_outside_ei">Erlaube Benachrichtigungen, um Pausen und Timer außerhalb von Eisen zu verfolgen. Dein Timer läuft in jedem Fall weiter.</string>
     <string name="ui_already_on_your_plate_add_another_portion">Schon auf dem Teller, noch eine Portion?</string>
     <string name="ui_already_planned_for_this_day">Schon für diesen Tag geplant.</string>
@@ -137,7 +137,7 @@
     <string name="ui_combinations_i_know">Bekannte Kombinationen</string>
     <string name="ui_combine_cardio_strength_timers_and_workouts_in_one_session">Kombiniere Cardio, Krafttraining, Timer und Workouts in einer Einheit.</string>
     <string name="ui_compare_lifts">Übungen vergleichen</string>
-    <string name="ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv">Vergleiche ähnliche Lebensmittel. Die Note berücksichtigt verfügbare Zusatzdaten, lässt aber u. a. Ballaststoffe und die Eiweißqualität außen vor. Keine Gesamtbewertung.</string>
+    <string name="ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv">Vergleiche ähnliche Lebensmittel. Die Methode von 2023 berücksichtigt Ballaststoffe und Eiweiß, nicht aber Eiweißqualität oder die Gesundheit insgesamt.</string>
     <string name="ui_compare_the_same_target_across_sessions_a_planned_light_day_doesn">Vergleiche dasselbe Ziel über mehrere Einheiten. Geplante leichte Tage zählen nicht als Fehlversuch.</string>
     <string name="ui_compare_with">Vergleich mit</string>
     <string name="ui_compare_with_another_logged_food">Mit einem anderen eingetragenen Lebensmittel vergleichen</string>
@@ -154,7 +154,7 @@
     <string name="ui_create_a_routine_with_exercises_in_train_routines_first">Erstelle zuerst unter „Training → Routinen“ eine Routine mit Übungen.</string>
     <string name="ui_create_workout">Workout erstellen</string>
     <string name="ui_current">Aktuell</string>
-    <string name="ui_current_labels_applied_to_past_entries_grades_cover_only_total_su">Aktuelle Etikettendaten werden für frühere Einträge verwendet. Zucker, gesättigtes Fett und Salz plus bekannte Zusatzdaten pro 100 g oder ml.</string>
+    <string name="ui_current_labels_applied_to_past_entries_grades_cover_only_total_su">Aktuelle Etiketten gelten für frühere Einträge. Noten basieren auf dem Nutri-Score-Verfahren 2023. Zusatzhinweise sind getrennt.</string>
     <string name="ui_custom_sport">Benutzerdefinierter Sport</string>
     <string name="ui_customize_days_and_repeat">Tage anpassen und wiederholen</string>
     <string name="ui_daily_calorie_goals">Tägliche Kalorienziele</string>
@@ -321,7 +321,7 @@
     <string name="ui_log_a_weighted_set_of_1_10_reps_to_see_your_estimate">Trage einen Satz mit Gewicht und 1–10 Wiederholungen ein, um deine Schätzung zu sehen.</string>
     <string name="ui_log_a_working_set_in_a_workout_to_start_the_map">Trage einen Arbeitssatz im Training ein, um die Karte zu aktivieren.</string>
     <string name="ui_log_another_result_to_see_a_trend">Trage ein weiteres Ergebnis ein, um einen Trend zu sehen.</string>
-    <string name="ui_log_food_or_choose_another_period_to_see_grades_for_sugars_satura">Trage Essen ein oder wähle einen anderen Zeitraum, um die Bewertungen für Zucker, gesättigte Fettsäuren und Salz zu sehen.</string>
+    <string name="ui_log_food_or_choose_another_period_to_see_grades_for_sugars_satura">Erfasse Lebensmittel oder wähle einen anderen Zeitraum, um Nährwertnoten zu sehen.</string>
     <string name="ui_log_food_to_see_your_week_here">Trage Essen ein, um hier deine Woche zu sehen.</string>
     <string name="ui_log_foods_in_your_diary_to_see_your_favorites">Trage Lebensmittel ins Tagebuch ein, um deine Favoriten zu sehen.</string>
     <string name="ui_log_sets_in_a_workout_to_see_how_each_exercise_changes_over_time">Log-Sets in einem Training zu sehen, wie jede Übung ändert sich im Laufe der Zeit.</string>
@@ -693,7 +693,7 @@
     <string name="ui_type_a_barcode">Einen Barcode eingeben</string>
     <string name="ui_type_another_barcode">Anderen Barcode eingeben</string>
     <string name="ui_type_it_in">Manuell eingeben</string>
-    <string name="ui_uk_front_of_pack_thresholds_eisen_gives_low_0_points_medium_1_and">UK Front-of-Pack Schwellen · Eisen gibt niedrige 0 Punkte, mittlere 1 und hohe 4.</string>
+    <string name="ui_uk_front_of_pack_thresholds_eisen_gives_low_0_points_medium_1_and">Basierend auf Nutri-Score 2023 mit getrennten Regeln für Lebensmittel, Fette/Nüsse/Samen und Getränke. Weniger Punkte sind besser.</string>
     <string name="ui_unavailable_on_this_phone">Nicht verfügbar auf diesem Telefon</string>
     <string name="ui_undo_adjustment">Anpassung rückgängig machen</string>
     <string name="ui_undo_last_selection">Letzte Auswahl rückgängig machen</string>
@@ -894,15 +894,18 @@
     <string name="diary_group_help">Gemeinsam eingetragene Lebensmittel als eine Mahlzeit anzeigen.</string>
     <string name="ui_eisen_food_grade">Eisen-Bewertung · %1$s</string>
     <string name="ui_eisen_food_ungraded">unbewertet</string>
-    <string name="ui_eisen_food_grade_scope">A ist die beste Note in diesem Check, kein allgemeines Gesundheitsurteil. Zusatzdaten können fehlen.</string>
+    <string name="ui_eisen_food_grade_scope">A ist die beste Note im Nährwertvergleich, kein Gesundheitsurteil. Beachte Zusatzhinweise auch bei A.</string>
     <string name="ui_eisen_food_high_polyols">Viele Zuckeralkohole</string>
     <string name="ui_eisen_food_sweeteners">Süßungsmittel erkannt</string>
     <string name="ui_eisen_food_processing">Hochverarbeitet (NOVA 4)</string>
     <string name="ui_eisen_food_protein_source">Enthält Kollagen oder Gelatine</string>
-    <string name="ui_eisen_food_high_polyols_explanation">Mehr als 10 g pro 100 g oder ml: übermäßiger Verzehr kann Verdauungsbeschwerden verursachen oder abführend wirken. Höchstens Note C.</string>
-    <string name="ui_eisen_food_sweeteners_explanation">Höchstens Note B. Süßungsmittel allein belegen kein Gesundheitsrisiko.</string>
-    <string name="ui_eisen_food_processing_explanation">Höchstens Note B. NOVA beschreibt die Verarbeitung, nicht die Sicherheit eines einzelnen Lebensmittels.</string>
+    <string name="ui_eisen_food_high_polyols_explanation">Mehr als 10 g pro 100 g oder ml: übermäßiger Verzehr kann Verdauungsbeschwerden verursachen oder abführend wirken.</string>
+    <string name="ui_eisen_food_sweeteners_explanation">Süßungsmittel allein belegen kein Gesundheitsrisiko. Kalorienfreie Süßungsmittel fließen in die Getränkebewertung ein.</string>
+    <string name="ui_eisen_food_processing_explanation">NOVA beschreibt die Verarbeitung, nicht die Sicherheit eines einzelnen Lebensmittels.</string>
     <string name="ui_eisen_food_protein_explanation">Die Eiweißqualität für Muskelaufbau ist unterschiedlich. Der Kollagen- oder Gelatineanteil ist unbekannt; es gibt keinen Eiweißbonus oder -abzug.</string>
     <string name="ui_eisen_food_base_points">Nährstoffpunkte vor Zusatzbewertung: %1$d</string>
-    <string name="ui_eisen_food_comparison_context">Verarbeitung und Süßungsmittel können ebenfalls die Note beeinflussen. Öffne das jeweilige Etikett für Details.</string>
+    <string name="ui_eisen_food_comparison_context">Zusatzhinweise sind unabhängig von der Note. Öffne das jeweilige Etikett für Details.</string>
+    <string name="ui_eisen_food_off_score">Open Food Facts · Version 2023</string>
+    <string name="ui_eisen_food_estimated_score">Community-Daten: Die berechnete Note kann geschätzt sein. Prüfe die Verpackung.</string>
+    <string name="ui_eisen_food_grade_stable">Trotz unbekannter Werte bleibt die Note gleich. Die genaue Punktzahl ist nicht verfügbar.</string>
 </resources>

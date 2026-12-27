@@ -325,6 +325,31 @@ internal fun productLabel(food: Food, details: String?, unit: FoodUnit): FoodLab
     val tags = (product["additives_tags"] as? JsonArray)?.mapNotNull { it.text()?.lowercase() }.orEmpty()
     val sweeteners = tags.any { sweetenerTag.matches(it) } || sweetenerIngredient.containsMatchIn(ingredientText.orEmpty())
     val collagen = collagenIngredient.containsMatchIn(ingredientText.orEmpty())
+    // Only the explicit 2023 result for an applicable as-sold product. Never use the old 2021 grade
+    // or a score for a prepared product with the as-sold nutrient values.
+    val version = (product["nutriscore"] as? JsonObject)?.get("2023") as? JsonObject
+    val scoreData = version?.get("data") as? JsonObject
+    val category = scoreData?.let {
+        fun flag(key: String) = it[key].number() == 1.0
+        when {
+            flag("is_water") -> ScoreCategory.WATER
+            flag("is_beverage") -> ScoreCategory.BEVERAGE
+            flag("is_fat_oil_nuts_seeds") -> ScoreCategory.FAT_NUT_SEED
+            flag("is_cheese") -> ScoreCategory.CHEESE
+            flag("is_red_meat_product") -> ScoreCategory.RED_MEAT
+            it["is_beverage"].number() == 0.0 && it["is_fat_oil_nuts_seeds"].number() == 0.0 -> ScoreCategory.FOOD
+            else -> null
+        }
+    }
+    val points = version?.get("score").text()?.toIntOrNull()?.takeIf { it in -17..55 }
+    val grade = version?.get("grade").text()?.uppercase()?.takeIf { it in listOf("A", "B", "C", "D", "E") }
+    val score = if (version != null && version["nutriscore_computed"].number() == 1.0 &&
+        version["nutriscore_applicable"].number() == 1.0 && version["category_available"].number() == 1.0 &&
+        version["preparation"].text() == "as_sold" && category != null && points != null && grade != null && grade == nutritionGrade(category, points))
+        NutritionScore(grade, points, fromOff = true, estimated = version["estimated"].number() != 0.0)
+        else null
+    val inputs = category?.let { ScoreInputs(it, nutrients?.get("energy-kj_100g").number(), grams("fat"), grams("proteins"),
+        grams("fiber"), grams("fruits-vegetables-legumes-estimate-from-ingredients")) }
     return FoodLabel(
         if ("en:beverages" in categories) FoodUnit.ML else unit,
         grams("sugars"), grams("saturated-fat"), grams("salt"),
@@ -335,6 +360,8 @@ internal fun productLabel(food: Food, details: String?, unit: FoodUnit): FoodLab
         polyols = grams("polyols"),
         sweeteners = true.takeIf { sweeteners },
         collagenOrGelatin = true.takeIf { collagen },
+        scoreInputs = inputs.takeIf { score != null },
+        offScore = score,
     )
 }
 

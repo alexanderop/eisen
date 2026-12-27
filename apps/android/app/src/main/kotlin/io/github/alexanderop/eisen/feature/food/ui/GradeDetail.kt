@@ -140,10 +140,7 @@ private fun GradeDetail(
                 Text(row.name, fontWeight = FontWeight.Bold)
                 Text(if (row.grade == UNGRADED) UNGRADED else "Grade ${row.grade}", color = EisenColors.MutedForeground)
                 row.label?.let { label ->
-                    val high = label.bands.zip(label.values).filter { (band, value) -> value != null && value > band.high }
-                    if (label.grade != null && high.isNotEmpty()) Text(stringResource(R.string.ui_high_in) + high.joinToString { it.first.name.lowercase() },
-                        style = MaterialTheme.typography.bodySmall)
-                    if (label.grade != null) label.context.filter { it.minimumPoints > 0 }.forEach {
+                    label.context.forEach {
                         Text(contextName(it), style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -161,7 +158,7 @@ private fun GradeDetail(
 private fun CompareLabels(row: GradedFood, report: GradeReport) {
     val label = row.label ?: return
     val choices = remember(row, report) {
-        report.foods.filter { it.key != row.key && it.label?.grade != null && it.label.unit == label.unit }
+        report.foods.filter { it.key != row.key && it.label?.grade != null && it.label.unit == label.unit && it.label.scoreCategory == label.scoreCategory }
     }
     if (choices.isEmpty()) return
     var open by rememberSaveable(row.key) { mutableStateOf(false) }
@@ -180,10 +177,10 @@ private fun CompareLabels(row: GradedFood, report: GradeReport) {
     } else {
         Text("Per 100 ${label.unit.label} · ${row.name} (${row.grade}) vs ${other.name} (${other.grade})",
             fontWeight = FontWeight.Bold)
-        for ((i, band) in label.bands.withIndex()) {
+        for ((i, name) in label.nutrientNames.withIndex()) {
             val left = label.values[i] ?: continue
             val right = second.values[i] ?: continue
-            Text("${band.name} · ${labelNumber(left)} g vs ${labelNumber(right)} g")
+            Text("${name} · ${labelNumber(left)} g vs ${labelNumber(right)} g")
         }
         Text(stringResource(R.string.shared_eisen_food_polyols, "${label.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.shared_eisen_food_unknown)} vs ${second.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.shared_eisen_food_unknown)}"))
         Text(stringResource(R.string.ui_eisen_food_comparison_context))

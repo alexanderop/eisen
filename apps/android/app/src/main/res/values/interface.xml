@@ -37,7 +37,7 @@
     <string name="ui_all_exercises">All exercises</string>
     <string name="ui_all_exercises_complete">All exercises complete</string>
     <string name="ui_all_logged_foods_have_a_specific_picture">All logged foods have a specific picture.</string>
-    <string name="ui_all_three_values_are_needed_missing_values_don_t_count_as_zero">All three values are needed. Missing values don’t count as zero.</string>
+    <string name="ui_all_three_values_are_needed_missing_values_don_t_count_as_zero">Not enough data for a reliable grade. Missing values are not zero.</string>
     <string name="ui_allow_notifications_to_follow_rest_and_training_timers_outside_ei">Allow notifications to follow rest and training timers outside Eisen. Your timer keeps running either way.</string>
     <string name="ui_already_on_your_plate_add_another_portion">Already on your plate. Add another portion?</string>
     <string name="ui_already_planned_for_this_day">Already planned for this day.</string>
@@ -137,7 +137,7 @@
     <string name="ui_combinations_i_know">Combinations I know</string>
     <string name="ui_combine_cardio_strength_timers_and_workouts_in_one_session">Combine cardio, strength, timers and workouts in one session.</string>
     <string name="ui_compare_lifts">Compare lifts</string>
-    <string name="ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv">Compare similar foods. Available context affects the grade, but fibre and protein quality are not scored. This is not an overall food quality rating.</string>
+    <string name="ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv">Compare similar foods. The 2023 method includes fibre and protein but does not measure protein quality or overall health.</string>
     <string name="ui_compare_the_same_target_across_sessions_a_planned_light_day_doesn">Compare the same target across sessions. A planned light day doesn’t count as a miss.</string>
     <string name="ui_compare_with">Compare with</string>
     <string name="ui_compare_with_another_logged_food">Compare with another logged food</string>
@@ -154,7 +154,7 @@
     <string name="ui_create_a_routine_with_exercises_in_train_routines_first">Create a routine with exercises in Train → Routines first.</string>
     <string name="ui_create_workout">Create workout</string>
     <string name="ui_current">Current</string>
-    <string name="ui_current_labels_applied_to_past_entries_grades_cover_only_total_su">Current labels applied to past entries. Grades use sugars, saturated fat and salt plus available context per 100 g or 100 ml.</string>
+    <string name="ui_current_labels_applied_to_past_entries_grades_cover_only_total_su">Current labels applied to past entries. Grades are based on the 2023 Nutri-Score method. Context warnings are separate.</string>
     <string name="ui_custom_sport">Custom sport</string>
     <string name="ui_customize_days_and_repeat">Customize days and repeat</string>
     <string name="ui_daily_calorie_goals">Daily calorie goals</string>
@@ -321,7 +321,7 @@
     <string name="ui_log_a_weighted_set_of_1_10_reps_to_see_your_estimate">Log a weighted set of 1–10 reps to see your estimate.</string>
     <string name="ui_log_a_working_set_in_a_workout_to_start_the_map">Log a working set in a workout to start the map.</string>
     <string name="ui_log_another_result_to_see_a_trend">Log another result to see a trend.</string>
-    <string name="ui_log_food_or_choose_another_period_to_see_grades_for_sugars_satura">Log food or choose another period to see grades for sugars, saturated fat and salt.</string>
+    <string name="ui_log_food_or_choose_another_period_to_see_grades_for_sugars_satura">Log food or choose another period to see nutrition grades.</string>
     <string name="ui_log_food_to_see_your_week_here">Log food to see your week here.</string>
     <string name="ui_log_foods_in_your_diary_to_see_your_favorites">Log foods in your diary to see your favorites.</string>
     <string name="ui_log_sets_in_a_workout_to_see_how_each_exercise_changes_over_time">Log sets in a workout to see how each exercise changes over time.</string>
@@ -693,7 +693,7 @@
     <string name="ui_type_a_barcode">Type a barcode</string>
     <string name="ui_type_another_barcode">Type another barcode</string>
     <string name="ui_type_it_in">Type it in</string>
-    <string name="ui_uk_front_of_pack_thresholds_eisen_gives_low_0_points_medium_1_and">UK front-of-pack thresholds · Eisen gives low 0 points, medium 1 and high 4.</string>
+    <string name="ui_uk_front_of_pack_thresholds_eisen_gives_low_0_points_medium_1_and">Based on Nutri-Score 2023 with separate rules for foods, fats/nuts/seeds and beverages. Lower points are better.</string>
     <string name="ui_unavailable_on_this_phone">Unavailable on this phone</string>
     <string name="ui_undo_adjustment">Undo adjustment</string>
     <string name="ui_undo_last_selection">Undo last selection</string>
@@ -894,15 +894,18 @@
     <string name="diary_group_help">Show foods saved together in one log as a meal.</string>
     <string name="ui_eisen_food_grade">Eisen grade · %1$s</string>
     <string name="ui_eisen_food_ungraded">ungraded</string>
-    <string name="ui_eisen_food_grade_scope">A is best in this check, not an overall health rating. Context may be incomplete.</string>
+    <string name="ui_eisen_food_grade_scope">A is best in this nutrition comparison, not a health verdict. Check the separate context warnings even for A.</string>
     <string name="ui_eisen_food_high_polyols">High sugar alcohol content</string>
     <string name="ui_eisen_food_sweeteners">Sweeteners detected</string>
     <string name="ui_eisen_food_processing">Highly processed (NOVA 4)</string>
     <string name="ui_eisen_food_protein_source">Contains collagen or gelatin</string>
-    <string name="ui_eisen_food_high_polyols_explanation">More than 10 g per 100 g or ml: excess may cause digestive discomfort or laxative effects. Grade C at best.</string>
-    <string name="ui_eisen_food_sweeteners_explanation">Grade B at best. The presence of sweeteners alone does not establish a health risk.</string>
-    <string name="ui_eisen_food_processing_explanation">Grade B at best. NOVA describes processing, not the safety of a specific food.</string>
+    <string name="ui_eisen_food_high_polyols_explanation">More than 10 g per 100 g or ml: excess may cause digestive discomfort or laxative effects.</string>
+    <string name="ui_eisen_food_sweeteners_explanation">The presence of sweeteners alone does not establish a health risk. Non-nutritive sweeteners are part of the beverage score.</string>
+    <string name="ui_eisen_food_processing_explanation">NOVA describes processing, not the safety of a specific food.</string>
     <string name="ui_eisen_food_protein_explanation">Protein quality for muscle building varies. The share of collagen or gelatin is unknown; no protein bonus or deduction is calculated.</string>
     <string name="ui_eisen_food_base_points">Nutrient points before context: %1$d</string>
-    <string name="ui_eisen_food_comparison_context">Processing and sweeteners may affect the grade too. Open each label for its context.</string>
+    <string name="ui_eisen_food_comparison_context">Context warnings are independent of the grade. Open each label for its details.</string>
+    <string name="ui_eisen_food_off_score">Open Food Facts · version 2023</string>
+    <string name="ui_eisen_food_estimated_score">Community data: the calculated grade may be estimated. Check the packaging.</string>
+    <string name="ui_eisen_food_grade_stable">The letter is stable across the unknown inputs; exact points are unavailable.</string>
 </resources>
