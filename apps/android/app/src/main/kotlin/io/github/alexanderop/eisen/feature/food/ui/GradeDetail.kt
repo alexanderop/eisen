@@ -185,7 +185,7 @@ private fun CompareLabels(row: GradedFood, report: GradeReport) {
             val right = second.values[i] ?: continue
             Text("${band.name} · ${labelNumber(left)} g vs ${labelNumber(right)} g")
         }
-        Text(stringResource(R.string.ui_eisen_food_polyols, "${label.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.ui_eisen_food_unknown)} vs ${second.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.ui_eisen_food_unknown)}"))
+        Text(stringResource(R.string.shared_eisen_food_polyols, "${label.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.shared_eisen_food_unknown)} vs ${second.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.shared_eisen_food_unknown)}"))
         Text(stringResource(R.string.ui_eisen_food_comparison_context))
         TextButton(onClick = { comparison = null }) { Text(stringResource(R.string.ui_choose_another_food)) }
     }

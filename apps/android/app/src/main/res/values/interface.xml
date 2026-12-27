@@ -894,9 +894,7 @@
     <string name="diary_group_help">Show foods saved together in one log as a meal.</string>
     <string name="ui_eisen_food_grade">Eisen grade · %1$s</string>
     <string name="ui_eisen_food_ungraded">ungraded</string>
-    <string name="ui_eisen_food_unknown">unknown</string>
     <string name="ui_eisen_food_grade_scope">A is best in this check, not an overall health rating. Context may be incomplete.</string>
-    <string name="ui_eisen_food_polyols">Sugar alcohols (polyols) · %1$s</string>
     <string name="ui_eisen_food_high_polyols">High sugar alcohol content</string>
     <string name="ui_eisen_food_sweeteners">Sweeteners detected</string>
     <string name="ui_eisen_food_processing">Highly processed (NOVA 4)</string>

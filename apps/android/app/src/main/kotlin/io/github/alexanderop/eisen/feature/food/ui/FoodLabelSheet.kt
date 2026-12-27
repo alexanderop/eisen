@@ -208,7 +208,7 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
                 Text("Low ≤ ${labelNumber(band.low)} g · High > ${labelNumber(band.high)} g", color = EisenColors.MutedForeground)
             }
         }
-        Text(stringResource(R.string.ui_eisen_food_polyols, label.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.ui_eisen_food_unknown)))
+        Text(stringResource(R.string.shared_eisen_food_polyols, label.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.shared_eisen_food_unknown)))
         label.context.forEach { context ->
             Column {
                 Text(contextName(context), fontWeight = FontWeight.SemiBold)

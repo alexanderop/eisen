@@ -180,4 +180,6 @@
     <string name="shared_recent">Zuletzt</string>
     <string name="shared_recovery">Erholung</string>
     <string name="shared_strength">Kraft</string>
+    <string name="shared_eisen_food_polyols">Zuckeralkohole (Polyole) · %1$s</string>
+    <string name="shared_eisen_food_unknown">unbekannt</string>
 </resources>

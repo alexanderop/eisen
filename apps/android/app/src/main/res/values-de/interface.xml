@@ -894,9 +894,7 @@
     <string name="diary_group_help">Gemeinsam eingetragene Lebensmittel als eine Mahlzeit anzeigen.</string>
     <string name="ui_eisen_food_grade">Eisen-Bewertung · %1$s</string>
     <string name="ui_eisen_food_ungraded">unbewertet</string>
-    <string name="ui_eisen_food_unknown">unbekannt</string>
     <string name="ui_eisen_food_grade_scope">A ist die beste Note in diesem Check, kein allgemeines Gesundheitsurteil. Zusatzdaten können fehlen.</string>
-    <string name="ui_eisen_food_polyols">Zuckeralkohole (Polyole) · %1$s</string>
     <string name="ui_eisen_food_high_polyols">Viele Zuckeralkohole</string>
     <string name="ui_eisen_food_sweeteners">Süßungsmittel erkannt</string>
     <string name="ui_eisen_food_processing">Hochverarbeitet (NOVA 4)</string>
