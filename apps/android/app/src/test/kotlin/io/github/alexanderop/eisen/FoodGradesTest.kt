@@ -10,7 +10,7 @@ import java.time.LocalDate
 class FoodGradesTest {
     private val end = LocalDate.parse("2024-03-01")
     private val plain = Food("a", "Granola", kcal = 400.0, source = FoodSource.PLAIN)
-    private val label = FoodLabel(FoodUnit.G, 26.0, 2.0, .2, LabelSource.USDA)
+    private val label = FoodLabel(FoodUnit.G, 26.0, 2.0, .2, LabelSource.USDA, scoreInputs = ScoreInputs(ScoreCategory.FOOD, 2020.0, 10.0, 0.0, 0.0, 0.0))
     private val model = Model(freshState(), now = 0L,
         plainFoods = listOf(plain, plain.copy(id = "b", name = "Pizza")),
         foodLabels = mapOf("a" to label, "b" to label.copy(sugars = 2.0, saturates = 6.0)))

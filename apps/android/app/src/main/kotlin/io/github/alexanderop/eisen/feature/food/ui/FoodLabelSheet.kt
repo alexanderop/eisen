@@ -128,8 +128,8 @@ internal fun LabelCheck(label: FoodLabel?, open: () -> Unit) {
             label?.processing?.let { "NOVA $it" },
         )
         if (counts.isNotEmpty()) Text(counts.joinToString(" · "), fontSize = 14.sp)
+        label?.context?.forEach { Text(contextName(it), fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
         if (grade != null) {
-            label.context.forEach { Text(contextName(it), color = EisenColors.MutedForeground, fontSize = 13.sp) }
             Text(stringResource(R.string.ui_eisen_food_grade_scope), color = EisenColors.MutedForeground, fontSize = 13.sp)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -197,16 +197,16 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
     }
     if (label.source != LabelSource.EXCLUDED) {
         Text("Per 100 ${label.unit.label}", fontWeight = FontWeight.Bold)
-        for ((band, value) in label.bands.zip(label.values)) {
-            val amount = value?.let {
-                val points = band.points(it)
-                val level = when (points) { 0 -> "low"; 1 -> "medium"; else -> "high" }
-                "${labelNumber(it)} g · $level (+$points)"
-            } ?: "unknown"
-            Column {
-                Text("${band.name} · $amount", fontWeight = FontWeight.SemiBold)
-                Text("Low ≤ ${labelNumber(band.low)} g · High > ${labelNumber(band.high)} g", color = EisenColors.MutedForeground)
-            }
+        for ((name, value) in label.nutrientNames.zip(label.values)) {
+            Text("${name} · ${value?.let { labelNumber(it) + " g" } ?: "unknown"}", fontWeight = FontWeight.SemiBold)
+        }
+        label.scoreInputs?.let { inputs ->
+            Text("Energy · ${inputs.energyKj?.let { labelNumber(it) + " kJ" } ?: "unknown"}")
+            Text("Protein · ${inputs.protein?.let { labelNumber(it) + " g" } ?: "unknown"}")
+            Text("Fibre · ${inputs.fibre?.let { labelNumber(it) + " g" } ?: "unknown"}")
+            Text("Fruit, vegetables, legumes · ${inputs.fruitVegLegumes?.let { labelNumber(it) + "%" } ?: "unknown"}")
+            if (inputs.category == io.github.alexanderop.eisen.feature.food.ScoreCategory.FAT_NUT_SEED)
+                Text("Total fat · ${inputs.fat?.let { labelNumber(it) + " g" } ?: "unknown"}")
         }
         Text(stringResource(R.string.shared_eisen_food_polyols, label.polyols?.let { labelNumber(it) + " g" } ?: stringResource(R.string.shared_eisen_food_unknown)))
         label.context.forEach { context ->
@@ -220,12 +220,13 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
                 }), color = EisenColors.MutedForeground)
             }
         }
-        if (label.points != null) {
-            if (label.points != label.nutrientPoints) Text(stringResource(R.string.ui_eisen_food_base_points, label.nutrientPoints ?: 0))
-            Text("Eisen grade ${label.grade} · Points: ${label.points}", fontWeight = FontWeight.Bold)
+        if (label.grade != null) {
+            Text("Eisen grade ${label.grade} · Points: ${label.points ?: "unknown"}", fontWeight = FontWeight.Bold)
+            if (label.points == null) Text(stringResource(R.string.ui_eisen_food_grade_stable))
+            if (label.nutritionScore?.fromOff == true) Text(stringResource(R.string.ui_eisen_food_off_score))
+            if (label.nutritionScore?.estimated == true) Text(stringResource(R.string.ui_eisen_food_estimated_score))
         } else Text(stringResource(R.string.ui_all_three_values_are_needed_missing_values_don_t_count_as_zero))
         Text(stringResource(R.string.ui_uk_front_of_pack_thresholds_eisen_gives_low_0_points_medium_1_and))
-        Text("A (best) 0 · B 1 · C 2–3 · D 4–5 · E 6+")
         Text(stringResource(R.string.ui_compare_similar_foods_this_check_leaves_out_protein_fibre_additiv))
     }
     Text(stringResource(R.string.ui_macro_percentages_estimate_the_share_of_energy_from_protein_carbs))

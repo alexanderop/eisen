@@ -428,7 +428,7 @@ As with food pictures, the user can omit barcodes, copy the text or cancel. Noth
 
 Food grades on Today covers 30 days. Frequent foods saves a grade and rolling period. Closing
 a changed filter keeps the original card. Update card replaces only the selected copy.
-The grade uses current labels for sugars, saturated fat and salt plus known sweetener, polyol and processing context. A context flag may cap the letter; unknown context stays unknown. The detail explains the base points, adjustments and protein-source caveat. It cannot measure overall diet quality.
+The grade uses the 2023 Nutri-Score calculation (or explicit versioned Open Food Facts 2023 data). Category-specific points include fat quality, energy, sugars, salt, protein, fibre and fruit/vegetable/legume content. Context warnings for sweeteners, polyols, processing and protein source are separate and do not cap the letter. Missing information is not silently scored as zero. The detail explains the source and available points; it cannot measure overall diet quality.
 
 ### Review a recurring food
 
