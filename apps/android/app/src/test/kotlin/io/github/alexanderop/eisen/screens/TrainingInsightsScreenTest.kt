@@ -142,6 +142,52 @@ class TrainingInsightsScreenTest {
         gone("No sessions logged")
     }
 
+    @Test fun activeDayOpensExactSessionAndReturnsToTheSelectedDay() = with(app.screen) {
+        mixedDay()
+        val workout = Eisen.model.state.history.single()
+        val source = Eisen.model.state.activitySessions.single()
+        val second = source.copy(id = "cardio-second", loggedAt = source.loggedAt + 60_000L,
+            routine = ActivityRoutine("Second cardio", listOf(ActivityBlock("Cross trainer", 12))))
+        val timer = io.github.alexanderop.eisen.feature.timer.TimerSession(
+            "jump", "Rope timer", io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMERS.getValue(
+                io.github.alexanderop.eisen.feature.timer.TimerMode.TABATA),
+            source.loggedAt, source.loggedAt + 240_000L, 240, 8, true,
+            activity = io.github.alexanderop.eisen.feature.timer.Activity.JUMP_ROPE)
+        val state = Eisen.model.state.copy(activitySessions = listOf(source, second), timerSessions = listOf(timer))
+        send(Msg.Data.Import(exportJson(Eisen.model.copy(state = state))))
+        val imported = Eisen.model.state
+        row("active-days")
+        tap("Active days")
+        fun openSession(key: String) {
+            onNodeWithTag("calendar-session:$key").performScrollTo().performClick()
+            waitForIdle()
+        }
+        openSession("w:" + workout.id)
+        has("Edit " + workout.name, workout.exercises.first().name)
+        onNodeWithTag("session-sheet-close").performClick()
+        waitForIdle()
+        has("Fri, Nov 20", "47m", "20m", "12m", "4m")
+        openSession("a:cardio")
+        has("Delete Cardio", "Cross trainer · 20 min", "Repeat")
+        onNodeWithTag("session-sheet-close").performClick()
+        waitForIdle()
+        openSession("a:cardio-second")
+        has("Delete Second cardio", "Cross trainer · 12 min", "Repeat")
+        onNodeWithTag("session-sheet-close").performClick()
+        waitForIdle()
+        openSession("t:jump")
+        has("Delete Rope timer", "What was it?", "Done")
+        onNodeWithTag("session-sheet-close").performClick()
+        waitForIdle()
+        has("Fri, Nov 20", "4 sessions")
+        choose("Wed, Nov 25, No sessions")
+        has("No sessions logged")
+        onAllNodesWithTag("calendar-session:a:cardio").assertCountEquals(0)
+        org.junit.Assert.assertEquals(imported.history, Eisen.model.state.history)
+        org.junit.Assert.assertEquals(imported.activitySessions, Eisen.model.state.activitySessions)
+        org.junit.Assert.assertEquals(imported.timerSessions, Eisen.model.state.timerSessions)
+    }
+
     @Test fun activeDaysKeepTheCountAtBothCompactSizes() = with(app.screen) {
         mixedDay()
         row("active-days", "steps")

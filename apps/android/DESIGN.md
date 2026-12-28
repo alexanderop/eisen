@@ -325,6 +325,7 @@ for Start empty workout, New routine and Plan week.
 with its session count and time. The row carries the date, the name, one line of what it was and the number of records. It has no buttons.
 A tap opens the session in a sheet with its sets, heart rate, calories, Share, Edit and Delete. Editing returns to that sheet with the correction applied.
 Close and Back return to the same place in the list. Sets are in the foreground color and only a missed one is colored. The accent stays with actions.
+In the Active days card, choosing a date lists each session separately (including same-sport sessions). A tap on a session opens the same History sheet; Close and Back return to the selected date, and deletion reveals the Undo snackbar.
 
 ### Delete a record
 

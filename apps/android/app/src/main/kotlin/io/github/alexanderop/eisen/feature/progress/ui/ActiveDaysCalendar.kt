@@ -2,6 +2,7 @@ package io.github.alexanderop.eisen.feature.progress.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,14 +15,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.alexanderop.eisen.app.elm.ActiveDays
 import io.github.alexanderop.eisen.app.elm.RecapDay
+import io.github.alexanderop.eisen.app.elm.Model
+import io.github.alexanderop.eisen.app.elm.LogItem
+import io.github.alexanderop.eisen.app.elm.logItems
+import io.github.alexanderop.eisen.app.elm.sessionsOnDay
 import io.github.alexanderop.eisen.app.elm.recapTime
 import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.ui.*
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+
+/** MainActivity supplies History's sheet so Progress need not depend on History (which embeds Progress). */
+internal val LocalCalendarSessionDetail = compositionLocalOf<@Composable (LogItem, () -> Unit, () -> Unit) -> Unit> {
+    { _, _, _ -> }
+}
 
 private fun sportTint(name: String) = when (sportIcon(name)) {
     SportIcons.Strength -> Color(Accent.LIME.color)
@@ -94,7 +107,7 @@ internal fun CalendarGrid(data: ActiveDays, modifier: Modifier, compact: Boolean
 }
 
 @Composable
-internal fun MonthGrid(days: List<RecapDay>, outlineLast: Boolean) {
+internal fun MonthGrid(model: Model, days: List<RecapDay>, outlineLast: Boolean, closeCalendar: () -> Unit) {
     var selected by rememberSaveable(days.first().date) {
         mutableStateOf(days.indexOfLast { it.sessions > 0 })
     }
@@ -132,6 +145,11 @@ internal fun MonthGrid(days: List<RecapDay>, outlineLast: Boolean) {
     }
     Legend(days)
     val day = days.getOrNull(selected) ?: return
+    val items = remember(model.state.history, model.state.timerSessions, model.state.activitySessions) { logItems(model) }
+    val sessions = remember(items, day.date, model.zone, model.now) {
+        sessionsOnDay(items, day.date.toEpochDay(), model)
+    }
+    var opened by rememberSaveable(day.date.toString()) { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().background(EisenColors.Muted, RoundedCornerShape(14.dp))
         .padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -139,12 +157,27 @@ internal fun MonthGrid(days: List<RecapDay>, outlineLast: Boolean) {
             if (day.sports.isNotEmpty() && day.sports.values.all { it > 0 }) Caption("${recapTime(day.seconds)} total")
         }
         if (day.sessions == 0) Caption("No sessions logged")
-        for ((name, seconds) in day.sports) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LeadingIcon(sportIcon(name), sportTint(name))
-                Text(name, Modifier.weight(1f))
-                Text(if (seconds > 0) recapTime(seconds) else "–")
+        // Each recorded session is its own destination, even when two have the same sport.
+        for (item in sessions) {
+            val sports = item.sports.distinct().joinToString(", ")
+            val time = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(item.startedAt).atZone(model.zone))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                .testTag("calendar-session:${item.key}")
+                .clickable(role = Role.Button, onClickLabel = "Open ${item.name}") { opened = item.key }
+                .heightIn(min = 48.dp).padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!largeText()) LeadingIcon(sportIcon(item.sports.firstOrNull().orEmpty()), sportTint(item.sports.firstOrNull().orEmpty()))
+                Column(Modifier.weight(1f)) {
+                    Text(item.name, style = MaterialTheme.typography.bodyLarge)
+                    Caption(listOf(sports.takeUnless { it.equals(item.name, true) }.orEmpty(), time)
+                        .filter { it.isNotBlank() }.joinToString(" · "))
+                }
+                Text(if (item.seconds > 0) recapTime(item.seconds) else "–")
+                Icon(Icons.ChevronRight, null, Modifier.size(20.dp), tint = EisenColors.MutedForeground)
             }
         }
+    }
+    sessions.firstOrNull { it.key == opened }?.let { item ->
+        LocalCalendarSessionDetail.current(item, { opened = null }, { opened = null; closeCalendar() })
     }
 }

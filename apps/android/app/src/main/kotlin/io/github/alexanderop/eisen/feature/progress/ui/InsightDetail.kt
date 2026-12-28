@@ -63,7 +63,7 @@ import kotlin.math.sin
  * card's question, the picture that shows it, then the numbers and rows behind it.
  */
 @Composable
-internal fun InsightDetail(model: Model, card: ProgressCard, insight: TrainingInsight, scroll: ScrollState, dispatch: (Msg) -> Unit, addFood: (String?) -> Unit) {
+internal fun InsightDetail(model: Model, card: ProgressCard, insight: TrainingInsight, scroll: ScrollState, dispatch: (Msg) -> Unit, closeCard: () -> Unit, addFood: (String?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (insight) {
             is GradeInsight -> Unit // GradeSheet owns the nested label and its Back handler.
@@ -77,7 +77,7 @@ internal fun InsightDetail(model: Model, card: ProgressCard, insight: TrainingIn
             is SetEffort -> EffortDetail(insight)
             is SameLoad -> SameLoadDetail(insight)
             is LiftTarget -> LiftGoalDetail(insight)
-            is ActiveDays -> ActiveDaysDetail(insight)
+            is ActiveDays -> ActiveDaysDetail(model, insight, closeCard)
             is FollowThrough -> FollowThroughDetail(insight)
             is WorkoutDuration -> TrendDetail(model, card, scroll)
         }
@@ -448,7 +448,7 @@ private fun MilestoneList(fraction: Float, insight: LiftTarget) {
 // ——— Active days ———
 
 @Composable
-private fun ActiveDaysDetail(insight: ActiveDays) {
+private fun ActiveDaysDetail(model: Model, insight: ActiveDays, closeCard: () -> Unit) {
     var earlier by rememberSaveable { mutableStateOf(false) }
     if (insight.previous != null) ChoiceGroup(listOf(false, true), earlier, { if (it) "Previous 4" else "Last 4 weeks" }, { earlier = it },
         description = { if (it) "Previous 4 weeks" else "Last 4 weeks" })
@@ -469,7 +469,7 @@ private fun ActiveDaysDetail(insight: ActiveDays) {
         Text(listOfNotNull(text, insight.before?.let { counted(it, "active day") }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
         if (insight.previous == null) Caption("Your log has to cover both periods first.")
     }
-    MonthGrid(days, outlineLast = before == null)
+    MonthGrid(model, days, outlineLast = before == null, closeCalendar = closeCard)
     if (before != null) Caption("These weeks stop on the same weekday as the last 4.")
     if (active == 0 && before != null) return
     if (active == 0) {

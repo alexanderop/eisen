@@ -5,6 +5,7 @@ import io.github.alexanderop.eisen.app.state.freshState
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.workout.*
+import io.github.alexanderop.eisen.feature.timer.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.ZoneId
@@ -93,6 +94,28 @@ class TrainingCardsTest {
         assertEquals(2, follow.due)
         assertEquals(2, follow.extra)
         assertNull((cards().getValue("plan-follow").insight as FollowThrough).fraction)
+    }
+
+    @Test fun calendarSessionRowsMatchRecapDaysAndKeepSeparateIdsForSameSport() {
+        val midnight = ZonedDateTime.of(2026, 11, 25, 0, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val a = ActivitySession("same", midnight + 60_000, ActivityRoutine("Cardio", listOf(ActivityBlock("Cross trainer", 20))))
+        val b = a.copy(id = "second", loggedAt = a.loggedAt + 60_000)
+        val prior = a.copy(id = "prior", loggedAt = midnight - 60_000)
+        val future = a.copy(id = "future", loggedAt = now + 60_000)
+        val workout = lift(0).copy(id = "same")
+        val timer = TimerSession("same", "Intervals", DEFAULT_TIMERS.getValue(TimerMode.TABATA),
+            midnight, midnight + 240_000, 240, 8, true, activity = Activity.CROSS_TRAINER)
+        val model = base.copy(state = base.state.copy(history = listOf(workout),
+            activitySessions = listOf(a, b, prior, future), timerSessions = listOf(timer)))
+        val items = logItems(model)
+        val selected = sessionsOnDay(items, today, model)
+        assertEquals(listOf("w:same", "a:second", "a:same", "t:same"), selected.map { it.key })
+        assertEquals(listOf("a:prior"), sessionsOnDay(items, today - 1, model).map { it.key })
+        val day = recap(model, RecapPeriod.WEEK, 0).days.last()
+        assertEquals(day.sessions, selected.size)
+        assertEquals(day.seconds, selected.sumOf { it.seconds })
+        assertEquals(Msg.Activities.Delete("same"), selected[2].deleteMessage())
+        assertEquals(Msg.Timer.DeleteSession("same"), selected[3].deleteMessage())
     }
 
     @Test fun goalUsesCompletedBestAndConfiguredStart() {

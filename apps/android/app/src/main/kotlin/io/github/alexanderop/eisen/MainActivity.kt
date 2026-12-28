@@ -120,6 +120,10 @@ import io.github.alexanderop.eisen.core.ui.Haptic
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.feature.history.ui.HistoryScreen
+import io.github.alexanderop.eisen.feature.history.ui.HistorySessionDetail
+import io.github.alexanderop.eisen.feature.progress.ui.LocalCalendarSessionDetail
+import io.github.alexanderop.eisen.app.elm.LogItem
+import io.github.alexanderop.eisen.app.elm.deleteMessage
 import io.github.alexanderop.eisen.feature.home.ui.TodayBar
 import io.github.alexanderop.eisen.feature.workout.ui.LiveToday
 import io.github.alexanderop.eisen.feature.home.ui.FinishScreen
@@ -297,7 +301,16 @@ private fun App(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
         scaleX = 1f - 0.06f * progress
         scaleY = scaleX
     }) {
-        AppContent(model, dispatch, saved)
+        // The root joins the calendar and History without creating a feature dependency cycle.
+        val sessionDetail: @Composable (LogItem, () -> Unit, () -> Unit) -> Unit = { item, close, leave ->
+            val haptics = rememberHaptics()
+            HistorySessionDetail(model, item, dispatch, calories = { WorkoutCaloriesAction(model, it, dispatch) },
+                onDelete = { leave(); dispatch(item.deleteMessage()); haptics.perform(Haptic.TAP) },
+                close = close, leave = leave)
+        }
+        CompositionLocalProvider(LocalCalendarSessionDetail provides sessionDetail) {
+            AppContent(model, dispatch, saved)
+        }
     }
 }
 
