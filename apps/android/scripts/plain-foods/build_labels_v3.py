@@ -29,6 +29,8 @@ reviewed={
  '4104060030772': ('FOOD',254,0.2,11,0,0,None),
  '4104420230866': ('FOOD',1036,10,20,11,None,None),
  '4014400400007': ('FOOD',2183,29.1,5.9,None,0,None),
+ # Alcohol-free Augustiner: manufacturer declaration; 3 g is a reviewed energy-based fibre limit, not a measured value.
+ '4105250029002': ('BEVERAGE',96,0.5,0.5,None,0,False,None,None,3),
 }
 
 def value(v):
@@ -71,7 +73,7 @@ def off_fields(code, path):
 
 def main():
     data=load_usda(sys.argv[1:3]); off=pathlib.Path(sys.argv[3]); path=ROOT/'labels.tsv'
-    rows=['# id unit sugars saturates salt ingredients additives source [polyols sweeteners collagen/gelatin NOVA category energy-kJ fat protein fibre FVL-percent non-nutritive-sweetener OFF-2023-grade OFF-score] (same basis per 100 g/ml; - unknown)']
+    rows=['# id unit sugars saturates salt ingredients additives source [polyols sweeteners collagen/gelatin NOVA category energy-kJ fat protein fibre FVL-percent non-nutritive-sweetener OFF-2023-grade OFF-score fibre-upper-bound] (same basis per 100 g/ml; - unknown)']
     counts={}
     for line in path.read_text().splitlines():
         if line.startswith('#') or not line:continue

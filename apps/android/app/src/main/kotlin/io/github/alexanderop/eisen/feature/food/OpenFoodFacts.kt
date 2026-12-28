@@ -319,8 +319,13 @@ internal fun productLabel(food: Food, details: String?, unit: FoodUnit): FoodLab
     fun grams(key: String) = nutrients?.get("${key}_100g").number()?.takeIf { it <= 100 }
     fun count(key: String) = product[key].number()?.takeIf { it <= 10000 && it % 1.0 == 0.0 }?.toInt()
     val categories = (product["categories_tags"] as? JsonArray)?.mapNotNull { it.text() }.orEmpty()
-    val excluded = categories.any { it in setOf("en:alcoholic-beverages", "en:beers", "en:wines", "en:spirits") } ||
-        (grams("alcohol") ?: 0.0) > 0.0
+    // OFF's taxonomy lists alcohol-free beer under both beers and alcoholic beverages.
+    // The Nutri-Score scope excludes drinks ABOVE 1.2% vol, not every trace of ethanol.
+    // With no alcohol content, only explicit non-alcoholic taxonomy overrules an alcoholic category.
+    val alcoholicCategory = categories.any { it in setOf("en:alcoholic-beverages", "en:beers", "en:wines", "en:spirits") }
+    val nonAlcoholicCategory = categories.any { it in setOf("en:non-alcoholic-beverages", "en:non-alcoholic-beers") }
+    val alcohol = grams("alcohol")
+    val excluded = if (alcohol != null) alcohol > 1.2 else alcoholicCategory && !nonAlcoholicCategory
     val ingredientText = product["ingredients_text"].text()?.take(4000)?.takeIf { it.isNotBlank() }
     val tags = (product["additives_tags"] as? JsonArray)?.mapNotNull { it.text()?.lowercase() }.orEmpty()
     val sweeteners = tags.any { sweetenerTag.matches(it) } || sweetenerIngredient.containsMatchIn(ingredientText.orEmpty())

@@ -12,6 +12,8 @@ data class ScoreInputs(
     val fibre: Double?,
     val fruitVegLegumes: Double?,
     val nonNutritiveSweetener: Boolean? = null,
+    // Optional evidence-based upper bound, not an actual fibre measurement.
+    val fibreUpperBound: Double? = null,
 )
 
 data class NutritionScore(val grade: String, val points: Int?, val fromOff: Boolean = false, val estimated: Boolean = false)
@@ -60,7 +62,8 @@ internal fun calculateNutritionScore(label: FoodLabel, inputs: ScoreInputs): Nut
     val cap = if (category == ScoreCategory.RED_MEAT) 2 else 7
     val proteins = rangePoints(inputs.protein, cap) { p -> minOf(cap, if (beverage)
         above(p, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0) else above(p, 2.4, 4.8, 7.2, 9.6, 12.0, 14.0, 17.0)) }
-    val fibre = rangePoints(inputs.fibre, 5) { above(it, 3.0, 4.1, 5.2, 6.3, 7.4) }
+    val fibrePoints = { amount: Double -> above(amount, 3.0, 4.1, 5.2, 6.3, 7.4) }
+    val fibre = rangePoints(inputs.fibre, inputs.fibreUpperBound.valid()?.let(fibrePoints) ?: 5, fibrePoints)
     val fvl = rangePoints(inputs.fruitVegLegumes, if (beverage) 6 else 5) {
         when { it > 80 -> if (beverage) 6 else 5; it > 60 -> if (beverage) 4 else 2; it > 40 -> if (beverage) 2 else 1; else -> 0 }
     }

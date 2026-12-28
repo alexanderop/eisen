@@ -53,7 +53,7 @@ internal fun labelNumber(value: Double): String {
 internal fun parseLabels(text: String): Map<String, FoodLabel> = buildMap {
     for (line in text.lineSequence()) {
         val fields = line.split('\t')
-        if (fields.size !in 8..21 || line.startsWith('#')) continue
+        if (fields.size !in 8..22 || line.startsWith('#')) continue
         val source = LabelSource.entries.firstOrNull { it.name.equals(fields[7], ignoreCase = true) } ?: continue
         val unit = FoodUnit.entries.firstOrNull { it.label == fields[1] } ?: continue
         fun grams(i: Int) = fields.getOrNull(i)?.toDoubleOrNull()?.takeIf { it in 0.0..100.0 }
@@ -61,7 +61,7 @@ internal fun parseLabels(text: String): Map<String, FoodLabel> = buildMap {
         fun flag(i: Int) = when (fields.getOrNull(i)) { "1" -> true; "0" -> false; else -> null }
         fun number(i: Int, max: Double) = fields.getOrNull(i)?.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..max }
         val category = ScoreCategory.entries.firstOrNull { it.name == fields.getOrNull(12) }
-        val scoreInputs = category?.let { ScoreInputs(it, number(13, 4000.0), grams(14), grams(15), grams(16), grams(17), flag(18)) }
+        val scoreInputs = category?.let { ScoreInputs(it, number(13, 4000.0), grams(14), grams(15), grams(16), grams(17), flag(18), grams(21).takeIf { source == LabelSource.REVIEWED }) }
         val offScore = fields.getOrNull(19)?.takeIf { it in listOf("A", "B", "C", "D", "E") }?.let { grade ->
             val points = fields.getOrNull(20)?.toIntOrNull()?.takeIf { it in -17..55 }
             if (source == LabelSource.OFF && category != null && points != null && grade == nutritionGrade(category, points))
@@ -115,7 +115,8 @@ private fun scoreDetails(food: Food, label: FoodLabel?, barcode: Boolean, note: 
             appendLine("Nutri-Score 2023 method: ${label.scoreCategory ?: "unknown category"}; points ${label.points ?: "unknown"}")
             label.scoreInputs?.let { inputs ->
                 fun shown(value: Double?) = value?.let(::labelNumber) ?: "unknown"
-                appendLine("Energy ${shown(inputs.energyKj)} kJ; total fat ${shown(inputs.fat)} g; protein ${shown(inputs.protein)} g; fibre ${shown(inputs.fibre)} g; fruit/vegetable/legume share ${shown(inputs.fruitVegLegumes)}%")
+                val fibre = inputs.fibre?.let { "${labelNumber(it)} g" } ?: inputs.fibreUpperBound?.let { "≤${labelNumber(it)} g (reviewed upper bound)" } ?: "unknown"
+                appendLine("Energy ${shown(inputs.energyKj)} kJ; total fat ${shown(inputs.fat)} g; protein ${shown(inputs.protein)} g; fibre $fibre; fruit/vegetable/legume share ${shown(inputs.fruitVegLegumes)}%")
             }
             appendLine("Context: ${label.context.joinToString { it.name.lowercase() }.ifEmpty { "none detected" }}; NOVA ${label.processing ?: "unknown"}")
         }

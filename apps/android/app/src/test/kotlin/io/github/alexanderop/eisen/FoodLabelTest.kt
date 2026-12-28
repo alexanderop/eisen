@@ -14,7 +14,7 @@ class FoodLabelTest {
     @Test fun catalogue() {
         assertEquals(351, labels.size)
         assertTrue(labels.values.count { it.grade != null } > 250)
-        assertEquals(4, labels.values.count { it.source == LabelSource.REVIEWED })
+        assertEquals(5, labels.values.count { it.source == LabelSource.REVIEWED })
         assertEquals("A", labels["4104420230866"]?.grade)
         assertEquals("E", labels["4014400400007"]?.grade)
         assertEquals("A", labels["4066447893229"]?.grade)
@@ -105,6 +105,26 @@ class FoodLabelTest {
         assertEquals("A", label?.grade)
         assertEquals(53.0, label?.polyols)
         assertNull(label?.processing)
+    }
+
+    @Test fun alcoholFreeBeerIsGradedWithoutAcceptingAlcoholicBeer() {
+        val beer = Food("off:4105250029002", "Augustiner Alkoholfrei Hell", barcode = "4105250029002", kcal = 23.0, unit = FoodUnit.ML, source = FoodSource.SCANNED)
+        val raw = """{"code":"4105250029002","categories_tags":["en:beverages","en:alcoholic-beverages","en:beers","en:non-alcoholic-beers"],"nutriments":{"alcohol_100g":0.4,"sugars_100g":1.7,"saturated-fat_100g":0.09,"salt_100g":0.009},"nutriscore":{"2023":{"nutriscore_applicable":0,"nutriscore_computed":0,"data":{"is_beverage":1}}}}"""
+        assertEquals(LabelSource.OFF, productLabel(beer, raw, FoodUnit.ML)?.source)
+        assertEquals(LabelSource.EXCLUDED, productLabel(beer, raw.replace("0.4", "5.2"), FoodUnit.ML)?.source)
+        assertEquals(LabelSource.EXCLUDED, productLabel(beer, """{"categories_tags":["en:beers"]}""", FoodUnit.ML)?.source)
+        assertEquals("C", labelFor(beer, labels, raw)?.grade)
+        assertEquals("C", labelFor(beer, labels, null)?.grade)
+        val reviewed = labels.getValue(beer.barcode!!)
+        assertEquals(ScoreCategory.BEVERAGE, reviewed.scoreCategory)
+        assertEquals(3, reviewed.points)
+        assertNull(reviewed.scoreInputs?.fibre)
+        assertEquals(3.0, reviewed.scoreInputs?.fibreUpperBound)
+        assertNull(reviewed.copy(scoreInputs = reviewed.scoreInputs?.copy(fibreUpperBound = null)).grade)
+        assertTrue(scoreRequest(beer, reviewed, true, "").contains("reviewed upper bound"))
+        assertEquals(LabelSource.OFF, productLabel(beer, """{"categories_tags":["en:beers","en:non-alcoholic-beers"]}""", FoodUnit.ML)?.source)
+        assertEquals(LabelSource.OFF, productLabel(beer, raw.replace("0.4", "1.2"), FoodUnit.ML)?.source)
+        assertEquals(LabelSource.EXCLUDED, productLabel(beer, raw.replace("0.4", "1.21"), FoodUnit.ML)?.source)
     }
 
     @Test fun splitUsesEnergyAndRequiresKnownValues() {

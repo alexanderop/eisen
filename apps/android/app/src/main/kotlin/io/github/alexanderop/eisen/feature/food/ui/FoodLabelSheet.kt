@@ -176,7 +176,7 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
             if (label.unit == FoodUnit.ML) " Values per 100 g approximate 100 ml." else ""
         LabelSource.OFF -> "Open Food Facts · matched by barcode ${food.barcode}. Community data can differ from the pack."
         LabelSource.REVIEWED -> "Manufacturer’s German label · ${food.barcode}. Checked December 2026 using the same scoring rules."
-        LabelSource.EXCLUDED -> "Beer, wine and spirits are outside this check."
+        LabelSource.EXCLUDED -> "Alcoholic drinks above 1.2% vol are outside this check; drinks with unconfirmed alcohol content may also be excluded."
     }
     Text(source)
     val url = when (label.source) {
@@ -187,6 +187,7 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
             "4014400400007" -> "https://www.toffifee.de/de/ueber-toffifee"
             "4104420230866" -> "https://www.alnatura.de/produkte/eiweissbrot-200337"
             "4066447893229" -> "https://www.dm.de/p/d/3066256/sportness-protein-fruit-gums"
+            "4105250029002" -> "https://www.augustiner-braeu.de/unser-bier"
             else -> null
         }
         LabelSource.EXCLUDED -> null
@@ -203,7 +204,9 @@ private fun LabelExplanation(food: Food, label: FoodLabel) {
         label.scoreInputs?.let { inputs ->
             Text("Energy · ${inputs.energyKj?.let { labelNumber(it) + " kJ" } ?: "unknown"}")
             Text("Protein · ${inputs.protein?.let { labelNumber(it) + " g" } ?: "unknown"}")
-            Text("Fibre · ${inputs.fibre?.let { labelNumber(it) + " g" } ?: "unknown"}")
+            val fibre = inputs.fibre?.let { labelNumber(it) + " g" }
+                ?: inputs.fibreUpperBound?.let { "≤${labelNumber(it)} g (reviewed upper bound)" } ?: "unknown"
+            Text("Fibre · $fibre")
             Text("Fruit, vegetables, legumes · ${inputs.fruitVegLegumes?.let { labelNumber(it) + "%" } ?: "unknown"}")
             if (inputs.category == io.github.alexanderop.eisen.feature.food.ScoreCategory.FAT_NUT_SEED)
                 Text("Total fat · ${inputs.fat?.let { labelNumber(it) + " g" } ?: "unknown"}")
