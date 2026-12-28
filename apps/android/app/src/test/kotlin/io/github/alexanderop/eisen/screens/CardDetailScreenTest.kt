@@ -1,6 +1,10 @@
 package io.github.alexanderop.eisen.screens
 
 import androidx.compose.ui.test.*
+import io.github.alexanderop.eisen.app.elm.Msg
+import io.github.alexanderop.eisen.app.elm.exportJson
+import io.github.alexanderop.eisen.app.runtime.Eisen
+import io.github.alexanderop.eisen.feature.food.WeightEntry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,27 +41,27 @@ class CardDetailScreenTest {
     @Test fun liftRangeAndDragSelectTheUnderlyingSets() = with(app.screen) {
         pinAndOpen("Bench Press")
         has("Nov 18 · Session 6 of 6", "Replay", "25 reps × 90 kg · 2,250 kg total volume")
-        onNode(hasContentDescription("4 sessions") and isSelectable()).performScrollTo().performClick()
+        onNode(hasContentDescription("3 months") and isSelectable()).performScrollTo().performClick()
         waitForIdle()
-        has("Nov 18 · Session 4 of 4")
+        has("Nov 18 · Session 6 of 6")
         find("Bench Press history").performTouchInput { swipeLeft() }
-        has("Nov 4 · Session 1 of 4", "22 reps × 85 kg · 1,870 kg total volume")
+        has("Oct 26 · Session 1 of 6", "25 reps × 80 kg · 2,000 kg total volume")
         tap("Replay")
-        mainClock.advanceTimeBy(4_000)
-        has("Nov 18 · Session 4 of 4", "Replay")
+        mainClock.advanceTimeBy(6_000)
+        has("Nov 18 · Session 6 of 6", "Replay")
         tap("Nov 13")
-        has("Nov 13 · Session 3 of 4")
+        has("Nov 13 · Session 5 of 6")
         tap("Close")
         has("Bench Press")
     }
 
     @Test @Config(fontScale = 2f, qualifiers = "w360dp-h760dp-xhdpi")
-    fun largeTextKeepsSessionRangesAccessible() = with(app.screen) {
+    fun largeTextKeepsMonthRangesAccessible() = with(app.screen) {
         pinAndOpen("Bench Press")
-        has("Sessions", "12 sessions")
-        onNode(hasContentDescription("4 sessions") and isSelectable()).performScrollTo().performClick()
+        has("Months", "12 months")
+        onNode(hasContentDescription("3 months") and isSelectable()).performScrollTo().performClick()
         waitForIdle()
-        has("Nov 18 · Session 4 of 4")
+        has("Nov 18 · Session 6 of 6")
     }
 
     @Test fun sportSelectionFiltersWeeklyBreakdown() = with(app.screen) {
@@ -73,7 +77,7 @@ class CardDetailScreenTest {
         pinAndOpen("Week streak")
         has("Week streak history")
         has(Regex("Personal best · .*"))
-        tap("4 weeks")
+        tap("1 month")
         has("Week starting Monday")
     }
 
@@ -89,11 +93,34 @@ class CardDetailScreenTest {
 
     @Test @Fixture("food-weight")
     fun weightDetailsKeepTheAverageAcrossRanges() = with(app.screen) {
+        val model = Eisen.model
+        val older = WeightEntry("2026-09-10", 99.0, NOW)
+        runOnUiThread { Eisen.dispatch(Msg.Data.Import(exportJson(model.copy(state = model.state.copy(weights = model.state.weights + older))))) }
+        waitForIdle()
         pinAndOpen("Body weight")
         val average = texts().first { it.startsWith("7-day average") }
-        tap("4 readings")
+        has("1 month", "3 months", "12 months")
+        gone("Sep 10")
+        tap("3 months")
+        has(average, "Sep 10")
+        tap("12 months")
+        has(average, "Sep 10")
+        tap("1 month")
         has(average)
-        tap("12 readings")
-        has(average)
+        gone("Sep 10")
+    }
+
+    @Test @Fixture("food-weight")
+    fun anEmptyMonthCanRecoverByChoosingALongerRange() = with(app.screen) {
+        val model = Eisen.model
+        val older = WeightEntry("2026-09-10", 99.0, NOW)
+        runOnUiThread { Eisen.dispatch(Msg.Data.Import(exportJson(model.copy(state = model.state.copy(weights = listOf(older)))))) }
+        waitForIdle()
+        pinAndOpen("Body weight")
+        has("No entries in this time range", "1 month", "3 months", "12 months")
+        tap("3 months")
+        has("Scale · Sep 10", "99 kg")
+        tap("1 month")
+        has("No entries in this time range")
     }
 }

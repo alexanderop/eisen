@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.ProgressCards
+import io.github.alexanderop.eisen.app.elm.HistoryRange
 import io.github.alexanderop.eisen.app.elm.liftKey
 import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
@@ -114,14 +115,14 @@ internal fun StrengthScreen(
     var weeks by rememberSaveable { mutableIntStateOf(4) }
     var recent by rememberSaveable { mutableStateOf(false) }
     val reviews = remember(state.routines, history, unit, now, weeks) { liftReviews(state.routines, history, unit, now, weeks) }
-    var range by rememberSaveable { mutableStateOf(Range.THREE_MONTHS) }
+    var range by rememberSaveable { mutableStateOf(HistoryRange.THREE_MONTHS) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     // The exercise whose goal sheet is open, over its detail.
     var goalFor by rememberSaveable { mutableStateOf<String?>(null) }
     val options = remember(state.routines, history, state.customExercises) {
         optionsOf(state.routines, history, exercises(model))
     }
-    val entries = remember(history, range, now) { entriesOf(history, range, now) }
+    val entries = remember(history, range, now, model.zone) { entriesOf(history, range, now, model.zone) }
     val byExercise = remember(entries) { entries.groupBy { it.log.id } }
     val logged = remember(options, byExercise) { options.filter { it.id in byExercise } }
     Column(
@@ -131,7 +132,7 @@ internal fun StrengthScreen(
         ActiveLifts(model, reviews, weeks, { weeks = it }) { recent = true; picked = it }
         header()
         if (history.isEmpty() && hasWeeklyLifts) return@Column
-        if (history.isEmpty() || (range == Range.ALL && entries.isEmpty())) {
+        if (history.isEmpty() || (range == HistoryRange.ALL && entries.isEmpty())) {
             Column(Gutter) {
                 EmptyPanel(stringResource(R.string.ui_no_lifts_yet), stringResource(R.string.ui_log_sets_in_a_workout_to_see_how_each_exercise_changes_over_time)) {
                     TextButton(onClick = { dispatch(Msg.Nav.ShowTrain(TrainPage.STRENGTH)) }) { Text(stringResource(R.string.shared_view_routines)) }
@@ -143,7 +144,7 @@ internal fun StrengthScreen(
         if (logged.isEmpty()) {
             Section(Gutter) {
                 Text(stringResource(R.string.ui_no_sets_logged_in_this_range), color = EisenColors.MutedForeground)
-                TextButton(onClick = { range = Range.ALL }) { Text(stringResource(R.string.ui_show_all_time)) }
+                TextButton(onClick = { range = HistoryRange.ALL }) { Text(stringResource(R.string.ui_show_all_time)) }
             }
             return@Column
         }
@@ -188,7 +189,7 @@ internal fun StrengthScreen(
             val shown = if (recent) detail.filter { it.time >= now - weeks * 7 * 86_400_000L }.ifEmpty { detail } else detail
             LiftCoach(model, selected.id, reviews.find { it.id == selected.id }, dispatch)
             ExerciseCard(history, unit, selected, shown, range, progressOf(model, selected.id).weight,
-                if (recent) "$weeks weeks" else range.label)
+                if (recent) "$weeks weeks" else range.label())
             if (liftGoalSheetView(model, selected.id) != null) LiftGoal(model, selected.id) { goalFor = selected.id }
         }
     }
@@ -268,13 +269,13 @@ internal fun LiftGoalSheet(model: Model, id: String, dispatch: (Msg) -> Unit, cl
 }
 
 @Composable
-private fun RangePicker(range: Range, onChange: (Range) -> Unit) {
-    ChoiceGroup(Range.entries, range, { it.label }, onChange, Gutter, fontSize = 14.sp)
+private fun RangePicker(range: HistoryRange, onChange: (HistoryRange) -> Unit) {
+    HistoryRangePicker(range, onChange, Gutter, allTime = true)
 }
 
 /** Every weighted exercise as its own line on one axis. */
 @Composable
-private fun AllLifts(unit: WeightUnit, options: List<Option>, entries: Map<String, List<Entry>>, range: Range) {
+private fun AllLifts(unit: WeightUnit, options: List<Option>, entries: Map<String, List<Entry>>, range: HistoryRange) {
     val weighted = options.filter { it.equipment != Equipment.BODYWEIGHT }
     val lifts = remember(weighted, entries, unit) {
         weighted.take(SERIES_COLORS.size)
@@ -336,7 +337,7 @@ private fun ExerciseCard(
     unit: WeightUnit,
     selected: Option,
     entries: List<Entry>,
-    range: Range,
+    range: HistoryRange,
     workingWeight: Double,
     rangeLabel: String,
 ) {

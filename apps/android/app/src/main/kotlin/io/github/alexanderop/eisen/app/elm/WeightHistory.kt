@@ -21,15 +21,18 @@ enum class WeightSeries(val label: String, val short: String) {
 /** The series a weight card is about. The other two are its context. */
 val ProgressCard.weightSeries: WeightSeries get() = if (key == "weight-trend") WeightSeries.TREND else WeightSeries.SCALE
 
-/** The last [count] weigh-in days. Six more are read so the first average has its whole week. */
-internal fun weightPoints(model: Model, count: Int): List<CardPoint> {
+/** At least the last [count] weigh-in days, or the selected history window. Six preceding readings preserve the first average. */
+internal fun weightPoints(model: Model, count: Int, historyStart: LocalDate? = null): List<CardPoint> {
     val unit = model.settings.unit
-    val days = trendToday(model).mapNotNull { day -> day.weight?.let { day to it } }.takeLast(count + 6)
+    val all = trendToday(model).mapNotNull { day -> day.weight?.let { day to it } }
+    val inRange = historyStart?.let { start -> all.count { it.first.day >= start.toString() } } ?: 0
+    val shownCount = maxOf(count, inRange)
+    val days = all.takeLast(shownCount + 6)
     val scale = days.map { (day, kg) -> CardPoint(LocalDate.parse(day.day), bodyValue(bodyIn(kg, unit))) }
     val averages = rollingWeights(scale)
     return days.mapIndexed { i, (day, kg) ->
         scale[i].copy(weight = WeightReading(bodyValue(bodyIn(kg, unit)), round1(averages[i]), round1(bodyIn(day.trend, unit))))
-    }.takeLast(count)
+    }.takeLast(shownCount)
 }
 
 /** "Scale · −1.5 kg since Nov 3": one series against itself, never the scale against an average. */

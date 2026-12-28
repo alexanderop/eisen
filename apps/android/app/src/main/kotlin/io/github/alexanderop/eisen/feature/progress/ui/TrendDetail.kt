@@ -22,6 +22,7 @@ import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.core.roundTo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 private val Play = pathIcon("Replay", "M6 4v16l13-8z", filled = true)
 private val Pause = pathIcon("Pause", "M8 5v14M16 5v14")
@@ -43,9 +44,15 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
         return
     }
 
-    var count by rememberSaveable { mutableIntStateOf(8) }
-    val points = card.points.takeLast(count)
-    var cursor by rememberSaveable(count) { mutableIntStateOf(points.lastIndex) }
+    var range by rememberSaveable { mutableStateOf(HistoryRange.MONTH) }
+    val end = LocalDate.ofEpochDay(planningToday(model))
+    val points = if (duration != null) card.points else card.history(range, end)
+    if (points.isEmpty()) {
+        HistoryRangePicker(range, { range = it })
+        EmptyPanel(stringResource(R.string.ui_history_no_entries), stringResource(R.string.ui_history_try_longer))
+        return
+    }
+    var cursor by rememberSaveable(range) { mutableIntStateOf(points.lastIndex) }
     val index = cursor.coerceIn(points.indices)
     val point = points[index]
     val sources = card.nutrient?.let { nutrient ->
@@ -54,7 +61,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
         }
     }
     val lift = card.group == CardGroup.LIFTS
-    var playing by remember(count, points) { mutableStateOf(false) }
+    var playing by remember(range, points) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(playing) {
         while (playing && cursor < points.lastIndex) {
@@ -84,14 +91,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
     } else {
         MetricReading(card, point, change, duration)
     }
-    if (duration == null) {
-        val compact = largeText()
-        val period = card.group.period
-        if (compact) Text(period.replaceFirstChar(Char::uppercase), color = EisenColors.MutedForeground)
-        ChoiceGroup(listOf(4, 8, 12), count,
-            { if (compact) it.toString() else "$it $period" }, { count = it },
-            description = { "$it $period" })
-    }
+    if (duration == null) HistoryRangePicker(range, { range = it })
     when {
         card.streakHistory != null -> StreakGrid(card, points, index, ::select)
         sources != null -> NutritionBars(card, points, index, ::select)
@@ -128,8 +128,10 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
     if (duration == null && !lift) Text(card.description, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
     Text(stringResource(R.string.ui_recent_results), style = MaterialTheme.typography.titleMedium)
     if (card.weekly) Text(stringResource(R.string.ui_week_starting_monday), color = EisenColors.MutedForeground)
+    // Keep a year of daily rows available without composing them all on the phone at once.
+    var displayed by rememberSaveable(range) { mutableIntStateOf(30) }
     Column {
-        for (i in points.indices.reversed()) {
+        for (i in points.indices.reversed().take(displayed)) {
             val p = points[i]
             val color = if (index == i) card.tint() else EisenColors.Foreground
             HorizontalDivider(color = EisenColors.Border)
@@ -141,6 +143,9 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
                 Text(p.label, color = color)
                 Text(card.amountOn(p), color = color, fontWeight = FontWeight.SemiBold)
             }
+        }
+        if (displayed < points.size) TextButton(onClick = { displayed += 30 }) {
+            Text(stringResource(R.string.ui_history_show_older))
         }
     }
 }

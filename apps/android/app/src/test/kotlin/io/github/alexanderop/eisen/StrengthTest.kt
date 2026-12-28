@@ -1,5 +1,10 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.app.elm.HistoryRange
+import io.github.alexanderop.eisen.feature.progress.ui.entriesOf
+import io.github.alexanderop.eisen.feature.workout.Workout
+import java.time.LocalDate
+import java.time.ZoneId
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.progress.ui.Entry
@@ -39,5 +44,20 @@ class StrengthTest {
         val reps = liftChange(listOf(body(false, 4, 5), body(false, 5, 5)), kg)
         assertEquals("9 reps → 10 reps", reps.readings)
         assertEquals("+1 rep", reps.difference)
+    }
+
+    @Test fun `calendar month starts at local midnight even across daylight saving`() {
+        val zone = ZoneId.of("Europe/Berlin")
+        val end = LocalDate.of(2026, 4, 25)
+        val now = end.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        val start = end.minusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        fun workout(id: String, time: Long) = Workout(id, "a", "A", kg, time, time + 60_000, listOf(bench(80.0, 5).log))
+        val later = workout("now", now)
+        val cutoff = workout("cutoff", start)
+        val previous = workout("previous", start - 1)
+        val future = workout("future", now + 1)
+        val history = listOf(future, later, cutoff, previous)
+        assertEquals(listOf(start, now), entriesOf(history, HistoryRange.MONTH, now, zone).map { it.time })
+        assertEquals(listOf(start - 1, start, now), entriesOf(history, HistoryRange.THREE_MONTHS, now, zone).map { it.time })
     }
 }

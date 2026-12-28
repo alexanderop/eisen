@@ -110,7 +110,7 @@ class StepsScreenTest {
         tap("Daily steps")
         type("6431")
         tap("Save steps")
-        tap("28 days")
+        tap("3 months")
         has("No entry today", "6,431 avg · 1 day logged", "6,431 steps")
         tap("Close")
         assertEquals(mapOf("2026-11-24" to 6431), persistedState().dailySteps)

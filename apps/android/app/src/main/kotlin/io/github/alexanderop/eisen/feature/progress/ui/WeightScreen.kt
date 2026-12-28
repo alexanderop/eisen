@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.LOGGED_DAY_NOTE
 import io.github.alexanderop.eisen.app.elm.Model
+import io.github.alexanderop.eisen.app.elm.HistoryRange
 import io.github.alexanderop.eisen.app.elm.CardGroup
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.Recap
@@ -65,19 +66,19 @@ import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.app.elm.weightChart
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.formatNumber
-import io.github.alexanderop.eisen.core.ui.ChoiceGroup
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.core.ui.ScreenInset
 import io.github.alexanderop.eisen.core.ui.formatDate
 import io.github.alexanderop.eisen.core.ui.formatShortDate
 import java.util.Locale
+import java.time.LocalDate
 
 @Composable
 fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @Composable () -> Unit) {
-    var range by rememberSaveable { mutableStateOf(Range.THREE_MONTHS) }
+    var range by rememberSaveable { mutableStateOf(HistoryRange.THREE_MONTHS) }
     val chart = remember(model.state.weights, model.state.foodLog, model.state.weightGoal, model.state.foodGoal, model.state.settings.unit, range, today(model), model.zone) {
-        weightChart(model, range.days)
+        weightChart(model, range.days(LocalDate.parse(today(model))))
     }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenInset).padding(bottom = ScreenBottom),
@@ -99,7 +100,7 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                 return@Section
             }
             HorizontalDivider(Modifier.padding(vertical = 14.dp), color = EisenColors.Border)
-            ChoiceGroup(Range.entries, range, { it.label }, { range = it }, fontSize = 14.sp)
+            HistoryRangePicker(range, { range = it }, allTime = true)
             var at by rememberSaveable(range) { mutableStateOf<Long?>(null) }
             val primary = EisenColors.Primary
             val series = remember(chart, primary) {
@@ -118,7 +119,8 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                 chart.weights.firstOrNull { it.first == active }?.let { "weight ${formatNumber(it.second)} ${unit.label}" },
                 chart.trend.firstOrNull { it.first == active }?.let { "trend ${String.format(Locale.ROOT, "%.1f", it.second)} ${unit.label}" },
             ).joinToString(" · ")
-            Text(readout ?: "Dots: your weights. Line: the trend.", Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+            val chartCaption = if (chart.weights.isEmpty()) stringResource(R.string.ui_history_no_entries) else "Dots: your weights. Line: the trend."
+            Text(readout ?: chartCaption, Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             TimeChart(
                 series = series,
                 active = at,

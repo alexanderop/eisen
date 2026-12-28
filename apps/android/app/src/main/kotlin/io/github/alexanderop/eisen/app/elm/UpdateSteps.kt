@@ -18,12 +18,13 @@ data class StepSync(
 
 fun Model.stepTotal(day: String): Int? = state.dailySteps[day] ?: health.steps.totals[day]
 
-internal fun stepCard(model: Model): ProgressCard {
+internal fun stepCard(model: Model, historyStart: LocalDate? = null): ProgressCard {
     val end = LocalDate.ofEpochDay(planningToday(model))
-    val points = List(STEP_DAYS) { index ->
-        val date = end.minusDays((STEP_DAYS - 1 - index).toLong())
+    // The chart can show old manual totals, without expanding Health Connect permissions or its read window.
+    val start = historyStart ?: end.minusDays(STEP_DAYS - 1L)
+    val points = generateSequence(start) { it.plusDays(1) }.takeWhile { it <= end }.map { date ->
         CardPoint(date, model.stepTotal(date.toString())?.toDouble())
-    }
+    }.toList()
     return ProgressCard("steps", "Steps", CardGroup.ACTIVITY, "steps", "Daily step count", points, model.state.stepGoal)
 }
 

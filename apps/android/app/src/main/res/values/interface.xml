@@ -908,4 +908,12 @@
     <string name="ui_eisen_food_off_score">Open Food Facts · version 2023</string>
     <string name="ui_eisen_food_estimated_score">Community data: the calculated grade may be estimated. Check the packaging.</string>
     <string name="ui_eisen_food_grade_stable">The letter is stable across the unknown inputs; exact points are unavailable.</string>
+    <string name="ui_history_one_month">1 month</string>
+    <string name="ui_history_three_months">3 months</string>
+    <string name="ui_history_twelve_months">12 months</string>
+    <string name="ui_history_all">All</string>
+    <string name="ui_history_months">Months</string>
+    <string name="ui_history_no_entries">No entries in this time range</string>
+    <string name="ui_history_try_longer">Try a longer range.</string>
+    <string name="ui_history_show_older">Show older results</string>
 </resources>

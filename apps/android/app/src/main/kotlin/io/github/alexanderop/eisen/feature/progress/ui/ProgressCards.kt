@@ -36,9 +36,9 @@ internal val PinFilled = pathIcon("Pinned", "M7 3h10v2l-2 1v5l4 4v1h-6v6l-2-1v-5
 private val Calendar = pathIcon("Calendar", "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 15l3 3 5-5")
 
 @Composable
-internal fun rememberProgressCards(model: Model) =
-    remember(model.state, model.health.steps.totals, today(model), model.zone, localMinute(model), model.musclePeriod) {
-        progressCards(model)
+internal fun rememberProgressCards(model: Model, expandedHistory: Boolean = false) =
+    remember(model.state, model.health.steps.totals, today(model), model.zone, localMinute(model), model.musclePeriod, expandedHistory) {
+        progressCards(model, expandedHistory)
     }
 
 @Composable

@@ -158,6 +158,12 @@ Wednesday of last week. Keep the average of full weeks separate. Label the basel
 and omit the comparison when history is missing. A recorded zero is still a result.
 Use the result rows as an alternative to dragging on the chart. Selecting a result
 changes the breakdown without changing the log. Close returns to the original page.
+History details use rolling 1, 3 and 12 calendar months, anchored to local today, rather than a count
+of readings. Full Body and Strength charts also retain All for older records. Missing days stay gaps,
+the scale's rolling average and smoothed trend stay the same between ranges, and the compact Today
+charts keep their existing quick summaries. Long result lists reveal older rows on demand. A range
+with no readings offers the same choices so the lifter can recover by selecting a longer period.
+The step chart includes older manual totals but Health Connect continues to read only its existing 28 days.
 
 ## Muscle map and strength profile
 

@@ -430,7 +430,7 @@ eisenctl tab Food && eisenctl wait "2,200 kcal left" && eisenctl gone "Weekly ch
 eisenctl tap "Manage"
 eisenctl visible "Weight" "Weight trend 83.3 kg.*" && eisenctl shot 52-weight-card && eisenctl tap "Close"
 eisenctl tab Progress && eisenctl tap "Body" && eisenctl wait "Log weight"
-eisenctl visible "Body" "3 months" "1 year" "All" "Weight over time, 22 weights, trend 83.3 kg, .*" "Trend" "83.3 kg" "Change" "Log weight" && eisenctl small && eisenctl shot 53-progress-weight
+eisenctl visible "Body" "1 month" "3 months" "12 months" "All" "Weight over time, 22 weights, trend 83.3 kg, .*" "Trend" "83.3 kg" "Change" "Log weight" && eisenctl small && eisenctl shot 53-progress-weight
 eisenctl tap "All" && eisenctl has "Weight over time, 22 weights, trend 83.3 kg, .*, from 84.2 kg on .*"
 for i in 1 2 3 4 5; do eisenctl visible "You burn" "kcal a day" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "You burn" "[0-9],[0-9]{3}" "kcal a day" && eisenctl shot 53-burn
