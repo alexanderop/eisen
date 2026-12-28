@@ -26,6 +26,19 @@ class FoodLabelTest {
         assertNull(labelFor(pudding.copy(barcode = "4056489000006"), labels, null))
     }
 
+    @Test fun rawPotatoCatalogueUsesWholePotatoAndCompleteScore() {
+        val foods = parsePlainFoods(File("src/main/assets/foods/plain.json").readText())
+        val potato = foods.single { it.name == "Potatoes, raw" }
+        assertEquals("fdc:170026", potato.id)
+        assertEquals(77.0, potato.kcal, 0.0)
+        assertEquals(17.5, potato.carbs ?: 0.0, 0.0)
+        val label = labelFor(potato, labels, null)
+        assertEquals(0.82, label?.sugars ?: -1.0, 0.0)
+        assertEquals("A", label?.grade)
+        assertEquals(0, label?.points)
+        assertNull(labels["fdc:170032"])
+    }
+
     @Test fun officialFatCategoryMakesOliveAndCanolaBButNotCoconutOil() {
         val olive = labels.getValue("fdc:171413")
         assertEquals(13.808, olive.saturates ?: 0.0, 0.0)

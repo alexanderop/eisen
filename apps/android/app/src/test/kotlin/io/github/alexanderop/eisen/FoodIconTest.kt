@@ -473,7 +473,7 @@ class FoodIconTest {
         assertTrue("on the plate: $plates", plates.size <= 5)
         val names = plain.associate { it.name to it.icon }
         assertEquals(FoodIcon.BANANA, names["Banana"])
-        assertEquals(FoodIcon.RAW_POTATOES, iconOf(plain.single { it.id == "fdc:170032" }))
+        assertEquals(FoodIcon.RAW_POTATOES, iconOf(plain.single { it.id == "fdc:170026" }))
         assertEquals(FoodIcon.RAW_EGG, iconOf(plain.single { it.id == "fdc:748967" }))
         assertEquals(FoodIcon.RICE, names["Rice, white, cooked"])
         assertEquals(FoodIcon.CHICKEN_BREAST, names["Chicken breast, grilled"])

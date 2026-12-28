@@ -324,10 +324,42 @@ fun loadState(json: String): Loaded {
             if (slot.plan?.validPlan() == false) return Loaded.Broken("invalid progression plan")
             if (slot != slotWithin(slot, exercise?.timed == true)) return Loaded.Broken("invalid sets or reps in a routine")
         }
-        Loaded.Ok(inLimits(state))
+        Loaded.Ok(inLimits(correctPlainFoodReferences(state)))
     } catch (error: Exception) {
         Loaded.Broken(error.message.orEmpty().lineSequence().first().take(REASON_LENGTH))
     }
+}
+
+/**
+ * Older catalogues called the USDA skin-only record "Potatoes, raw". Restore those references to
+ * the intended whole-potato record, without rewriting historical diary values or saved meal portions.
+ * Apply on every load (including imported backups); already-corrected states are unchanged.
+ */
+private fun correctPlainFoodReferences(state: AppState): AppState {
+    val old = "fdc:170032"
+    val replacement = "fdc:170026"
+    fun id(value: String) = if (value == old) replacement else value
+    fun ids(values: List<String>) = values.map(::id)
+    // An explicitly chosen setting for the new id wins over the obsolete one.
+    fun <T> keys(values: Map<String, T>): Map<String, T> =
+        when {
+            old !in values -> values
+            replacement in values -> values - old
+            else -> (values - old) + (replacement to values.getValue(old))
+        }
+    return state.copy(
+        foodLog = state.foodLog.map { entry -> if (entry.foodId == old) entry.copy(foodId = replacement) else entry },
+        meals = state.meals.map { meal -> meal.copy(items = meal.items.map { item ->
+            if (item.foodId == old) item.copy(foodId = replacement) else item
+        }) },
+        dailies = state.dailies.map { daily -> daily.copy(items = daily.items.map { item ->
+            if (item.foodId == old) item.copy(foodId = replacement) else item
+        }) },
+        plainIcons = keys(state.plainIcons),
+        dismissedFoodPatterns = state.dismissedFoodPatterns.map(::id).toSet(),
+        mealPreferences = state.mealPreferences.map { it.copy(ids = ids(it.ids), amounts = keys(it.amounts)) },
+        mealOffers = state.mealOffers.map { it.copy(ids = ids(it.ids)) },
+    )
 }
 
 const val MAX_DAILY_STEPS = 999_999

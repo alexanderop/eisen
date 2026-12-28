@@ -54,7 +54,7 @@
 {"id": "170438", "name": "Potatoes, boiled in skin", "kcal": 87.0, "protein": 1.9, "carbs": 20.1, "fat": 0.1, "serving": 150.0, "icon": "potato"},
 {"id": "170440", "name": "Potatoes, boiled, peeled", "kcal": 86.0, "protein": 1.7, "carbs": 20.0, "fat": 0.1, "serving": 150.0, "icon": "potato"},
 {"id": "170093", "name": "Potato, baked", "kcal": 93.0, "protein": 2.5, "carbs": 21.1, "fat": 0.1, "serving": 170.0, "icon": "potato"},
-{"id": "170032", "name": "Potatoes, raw", "kcal": 58.0, "protein": 2.6, "carbs": 12.4, "fat": 0.1, "icon": "raw_potatoes"},
+{"id": "170026", "name": "Potatoes, raw", "kcal": 77.0, "protein": 2.0, "carbs": 17.5, "fat": 0.1, "icon": "raw_potatoes"},
 {"id": "168482", "name": "Sweet potato, raw", "kcal": 86.0, "protein": 1.6, "carbs": 20.1, "fat": 0.1, "icon": "sweet_potato"},
 {"id": "168483", "name": "Sweet potato, baked", "kcal": 90.0, "protein": 2.0, "carbs": 20.7, "fat": 0.1, "serving": 130.0, "icon": "sweet_potato"},
 {"id": "168484", "name": "Sweet potato, boiled", "kcal": 76.0, "protein": 1.4, "carbs": 17.7, "fat": 0.1, "serving": 130.0, "icon": "sweet_potato"},
