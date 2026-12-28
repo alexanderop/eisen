@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,40 +53,6 @@ private val DraftSaver = Saver<Workout?, String>(
     save = { draft -> draft?.let { StateJson.encodeToString(Workout.serializer(), it) } },
     restore = { runCatching { StateJson.decodeFromString(Workout.serializer(), it) }.getOrNull() },
 )
-
-/** A line of the log: a finished workout, timer or manual activity session, ordered by when they started. */
-private sealed interface LogItem {
-    val startedAt: Long
-    val key: String
-    val name: String
-    val seconds: Long
-    val sports: List<String>
-
-    class Manual(val session: ActivitySession) : LogItem {
-        override val startedAt get() = session.loggedAt
-        override val key get() = "a:" + session.id
-        override val name get() = session.routine.name
-        override val seconds get() = session.routine.blocks.sumOf { it.durationSeconds.toLong() }
-        override val sports get() = session.routine.blocks.map { it.sport }
-    }
-
-    class Lift(val workout: Workout, val records: Set<String>) : LogItem {
-        override val startedAt get() = workout.startedAt
-        override val key get() = "w:" + workout.id
-        override val name get() = workout.name
-        override val seconds get() = (durationMinutes(workout) ?: 0) * 60
-        override val sports get() = listOf("Strength")
-    }
-
-    /** [record]: a run of a WOD that beat every earlier run of it. */
-    class Interval(val session: TimerSession, val record: Boolean) : LogItem {
-        override val startedAt get() = session.startedAt
-        override val key get() = "t:" + session.id
-        override val name get() = session.name
-        override val seconds get() = session.seconds.toLong()
-        override val sports get() = listOf(session.activity?.label ?: "Intervals")
-    }
-}
 
 private fun LogItem.icon(): ImageVector = when (this) {
     is LogItem.Interval -> session.activity?.let { sportIcon(it.label) } ?: StopwatchIcon
@@ -125,22 +92,18 @@ private fun weekTitle(first: Long, thisWeek: Long): String {
 /** Whole minutes: "2h 56m". Seconds only when that is all there is. */
 private fun weekTime(seconds: Long): String = recapTime(if (seconds < 60) seconds else seconds - seconds % 60)
 
+/** Finished sessions shared by the log and the active-days calendar. */
+@Composable
+internal fun rememberLogItems(model: Model): List<LogItem> =
+    remember(model.state.history, model.state.timerSessions, model.state.activitySessions) { logItems(model) }
+
 /**
  * The finished sessions by week, newest first. A row says what it was, a tap opens the rest in a sheet. Which sheet is
  * open and the corrections typed before "Save changes" stay here: nothing else depends on them.
  */
 @Composable
 internal fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, calories: @Composable (CalorieSession) -> Unit) {
-    val history = model.state.history
-    val timers = model.state.timerSessions
-    val activities = model.state.activitySessions
-    // Per workout, the exercises that set a record on that day.
-    val records = remember(history) { recordEvents(history).groupBy({ it.workout.id }, { it.log.id }) }
-    val items = remember(history, records, timers, activities) {
-        val lifts = history.map { workout -> LogItem.Lift(workout, records[workout.id].orEmpty().toSet()) }
-        val intervals = timers.map { LogItem.Interval(it, wasWodRecord(timers, it)) }
-        (lifts + intervals + activities.map { LogItem.Manual(it) }).sortedByDescending { it.startedAt }
-    }
+    val items = rememberLogItems(model)
     val sports = remember(items) { items.flatMap { it.sports }.distinctBy { it.lowercase() } }
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     val chosen = filter?.takeIf { it in sports && sports.size > 1 }
@@ -153,19 +116,13 @@ internal fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, 
             .filterKeys { !limitWeek || it == first }
     }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
-    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(null) }
-    var sharing by rememberSaveable { mutableStateOf<String?>(null) }
     val haptics = rememberHaptics()
 
     // Deletes at once and closes the sheet over it. The root's snackbar offers the way back instead of a dialog in the way.
     fun delete(item: LogItem) {
         opened = null
         if (items.none { it.key == item.key }) return
-        dispatch(when (item) {
-            is LogItem.Lift -> Msg.History.Delete(item.workout.id)
-            is LogItem.Interval -> Msg.Timer.DeleteSession(item.session.id)
-            is LogItem.Manual -> Msg.Activities.Delete(item.session.id)
-        })
+        dispatch(item.deleteMessage())
         haptics.perform(Haptic.TAP)
     }
 
@@ -223,31 +180,43 @@ internal fun HistoryLog(model: Model, dispatch: (Msg) -> Unit, weekOffset: Int, 
     }
 
     items.firstOrNull { it.key == opened }?.let { item ->
-        val close = { opened = null }
-        when (item) {
-            is LogItem.Interval -> TimerSheet(item, onDelete = { delete(item) }, onClose = close, onActivity = null)
-            is LogItem.Manual -> ActivityDetail(
-                item, model,
-                calories = { calories(CalorieSession.Activity(item.session.id)) },
-                onRepeat = { close(); dispatch(Msg.Activities.Repeat(item.session.id)) },
-                onDelete = { delete(item) },
-                onClose = close,
-            )
-            is LogItem.Lift -> WorkoutDetail(
-                item,
-                calories = { calories(CalorieSession.Lift(item.workout.id)) },
-                onShare = { sharing = item.workout.id },
-                onSaveRoutine = { close(); dispatch(Msg.Routines.Begin(item.workout.id)) },
-                onEdit = { draft = item.workout },
-                onDelete = { delete(item) },
-                onClose = close,
-            )
-        }
+        HistorySessionDetail(model, item, dispatch, calories, onDelete = { delete(item) }, close = { opened = null })
+    }
+}
+
+/** Reuse the same session sheet from History and a calendar day. [leave] closes its parent when
+ * starting a new routine/activity; Back and Close only dismiss this session. */
+@Composable
+internal fun HistorySessionDetail(
+    model: Model, item: LogItem, dispatch: (Msg) -> Unit, calories: @Composable (CalorieSession) -> Unit,
+    onDelete: () -> Unit, close: () -> Unit, leave: () -> Unit = close,
+) {
+    var draft by rememberSaveable(item.key, stateSaver = DraftSaver) { mutableStateOf(null) }
+    var sharing by rememberSaveable(item.key) { mutableStateOf(false) }
+    when (item) {
+        is LogItem.Interval -> TimerSheet(item, onDelete = onDelete, onClose = close,
+            onActivity = if (item.session.wodId == null) { activity -> dispatch(Msg.Timer.SetActivity(item.session.id, activity)) } else null)
+        is LogItem.Manual -> ActivityDetail(
+            item, model,
+            calories = { calories(CalorieSession.Activity(item.session.id)) },
+            onRepeat = { leave(); dispatch(Msg.Activities.Repeat(item.session.id)) },
+            onDelete = onDelete,
+            onClose = close,
+        )
+        is LogItem.Lift -> WorkoutDetail(
+            item,
+            calories = { calories(CalorieSession.Lift(item.workout.id)) },
+            onShare = { sharing = true },
+            onSaveRoutine = { leave(); dispatch(Msg.Routines.Begin(item.workout.id)) },
+            onEdit = { draft = item.workout },
+            onDelete = onDelete,
+            onClose = close,
+        )
     }
 
     // Both lie over the workout they came from and return to it.
-    history.firstOrNull { it.id == sharing }?.let { workout ->
-        ShareWorkoutSheet(workout, history, onDismiss = { sharing = null })
+    if (sharing && item is LogItem.Lift) {
+        ShareWorkoutSheet(item.workout, model.state.history, onDismiss = { sharing = false })
     }
     draft?.let { current ->
         EditSheet(
@@ -382,7 +351,7 @@ private fun SessionSheet(
         Column(Modifier.padding(start = ScreenInset, end = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = close)
+                ActionIcon(Icons.Close, stringResource(R.string.shared_close), onClick = close, button = Modifier.testTag("session-sheet-close"))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(line, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)

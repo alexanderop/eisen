@@ -167,7 +167,7 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
             when {
                 steps -> StepHistory(model, card, dispatch, log = { entryDay = it }, goal = { editGoal = true })
                 card.mix != null -> MixDetail(card, card.mix)
-                card.insight != null -> InsightDetail(model, card, card.insight, scroll, dispatch) { id ->
+                card.insight != null -> InsightDetail(model, card, card.insight, scroll, dispatch, close) { id ->
                     close()
                     dispatch(Msg.Food.OpenAdd)
                     if (id != null) dispatch(Msg.Food.Pick(id))
