@@ -148,6 +148,7 @@ import io.github.alexanderop.eisen.core.ui.SwipeHaptics
 import io.github.alexanderop.eisen.core.ui.pathIcon
 import io.github.alexanderop.eisen.core.ui.pressShapes
 import io.github.alexanderop.eisen.feature.share.ui.ImageIcon
+import io.github.alexanderop.eisen.feature.food.foodPatternPrompt
 import io.github.alexanderop.eisen.feature.food.AgainItem
 import io.github.alexanderop.eisen.feature.food.Meal
 import io.github.alexanderop.eisen.feature.food.mealTotals
@@ -183,7 +184,6 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
     var sourcesOpen by rememberSaveable(day.day) { mutableStateOf(false) }
     var rotation by rememberSaveable { mutableStateOf(false) }
     var patternsOpen by rememberSaveable { mutableStateOf(false) }
-    var patternsDismissed by rememberSaveable { mutableStateOf(false) }
     val patterns = remember(model.state.foodLog, model.state.foods, model.state.dailies, model.state.plainIcons,
         model.plainFoods, today(model), model.zone) { diaryPatterns(model) }
     val full = model.state.dailies.size >= MAX_DAILIES
@@ -260,10 +260,10 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
                     }
                 }
             }
-            if (onToday && !picking && !patternsDismissed && !full) {
-                patterns.firstOrNull { it.schedule != null }?.let { pattern ->
+            if (onToday && !picking && !full) {
+                foodPatternPrompt(patterns, model.state.dismissedFoodPatterns)?.let { pattern ->
                     item(key = "patterns") {
-                        PatternPrompt(pattern, { patternsOpen = true }, { patternsDismissed = true })
+                        PatternPrompt(pattern, { patternsOpen = true }, { dispatch(Msg.Food.DismissPattern(pattern.food.id)) })
                     }
                 }
             }

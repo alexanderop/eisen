@@ -168,6 +168,9 @@ data class AppState(
      * day or before it, not even after its entry was deleted. Left out of the file while empty.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val dailyDone: Map<String, String> = emptyMap(),
+    /** Food ids whose unsolicited schedule suggestion was dismissed. Manual review and scheduling remain available.
+     * Optional in backups, so older files and builds are unaffected. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val dismissedFoodPatterns: Set<String> = emptySet(),
     /**
      * The lifter's weights in kilograms, one per day, in the order of the days. Older files have no such field and
      * older builds ignore it: no migration.
@@ -381,6 +384,7 @@ private fun inLimits(state: AppState): AppState {
         meals = state.meals.mapNotNull(::mealWithin).distinctBy { it.id }.take(MAX_MEALS),
         dailies = state.dailies.mapNotNull(::dailyWithin).distinctBy { it.id }.take(MAX_DAILIES),
         dailyDone = state.dailyDone.filter { (id, day) -> state.dailies.any { it.id == id } && weekdayOf(day) != null },
+        dismissedFoodPatterns = state.dismissedFoodPatterns.filter { it.isNotBlank() }.toSet(),
         weights = weightsWithin(state.weights),
         weightGoal = weightGoalWithin(state.weightGoal),
         goalMarks = goalMarksWithin(state.goalMarks),

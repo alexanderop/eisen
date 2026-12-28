@@ -94,6 +94,11 @@ internal fun dailyAfter(msg: Msg.Food, model: Model, env: Env): Next {
                 } else mealItemOf(entry)
             })
         }
+        is Msg.Food.DismissPattern -> {
+            if (day != today || model.food.sheet != null || diaryPatterns(model).none { it.food.id == msg.foodId && it.schedule != null }) return model.only()
+            if (msg.foodId in model.state.dismissedFoodPatterns) return model.only()
+            model.withState { it.copy(dismissedFoodPatterns = it.dismissedFoodPatterns + msg.foodId) }.only()
+        }
         is Msg.Food.SchedulePattern -> {
             if (model.food.sheet != null) return model.only()
             val pattern = diaryPatterns(model).firstOrNull { it.food.id == msg.foodId } ?: return model.only()

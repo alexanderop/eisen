@@ -443,7 +443,9 @@ Food → Manage → Food patterns and the dismissible diary suggestion open the 
 Show distinct manual days through yesterday. Only offer a schedule when the time and portion
 recur together. Review opens the existing schedule editor with Ask me selected. Closing
 discards the draft. Only Save schedule can create it. Show paused and active schedules
-instead of offering duplicates. Dismissing the diary prompt leaves Manage available.
+instead of offering duplicates. Dismissing the diary prompt remembers that food id in the
+saved state and never offers it automatically again; other foods can still be suggested.
+Manage stays available for explicitly reviewing or scheduling the dismissed food.
 
 ### Quick actions and drafts
 

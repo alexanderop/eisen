@@ -82,6 +82,15 @@ val STATE_RULES: Map<String, (Step, Msg, Step) -> Unit> = mapOf(
     "only seeing a usual meal notes it" to { before, msg, after ->
         if (msg !is Msg.Food.UsualSeen && msg !is Msg.Data) assertEquals(before.state.mealOffers, after.state.mealOffers)
     },
+    "only dismissing a product remembers the choice" to { before, msg, after ->
+        if (msg !is Msg.Data && msg !is Msg.Food.DismissPattern) assertEquals(before.state.dismissedFoodPatterns, after.state.dismissedFoodPatterns)
+        if (msg is Msg.Food.DismissPattern) {
+            assertTrue(after.state.dismissedFoodPatterns.containsAll(before.state.dismissedFoodPatterns))
+            assertTrue((after.state.dismissedFoodPatterns - before.state.dismissedFoodPatterns).all { it == msg.foodId })
+            assertEquals(before.state.foodLog, after.state.foodLog)
+            assertEquals(before.state.dailies, after.state.dailies)
+        }
+    },
     // Light ones round up to the smallest plate, which is 2.5 in both units, and the heaviest stop at the limit.
     // Read from the JSON, so a new place that keeps a weight is found without being listed here.
     "a unit change reaches every weight to lift" to { before, msg, after ->

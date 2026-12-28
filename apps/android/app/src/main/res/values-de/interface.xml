@@ -172,7 +172,7 @@
     <string name="ui_discard_training">Training verwerfen?</string>
     <string name="ui_discard_your_changes">Änderungen verwerfen?</string>
     <string name="ui_disconnect">Trennen</string>
-    <string name="ui_dismiss_food_patterns">Ernährungsmuster ausblenden</string>
+    <string name="ui_dismiss_food_patterns">Dieses Lebensmittel nicht mehr vorschlagen</string>
     <string name="ui_don_t_count_this_run">Zähle diesen Lauf nicht</string>
     <string name="ui_don_t_suggest_again">Nicht noch einmal vorschlagen</string>
     <string name="ui_done_reordering">Sortieren beenden</string>
