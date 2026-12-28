@@ -961,7 +961,7 @@ class FoodScreenTest {
 
         screen.tab("Progress")
         screen.tap("Body")
-        screen.has("Body", "3 months", "1 year", "All", "Trend", "83.3 kg", "Change", "You burn", "kcal a day", "Log weight")
+        screen.has("Body", "1 month", "3 months", "12 months", "All", "Trend", "83.3 kg", "Change", "You burn", "kcal a day", "Log weight")
         screen.has(Regex("Weight over time, 22 weights, trend 83.3 kg, .*"), Regex("[0-9],[0-9]{3}"))
         screen.tap("All")
         screen.has(Regex("Weight over time, 22 weights, trend 83.3 kg, .*, from 84.2 kg on .*"))

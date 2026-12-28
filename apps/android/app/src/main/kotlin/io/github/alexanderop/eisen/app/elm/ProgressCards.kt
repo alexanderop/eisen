@@ -130,7 +130,7 @@ class ProgressCards(all: List<ProgressCard>, saved: List<String>?, private val l
 private const val CARD_HISTORY = 12
 
 /** Include older lifts even on a rest week. Never mix holding time, added weight and repetitions. */
-private fun liftCards(model: Model): List<ProgressCard> {
+private fun liftCards(model: Model, historyStart: LocalDate? = null): List<ProgressCard> {
     val unit = model.settings.unit
     val catalogue = exercises(model)
     val byName = catalogue.groupBy { it.name.trim().lowercase() }
@@ -168,7 +168,9 @@ private fun liftCards(model: Model): List<ProgressCard> {
         return ProgressCard(key, title, CardGroup.LIFTS, label, description, points)
     }
     val logged = readings.values.map { series ->
-        val recent = series.sortedBy { it.time }.takeLast(CARD_HISTORY)
+        val sorted = series.sortedBy { it.time }
+        val inRange = historyStart?.let { start -> sorted.count { model.epochDay(it.time) >= start.toEpochDay() } } ?: 0
+        val recent = sorted.takeLast(maxOf(CARD_HISTORY, inRange))
         val latest = recent.last().reading
         card(latest.key, latest.name, latest.measure, recent.map { sample ->
             CardPoint(LocalDate.ofEpochDay(model.epochDay(sample.time)), sample.reading.value, sample.details())
@@ -185,16 +187,18 @@ private fun liftCards(model: Model): List<ProgressCard> {
     return logged + unlogged
 }
 
-fun progressCards(model: Model): ProgressCards {
+fun progressCards(model: Model, expandedHistory: Boolean = false): ProgressCards {
     val state = model.state
     val unit = model.settings.unit
     val today = LocalDate.ofEpochDay(planningToday(model))
-    // Read the log once for all twelve weeks. The final bucket ends today, even mid-week.
-    val start = LocalDate.ofEpochDay(firstOfWeek(model)).minusWeeks(CARD_HISTORY - 1L)
+    // The full detail covers a year; the dashboard still prepares only its small recent history.
+    val historyStart = if (expandedHistory) HistoryRange.YEAR.start(today) else null
+    val monday = LocalDate.ofEpochDay(firstOfWeek(model))
+    val start = historyStart?.minusDays(historyStart.dayOfWeek.value - 1L) ?: monday.minusWeeks(CARD_HISTORY - 1L)
     val days = recap(model, RecapRange(RecapPeriod.WEEK, start, today)).days
     val weeks = days.chunked(7)
     fun weekly(value: (List<RecapDay>) -> Double) = weeks.map { CardPoint(it.first().date, value(it)) }
-    val recent = days.takeLast(CARD_HISTORY)
+    val recent = if (historyStart == null) days.takeLast(CARD_HISTORY) else days.filter { it.date >= historyStart }
 
     // Start with the unbroken run immediately before the chart. Only a *finished* empty week breaks it.
     val before = start.atStartOfDay(model.zone).toInstant().toEpochMilli()
@@ -224,18 +228,18 @@ fun progressCards(model: Model): ProgressCards {
             "Logged ${nutrient.label.lowercase()} by food over the last 7 days", emptyList(),
             mix = sources.mix, sources = sources)
     }
-    val weights = weightPoints(model, CARD_HISTORY)
-    val analyses = weekAnalyses(model, CARD_HISTORY)
+    val weights = weightPoints(model, CARD_HISTORY, historyStart)
+    val analyses = weekAnalyses(model, weeks.size)
     fun weekCard(key: String, title: String, group: CardGroup, metric: WeekMetric, label: String, description: String, goal: Int? = null): ProgressCard {
         val week = analyses.getValue(metric)
         return ProgressCard(key, title, group, label, description, week.weeks.map { CardPoint(it.start, it.value) }, goal, week = week)
     }
-    val cards = trainingCards(model, days) + liftCards(model) + listOf(
+    val cards = trainingCards(model, days) + liftCards(model, historyStart) + listOf(
         weekCard("volume", "Volume lifted", CardGroup.VOLUME, WeekMetric.VOLUME, unit.label,
             "Weight × reps each week. Bodyweight sets and holds add no weight."),
         weekCard("weekly-sets", "Weekly sets", CardGroup.VOLUME, WeekMetric.SETS, "sets",
             "Completed strength sets per week, including logged activities. Each set counts once, for its exercise’s main muscle group."),
-        stepCard(model),
+        stepCard(model, historyStart),
         weekCard("sessions", "Weekly goal", CardGroup.ACTIVITY, WeekMetric.SESSIONS, "sessions", "Sessions completed each week",
             state.weeklyGoals.workouts),
         weekCard("time", "Training time", CardGroup.ACTIVITY, WeekMetric.TIME, "min", "Total training time each week"),

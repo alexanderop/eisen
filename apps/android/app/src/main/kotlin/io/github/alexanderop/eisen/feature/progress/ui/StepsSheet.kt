@@ -19,6 +19,7 @@ import io.github.alexanderop.eisen.app.state.MAX_DAILY_STEPS
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.ui.*
 import kotlin.math.roundToInt
+import java.time.LocalDate
 
 @Composable
 internal fun StepsCard(card: ProgressCard) {
@@ -74,11 +75,12 @@ internal fun StepHistory(
     model: Model, card: ProgressCard, dispatch: (Msg) -> Unit,
     log: (String) -> Unit, goal: () -> Unit,
 ) {
-    var count by rememberSaveable { mutableIntStateOf(7) }
+    var range by rememberSaveable { mutableStateOf(HistoryRange.MONTH) }
     val now = today(model)
-    ChoiceGroup(listOf(7, 14, STEP_DAYS), count, { counted(it, "day") }, { count = it })
-    val points = card.points.takeLast(count)
-    var selected by rememberSaveable(count) { mutableIntStateOf(points.lastIndex) }
+    HistoryRangePicker(range, { range = it })
+    val points = card.history(range, LocalDate.parse(now))
+    var cursor by rememberSaveable(range) { mutableIntStateOf(points.lastIndex) }
+    val selected = cursor.coerceIn(points.indices)
     val point = points[selected]
     val total = point.value
     val target = card.goal
@@ -96,7 +98,7 @@ internal fun StepHistory(
     }
     val values = points.mapNotNull { it.value }
     if (values.isNotEmpty()) {
-        ReadingBars(card, points, selected) { selected = it }
+        ReadingBars(card, points, selected) { cursor = it }
         val average = card.number(values.average().roundToInt().toDouble())
         Text("$average avg · ${counted(values.size, "day")} logged", color = EisenColors.MutedForeground)
     }
@@ -110,8 +112,9 @@ internal fun StepHistory(
     }
     StepConnection(model, dispatch)
     Text(stringResource(R.string.ui_daily_totals), style = MaterialTheme.typography.titleMedium)
+    var displayed by rememberSaveable(range) { mutableIntStateOf(30) }
     Column {
-        for (point in card.points.takeLast(count).asReversed()) {
+        for (point in points.asReversed().take(displayed)) {
             val day = point.date.toString()
             HorizontalDivider(color = EisenColors.Border)
             Row(Modifier.fillMaxWidth().clickable { log(day) }.heightIn(min = 56.dp).padding(vertical = 6.dp),
@@ -124,6 +127,9 @@ internal fun StepHistory(
                 Text(card.reading(point.value), fontWeight = FontWeight.SemiBold)
                 Icon(Icons.ChevronRight, null, tint = EisenColors.MutedForeground)
             }
+        }
+        if (displayed < points.size) TextButton(onClick = { displayed += 30 }) {
+            Text(stringResource(R.string.shared_history_show_older))
         }
     }
 }

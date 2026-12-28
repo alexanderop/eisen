@@ -908,4 +908,9 @@
     <string name="ui_eisen_food_off_score">Open Food Facts · Version 2023</string>
     <string name="ui_eisen_food_estimated_score">Community-Daten: Die berechnete Note kann geschätzt sein. Prüfe die Verpackung.</string>
     <string name="ui_eisen_food_grade_stable">Trotz unbekannter Werte bleibt die Note gleich. Die genaue Punktzahl ist nicht verfügbar.</string>
+    <string name="ui_history_one_month">1 Monat</string>
+    <string name="ui_history_three_months">3 Monate</string>
+    <string name="ui_history_twelve_months">12 Monate</string>
+    <string name="ui_history_months">Monate</string>
+    <string name="ui_history_try_longer">Wähle einen längeren Zeitraum.</string>
 </resources>

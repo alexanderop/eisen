@@ -78,8 +78,12 @@ internal fun CardSheet(
 internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCards, dispatch: (Msg) -> Unit,
                         index: Int? = null, origin: CardOrigin? = null, close: () -> Unit) {
     var choice by rememberSaveable(initial.family) { mutableStateOf(initial.key) }
-    val card = cards.byKey[choice] ?: initial
-    val variants = cards.variants(card)
+    val summary = cards.byKey[choice] ?: initial
+    // Only the history sheet needs a full calendar year; do not make every Today card do that work.
+    val card = if (summary.mix == null && summary.insight == null) {
+        rememberProgressCards(model, expandedHistory = true).byKey[summary.key] ?: summary
+    } else summary
+    val variants = cards.variants(summary)
     var editGoal by rememberSaveable { mutableStateOf(false) }
     var entryDay by rememberSaveable { mutableStateOf<String?>(null) }
     if (card.key == "steps") {
@@ -148,7 +152,7 @@ internal fun CardDetail(model: Model, initial: ProgressCard, cards: ProgressCard
         }
     }, close, card = card, origin = origin, scroll = scroll, headerAction = pinAction) {
         if (variants.size > 1) {
-            ChipRow(selected = variants.indexOf(card), contentPadding = PaddingValues(0.dp)) {
+            ChipRow(selected = variants.indexOf(summary), contentPadding = PaddingValues(0.dp)) {
                 items(variants) { option ->
                     FilterChip(selected = card.key == option.key, onClick = { choice = option.key },
                         label = { Text(option.insight?.subject.orEmpty(), Modifier.widthIn(max = ChipLabelMax)) })

@@ -138,7 +138,7 @@ class HistoryScreenTest {
         tap("Bench Press")
         has("Bench Press over time", "Best ever", "5 5 5 5 5", "Workouts", "6", "Working weight")
         tap("Close")
-        tap("1 year")
+        tap("12 months")
         has("80 kg → 90 kg")
         tap("History")
         has("Training log", "Summary", "Cindy")

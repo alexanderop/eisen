@@ -20,16 +20,12 @@ import io.github.alexanderop.eisen.feature.workout.recordEvents
 import io.github.alexanderop.eisen.feature.workout.recordOf
 import io.github.alexanderop.eisen.feature.workout.totalReps
 import kotlin.math.abs
+import java.time.Instant
+import java.time.ZoneId
+import io.github.alexanderop.eisen.app.elm.HistoryRange
 
 /** [timed]: held for time. A timed bodyweight exercise charts its longest hold. */
 class Option(val id: String, val name: String, val equipment: Equipment, val timed: Boolean = false)
-
-/** How far back both charts look. */
-enum class Range(val label: String, val days: Long?) {
-    THREE_MONTHS("3 months", 91),
-    YEAR("1 year", 365),
-    ALL("All", null),
-}
 
 /** One logged exercise in the range. `record` says it beat everything before it. */
 class Entry(val time: Long, val unit: WeightUnit, val log: ExerciseLog, val record: Boolean)
@@ -80,11 +76,12 @@ fun inCurrentUnit(weight: Double, unit: WeightUnit, equipment: Equipment, curren
     if (unit == current) weight else roundTo(convert(weight, unit, current), stepFor(equipment, current))
 
 /** Every logged exercise in the range, oldest first. Records count against the whole history. */
-fun entriesOf(history: List<Workout>, range: Range, now: Long): List<Entry> {
-    val cutoff = range.days?.let { now - it * 24 * 60 * 60 * 1000 } ?: Long.MIN_VALUE
+fun entriesOf(history: List<Workout>, range: HistoryRange, now: Long, zone: ZoneId): List<Entry> {
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val cutoff = range.start(today)?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: Long.MIN_VALUE
     val records = recordEvents(history).groupBy({ it.workout.id }, { it.log.id })
     return history.flatMap { workout ->
-        if (workout.startedAt < cutoff) return@flatMap emptyList()
+        if (workout.startedAt !in cutoff..now) return@flatMap emptyList()
         val bests = records[workout.id].orEmpty()
         workout.exercises
             .filter { log -> log.sets.any { it != null } }

@@ -182,4 +182,6 @@
     <string name="shared_strength">Kraft</string>
     <string name="shared_eisen_food_polyols">Zuckeralkohole (Polyole) · %1$s</string>
     <string name="shared_eisen_food_unknown">unbekannt</string>
+    <string name="shared_history_no_entries">Keine Einträge in diesem Zeitraum</string>
+    <string name="shared_history_show_older">Ältere Ergebnisse anzeigen</string>
 </resources>

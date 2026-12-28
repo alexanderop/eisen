@@ -117,7 +117,7 @@ class ProgressCardsScreenTest {
         app.restart()
         tap("Hack Squat")
         has("Recent results", "140 kg", "Remove from Today")
-        tap("4 sessions")
+        tap("3 months")
         tap("Remove from Today")
         gone("Hack Squat")
         tab("Progress")
