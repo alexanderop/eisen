@@ -408,6 +408,32 @@ class FoodScreenTest {
         assertEquals(json("[]"), saved("foodLog"))
     }
 
+    @Test fun `alcohol-free beer shows reviewed grade C even when OFF marks it not applicable`() {
+        File(app.files, "off/product/4105250029002.json").writeText("""
+            {"status":1,"product":{"code":"4105250029002","product_name":"Augustiner Alkoholfrei Hell",
+            "brands":"Augustiner-Bräu","quantity":"500 ml","product_quantity":500,"product_quantity_unit":"ml",
+            "nutrition_data_per":"100ml","categories_tags":["en:beverages","en:alcoholic-beverages","en:beers","en:non-alcoholic-beers"],
+            "nutriments":{"energy-kcal_100g":23,"energy-kj_100g":96,"proteins_100g":0.5,"carbohydrates_100g":4.5,"fat_100g":0.4,
+            "sugars_100g":1.7,"saturated-fat_100g":0.09,"salt_100g":0.009,"alcohol_100g":0.4},
+            "ingredients_text":"Wasser, Gerstenmalz, Hopfen.",
+            "nutriscore":{"2023":{"nutriscore_computed":0,"nutriscore_applicable":0,"data":{"is_beverage":1}}}}}
+        """.trimIndent())
+        screen.tab("Food")
+        screen.tap("Add food")
+        screen.tap("Type a barcode")
+        barcode("4105250029002")
+        screen.await(Regex("Augustiner Alkoholfrei Hell is on the plate, 1 food now.*"))
+        screen.tap("Close")
+        screen.tap("Plate, 1 food · 115 kcal")
+        screen.tap("Augustiner Alkoholfrei Hell, 500 ml, 115 kcal")
+        screen.has("Eisen grade · C")
+        screen.tap("How we got this grade")
+        screen.has("Eisen grade C · Points: 3", "Fibre · ≤3 g (reviewed upper bound)")
+        screen.back()
+        screen.tap("Close")
+        assertEquals(json("[]"), saved("foodLog"))
+    }
+
     @Test fun `older products identify the saved values as Eisen data`() {
         openSavedSkyr()
         screen.has("Barcode 4056489000006", "The original response wasn’t saved. This JSON shows only the values stored by Eisen.")
