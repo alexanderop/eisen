@@ -129,7 +129,7 @@ internal fun StepHistory(
             }
         }
         if (displayed < points.size) TextButton(onClick = { displayed += 30 }) {
-            Text(stringResource(R.string.ui_history_show_older))
+            Text(stringResource(R.string.shared_history_show_older))
         }
     }
 }

@@ -119,7 +119,7 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                 chart.weights.firstOrNull { it.first == active }?.let { "weight ${formatNumber(it.second)} ${unit.label}" },
                 chart.trend.firstOrNull { it.first == active }?.let { "trend ${String.format(Locale.ROOT, "%.1f", it.second)} ${unit.label}" },
             ).joinToString(" · ")
-            val chartCaption = if (chart.weights.isEmpty()) stringResource(R.string.ui_history_no_entries) else "Dots: your weights. Line: the trend."
+            val chartCaption = if (chart.weights.isEmpty()) stringResource(R.string.shared_history_no_entries) else "Dots: your weights. Line: the trend."
             Text(readout ?: chartCaption, Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
             TimeChart(
                 series = series,

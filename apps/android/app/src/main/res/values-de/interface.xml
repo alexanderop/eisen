@@ -911,9 +911,6 @@
     <string name="ui_history_one_month">1 Monat</string>
     <string name="ui_history_three_months">3 Monate</string>
     <string name="ui_history_twelve_months">12 Monate</string>
-    <string name="ui_history_all">Alle</string>
     <string name="ui_history_months">Monate</string>
-    <string name="ui_history_no_entries">Keine Einträge in diesem Zeitraum</string>
     <string name="ui_history_try_longer">Wähle einen längeren Zeitraum.</string>
-    <string name="ui_history_show_older">Ältere Ergebnisse anzeigen</string>
 </resources>

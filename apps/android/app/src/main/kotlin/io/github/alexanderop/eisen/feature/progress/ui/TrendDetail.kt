@@ -49,7 +49,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
     val points = if (duration != null) card.points else card.history(range, end)
     if (points.isEmpty()) {
         HistoryRangePicker(range, { range = it })
-        EmptyPanel(stringResource(R.string.ui_history_no_entries), stringResource(R.string.ui_history_try_longer))
+        EmptyPanel(stringResource(R.string.shared_history_no_entries), stringResource(R.string.ui_history_try_longer))
         return
     }
     var cursor by rememberSaveable(range) { mutableIntStateOf(points.lastIndex) }
@@ -145,7 +145,7 @@ internal fun TrendDetail(model: Model, card: ProgressCard, scroll: ScrollState, 
             }
         }
         if (displayed < points.size) TextButton(onClick = { displayed += 30 }) {
-            Text(stringResource(R.string.ui_history_show_older))
+            Text(stringResource(R.string.shared_history_show_older))
         }
     }
 }

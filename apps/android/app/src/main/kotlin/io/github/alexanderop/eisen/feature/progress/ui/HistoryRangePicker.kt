@@ -15,7 +15,7 @@ internal fun HistoryRange.label(): String = stringResource(when (this) {
     HistoryRange.MONTH -> R.string.ui_history_one_month
     HistoryRange.THREE_MONTHS -> R.string.ui_history_three_months
     HistoryRange.YEAR -> R.string.ui_history_twelve_months
-    HistoryRange.ALL -> R.string.ui_history_all
+    HistoryRange.ALL -> R.string.shared_all
 })
 
 @Composable
