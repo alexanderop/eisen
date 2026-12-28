@@ -13,6 +13,10 @@ data class FoodPattern(
 
 data class PatternSchedule(val weekdays: List<Int>, val minute: Int, val amount: Double, val matches: Int)
 
+/** The diary's unsolicited prompt; the on-demand overview still shows all the patterns. */
+fun foodPatternPrompt(patterns: List<FoodPattern>, dismissed: Set<String>): FoodPattern? =
+    patterns.firstOrNull { it.schedule != null && it.food.id !in dismissed }
+
 fun foodPatterns(
     log: List<FoodEntry>,
     today: String,

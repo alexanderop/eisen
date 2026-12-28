@@ -172,7 +172,7 @@
     <string name="ui_discard_training">Discard training?</string>
     <string name="ui_discard_your_changes">Discard your changes?</string>
     <string name="ui_disconnect">Disconnect</string>
-    <string name="ui_dismiss_food_patterns">Dismiss food patterns</string>
+    <string name="ui_dismiss_food_patterns">Stop suggesting this food</string>
     <string name="ui_don_t_count_this_run">Don\'t count this run</string>
     <string name="ui_don_t_suggest_again">Don\'t suggest again</string>
     <string name="ui_done_reordering">Done reordering</string>

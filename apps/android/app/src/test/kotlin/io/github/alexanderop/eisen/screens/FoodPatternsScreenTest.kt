@@ -44,7 +44,13 @@ class FoodPatternsScreenTest {
 
     @Test fun dismissKeepsManageAndClosingADraftDoesNotCreateASchedule() = with(app.screen) {
         tab("Food")
-        tap("Dismiss food patterns")
+        tap("Stop suggesting this food")
+        gone("Review food patterns")
+        tab("Today")
+        tab("Food")
+        gone("Review food patterns")
+        app.restart()
+        tab("Food")
         gone("Review food patterns")
         tap("Manage")
         tap("Food patterns")
@@ -52,6 +58,7 @@ class FoodPatternsScreenTest {
         tap("Automatically")
         tap("Close")
         assertTrue(persistedState().dailies.isEmpty())
+        assertEquals(setOf("off:4056489000006"), persistedState().dismissedFoodPatterns)
     }
 
     @Test @Fixture("food")
