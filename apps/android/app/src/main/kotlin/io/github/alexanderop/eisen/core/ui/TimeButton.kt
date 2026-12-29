@@ -36,20 +36,19 @@ internal fun rememberClockFormat(): (Int) -> String {
 @Composable
 internal fun clockLabel(minute: Int) = rememberClockFormat()(minute)
 
-/** The suggested time is only a starting point. Dismissing an unset time leaves it unset. */
+/** Shared time button face, also usable when the parent must cover a whole screen while its dialog is open. */
 @Composable
-internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, compact: Boolean = false, onChange: (Int) -> Unit) {
-    var picking by rememberSaveable { mutableStateOf(false) }
+internal fun TimeTrigger(minute: Int?, compact: Boolean = false, onClick: () -> Unit) {
     if (minute == null) {
-        TextButton(onClick = { picking = true }) { Text(stringResource(R.string.shared_set_a_time)) }
+        TextButton(onClick = onClick) { Text(stringResource(R.string.shared_set_a_time)) }
     } else if (compact) {
         val shown = clockLabel(minute)
-        TextButton(onClick = { picking = true }, modifier = Modifier.heightIn(min = 48.dp)
+        TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)
             .semantics { contentDescription = "Time $shown" }) { Text("Time · $shown") }
     } else {
         val shown = clockLabel(minute)
         Surface(
-            onClick = { picking = true },
+            onClick = onClick,
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -60,6 +59,13 @@ internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, compact: Boolea
             }
         }
     }
+}
+
+/** The suggested time is only a starting point. Dismissing an unset time leaves it unset. */
+@Composable
+internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, onChange: (Int) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    TimeTrigger(minute) { picking = true }
     if (picking) {
         TimeDialog(minute ?: suggestion, dismiss = { picking = false }) {
             picking = false
