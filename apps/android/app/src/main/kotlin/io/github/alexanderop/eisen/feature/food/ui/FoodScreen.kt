@@ -47,6 +47,7 @@ import io.github.alexanderop.eisen.feature.food.MAX_MEALS
 import io.github.alexanderop.eisen.feature.food.TimeGroup
 import io.github.alexanderop.eisen.feature.food.minuteOfDay
 import io.github.alexanderop.eisen.core.ui.clockLabel
+import io.github.alexanderop.eisen.core.ui.TimeDialog
 import io.github.alexanderop.eisen.feature.food.macroText
 import io.github.alexanderop.eisen.app.elm.kcalLine
 import io.github.alexanderop.eisen.app.elm.CheckIn
@@ -390,18 +391,15 @@ fun FoodScreen(model: Model, dispatch: (Msg) -> Unit) {
         SecondaryButton(stringResource(R.string.ui_review_targets)) { weekly = false; dispatch(Msg.Food.OpenGoal) }
     }
     if (editingTime != null) {
-        val now = minuteOfDay(model.now, model.zone)
-        var minute by rememberSaveable(editingIds) { mutableStateOf(editingTime.minute) }
         val entries = editingTime.entries
         val label = entries.singleOrNull()?.name ?: counted(entries.size, "food")
-        FoodSheet(stringResource(R.string.shared_change_time), { editingIds = null }) {
-            Text("$label · ${day.title}", fontWeight = FontWeight.SemiBold)
-            TimeField(minute, now) { minute = it }
-            PrimaryButton(if (entries.size == 1) stringResource(R.string.ui_save_time) else "Set time for all $label", enabled = minute != null) {
-                val selected = minute ?: return@PrimaryButton
-                editingIds = null
-                dispatch(Msg.Food.ChangeGroupTime(entries.map(FoodEntry::id), selected))
-            }
+        TimeDialog(
+            initial = editingTime.minute ?: minuteOfDay(model.now, model.zone),
+            dismiss = { editingIds = null },
+            title = "${stringResource(R.string.shared_change_time)} · $label · ${day.title}",
+        ) { selected ->
+            editingIds = null
+            dispatch(Msg.Food.ChangeGroupTime(entries.map(FoodEntry::id), selected))
         }
     }
     if (selectedGroup != null) GroupSheet(model, selectedGroup, close = { groupId = null }) {

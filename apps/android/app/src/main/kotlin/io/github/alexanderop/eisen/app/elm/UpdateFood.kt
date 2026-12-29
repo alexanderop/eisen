@@ -70,7 +70,7 @@ internal fun food(msg: Msg.Food, model: Model, env: Env): Next {
         if (event != null && food.day != null) {
             val form = (food.sheet as? FoodSheet.Photo)?.form
             val request = PendingPhoto(env.newId(), event.purpose, event.source, food.day, food.followToday,
-                food.add?.query, form?.name, form?.barcode, form?.direct == true, form?.icon, form?.note, form?.draft)
+                food.add?.query, form?.name, form?.barcode, form?.direct == true, form?.icon, form?.note, form?.draft, food.add?.minute)
             return next.food { it.copy(photo = request) } and cmds
         }
     }
@@ -173,9 +173,15 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             if (amount == sheet.amount) model.only() else model.food { it.copy(sheet = sheet.copy(amount = amount)) }.only()
         }
         is Msg.Food.SetTime -> {
-            val sheet = model.food.sheet as? FoodSheet.Amount ?: return model.only()
             val minute = msg.minute.coerceIn(0, 24 * 60 - 1)
-            if (sheet.target !is AmountFor.Entry || minute == sheet.minute) model.only() else model.food { it.copy(sheet = sheet.copy(minute = minute)) }.only()
+            val sheet = model.food.sheet
+            when {
+                sheet is FoodSheet.Amount && (sheet.target is AmountFor.Entry || sheet.target == AmountFor.Log) ->
+                    if (minute == sheet.minute) model.only() else model.food { it.copy(sheet = sheet.copy(minute = minute)) }.only()
+                sheet == null && add != null && model.food.plate.isNotEmpty() ->
+                    if (minute == add.minute) model.only() else model.food { it.copy(add = add.copy(minute = minute)) }.only()
+                else -> model.only()
+            }
         }
         Msg.Food.ConfirmAmount -> confirmAmount(timed, env, today)
         is Msg.Food.OpenEntry -> {
@@ -430,7 +436,9 @@ private fun confirmAmount(model: Model, env: Env, today: String): Next {
     val closed = model.food { it.copy(sheet = null) }
     return when (val target = sheet.target) {
         AmountFor.Log -> {
-            val entry = entryOf(sheet.food, sheet.amount, env.newId(), env.now, logDay(model, today))
+            val day = logDay(model, today)
+            val at = sheet.minute?.let { atOfDay(day, it, env.zone) } ?: env.now
+            val entry = entryOf(sheet.food, sheet.amount, env.newId(), at, day)
             added(closed.keeping(sheet.food), listOf(entry), "Logged 1 food")
         }
         AmountFor.Plate -> plateAfter(PlateEvent.Put(listOf(plateItemOf(sheet.food, sheet.amount, env.newId()))), closed, env)
@@ -506,7 +514,9 @@ private fun saveQuick(model: Model, msg: Msg.Food.SaveQuick, env: Env, today: St
     val closed = model.food { it.copy(sheet = null) }
     return when (val target = sheet.target) {
         AmountFor.Log -> {
-            val entry = quickEntry(msg.kcal, msg.protein, msg.name, env.newId(), env.now, logDay(model, today))
+            val day = logDay(model, today)
+            val at = msg.minute?.let { atOfDay(day, it, env.zone) } ?: env.now
+            val entry = quickEntry(msg.kcal, msg.protein, msg.name, env.newId(), at, day)
             closed.withState { it.copy(foodLog = it.foodLog + entry) }.only()
         }
         AmountFor.Plate -> plateAfter(PlateEvent.Put(listOf(quickPlateItem(msg.kcal, msg.protein, msg.name, env.newId()))), closed, env)

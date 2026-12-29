@@ -578,13 +578,31 @@ class FoodScreenTest {
         tap("Put Banana on the plate")
         tap("Log 1 food · 105 kcal")
         tap(Regex("Change time for Banana, 10:00.*AM"))
-        tap(Regex("Time 10:00.*AM"))
         tap("PM")
         tap("Set time")
-        has(Regex("Time 10:00.*PM"))
-        tap("Save time")
         has(Regex("Change time for Banana, 10:00.*PM"))
         assertEquals(json("[[${NOW + 12 * 3_600_000L}]]"), savedRows("foodLog", "at"))
+    }
+
+    @Test fun `choose when a new meal was eaten before logging and cancel without changing the draft`() = with(screen) {
+        tab("Food")
+        tap("Add food")
+        tap("Put Banana on the plate")
+        tap("Time 10:00")
+        gone("Search foods")
+        enterTime("8", "15")
+        tap("Cancel")
+        has("Time 10:00")
+        assertEquals(json("[]"), saved("foodLog"))
+        pickTime("10:00", "8", "15")
+        has("Time 08:15", "Search foods")
+        assertEquals(json("[]"), saved("foodLog"))
+        tap("Log 1 food · 105 kcal")
+        has("Change time for Banana, 08:15")
+        assertEquals(json("[[${NOW - 105 * 60_000L}]]"), savedRows("foodLog", "at"))
+        tap("Add food")
+        tap("Put Banana on the plate")
+        has("Time 10:00")
     }
 
     @Test fun `diary clock changes only the time and can move a whole group`() = with(screen) {
@@ -594,27 +612,27 @@ class FoodScreenTest {
         tap("Log 1 food · 105 kcal")
         val before = saved("foodLog")
         tap("Change time for Banana, 10:00")
-        pickTime("10:00", "7", "00")
-        tap("Close")
+        enterTime("7", "00")
+        tap("Cancel")
         assertEquals(before, saved("foodLog"))
         tap("Change time for Banana, 10:00")
-        pickTime("10:00", "7", "00")
-        tap("Save time")
+        enterTime("7", "00")
+        tap("Set time")
         has("Change time for Banana, 07:00")
         tap("Add food")
         tap("Put Banana on the plate")
         tap("Log 1 food · 105 kcal")
         tap("Change time for Banana, 10:00")
-        pickTime("10:00", "7", "00")
-        tap("Save time")
+        enterTime("7", "00")
+        tap("Set time")
         gone("Change time for 2 foods, 07:00")
         tap("Combine")
         tap("Banana, 118 g, 105 kcal", 0)
         tap("Banana, 118 g, 105 kcal", 1)
         tap("Combine into one meal")
         tap("Change time for 2 foods, 07:00")
-        pickTime("07:00", "07", "23")
-        tap("Set time for all 2 foods")
+        enterTime("07", "23")
+        tap("Set time")
         has("07:23, 2 foods, 210 kcal")
         val at = NOW - (3 * 60 - 23) * 60_000L
         assertEquals(
@@ -1147,10 +1165,14 @@ class FoodScreenTest {
 
 private fun Screen.pickTime(current: String, hour: String, minute: String) {
     tap("Time $current")
+    enterTime(hour, minute)
+    tap("Set time")
+}
+
+private fun Screen.enterTime(hour: String, minute: String) {
     if ("Keyboard" in texts()) tap("Keyboard")
     has("Clock")
     val fields = onAllNodes(hasSetTextAction())
     fields[0].performTextReplacement(hour)
     fields[1].performTextReplacement(minute)
-    tap("Set time")
 }

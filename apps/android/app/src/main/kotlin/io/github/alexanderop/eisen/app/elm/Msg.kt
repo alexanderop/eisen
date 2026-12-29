@@ -675,7 +675,7 @@ sealed interface Msg {
         /** The chips and the grams of the add sheet. Brought into the limits. */
         data class SetAmount(val amount: Double) : Food
 
-        /** The time of day of the entry whose add sheet is open, as minutes from midnight (450 is 07:30). Saved with its amount. */
+        /** The wall time in the open log form or on the plate, in minutes from midnight (450 is 07:30). Saved only when logged. */
         data class SetTime(val minute: Int) : Food
         data class ChangeGroupTime(val ids: List<String>, val minute: Int) : Food
 

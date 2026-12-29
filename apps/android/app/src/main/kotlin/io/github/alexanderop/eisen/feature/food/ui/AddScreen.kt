@@ -86,6 +86,11 @@ import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.pathIcon
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.largeText
+import io.github.alexanderop.eisen.core.ui.TimeTrigger
+import io.github.alexanderop.eisen.core.ui.TimeDialog
+import androidx.compose.ui.platform.LocalFocusManager
+import io.github.alexanderop.eisen.feature.food.localDay
+import io.github.alexanderop.eisen.feature.food.minuteOfDay
 import io.github.alexanderop.eisen.feature.food.AgainItem
 import io.github.alexanderop.eisen.feature.food.DishAi
 import io.github.alexanderop.eisen.feature.food.MAX_FOOD_QUERY
@@ -108,8 +113,12 @@ import io.github.alexanderop.eisen.app.elm.suggestedMeals
 @Composable
 fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable () -> Unit) {
     val add = model.food.add ?: return
-    // Under an open sheet the screen is out of reach, for TalkBack too.
-    val covered = model.food.sheet != null
+    var pickingTime by rememberSaveable(model.food.day) { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val now = minuteOfDay(model.now, model.zone)
+    val minute = add.minute ?: now.takeIf { model.food.day == localDay(model.now, model.zone) }
+    // A modal time picker must cover the search as well as the plate, including for TalkBack.
+    val covered = model.food.sheet != null || pickingTime
     // Not under the Scaffold of the tabs: the surface gives the texts their colour.
     Surface(color = EisenColors.Background, contentColor = EisenColors.Foreground) {
     BoxWithConstraints {
@@ -141,13 +150,20 @@ fun AddFoodScreen(model: Model, dispatch: (Msg) -> Unit, snackbars: @Composable 
             }
             Box(Modifier.align(Alignment.BottomCenter)) { snackbars() }
         }
-        if (model.food.plate.isNotEmpty()) PlateBar(model, model.food.plate, compact, dispatch)
+        if (model.food.plate.isNotEmpty()) PlateBar(model, model.food.plate, compact, minute, {
+            focus.clearFocus()
+            pickingTime = true
+        }, dispatch)
         else if (!compact) Text(stringResource(R.string.ui_no_foods_selected), Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp),
             color = EisenColors.MutedForeground, fontSize = 14.sp)
     }
     }
     }
     FoodSheets(model, dispatch)
+    if (pickingTime) TimeDialog(minute ?: now, dismiss = { pickingTime = false }) {
+        pickingTime = false
+        dispatch(Msg.Food.SetTime(it))
+    }
 }
 
 @Composable
@@ -370,7 +386,7 @@ private fun FoodRow(name: String, icon: FoodIcon, meal: MealLook? = null, detail
 
 /** Selection stays pending until the single Log action. The editor never adds a second portion. */
 @Composable
-private fun PlateBar(model: Model, plate: List<PlateItem>, compact: Boolean, dispatch: (Msg) -> Unit) {
+private fun PlateBar(model: Model, plate: List<PlateItem>, compact: Boolean, minute: Int?, onTime: () -> Unit, dispatch: (Msg) -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     val totals = plateTotals(plate)
     val summary = "${counted(plate.size, "food")} · ${kcalText(totals.kcal)} kcal"
@@ -386,6 +402,7 @@ private fun PlateBar(model: Model, plate: List<PlateItem>, compact: Boolean, dis
             Text(stringResource(R.string.ui_after_logging), color = EisenColors.MutedForeground, fontSize = 13.sp, lineHeight = 16.sp)
             Text(afterMeal(day, totals), fontSize = 14.sp, lineHeight = 17.sp)
         }
+        TimeTrigger(minute, compact = true, onClick = onTime)
         PrimaryButton("Log $summary") { dispatch(Msg.Food.LogPlate) }
     }
     if (editing && model.food.sheet == null) FoodSheet("Edit portions", { editing = false }) {
