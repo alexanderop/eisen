@@ -43,7 +43,13 @@ data class FoodModel(
  * Scan waits for one result, then clears the mode before lookup. The product opens in the amount sheet.
  * Only "Type a barcode" starts a run that puts each product on the plate and asks for the next barcode.
  */
-data class AddScreen(val query: String = "", val online: Online = Online.Idle, val barcodeMode: BarcodeMode? = null)
+data class AddScreen(
+    val query: String = "",
+    val online: Online = Online.Idle,
+    val barcodeMode: BarcodeMode? = null,
+    /** Explicit wall time for the whole plate; null keeps the ordinary log-at-now behavior. */
+    val minute: Int? = null,
+)
 
 enum class BarcodeMode { SCANNING, TYPING }
 
@@ -80,7 +86,7 @@ sealed interface AmountFor {
 sealed interface FoodSheet {
     /**
      * The add sheet of [food] with [amount] chosen, in its unit, and [target], where that amount goes. [minute]: the time
-     * of day an entry of the log is set to (null: it keeps the one it has, or has none).
+     * of day for a direct log or an edited entry (null: log now, or keep the existing time).
      */
     data class Amount(
         val food: Food,
@@ -368,6 +374,7 @@ data class PendingPhoto(
     val icon: FoodIcon?,
     val note: String?,
     val draft: NutritionDraft? = null,
+    val plateMinute: Int? = null,
 ) {
     fun resume(food: FoodModel): FoodModel {
         val form = name?.let { FoodSheet.Own(name = it, barcode = barcode, direct = direct, icon = icon, note = note, draft = draft, read = draft?.previous) }
@@ -375,7 +382,7 @@ data class PendingPhoto(
             PhotoFor.LABEL -> FoodSheet.Photo(LabelStep.Waiting(source), form)
             PhotoFor.DISH -> FoodSheet.Dish(DishStep.Waiting(source))
         }
-        return food.copy(day = day, followToday = followToday, add = query?.let { AddScreen(it) }, sheet = sheet, photo = this)
+        return food.copy(day = day, followToday = followToday, add = query?.let { AddScreen(it, minute = plateMinute?.coerceIn(0, 1439)) }, sheet = sheet, photo = this)
     }
 }
 

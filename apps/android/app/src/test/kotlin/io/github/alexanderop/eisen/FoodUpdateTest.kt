@@ -283,6 +283,20 @@ class FoodUpdateTest {
         assertEquals(listOf(270), logged.state.foodLog.map { it.kcal })
     }
 
+    @Test fun `direct food and quick calories can be backdated before saving`() {
+        val yesterday = "2026-11-24"
+        val back = opened().food(Msg.Food.OpenDay(yesterday))
+        val amount = back.food(Msg.Food.Scanned("4056489000006")).food(Msg.Food.SetTime(495))
+        assertTrue(amount.state.foodLog.isEmpty())
+        val direct = amount.food(Msg.Food.ConfirmAmount, id = "timed").state.foodLog.single()
+        assertTrue(direct.day == yesterday)
+        assertEquals(io.github.alexanderop.eisen.feature.food.atOfDay(yesterday, 495, ZoneOffset.UTC), direct.at)
+        val quick = back.food(Msg.Food.OpenQuick).food(Msg.Food.SaveQuick(500, null, "", 750), id = "quick").state.foodLog.single()
+        assertEquals(io.github.alexanderop.eisen.feature.food.atOfDay(yesterday, 750, ZoneOffset.UTC), quick.at)
+        assertEquals(yesterday, quick.day)
+        assertTrue(amount.food(Msg.Food.CloseSheet).state.foodLog.isEmpty())
+    }
+
     @Test fun `a tap on an entry changes its amount and keeps the rest of it`() {
         val logged = opened().food(Msg.Food.Scanned("4056489000006")).food(Msg.Food.ConfirmAmount, id = "e1")
         val opened = logged.food(Msg.Food.OpenEntry("e1"), now = noon + 60_000)

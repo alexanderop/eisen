@@ -113,6 +113,22 @@ class PlateTest {
         assertEquals(Msg.Food.UndoAdded, snackbar.onAction)
     }
 
+    @Test fun `a chosen plate time applies to every item on the diary date and never leaks into the next log`() {
+        val plate = home().food(Msg.Food.OpenDay("2026-11-25")).food(Msg.Food.OpenAdd)
+            .food(Msg.Food.PlateAdd(oats.id), id = "p1").food(Msg.Food.PlateAdd(skyr.id), id = "p2")
+        val chosen = plate.food(Msg.Food.SetTime(8 * 60 + 15))
+        assertEquals(8 * 60 + 15, chosen.add?.minute)
+        assertEquals(plate.plate, chosen.plate)
+        assertTrue(chosen.state.foodLog.isEmpty())
+        val logged = chosen.food(Msg.Food.LogPlate, id = "m1")
+        val at = io.github.alexanderop.eisen.feature.food.atOfDay("2026-11-25", 495, java.time.ZoneOffset.UTC)
+        assertEquals(listOf(at, at), logged.state.foodLog.map { it.at })
+        assertEquals(listOf("2026-11-25", "2026-11-25"), logged.state.foodLog.map { it.day })
+        assertNull(logged.food(Msg.Food.OpenAdd).add?.minute)
+        assertNull(chosen.food(Msg.Food.ClearPlate).add?.minute)
+        assertTrue(logged.food(Msg.Food.UndoAdded).state.foodLog.isEmpty())
+    }
+
     @Test fun `a discovery counts food identities across days and forgets an undone log`() {
         val logged = adding().food(Msg.Food.PlateAdd(oats.id), id = "p1").food(Msg.Food.LogPlate, id = "e1")
         val first = logged.uiEvents.filterIsInstance<UiEvent.Snackbar>().single().discovery

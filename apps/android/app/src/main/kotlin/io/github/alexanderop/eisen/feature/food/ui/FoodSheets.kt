@@ -130,6 +130,7 @@ import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.numberText
 import io.github.alexanderop.eisen.feature.food.entryMinute
 import io.github.alexanderop.eisen.feature.food.minuteOfDay
+import io.github.alexanderop.eisen.feature.food.localDay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
@@ -315,7 +316,11 @@ private fun AmountSheet(model: Model, sheet: FoodSheet.Amount, dispatch: (Msg) -
         }
         PortionMacros(food, adds, knownProtein)
         val target = sheet.target
-        if (target is AmountFor.Entry) TimeField(sheet.minute, minuteOfDay(model.now, model.zone)) { dispatch(Msg.Food.SetTime(it)) }
+        if (target is AmountFor.Entry || target == AmountFor.Log) {
+            val now = minuteOfDay(model.now, model.zone)
+            val minute = sheet.minute ?: now.takeIf { target == AmountFor.Log && model.food.day == localDay(model.now, model.zone) }
+            TimeField(minute, now) { dispatch(Msg.Food.SetTime(it)) }
+        }
         PrimaryButton(confirmText(target, adds.kcal)) { dispatch(Msg.Food.ConfirmAmount) }
         if (target is AmountFor.Entry) EntryActions(target, model.state.dailies.size < MAX_DAILIES, dispatch)
         if (food.source == FoodSource.SCANNED) ProductData(food, details, dispatch)
@@ -401,9 +406,10 @@ private fun QuickSheet(model: Model, target: AmountFor, canSchedule: Boolean, en
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
-        if (target is AmountFor.Entry) TimeField(minute.takeIf { it >= 0 }, now) { minute = it }
+        val timed = target is AmountFor.Entry || target == AmountFor.Log
+        if (timed) TimeField(minute.takeIf { it >= 0 } ?: now.takeIf { target == AmountFor.Log && model.food.day == localDay(model.now, zone) }, now) { minute = it }
         PrimaryButton(confirmText(target, kcal), enabled = kcal > 0) {
-            dispatch(Msg.Food.SaveQuick(kcal, protein.takeIf { it > 0 }, name, minute.takeIf { it >= 0 && target is AmountFor.Entry }))
+            dispatch(Msg.Food.SaveQuick(kcal, protein.takeIf { it > 0 }, name, minute.takeIf { it >= 0 && timed }))
         }
         if (target is AmountFor.Entry) {
             if (entry != null && entry.name != io.github.alexanderop.eisen.feature.food.QUICK_NAME) {
@@ -432,7 +438,7 @@ internal fun RemoveFromDiary(onRemove: () -> Unit) {
 @Composable
 internal fun TimeField(minute: Int?, now: Int, onChange: (Int) -> Unit) {
     Field("Time") {
-        TimeButton(minute, suggestion = now - now % 5, onChange = onChange)
+        TimeButton(minute, suggestion = now, onChange = onChange)
     }
 }
 

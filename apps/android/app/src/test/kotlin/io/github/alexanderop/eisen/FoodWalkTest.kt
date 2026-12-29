@@ -86,7 +86,7 @@ internal fun foodMsg(model: Model, food: java.util.Random): Msg? {
             listOf(
                 Msg.Food.Search(pick(listOf("", "sky", "oats", "nutella", "z".repeat(90)))), Msg.Food.SubmitSearch, Msg.Food.Pick(pick(ids)),
                 Msg.Food.PlateAdd(pick(ids)), Msg.Food.PlateAdd(pick(ids)), Msg.Food.PlateAdd(pick(ids)), Msg.Food.PlateMeal(pick(model.state.meals.map { it.id } + "gone")),
-                Msg.Food.OpenPlateItem(plateId), Msg.Food.RemovePlateItem(plateId), Msg.Food.LogPlate, Msg.Food.LogPlate, Msg.Food.ClearPlate,
+                Msg.Food.OpenPlateItem(plateId), Msg.Food.RemovePlateItem(plateId), Msg.Food.SetTime(pick(listOf(0, 495, 1439))), Msg.Food.LogPlate, Msg.Food.ClearPlate,
                 Msg.Food.Scan, Msg.Food.TypeBarcode, Msg.Food.OpenQuick, Msg.Food.CloseAdd,
             ),
         )

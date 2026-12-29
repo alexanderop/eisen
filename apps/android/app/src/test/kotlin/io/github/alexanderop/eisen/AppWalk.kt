@@ -615,7 +615,11 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
         assertEquals(where, step.state.foodLog, log.take(step.state.foodLog.size))
         val added = log.drop(step.state.foodLog.size)
         assertEquals(where, plateBefore.map { it.entry.copy(id = "", at = 0, day = "") }, added.map { it.copy(id = "", at = 0, day = "") })
-        assertTrue(where, added.all { it.day == step.model.food.day && it.at == now })
+        // An explicitly chosen plate time is a wall time of the selected diary day, not the save instant.
+        val expectedAt = step.model.food.add?.minute?.let { minute ->
+            step.model.food.day?.let { io.github.alexanderop.eisen.feature.food.atOfDay(it, minute, after.model.zone) }
+        } ?: now
+        assertTrue(where, added.all { it.day == step.model.food.day && it.at == expectedAt })
         assertEquals(where, emptyList<Any>(), plate)
         reached.platesLogged++
     }

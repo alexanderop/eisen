@@ -38,10 +38,14 @@ internal fun clockLabel(minute: Int) = rememberClockFormat()(minute)
 
 /** The suggested time is only a starting point. Dismissing an unset time leaves it unset. */
 @Composable
-internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, onChange: (Int) -> Unit) {
+internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, compact: Boolean = false, onChange: (Int) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     if (minute == null) {
         TextButton(onClick = { picking = true }) { Text(stringResource(R.string.shared_set_a_time)) }
+    } else if (compact) {
+        val shown = clockLabel(minute)
+        TextButton(onClick = { picking = true }, modifier = Modifier.heightIn(min = 48.dp)
+            .semantics { contentDescription = "Time $shown" }) { Text("Time · $shown") }
     } else {
         val shown = clockLabel(minute)
         Surface(
@@ -66,7 +70,7 @@ internal fun TimeButton(minute: Int?, suggestion: Int = 18 * 60, onChange: (Int)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeDialog(initial: Int, dismiss: () -> Unit, clear: (() -> Unit)? = null, confirm: (Int) -> Unit) {
+internal fun TimeDialog(initial: Int, dismiss: () -> Unit, clear: (() -> Unit)? = null, title: String? = null, confirm: (Int) -> Unit) {
     val state = rememberTimePickerState(initial / 60, initial % 60, DateFormat.is24HourFormat(LocalContext.current))
     val compact = LocalConfiguration.current.screenHeightDp < 600 || largeText()
     var typing by rememberSaveable { mutableStateOf(compact) }
@@ -77,7 +81,7 @@ private fun TimeDialog(initial: Int, dismiss: () -> Unit, clear: (() -> Unit)? =
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(stringResource(R.string.ui_select_time), Modifier.fillMaxWidth().padding(start = 12.dp), style = MaterialTheme.typography.titleLarge)
+                Text(title ?: stringResource(R.string.ui_select_time), Modifier.fillMaxWidth().padding(start = 12.dp), style = MaterialTheme.typography.titleLarge)
                 if (clear != null) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (hour in listOf(8, 10, 12, 16, 18, 19)) {

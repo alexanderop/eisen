@@ -360,7 +360,7 @@ with keyboard entry on short displays or at large text sizes. Set time, a workou
 Any time confirms once on [Today](app/src/main/kotlin/io/github/alexanderop/eisen/feature/home/ui/TodayFocus.kt) and
 [Finish](app/src/main/kotlin/io/github/alexanderop/eisen/feature/home/ui/FinishScreen.kt). Cancel and Back leave the plan alone.
 [Adding a visit](app/src/main/kotlin/io/github/alexanderop/eisen/feature/home/ui/Planner.kt) keeps the selection in the draft until Add to plan.
-Food time edits also stay in their enclosing form. Export formats are independent.
+Food time edits stay in their enclosing form until Log or Save changes. The compact Time button on the plate logs all selected foods at the chosen wall time on the diary date. Today defaults to the current time; a past day stays untimed until a time is selected. Scanned food and Quick kcal use the same time picker. The diary clock opens that picker directly: Set time changes the displayed row or whole meal, Cancel and Back leave it intact. Export formats are independent.
 
 ### Durations
 

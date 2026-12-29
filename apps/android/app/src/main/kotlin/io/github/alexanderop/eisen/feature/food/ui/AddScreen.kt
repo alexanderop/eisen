@@ -86,6 +86,9 @@ import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.core.ui.pathIcon
 import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.largeText
+import io.github.alexanderop.eisen.core.ui.TimeButton
+import io.github.alexanderop.eisen.feature.food.localDay
+import io.github.alexanderop.eisen.feature.food.minuteOfDay
 import io.github.alexanderop.eisen.feature.food.AgainItem
 import io.github.alexanderop.eisen.feature.food.DishAi
 import io.github.alexanderop.eisen.feature.food.MAX_FOOD_QUERY
@@ -386,6 +389,9 @@ private fun PlateBar(model: Model, plate: List<PlateItem>, compact: Boolean, dis
             Text(stringResource(R.string.ui_after_logging), color = EisenColors.MutedForeground, fontSize = 13.sp, lineHeight = 16.sp)
             Text(afterMeal(day, totals), fontSize = 14.sp, lineHeight = 17.sp)
         }
+        val now = minuteOfDay(model.now, model.zone)
+        val minute = model.food.add?.minute ?: now.takeIf { model.food.day == localDay(model.now, model.zone) }
+        TimeButton(minute, suggestion = now, compact = true) { dispatch(Msg.Food.SetTime(it)) }
         PrimaryButton("Log $summary") { dispatch(Msg.Food.LogPlate) }
     }
     if (editing && model.food.sheet == null) FoodSheet("Edit portions", { editing = false }) {

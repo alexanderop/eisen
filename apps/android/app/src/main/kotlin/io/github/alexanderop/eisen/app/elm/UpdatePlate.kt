@@ -6,6 +6,7 @@ import io.github.alexanderop.eisen.feature.food.FoodSource
 import io.github.alexanderop.eisen.feature.food.MAX_PLATE_ITEMS
 import io.github.alexanderop.eisen.feature.food.PlateItem
 import io.github.alexanderop.eisen.feature.food.entriesOfPlate
+import io.github.alexanderop.eisen.feature.food.atOfDay
 import io.github.alexanderop.eisen.feature.food.plateItemWithin
 import kotlinx.serialization.Serializable
 
@@ -90,7 +91,7 @@ internal sealed interface PlateEvent {
  */
 internal fun plateAfter(event: PlateEvent, model: Model, env: Env): Next {
     val plate = model.food.plate
-    fun plated(next: List<PlateItem>) = model.food { it.copy(plate = next) }
+    fun plated(next: List<PlateItem>) = model.food { it.copy(plate = next, add = if (next.isEmpty()) it.add?.copy(minute = null) else it.add) }
     return when (event) {
         is PlateEvent.Put -> when {
             event.items.isEmpty() -> model.only()
@@ -113,7 +114,8 @@ internal fun plateAfter(event: PlateEvent, model: Model, env: Env): Next {
         PlateEvent.Log -> {
             val day = model.food.day
             if (plate.isEmpty() || day == null) return model.only()
-            val entries = entriesOfPlate(plate, env.newId(), env.now, day)
+            val at = model.food.add?.minute?.let { atOfDay(day, it, env.zone) } ?: env.now
+            val entries = entriesOfPlate(plate, env.newId(), at, day)
             // A product found online is kept once it is logged, as from its add sheet; a food the phone knows stays as it is.
             val kept = plate.mapNotNull { it.food }.filter { it.source == FoodSource.SCANNED && knownFood(model, it.id) == null }
                 .fold(model) { at, food -> at.keeping(food) }
