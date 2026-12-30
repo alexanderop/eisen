@@ -11,6 +11,9 @@ import io.github.alexanderop.eisen.feature.workout.LiveTraining
 import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
 import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.feature.workout.valid
+import io.github.alexanderop.eisen.feature.habits.Habit
+import io.github.alexanderop.eisen.feature.habits.MAX_HABITS
+import io.github.alexanderop.eisen.feature.habits.validated
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -178,6 +181,8 @@ data class AppState(
      * older builds ignore it: no migration.
      */
     val weights: List<WeightEntry> = emptyList(),
+    /** Manual observations and dated habit targets; automatic values remain derived from the existing logs. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val habits: List<Habit> = emptyList(),
     /** The goal pace, whether the weekly check-in adjusts the calorie target, and the check-in answered last. */
     val weightGoal: WeightGoal = WeightGoal(),
     /**
@@ -299,6 +304,7 @@ private fun AppState.hasDuplicateKeys(): Boolean =
     routines.distinctBy { it.id }.size != routines.size ||
         routines.any { routine -> routine.slots.distinctBy { it.exerciseId }.size != routine.slots.size } ||
         history.distinctBy { it.id }.size != history.size ||
+        habits.distinctBy { it.id }.size != habits.size ||
         timerSessions.distinctBy { it.id }.size != timerSessions.size ||
         timerPresets.distinctBy { it.id }.size != timerPresets.size ||
         active?.exercises?.let { logs -> logs.distinctBy { it.id }.size != logs.size } == true
@@ -417,6 +423,7 @@ private fun inLimits(state: AppState): AppState {
         mealPreferences = mealPreferencesWithin(state.mealPreferences),
         mealOffers = mealOffersWithin(state.mealOffers),
         meals = state.meals.mapNotNull(::mealWithin).distinctBy { it.id }.take(MAX_MEALS),
+        habits = state.habits.mapNotNull { it.validated() }.take(MAX_HABITS),
         dailies = state.dailies.mapNotNull(::dailyWithin).distinctBy { it.id }.take(MAX_DAILIES),
         dailyDone = state.dailyDone.filter { (id, day) -> state.dailies.any { it.id == id } && weekdayOf(day) != null },
         dismissedFoodPatterns = state.dismissedFoodPatterns.filter { it.isNotBlank() }.toSet(),

@@ -21,7 +21,8 @@ enum class TodaySection(val key: String, val title: String, val detail: String) 
     WEIGH("@weigh", "Weigh-in", "Log weight and check the trend"),
     LAST("@last", "Last activity", "Repeat a previous activity session"),
     BONUS("@bonus", "Workout bonus", "Active calories added to today’s goal"),
-    PROGRESS("@progress", "All progress", "Open your stats and charts");
+    PROGRESS("@progress", "All progress", "Open your stats and charts"),
+    HABITS("@habits", "Habits", "Your daily routines and weekly targets");
 
     companion object {
         private val byKey = entries.associateBy { it.key }
@@ -78,6 +79,7 @@ fun originalToday(
     add(listOf("@week"))
     if (!prioritizeFood) add(listOf("@food"))
     if (weigh && !morning) add(listOf("@weigh"))
+    add(listOf("@habits"))
     add(listOf("@last"))
 })
 
@@ -190,6 +192,12 @@ internal fun sectionTile(model: Model, view: TodayView, section: TodaySection, f
             val last = model.state.activitySessions.firstOrNull()?.routine
             val duration = last?.let { "${it.minutes} min" } ?: "No sessions"
             SectionTile(last?.name ?: "No activity", duration, "Repeat · $duration")
+        }
+        TodaySection.HABITS -> {
+            val due = habitsToday(model)
+            val done = due.count { habitDoneToday(model, it) }
+            if (due.isEmpty()) SectionTile("Habits", "Today", "View or create a habit")
+            else SectionTile("$done / ${due.size}", "Today", "Daily and weekly habits", done.toFloat() / due.size)
         }
         TodaySection.PROGRESS -> {
             val stats = trainingStats(model.state, model.now)

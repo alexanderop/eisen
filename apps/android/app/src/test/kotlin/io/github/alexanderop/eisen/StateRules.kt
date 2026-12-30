@@ -5,6 +5,7 @@ import io.github.alexanderop.eisen.app.state.StateJson
 import io.github.alexanderop.eisen.app.state.encodeState
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.MAX_WEIGHT
+import io.github.alexanderop.eisen.feature.habits.*
 import io.github.alexanderop.eisen.feature.timer.TimerMode
 import io.github.alexanderop.eisen.feature.workout.*
 import kotlinx.serialization.json.JsonArray
@@ -20,6 +21,17 @@ import org.junit.Assert.assertTrue
  * Each one stands for a kind of bug the app had, not for one case of it.
  */
 val STATE_RULES: Map<String, (Step, Msg, Step) -> Unit> = mapOf(
+    "habits never duplicate rows or own automatic measurements" to { before, msg, after ->
+        val habits = after.state.habits
+        assertEquals(habits.size, habits.distinctBy { it.id }.size)
+        for (habit in habits) assertEquals(habit, habit.validated())
+        if (msg !is Msg.Habits && msg !is Msg.Data) assertEquals(before.state.habits, habits)
+        if (msg is Msg.Habits) {
+            assertEquals(before.state.foodLog, after.state.foodLog)
+            assertEquals(before.state.dailySteps, after.state.dailySteps)
+            assertEquals(before.state.history, after.state.history)
+        }
+    },
     "finding a workout leaves the builder and saved library alone until save" to { before, msg, after ->
         if (msg is Msg.Wods.Ideas) {
             assertEquals(before.model.wods.builder, after.model.wods.builder)

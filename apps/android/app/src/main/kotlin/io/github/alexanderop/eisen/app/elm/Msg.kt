@@ -181,6 +181,22 @@ sealed interface Msg {
         data class Read(val id: String, val totals: Map<String, Int>?) : Steps
     }
 
+    sealed interface Habits : Msg {
+        data object Open : Habits
+        data object Close : Habits
+        data class Save(
+            val id: String?, val name: String, val description: String,
+            val rule: io.github.alexanderop.eisen.feature.habits.HabitRule,
+            val color: io.github.alexanderop.eisen.feature.habits.HabitColor,
+            val icon: io.github.alexanderop.eisen.feature.habits.HabitIcon,
+            val reminderMinute: Int?,
+        ) : Habits
+        data class Record(val id: String, val day: String, val value: Double?) : Habits
+        data class Pause(val id: String, val paused: Boolean) : Habits
+        data object Reschedule : Habits
+        data class Reminder(val at: Long) : Habits
+    }
+
     sealed interface Home : Msg {
         data object OpenSummary : Home
         data class LogFinishMeal(val ids: List<String>, val halves: Int) : Home

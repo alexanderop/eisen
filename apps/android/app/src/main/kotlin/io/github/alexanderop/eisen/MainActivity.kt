@@ -189,6 +189,9 @@ class MainActivity : ComponentActivity() {
         // The widget or a launcher shortcut may have opened the app to start a workout.
         WorkoutLaunch.message(intent, restored = savedInstanceState != null)?.let(Eisen.dispatch)
         WellnessWidgetLaunch.messages(intent, restored = savedInstanceState != null).forEach(Eisen.dispatch)
+        if (savedInstanceState?.getBoolean("habitsOpen") == true ||
+            (savedInstanceState == null && intent.action == io.github.alexanderop.eisen.feature.habits.platform.ACTION_OPEN_HABITS))
+            Eisen.dispatch(Msg.Habits.Open)
         setContent {
             EisenTheme(Eisen.model.state.settings.accent) {
                 CompositionLocalProvider(
@@ -225,6 +228,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         WorkoutLaunch.message(intent, restored = false)?.let(Eisen.dispatch)
         WellnessWidgetLaunch.messages(intent, restored = false).forEach(Eisen.dispatch)
+        if (intent.action == io.github.alexanderop.eisen.feature.habits.platform.ACTION_OPEN_HABITS) Eisen.dispatch(Msg.Habits.Open)
     }
 
     override fun onStart() {
@@ -245,6 +249,7 @@ class MainActivity : ComponentActivity() {
             outState.putString(SAVED_PHOTO, StateJson.encodeToString(PendingPhoto.serializer(), it))
         }
         val nav = Eisen.model.nav
+        outState.putBoolean("habitsOpen", Eisen.model.habitsOpen)
         outState.putString(SAVED_TAB, nav.tab.name)
         outState.putBoolean(SAVED_WORKOUT_OPEN, nav.workoutOpen)
         outState.putString(SAVED_ROUTINE, nav.routine)
@@ -381,7 +386,7 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     val screens = rememberSaveableStateHolder()
     val selected = if (tab == Tab.TIMER) Tab.WORKOUTS else tab
     val editingPreset = tab == Tab.TIMER && model.timerSetup?.let { io.github.alexanderop.eisen.app.elm.setupChanged(model, it) } == true
-    val visible = selected in BAR_TABS && !editingPreset && (tab != Tab.WORKOUTS || openRoutine(model) == null)
+    val visible = selected in BAR_TABS && !model.habitsOpen && !editingPreset && (tab != Tab.WORKOUTS || openRoutine(model) == null)
     val size = LocalWindowInfo.current.containerDpSize
     val scale = LocalDensity.current.fontScale
     val rail = visible && size.width >= 840.dp && size.height >= (480 * scale).dp
@@ -418,7 +423,9 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
                 // Each tab keeps its scroll position and open sections while another one shows.
                 screens.SaveableStateProvider(tab) {
                     when (tab) {
-                        Tab.HOME -> if (live != null && model.liveMinimised) {
+                        Tab.HOME -> if (model.habitsOpen) {
+                            io.github.alexanderop.eisen.feature.habits.ui.HabitsScreen(model, dispatch)
+                        } else if (live != null && model.liveMinimised) {
                             LiveToday(model, live, dispatch) { TodayBar(model, dispatch) }
                         } else TodayPage(model, dispatch, selectedExercise)
                         Tab.WORKOUTS -> WorkoutsScreen(model, dispatch) { back -> Planner(model, dispatch, null, back) }

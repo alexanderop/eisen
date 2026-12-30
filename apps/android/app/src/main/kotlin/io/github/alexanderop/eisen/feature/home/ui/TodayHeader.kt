@@ -42,6 +42,8 @@ internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit, level: Boolean = tr
                 }
             }
             if (level) LevelChip(model, dispatch)
+            if (edit != null && model.state.todayLayout?.rows?.none { "@habits" in it } == true)
+                ActionIcon(Icons.Check, stringResource(R.string.habit_title), onClick = { dispatch(Msg.Habits.Open) }, tint = Color.White)
             if (edit != null) ActionIcon(Icons.Pencil, stringResource(R.string.shared_edit_cards), onClick = edit, tint = Color.White)
             ActionIcon(Icons.Gear, stringResource(R.string.shared_settings), onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }, tint = Color.White)
         }

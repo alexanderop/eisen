@@ -16,6 +16,8 @@ import io.github.alexanderop.eisen.feature.workout.Workout
 sealed interface Cmd {
     /** Writes the state file. */
     data class Save(val state: AppState) : Cmd
+    data class ScheduleHabitReminder(val at: Long?) : Cmd
+    data class NotifyHabits(val names: List<String>) : Cmd
 
     /** Keeps the rest in an Android preference, so it survives the end of the process. Null clears it. */
     data class SaveRest(val rest: RestState?) : Cmd

@@ -86,6 +86,7 @@ data class Model(
     val foodLabels: Map<String, FoodLabel> = emptyMap(),
     /** The muscle map and its pinned summary share a range for this session. */
     val musclePeriod: MusclePeriod = MusclePeriod.MONTH,
+    val habitsOpen: Boolean = false,
     val nav: Navigation = Navigation(workoutOpen = state.active != null),
     /** What an Undo snackbar can still bring back. The discarded workout lives in [session]. */
     val undo: Undo = Undo(),
@@ -590,7 +591,8 @@ fun init(flags: Flags): Pair<Model, List<Cmd>> {
     val dailies = if (dated.state != restored.state || model.state != state) listOf(Cmd.Save(dated.state)) else emptyList()
     // The screen of a running rest comes back put away to the rest bar, so a tap on the bar opens it.
     val (ready, live) = restoreLive(dated.copy(overlay = fitting(dated, dated.overlay)))
-    return ready to cmds + more + dailies + live
+    val reminder = nextHabitReminder(ready)?.let { listOf(Cmd.ScheduleHabitReminder(it)) }.orEmpty()
+    return ready to cmds + more + dailies + live + reminder
 }
 
 /**
