@@ -31,6 +31,7 @@ private fun explanation(change: Change, log: ExerciseLog, plan: ExerciseProgress
         PlanReason.ASK -> "All targets met. This increase needs your approval."
         PlanReason.LIMIT -> "No higher load fits this step. Check your weight increase."
         PlanReason.RECOVERY -> "Lighter session complete. Your usual plan resumes."
+        PlanReason.COMEBACK -> "Return session logged. Build back gradually from today’s load."
         PlanReason.EDITED -> "Your choice applies to the next workout. Today’s sets stay saved."
     }
 }

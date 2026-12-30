@@ -46,6 +46,12 @@ class FixturesTest {
     private val promises: Map<String, (AppState) -> Unit> = mapOf(
         "short-timers" to ::shortTimers,
         "lifter" to ::lifter,
+        "comeback" to { state ->
+            assertEquals(1, state.history.size)
+            assertEquals(null, state.active)
+            assertEquals(80.0, state.progress.getValue("hackSquat").weight, 0.0)
+            assertEquals(1794387600000L, state.history.single().finishedAt)
+        },
         "plateau" to { state ->
             val lifts = state.history.flatMap { it.exercises }.groupBy { it.id }
             val bench = lifts.getValue("bench")

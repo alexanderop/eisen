@@ -102,6 +102,7 @@ import io.github.alexanderop.eisen.core.ui.pathIcon
 import io.github.alexanderop.eisen.core.ui.rememberLazyReorderState
 import io.github.alexanderop.eisen.core.ui.ConfettiBurst
 import io.github.alexanderop.eisen.app.elm.liveRecords
+import io.github.alexanderop.eisen.app.elm.comebackOffer
 
 private enum class Mode(val label: Int) { FOCUS(R.string.ui_focus), WORKOUT(R.string.ui_workout), WARMUP(R.string.shared_warmup) }
 
@@ -131,6 +132,15 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
     val run = session.run
     val workout = run.workout
     val settings = model.settings
+
+    // The preview precedes every logging layout, including starts from Today and a scheduled visit.
+    val comeback = if (session is Session.Running) comebackOffer(model.state, workout) else null
+    if (comeback != null) {
+        ComebackSheet(workout, comeback, settings.bar) { percent, fewer ->
+            dispatch(Msg.WorkoutScreen.Comeback(workout.id, percent, fewer))
+        }
+        return
+    }
 
     var mode by rememberSaveable(workout.id) { mutableStateOf(Mode.FOCUS) }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }

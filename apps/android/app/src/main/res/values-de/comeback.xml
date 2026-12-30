@@ -1,0 +1,12 @@
+<resources>
+    <string name="comeback_title">Willkommen zurück</string>
+    <string name="comeback_gap">%1$d Tage seit dem letzten erfassten Krafttraining</string>
+    <string name="comeback_explanation">Steig mit einer leichteren ersten Einheit wieder ein. Deine tatsächliche Kraft muss sich nicht verändert haben.</string>
+    <string name="comeback_reduce">Arbeitsgewichte reduzieren</string>
+    <string name="comeback_fewer_sets">Weniger Arbeitssätze</string>
+    <string name="comeback_load_preview">%1$s → %2$s · Sätze %3$d → %4$d</string>
+    <string name="comeback_rir_hint">Lass 3 Wiederholungen in Reserve. Nicht bis zum Versagen trainieren.</string>
+    <string name="comeback_adjustment_note">Richtwerte, kein Krafttest. Gewichte folgen den Gerätestufen; Halteübungen und bereits leichtere Einheiten bleiben unverändert. Verlauf und Bestleistungen bleiben erhalten. Nach Krankheit erst erholt wieder einsteigen.</string>
+    <string name="comeback_apply">Wiedereinstiegsplan anwenden</string>
+    <string name="comeback_skip">Normalen Plan beibehalten</string>
+</resources>

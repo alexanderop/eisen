@@ -1,0 +1,12 @@
+<resources>
+    <string name="comeback_title">Welcome back</string>
+    <string name="comeback_gap">%1$d days since your last logged strength session</string>
+    <string name="comeback_explanation">Ease back into training with a lighter first session. Your actual strength may not have changed.</string>
+    <string name="comeback_reduce">Reduce working weights</string>
+    <string name="comeback_fewer_sets">Fewer working sets</string>
+    <string name="comeback_load_preview">%1$s → %2$s · Sets %3$d → %4$d</string>
+    <string name="comeback_rir_hint">Aim for 3 reps in reserve. Stop before failure.</string>
+    <string name="comeback_adjustment_note">Estimates, not a fitness test. Weights follow your equipment increments; timed holds and existing lighter sessions stay unchanged. History and personal records stay intact. If you have been ill, return only when recovered.</string>
+    <string name="comeback_apply">Apply comeback plan</string>
+    <string name="comeback_skip">Keep usual plan</string>
+</resources>

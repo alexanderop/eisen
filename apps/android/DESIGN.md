@@ -250,6 +250,12 @@ New routines stay in a draft through activity recreation. Save routine adds to t
 
 Focus checks the load on a first weighted set. All exercises adds lifts and sets to the running session. The finish review lists skipped lifts and is the final confirmation. The overview keeps its early-finish dialog.
 
+## Smart Comeback after a strength-training break
+
+At the start of a fresh strength session, [ComebackSheet](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/ComebackSheet.kt) offers an adjustable return plan after at least seven days since the last logged strength session. It uses the existing wrapping choices and bottom-sheet apply/keep pattern; both paths are covered by ComebackScreenTest. The full preview compares working loads and set counts using the equipment increments. Leaving the sheet retains the usual plan. No Today card is needed because the choice belongs to the workout about to be logged, not a daily performance metric. Existing lighter plans and holds are not reduced twice. The return is an explicit choice, not a measured loss of strength, and an illness is not automatically considered recovered.
+
+The default recommendations (7–13 days: 5%; 14–27: 10%; 28–55: 15%; 56+: 25%, editable 5–30%) are conservative product heuristics. At 14+ days, fewer sets is preselected (roughly two-thirds, at least one). Suggest RIR 3, not a fabricated rating. The next load builds from real completed sets, only offering a normal increment with a comfortable rated final set and the user's progression rules; the historical records are unchanged. [NSCA/CSCCa transition guidelines (2019)](https://www.nsca.com/about-us/position-statements/safe-return-to-training/) support reduced loading and volume during return. [Ogasawara et al. (2011)](https://pubmed.ncbi.nlm.nih.gov/21771261/) found no significant 1RM decline in their small group after three weeks off. Neither establishes the exact percentage schedule.
+
 ## Interaction catalogue
 
 Start with the task. Each link points to a working example. Mark proposed controls **planned** until they ship.

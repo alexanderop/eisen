@@ -40,7 +40,7 @@ internal fun ExerciseLog.planned(slot: Slot, routine: Routine, unit: WeightUnit,
     )
 }
 
-enum class PlanReason { MANUAL, OPEN, LIGHTER, MISSED, RESET, RANGE, BUILD, UP, EXTRA, ASK, LIMIT, RECOVERY, EDITED }
+enum class PlanReason { MANUAL, OPEN, LIGHTER, MISSED, RESET, RANGE, BUILD, UP, EXTRA, ASK, LIMIT, RECOVERY, COMEBACK, EDITED }
 
 class Progression(val progress: Progress, val changes: List<Change>)
 
@@ -72,6 +72,7 @@ fun applyProgression(progress: Progress, workout: Workout, bar: Double, trackRir
         }
         when {
             log.light -> record(PlanReason.RECOVERY, entry.copy(lightNext = false))
+            log.comeback -> record(PlanReason.COMEBACK, comebackNext(entry, log, workout.unit, bar, trackRir))
             rules.mode == LiftMode.MANUAL -> record(PlanReason.MANUAL)
             log.sets.any { it != null && it < log.minimumReps } -> {
                 val missed = base.copy(fails = base.fails.coerceIn(0, 999) + 1, wins = 0)
