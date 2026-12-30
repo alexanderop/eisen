@@ -252,6 +252,17 @@ enum class FoodIcon(val label: String, internal val family: FoodIcon? = null) {
     @SerialName("bens_original_langkorn") BENS_ORIGINAL_LANGKORN("Long-grain rice pouch", RICE),
     @SerialName("raw_potatoes") RAW_POTATOES("Raw potatoes", POTATO),
     @SerialName("raw_egg") RAW_EGG("Raw whole egg", EGG),
+    @SerialName("allos_mandeldrink") ALLOS_MANDELDRINK("Unsweetened almond drink", MILK),
+    @SerialName("alnatura_olivenoel") ALNATURA_OLIVENOEL("Extra virgin olive oil bottle", OIL),
+    @SerialName("ironmaxx_cookie_bar") IRONMAXX_COOKIE_BAR("Cookies & cream protein bar", BAR),
+    @SerialName("aldi_protein_bites") ALDI_PROTEIN_BITES("Hazelnut cocoa protein bites", CHOCOLATE),
+    @SerialName("sauerkraut") SAUERKRAUT("Sauerkraut", VEGETABLE),
+    @SerialName("sportness_fruit_gums") SPORTNESS_FRUIT_GUMS("Protein fruit gummies", FRUIT),
+    @SerialName("olive_oil") OLIVE_OIL("Olive oil", OIL),
+    @SerialName("ferrero_kuesschen") FERRERO_KUESSCHEN("Hazelnut chocolate pralines", CHOCOLATE),
+    @SerialName("iglo_spaetzle") IGLO_SPAETZLE("Chicken spätzle skillet", MEAL),
+    @SerialName("mandarin") MANDARIN("Mandarin", FRUIT),
+    @SerialName("nutriluv_sour_gummies") NUTRILUV_SOUR_GUMMIES("Sour fruit gummies", FRUIT),
 }
 
 /** The name an icon has in the file, the asset and the picture's file: "milk", "ice_cream". */

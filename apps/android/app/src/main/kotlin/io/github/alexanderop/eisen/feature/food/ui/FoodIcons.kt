@@ -286,6 +286,17 @@ private fun plainDrawableOf(icon: FoodIcon): Int = when (icon) {
     FoodIcon.BENS_ORIGINAL_LANGKORN -> R.drawable.food_bens_original_langkorn
     FoodIcon.RAW_POTATOES -> R.drawable.food_raw_potatoes
     FoodIcon.RAW_EGG -> R.drawable.food_raw_egg
+    FoodIcon.ALLOS_MANDELDRINK -> R.drawable.food_allos_mandeldrink
+    FoodIcon.ALNATURA_OLIVENOEL -> R.drawable.food_alnatura_olivenoel
+    FoodIcon.IRONMAXX_COOKIE_BAR -> R.drawable.food_ironmaxx_cookie_bar
+    FoodIcon.ALDI_PROTEIN_BITES -> R.drawable.food_aldi_protein_bites
+    FoodIcon.SAUERKRAUT -> R.drawable.food_sauerkraut
+    FoodIcon.SPORTNESS_FRUIT_GUMS -> R.drawable.food_sportness_fruit_gums
+    FoodIcon.OLIVE_OIL -> R.drawable.food_olive_oil
+    FoodIcon.FERRERO_KUESSCHEN -> R.drawable.food_ferrero_kuesschen
+    FoodIcon.IGLO_SPAETZLE -> R.drawable.food_iglo_spaetzle
+    FoodIcon.MANDARIN -> R.drawable.food_mandarin
+    FoodIcon.NUTRILUV_SOUR_GUMMIES -> R.drawable.food_nutriluv_sour_gummies
 }
 
 /** The size of a picture next to a name in a row. */

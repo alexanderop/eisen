@@ -12,6 +12,8 @@ import io.github.alexanderop.eisen.feature.food.FoodSource
 import io.github.alexanderop.eisen.feature.food.PictureOrigin
 import io.github.alexanderop.eisen.feature.food.ProductAnswer
 import io.github.alexanderop.eisen.feature.food.describePicture
+import io.github.alexanderop.eisen.feature.food.key
+import io.github.alexanderop.eisen.feature.food.parsePlainFoods
 import io.github.alexanderop.eisen.feature.food.loggedPictures
 import io.github.alexanderop.eisen.feature.food.pictureRequests
 import io.github.alexanderop.eisen.feature.food.productAnswer
@@ -19,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class PictureRequestsTest {
     private val scanned = Food("off:00123456", "Käseknacker", "Markthof", "00123456", 321.0,
@@ -44,6 +47,38 @@ class PictureRequestsTest {
         assertEquals("Product match", rows.first().reason)
         assertEquals("Your choice", rows[3].reason)
         assertEquals(listOf("manual"), rows.filter { it.general }.map { it.key })
+    }
+
+    @Test fun `the exported picture requests gain specific pictures on update without overwriting choices`() {
+        val expected = listOf(
+            Triple("4016249143558", "Mandeldrink Ungesüßt", "allos_mandeldrink"),
+            Triple("20306212", "Kartoffeln", "raw_potatoes"),
+            Triple("4104420248823", "Bio Olivenöl nativ extra", "alnatura_olivenoel"),
+            Triple("4260648130255", "Protein 30 - Cookies & Cream Flavour", "ironmaxx_cookie_bar"),
+            Triple("4069366071471", "Protein 27 Bites Haselnuss-Kakao-Geschmack", "aldi_protein_bites"),
+            Triple("4066447893229", "Protein Fruit Gums", "sportness_fruit_gums"),
+            Triple("4008400159027", "Ferrero Küsschen", "ferrero_kuesschen"),
+            Triple("4250241209991", "Spätzle Hähnchenpfanne in Pfeffer-Rahmsauce", "iglo_spaetzle"),
+            Triple("0688237108753", "Mandarin", "mandarin"),
+            Triple("4262456580901", "Sour Fruit Gummy Sweets", "nutriluv_sour_gummies"),
+        )
+        for ((code, name, key) in expected) {
+            val food = scanned.copy(id = "off:$code", barcode = code, name = name, icon = FoodIcon.PLATE)
+            val row = describePicture(food.id, food.name, food)
+            assertEquals(code, key, row.icon.key)
+            assertEquals("Product match", row.reason)
+            assertFalse(code, row.general)
+            val manual = food.copy(pictureOrigin = PictureOrigin.CHOSEN)
+            assertEquals(FoodIcon.PLATE, describePicture(manual.id, manual.name, manual).icon)
+        }
+        val catalog = parsePlainFoods(File("src/main/assets/foods/plain.json").readText())
+        for ((id, key) in listOf("fdc:169279" to "sauerkraut", "fdc:171413" to "olive_oil")) {
+            val food = catalog.single { it.id == id }
+            val row = describePicture(food.id, food.name, food)
+            assertEquals(id, key, row.icon.key)
+            assertFalse(id, row.general)
+            assertEquals("Built-in picture", row.reason)
+        }
     }
 
     @Test fun `copy includes each unmatched food once without disclosing diary details`() {
