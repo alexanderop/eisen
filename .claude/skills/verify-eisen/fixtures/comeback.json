@@ -20,7 +20,7 @@
   },
   "progress": {
     "hackSquat": {
-      "weight": 80,
+      "weight": 80.0,
       "fails": 0,
       "increment": 5.0
     },
