@@ -1,0 +1,12 @@
+<resources>
+    <string name="strength_heart_title">Herzfrequenz</string>
+    <string name="strength_heart_action">Herzfrequenz · %1$s</string>
+    <string name="strength_heart_live">Messwerte werden empfangen</string>
+    <string name="strength_heart_connecting">Verbindung wird aufgebaut</string>
+    <string name="strength_heart_lost">Keine Live-Messwerte</string>
+    <string name="strength_heart_bpm">%1$d bpm</string>
+    <string name="strength_heart_zone">Zone %1$d</string>
+    <string name="strength_heart_recent">Letzte aufgezeichnete Minute</string>
+    <string name="strength_heart_summary">Training · %1$d Ø · %2$d max. bpm</string>
+    <string name="strength_heart_no_readings">Noch keine Messwerte in diesem Training.</string>
+</resources>

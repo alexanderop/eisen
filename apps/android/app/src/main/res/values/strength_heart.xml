@@ -1,0 +1,12 @@
+<resources>
+    <string name="strength_heart_title">Heart rate</string>
+    <string name="strength_heart_action">Heart rate · %1$s</string>
+    <string name="strength_heart_live">Receiving readings</string>
+    <string name="strength_heart_connecting">Connecting</string>
+    <string name="strength_heart_lost">No live readings</string>
+    <string name="strength_heart_bpm">%1$d bpm</string>
+    <string name="strength_heart_zone">Zone %1$d</string>
+    <string name="strength_heart_recent">Last recorded minute</string>
+    <string name="strength_heart_summary">Workout · %1$d avg · %2$d peak bpm</string>
+    <string name="strength_heart_no_readings">No readings recorded in this workout yet.</string>
+</resources>

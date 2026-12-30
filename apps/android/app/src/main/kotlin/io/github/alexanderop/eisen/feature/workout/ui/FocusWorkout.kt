@@ -35,7 +35,7 @@ import io.github.alexanderop.eisen.core.*
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.*
 
-private enum class Panel { LIST, SETS, PLATES, EDIT, LOAD, REVIEW }
+private enum class Panel { LIST, SETS, PLATES, EDIT, LOAD, REVIEW, HEART }
 
 @Composable
 internal fun FocusWorkout(
@@ -103,8 +103,9 @@ internal fun FocusWorkout(
             ActionIcon(Icons.ChevronDown, stringResource(R.string.ui_hide_workout), onClick = { dispatch(Msg.Nav.CloseWorkout) }, tint = EisenColors.Foreground)
             if (large) Spacer(Modifier.weight(1f)) else {
                 Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Elapsed(model.now, workout.startedAt)
             }
+            StrengthHeartIcon(model) { panel = Panel.HEART }
+            if (!large) Elapsed(model.now, workout.startedAt)
             TextButton(onClick = { panel = Panel.REVIEW }) { LeadingIcon(Icons.Finish); Text(stringResource(R.string.shared_finish), fontWeight = FontWeight.Bold) }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
@@ -235,6 +236,7 @@ internal fun FocusWorkout(
         }
         Panel.PLATES -> PlateGuide(log, draft, model, ::close)
         Panel.EDIT, Panel.LOAD -> FocusEditor(log, index, if (panel == Panel.EDIT) editing else null, model, run.lastRir, ::send, { dispatch(Msg.WorkoutScreen.ClearSet(log.id, editing)) }, ::close)
+        Panel.HEART -> StrengthHeartSheet(model, dispatch, ::close)
         Panel.REVIEW -> WorkoutReview(workout, ::close) {
             close()
             send(WorkoutEvent.FinishReviewed)

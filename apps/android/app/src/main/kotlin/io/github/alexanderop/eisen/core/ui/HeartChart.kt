@@ -62,13 +62,13 @@ fun HeartChart(trace: HeartTrace?, previous: HeartTrace? = null) {
 
 /** Recent readings occupy a fixed minute so pauses in the signal leave visible gaps. */
 @Composable
-fun HeartTrend(trace: HeartTrace) {
+fun HeartTrend(trace: HeartTrace, modifier: Modifier = Modifier.width(72.dp).height(24.dp)) {
     val end = trace.points.lastOrNull()?.second ?: return
     val recent = trace.points.takeLast(60).filter { end - it.second < 60 }
     val floor = recent.minOf { it.bpm } - 5
     val range = recent.maxOf { it.bpm } + 5 - floor
     val color = EisenColors.Primary
-    Canvas(Modifier.width(72.dp).height(24.dp)) {
+    Canvas(modifier) {
         fun at(point: Int) = Offset(size.width * (59 - end + point.second) / 59f, size.height * (1f - (point.bpm - floor).toFloat() / range))
         recent.forEachIndexed { index, point ->
             val last = recent.getOrNull(index - 1)

@@ -147,6 +147,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
     var replacing by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var heartOpen by rememberSaveable(workout.id) { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(emptySet<String>()) }
     val listState = rememberLazyListState()
     val picker = remember { RepsPickerState() }
@@ -217,7 +218,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
 
     Box(Modifier.fillMaxSize()) {
         // Under an open hold timer, rest screen or the numbers of a set the workout is out of reach, for TalkBack too.
-        val covered = holding != null || resting != null || picker.pick != null
+        val covered = holding != null || resting != null || picker.pick != null || heartOpen
         if (mode == Mode.FOCUS) {
             // Inline rest uses the very same alarms and saved rest as the overview's minimised bar.
             LaunchedEffect(restScreen) {
@@ -239,6 +240,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     ActionIcon(Icons.Back, stringResource(R.string.shared_back), onClick = { dispatch(Msg.Nav.CloseWorkout) })
                     Spacer(Modifier.weight(1f))
+                    StrengthHeartIcon(model) { heartOpen = true }
                     TextButton(onClick = { send(WorkoutEvent.RequestFinish) }) {
                         LeadingIcon(Icons.Finish)
                         Text(stringResource(R.string.shared_finish), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -402,6 +404,8 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
             },
         )
     }
+
+    if (heartOpen && mode != Mode.FOCUS) StrengthHeartSheet(model, dispatch) { heartOpen = false }
 
     val editIndex = editing
     val edited = editIndex?.let { index -> ordered.firstOrNull { it.index == index } }
