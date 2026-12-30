@@ -589,7 +589,7 @@ class FoodIconTest {
         val script = File("../scripts/food-icons/cut.py").readText()
         val sheets = Regex("""SHEETS = \[(.*?)\n\]""", RegexOption.DOT_MATCHES_ALL).find(script)?.groupValues?.get(1).orEmpty()
         val cut = Regex(""""([a-z_]+)"""").findAll(sheets).map { it.groupValues[1] }.toList()
-        assertEquals(223, enum.size)
+        assertEquals(234, enum.size)
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)

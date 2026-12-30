@@ -256,11 +256,11 @@
 168448	Pumpkin			vegetable
 169276	Radishes	45		vegetable
 169246	Leeks	90		vegetable
-169279	Sauerkraut	140		vegetable
+169279	Sauerkraut	140		sauerkraut
 168558	Pickles	35		vegetable
 #
 # Fats, sweets, sauces
-171413	Olive oil	14		oil
+171413	Olive oil	14		olive_oil
 172336	Canola oil	14		oil
 171412	Coconut oil	14		oil
 171025	Sunflower oil	14		oil

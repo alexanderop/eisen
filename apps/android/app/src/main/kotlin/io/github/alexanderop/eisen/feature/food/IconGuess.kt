@@ -61,6 +61,9 @@ private fun words(icon: FoodIcon, kind: Kind, vararg specs: String): List<Word> 
 }
 
 private val NAME_WORDS: List<Word> = listOf(
+    words(FoodIcon.SAUERKRAUT, Kind.PRODUCT, "=sauerkraut"),
+    words(FoodIcon.OLIVE_OIL, Kind.PRODUCT, "=olivenol", "=olive oil"),
+    words(FoodIcon.MANDARIN, Kind.INGREDIENT, "=mandarin", "=mandarins", "=mandarine", "=mandarinen", "=clementine", "=clementines", "=clementinen"),
     words(FoodIcon.SKYR_CHEESE, Kind.EXCEPTION, "=skyr kase", "=skyrkase", "=skyr cheese"),
     // Exact names precede equally ranked generic words. A flavour alone cannot beat a product.
     words(FoodIcon.BOILED_EGG, Kind.EXCEPTION, "=gekochtes ei", "=gekochte eier", "=hartgekochtes ei", "=fruhstucksei", "=boiled egg", "=boiled eggs", "=egg hard boiled"),
@@ -207,10 +210,10 @@ private val NAME_WORDS: List<Word> = listOf(
     words(FoodIcon.FISH, Kind.INGREDIENT, "-fisch", "-fische", "thunfisch", "seelachs", "-fish", "-lachs", "salmon", "tuna", "forelle", "trout", "kabeljau", "=cod", "hering", "herring", "makrele", "mackerel", "sardine", "garnele", "shrimp", "scampi", "krabbe", "matjes", "dorsch", "tilapia", "pollock", "haddock", "squid", "-muschel", "mussel", "surimi", "zander"),
     words(FoodIcon.BEANS, Kind.INGREDIENT, "-bohne", "-bohnen", "-bean", "-beans", "-linse", "-linsen", "lentil", "kichererbse", "chickpea", "erbse", "=pea", "=peas", "split pea", "hummus", "edamame", "soja", "=soy", "falafel", "kidney"),
     words(FoodIcon.NUTS, Kind.INGREDIENT, "-nuss", "-nusse", "=nut", "=nuts", "-mandel", "-mandeln", "almond", "peanut", "walnut", "hazelnut", "cashew", "pistazie", "pistachio", "macadamia", "pekan", "pecan", "-kerne", "-seeds", "-samen", "chia"),
-    words(FoodIcon.FRUIT, Kind.INGREDIENT, "-apfel", "-apple", "-obst", "-frucht", "-fruit", "birne", "=pear", "=pears", "-orange", "mandarin", "clementine", "kiwi", "mango", "ananas", "-traube", "grape", "pfirsich", "peach", "nektarine", "pflaume", "plum", "-kirsche", "-kirschen", "cherry", "cherries", "-melone", "melon", "zitrone", "lemon", "limette", "aprikose", "apricot", "dattel", "=date", "=dates", "rosine", "raisin", "feige", "avocado", "papaya"),
+    words(FoodIcon.FRUIT, Kind.INGREDIENT, "-apfel", "-apple", "-obst", "-frucht", "-fruit", "birne", "=pear", "=pears", "-orange", "kiwi", "mango", "ananas", "-traube", "grape", "pfirsich", "peach", "nektarine", "pflaume", "plum", "-kirsche", "-kirschen", "cherry", "cherries", "-melone", "melon", "zitrone", "lemon", "limette", "aprikose", "apricot", "dattel", "=date", "=dates", "rosine", "raisin", "feige", "avocado", "papaya"),
     words(FoodIcon.BANANA, Kind.INGREDIENT, "-banane", "banana"),
     words(FoodIcon.BERRIES, Kind.INGREDIENT, "-beere", "-beeren", "erdbeer", "himbeer", "heidelbeer", "blaubeer", "-berry", "-berries"),
-    words(FoodIcon.VEGETABLE, Kind.INGREDIENT, "-gemuse", "vegetable", "veggie", "brokkoli", "broccoli", "-karotte", "-karotten", "-mohre", "carrot", "-tomate", "-tomaten", "tomato", "-gurke", "-gurken", "cucumber", "paprika", "-zwiebel", "-zwiebeln", "onion", "knoblauch", "garlic", "-spinat", "spinach", "zucchini", "-pilz", "-pilze", "champignon", "mushroom", "blumenkohl", "cauliflower", "-kohl", "cabbage", "=kale", "=mais", "=corn", "spargel", "asparagus", "sellerie", "celery", "rote bete", "beet", "aubergine", "kurbis", "pumpkin", "olive", "radieschen", "radish", "lauch", "leek", "sauerkraut", "pickle", "rucola"),
+    words(FoodIcon.VEGETABLE, Kind.INGREDIENT, "-gemuse", "vegetable", "veggie", "brokkoli", "broccoli", "-karotte", "-karotten", "-mohre", "carrot", "-tomate", "-tomaten", "tomato", "-gurke", "-gurken", "cucumber", "paprika", "-zwiebel", "-zwiebeln", "onion", "knoblauch", "garlic", "-spinat", "spinach", "zucchini", "-pilz", "-pilze", "champignon", "mushroom", "blumenkohl", "cauliflower", "-kohl", "cabbage", "=kale", "=mais", "=corn", "spargel", "asparagus", "sellerie", "celery", "rote bete", "beet", "aubergine", "kurbis", "pumpkin", "olive", "radieschen", "radish", "lauch", "leek", "pickle", "rucola"),
     words(FoodIcon.MILK, Kind.INGREDIENT, "-sahne", "cream"),
     words(FoodIcon.SHAKE, Kind.INGREDIENT, "-protein", "eiweiss"),
     words(FoodIcon.CHOCOLATE, Kind.INGREDIENT, "schoko", "choco", "kakao", "cocoa", "nougat"),
@@ -280,6 +283,17 @@ internal val FoodIcon.isProteinPudding: Boolean
     get() = this == FoodIcon.PROTEIN_PUDDING || this in ehrmannCups.values
 
 private val packageIcons = ehrmannCups + mapOf(
+    "4016249143558" to FoodIcon.ALLOS_MANDELDRINK,
+    "20306212" to FoodIcon.RAW_POTATOES,
+    "4104420248823" to FoodIcon.ALNATURA_OLIVENOEL,
+    "4260648130255" to FoodIcon.IRONMAXX_COOKIE_BAR,
+    "4069366071471" to FoodIcon.ALDI_PROTEIN_BITES,
+    "4066447893229" to FoodIcon.SPORTNESS_FRUIT_GUMS,
+    "4008400159027" to FoodIcon.FERRERO_KUESSCHEN,
+    "4250241209991" to FoodIcon.IGLO_SPAETZLE,
+    "0688237108753" to FoodIcon.MANDARIN,
+    "688237108753" to FoodIcon.MANDARIN,
+    "4262456580901" to FoodIcon.NUTRILUV_SOUR_GUMMIES,
     "4335619318663" to FoodIcon.BOHLSENER_VANILLEKIPFERL,
     "4250073455115" to FoodIcon.FOLLOWFOOD_KURBIS,
     "4070765046229" to FoodIcon.DMBIO_MANDEL_TONKA,

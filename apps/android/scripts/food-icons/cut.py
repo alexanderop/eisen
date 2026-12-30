@@ -200,6 +200,17 @@ SHEETS = [
     ["bens_original_langkorn"],
     ["raw_potatoes"],
     ["raw_egg"],
+    ["allos_mandeldrink"],
+    ["alnatura_olivenoel"],
+    ["ironmaxx_cookie_bar"],
+    ["aldi_protein_bites"],
+    ["sauerkraut"],
+    ["sportness_fruit_gums"],
+    ["olive_oil"],
+    ["ferrero_kuesschen"],
+    ["iglo_spaetzle"],
+    ["mandarin"],
+    ["nutriluv_sour_gummies"],
 ]
 SIZE = 160      # the file's edge in pixels: 40 dp on the densest screens
 INSIDE = 148    # the icon's longer edge inside it

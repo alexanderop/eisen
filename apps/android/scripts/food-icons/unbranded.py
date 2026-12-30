@@ -116,6 +116,22 @@ SHEETS = [
         "spare_cookie": "one heart shaped biscuit",
         "spare_nut": "one hazelnut",
     }),
+    (MAGENTA, {
+        "allos_mandeldrink": "plain beige drink carton, glass of almond drink and almonds",
+        "alnatura_olivenoel": "unbranded glass bottle with plain cream label, green olives",
+        "ironmaxx_cookie_bar": "blank pale blue wrapper, cream-colored bar cross-section with cookie crumbs",
+        "aldi_protein_bites": "plain amber pouch and three chocolate-coated hazelnut bites",
+        "sauerkraut": "white bowl of pale thin shredded fermented cabbage",
+        "sportness_fruit_gums": "plain ivory pouch and assorted small translucent gummy bears and fruit shapes",
+    }),
+    (MAGENTA, {
+        "olive_oil": "clear glass oil cruet with golden-green oil and olives",
+        "ferrero_kuesschen": "three hazelnut chocolate pralines on an off-white tray, one cut open",
+        "iglo_spaetzle": "plain package behind skillet with egg noodles, chicken and pepper cream sauce",
+        "mandarin": "whole and peeled orange mandarin with a green leaf",
+        "nutriluv_sour_gummies": "plain dark teal pouch and sugar-dusted gummy rings and worms",
+        "spare_almond": "one almond",
+    }),
 ]
 SIZE, INSIDE = 160, 148  # as in cut.py
 
