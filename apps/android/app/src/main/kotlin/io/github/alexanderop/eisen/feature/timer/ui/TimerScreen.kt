@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
+import io.github.alexanderop.eisen.feature.workout.ui.outlineHeart
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import io.github.alexanderop.eisen.core.ui.ActionIcon
@@ -351,6 +352,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
     val mode = config.mode
     val calls = model.state.settings.timerCalls
     var voiceOpen by rememberSaveable { mutableStateOf(false) }
+    var heartOpen by rememberSaveable { mutableStateOf(false) }
     val preset = presetOf(model, setup)
     fun edit(change: (TimerConfig) -> TimerConfig) = dispatch(Msg.Timer.Edit(change(config)))
 
@@ -403,6 +405,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                     fontWeight = FontWeight.ExtraBold,
                     color = EisenColors.Foreground,
                 )
+                SetupRow(outlineHeart, stringResource(R.string.strength_heart_title), heartGoalSummary(model.heart, config)) { heartOpen = true }
                 SetupRow(VoiceIcon, stringResource(R.string.shared_voice), callsSummary(calls)) { voiceOpen = true }
                 PresetRows(model, setup, dispatch)
             }
@@ -417,6 +420,7 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
     }
 
     if (voiceOpen) VoiceSheet(calls, dispatch, onClose = { voiceOpen = false })
+    if (heartOpen) HeartGoalSheet(model.heart, config, dispatch, onSet = { goal -> edit { it.copy(heart = goal) } }) { heartOpen = false }
 
 }
 

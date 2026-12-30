@@ -496,9 +496,32 @@ without permission, and a lost signal replaces the reading while the connection 
 
 The live header keeps the main clock visible. In the result or History, tap the heart rate summary to
 inspect readings by elapsed second. The slider follows time so missing readings remain selectable gaps.
-Rest is grey and named in the readout. Zones use the maximum selected when recording began. A strength workout shared as Markdown includes mean and peak BPM and the count of recorded seconds if it has a trace; missing seconds are never filled. Workouts without a trace share the same text as before.
+Rest is grey and named in the readout. Zones use the maximum and the zone starts selected when recording began. A strength workout shared as Markdown includes mean and peak BPM and the count of recorded seconds if it has a trace; missing seconds are never filled. Workouts without a trace share the same text as before.
 Today keeps its existing resume and recap actions. A separate pulse card would repeat a reading without
 its work or rest context.
+
+### Train to a heart rate
+
+The Heart rate row in the [setup of a plain timer](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/TimerScreen.kt)
+opens the [goal sheet](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/TimerHeart.kt). Without a monitor
+the sheet finds one first. A goal is a zone or a range: At least, and Not over, which can be Off. Breaks of a minute or
+more also offer Not under for the rest. It starts Off, so the work alone is the simple case. Set goal applies the draft,
+Close leaves the goal as it was and Remove goal trains without one. The goal belongs to the timer and its preset.
+
+Zones are the lifter's own. The age suggests a maximum and the maximum suggests five zones. Every start can then be moved
+between its neighbours, in Settings or from the sheet. Use suggested zones takes the changes back. A goal keeps the beats
+it was set to when the zones change later.
+
+Rounds of two minutes or more count alone. Shorter ones end before the pulse has caught up, so their goal counts over the
+whole timer. The [pulse card](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/TimerHeart.kt) sits under the
+clock: the beats, what they mean for the goal, and a bar with marks. The mark that counts now is bright. Red is the pulse
+itself. Amber, with Ease off or Keep moving, asks for a change. Without a goal the card shows the zone, or the last minute.
+A lost signal takes the number away. Tap the card to change the goal while the timer runs. With Rounds and rest on, the
+voice says At goal, Ease off and Keep moving once per block and never over the coach. WODs, boxing and combined sessions
+keep their room for the work and show the pulse in one line on top.
+
+The result and History show the seconds in the range per round. Only seconds with a reading count.
+Today has no card for it: a pulse says little without its workout.
 
 ### Combine training steps
 

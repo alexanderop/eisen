@@ -17,6 +17,7 @@ import io.github.alexanderop.eisen.MainActivity
 import io.github.alexanderop.eisen.R
 import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.app.elm.Msg.HeartRate
+import io.github.alexanderop.eisen.core.zonesWithin
 import io.github.alexanderop.eisen.core.heartBpm
 import java.util.UUID
 
@@ -48,15 +49,19 @@ internal class HeartRadio(private val app: Context, private val send: (Msg) -> U
     fun saved() = Heart(
         monitor = prefs.getString("address", null)?.let { Monitor(it, prefs.getString("name", null) ?: "Heart monitor") },
         maximum = prefs.getInt("maximum", 0).takeIf { it in 100..250 },
-    )
+    ).let { heart ->
+        val starts = prefs.getString("zones", null)?.split(",")?.mapNotNull { it.toIntOrNull() }
+        heart.copy(ownZones = heart.maximum?.let { zonesWithin(starts, it) })
+    }
     private var previous = saved()
 
     fun sync(model: Model) {
         val h = model.heart
-        if (previous.monitor != h.monitor || previous.maximum != h.maximum) prefs.edit {
+        if (previous.monitor != h.monitor || previous.maximum != h.maximum || previous.ownZones != h.ownZones) prefs.edit {
             putString("address", h.monitor?.address)
             putString("name", h.monitor?.name)
             putInt("maximum", h.maximum ?: 0)
+            putString("zones", h.ownZones?.joinToString(","))
         }
         val foreground = model.visible && !wasVisible
         wasVisible = model.visible

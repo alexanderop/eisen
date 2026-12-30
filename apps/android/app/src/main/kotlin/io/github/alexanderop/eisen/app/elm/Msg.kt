@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.timer.HeartGoal
 import io.github.alexanderop.eisen.core.PaceTarget
 import io.github.alexanderop.eisen.feature.workout.Occurrence
 import io.github.alexanderop.eisen.feature.workout.LiftEdit
@@ -44,6 +45,9 @@ sealed interface Msg {
         data object Reconnect : HeartRate
         data object CopyDiagnostics : HeartRate
         data class Maximum(val value: Int?) : HeartRate
+
+        /** Where zones 2 to 5 begin. Null goes back to the suggested ones. */
+        data class Zones(val starts: List<Int>?) : HeartRate
         data class Reading(val bpm: Int) : HeartRate
     }
 
@@ -365,6 +369,9 @@ sealed interface Msg {
         /** A wheel of the setup settled. Brought into the limits of the mode. */
         data class Edit(val config: TimerConfig) : Timer
         data object CloseSetup : Timer
+
+        /** The pulse goal of the run that is going. The setup's is an [Edit]. */
+        data class SetHeartGoal(val goal: HeartGoal?) : Timer
 
         /** The voice sheet or the "Timer voice" settings. A run that is going keeps what it started with. */
         data class SetCalls(val calls: TimerCalls) : Timer

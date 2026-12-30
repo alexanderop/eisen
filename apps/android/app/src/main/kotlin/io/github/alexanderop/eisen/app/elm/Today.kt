@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.timer.sameTimer
 import io.github.alexanderop.eisen.feature.workout.*
 import io.github.alexanderop.eisen.feature.food.*
 import java.time.Instant
@@ -50,7 +51,7 @@ private fun latestVisit(model: Model, day: Long): VisitRecap? {
         return activityRecap(model, session)
     }
     if (timer != null && latest == timer.finishedAt) {
-        val prior = state.timerSessions.filter { it.startedAt < timer.startedAt && it.config == timer.config }.maxByOrNull { it.startedAt }
+        val prior = state.timerSessions.filter { it.startedAt < timer.startedAt && it.config.sameTimer(timer.config) }.maxByOrNull { it.startedAt }
         return VisitRecap(timer.name, timer.seconds, prior?.seconds)
     }
     return workout?.let(::strengthRecap)

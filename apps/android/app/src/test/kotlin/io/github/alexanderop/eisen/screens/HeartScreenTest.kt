@@ -22,8 +22,14 @@ class HeartScreenTest {
         type("bluetooth")
         tap("Heart rate monitor")
         has("Find monitor")
-        tap("Enable zones at 180 bpm")
-        has("Turn off zones")
+        has("Suggest zones from 187 bpm")
+        tap("Decrease Age")
+        tap("Suggest zones from 188 bpm")
+        has("Zone 4 from", "Turn off zones")
+        tap("Increase Zone 4 from")
+        assertEquals(listOf(113, 132, 152, 170), Eisen.model.heart.zones)
+        tap("Use suggested zones")
+        assertEquals(listOf(113, 132, 151, 170), Eisen.model.heart.zones)
         tap("Turn off zones")
         Eisen.dispatch(HeartRate.Select(Monitor("AA:BB:CC:DD:EE:FF", "My strap")))
         has("My strap · EE:FF")
@@ -47,6 +53,16 @@ class HeartScreenTest {
         has("Find monitor")
     }
 
+    @Test fun ownZonesSurviveARestart() {
+        app.screen.runOnUiThread {
+            Eisen.dispatch(HeartRate.Maximum(180))
+            Eisen.dispatch(HeartRate.Zones(listOf(110, 130, 150, 170)))
+        }
+        app.screen.waitForIdle()
+        app.restart()
+        assertEquals(listOf(110, 130, 150, 170), Eisen.model.heart.ownZones)
+    }
+
     @Test fun intervalReadingsAndLostSignal() = with(app.screen) {
         Eisen.dispatch(HeartRate.Select(Monitor("AA:BB:CC:DD:EE:FF", "My strap")))
         tab("Train")
@@ -54,10 +70,10 @@ class HeartScreenTest {
         tap("Start Quick Tabata")
         later(11)
         Eisen.dispatch(HeartRate.Reading(168))
-        has("♥ 168 bpm")
+        has("168 bpm")
         Eisen.dispatch(HeartRate.Status("Signal lost"))
-        has("♥ Signal lost")
-        gone("♥ 168 bpm")
+        has("No signal", "Signal lost")
+        gone("168 bpm")
         later(10)
         Eisen.dispatch(HeartRate.Reading(148))
         later(16)

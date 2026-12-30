@@ -18,6 +18,9 @@ going off and the app being killed.
   once; a tap on the lit chip clears it. A boxing run is filed as `Boxing`, any other as what the last
   run of the same timer (name and mode) was. The history row then starts with it (`Jump rope · ...`),
   a tap on the row opens a sheet with the same chips, and the Progress calendar's day names it.
+- `timer-heart` `Heart rate` in the setup sets a pulse range or zone, and one for the breaks. A run shows the live pulse
+  against it. The readings need a strap: `HeartGoalScreenTest` sends them, the emulator only shows the sheet up to
+  `Find monitor`.
 - `timer-background` keeps running in a foreground service with a notification, with the screen off,
   and after the process was killed.
 
@@ -39,7 +42,7 @@ eisenctl launch --state short-timers
 ```
 
 **Setup** (`timer-setup`). The Tabata card opens on the defaults: wheels `Work`, `Rest`, `Rounds`,
-`Total 3:50`, a `Voice` row, `Save as preset`, `Start`.
+`Total 3:50`, a `Heart rate` row, a `Voice` row, `Save as preset`, `Start`.
 
 ```sh
 eisenctl tab Train && eisenctl tap Timer && eisenctl tap "Tabata" && eisenctl wait "Start"

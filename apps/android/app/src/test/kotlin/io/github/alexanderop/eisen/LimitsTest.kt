@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.feature.timer.HeartGoal
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.WorkoutEvent
 import io.github.alexanderop.eisen.app.elm.repsQuestion
@@ -279,7 +280,7 @@ class LimitsTest {
         // The timers: every mode's setup, a saved preset, a boxing round, and a result corrected by the largest number.
         for (mode in TimerMode.entries) {
             val open = stepOf().send(Msg.Timer.Open(mode))
-            val edited = open.send(Msg.Timer.Edit(TimerConfig(mode, big, big, big)))
+            val edited = open.send(Msg.Timer.Edit(TimerConfig(mode, big, big, big, heart = HeartGoal(big, big, big))))
             assertWithin(edited, "Edit $mode")
             assertWithin(edited.send(Msg.Timer.SavePreset("Big")), "SavePreset $mode")
         }

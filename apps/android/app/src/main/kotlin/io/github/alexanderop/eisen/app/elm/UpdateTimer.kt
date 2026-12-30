@@ -347,6 +347,17 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
             val closed = model.copy(timerSetup = null, now = env.now)
             if (setup.fromTrain) nav(Msg.Nav.ShowTrain(), closed, env) else closed.only()
         }
+        is Msg.Timer.SetHeartGoal -> {
+            val run = running?.run ?: return model.only()
+            if (run.wod != null) return model.only()
+            val config = timerConfig(run.config.copy(heart = msg.goal))
+            if (config == run.config) return model.only()
+            val changed = run.copy(config = config)
+            // The mode opens with the new goal too, when this run is what it was last set to.
+            val kept = if (model.state.timerConfigs[config.mode] != run.config) model
+            else model.withState { it.copy(timerConfigs = it.timerConfigs + (config.mode to config)) }
+            kept.copy(timer = running.copy(run = changed, heartCalls = emptySet())) and Cmd.SaveTimer(changed)
+        }
         is Msg.Timer.SetCalls -> {
             // The segmented choice only offers these; anything else from a backup becomes the nearest one below.
             val minutes = MINUTE_CALLS.last { it <= maxOf(0, msg.calls.minutes) }

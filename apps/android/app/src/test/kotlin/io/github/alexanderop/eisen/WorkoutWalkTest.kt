@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.feature.timer.HeartGoal
 import io.github.alexanderop.eisen.app.elm.IdeaAction
 
 import io.github.alexanderop.eisen.app.elm.draft
@@ -50,6 +51,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.app.state.freshState
+
+/** Goals a lifter sets, and numbers nobody could. */
+private val heartGoals = listOf(null, HeartGoal(160, 180, 100), HeartGoal(140), HeartGoal(900, -4, 5_000))
 
 /** A Msg about the current model, or about things that are not there (an index too far, an id that is gone). */
 internal fun randomMsg(model: Model, random: java.util.Random): Msg {
@@ -290,6 +294,8 @@ internal fun randomMsg(model: Model, random: java.util.Random): Msg {
         { Msg.Timer.Open(pick(TimerMode.entries)) },
         { Msg.Timer.OpenPreset(state.timerPresets.getOrNull(index(state.timerPresets.size))?.id ?: "gone") },
         { Msg.Timer.Edit(TimerConfig(model.timerSetup?.config?.mode ?: pick(TimerMode.entries), random.nextInt(90) - 5, random.nextInt(40), random.nextInt(5))) },
+        { Msg.Timer.Edit(TimerConfig(model.timerSetup?.config?.mode ?: pick(TimerMode.entries), 240, 60 + random.nextInt(60), 4, heart = pick(heartGoals))) },
+        { Msg.Timer.SetHeartGoal(pick(heartGoals)) },
         { Msg.Timer.CloseSetup },
         { Msg.Timer.SetCalls(TimerCalls(random.nextInt(7) - 1, random.nextBoolean(), random.nextBoolean(), random.nextBoolean(), random.nextBoolean())) },
         { Msg.Timer.PlaySample },

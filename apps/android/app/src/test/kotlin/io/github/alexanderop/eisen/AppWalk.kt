@@ -730,9 +730,9 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
         assertTrue(where, checked is io.github.alexanderop.eisen.app.elm.CheckIn.Kept)
         reached.checkInsKept++
     }
-    // The card counts as shown only once the Food tab shows it.
+    // The card counts as shown only once the Food tab shows it. One seen this week stays seen when the check-in is turned on again.
     if (checked is io.github.alexanderop.eisen.app.elm.CheckIn.Shown && checkedBefore !is io.github.alexanderop.eisen.app.elm.CheckIn.Shown) {
-        assertTrue(where, io.github.alexanderop.eisen.app.elm.showsFood(after.model))
+        assertTrue(where, io.github.alexanderop.eisen.app.elm.showsFood(after.model) || step.model.weight.shown == after.model.weight.shown)
         reached.checkInsShown++
     }
     // The weight sheet is of a day that is not to come, at a number in the limits.

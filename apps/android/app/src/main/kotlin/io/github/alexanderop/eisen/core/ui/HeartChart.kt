@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.core.ui
 
+import androidx.compose.ui.graphics.PathEffect
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
@@ -15,7 +16,7 @@ import io.github.alexanderop.eisen.core.*
 import kotlin.math.roundToInt
 
 @Composable
-fun HeartChart(trace: HeartTrace?, previous: HeartTrace? = null) {
+fun HeartChart(trace: HeartTrace?, previous: HeartTrace? = null, goals: List<Int> = emptyList()) {
     if (trace == null || trace.points.isEmpty()) return
     val points = trace.points
     var expanded by remember(trace) { mutableStateOf(false) }
@@ -30,13 +31,18 @@ fun HeartChart(trace: HeartTrace?, previous: HeartTrace? = null) {
             if (previous != null) Text("Previous session · ${previous.average} avg · ${previous.peak} peak bpm")
             val color = EisenColors.Primary
             val rest = EisenColors.MutedForeground
-            val peak = remember(trace) { trace.peak }
-            val floor = remember(trace) { points.minOf { it.bpm } }
+            val goalColor = EisenColors.Foreground
+            val peak = remember(trace, goals) { maxOf(trace.peak, goals.maxOrNull() ?: 0) }
+            val floor = remember(trace, goals) { minOf(points.minOf { it.bpm }, goals.minOrNull() ?: Int.MAX_VALUE) }
             val end = points.last().second.coerceAtLeast(1)
             Canvas(Modifier.fillMaxWidth().height(100.dp).padding(5.dp)) {
                 fun x(second: Int) = size.width * second / end
                 fun position(point: Int) = Offset(x(point.second),
                     size.height * (peak + 5 - point.bpm) / (peak - floor + 10))
+                for (goal in goals) {
+                    val y = size.height * (peak + 5 - goal) / (peak - floor + 10)
+                    drawLine(goalColor, Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())))
+                }
                 var previous: Int? = null
                 for (point in points) {
                     val tint = if (point.resting) rest else color

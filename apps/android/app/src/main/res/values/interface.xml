@@ -203,7 +203,6 @@
     <string name="ui_elapsed">Elapsed</string>
     <string name="ui_email_it_or_keep_it_in_another_app">Email it or keep it in another app.</string>
     <string name="ui_empty_slots_disappear_when_you_save">Empty slots disappear when you save.</string>
-    <string name="ui_enable_zones_at_180_bpm">Enable zones at 180 bpm</string>
     <string name="ui_end_timer">End timer?</string>
     <string name="ui_end_training">End training</string>
     <string name="ui_confirm_end_training">End training?</string>
@@ -449,7 +448,6 @@
     <string name="ui_open_week_planner">Open week planner</string>
     <string name="ui_optional">Optional</string>
     <string name="ui_optional_results">Optional results</string>
-    <string name="ui_optional_set_your_maximum_heart_rate_to_see_zones_from_your_next">Optional. Set your maximum heart rate to see zones from your next recording.</string>
     <string name="ui_or_train_something_else">Or train something else</string>
     <string name="ui_overview">Overview</string>
     <string name="ui_pace">Pace</string>

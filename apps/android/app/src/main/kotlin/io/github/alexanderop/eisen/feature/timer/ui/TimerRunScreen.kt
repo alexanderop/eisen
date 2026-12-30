@@ -1,5 +1,13 @@
 package io.github.alexanderop.eisen.feature.timer.ui
 
+import io.github.alexanderop.eisen.feature.timer.heartGoalText
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.alexanderop.eisen.core.ui.HeartGoalResult
+import io.github.alexanderop.eisen.feature.timer.restHeartGoal
+import io.github.alexanderop.eisen.feature.timer.secondsAboveRest
+import io.github.alexanderop.eisen.feature.timer.secondsAtGoal
+import io.github.alexanderop.eisen.feature.timer.sameTimer
+import io.github.alexanderop.eisen.app.elm.Heart
 import io.github.alexanderop.eisen.core.ui.largeText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -180,14 +188,14 @@ private fun ceilSeconds(millis: Long): Int = ceil(millis / 1000.0).toInt()
 
 /** The interval timer over everything: the run, or its result. */
 @Composable
-fun TimerOverlay(state: TimerState, app: AppState, now: Long, dispatch: (Msg) -> Unit) {
+fun TimerOverlay(state: TimerState, app: AppState, heart: Heart, now: Long, dispatch: (Msg) -> Unit) {
     when (state) {
         is TimerState.Running -> {
             val wod = state.run.wod
             when {
                 wod != null -> WodRunScreen(state, wod, app, now, dispatch)
                 state.run.config.mode == TimerMode.BOXING -> BoxingRunScreen(state, now, dispatch)
-                else -> TimerRunScreen(state, now, dispatch)
+                else -> TimerRunScreen(state, heart, now, dispatch)
             }
         }
         is TimerState.Finished -> {
@@ -204,7 +212,7 @@ fun TimerOverlay(state: TimerState, app: AppState, now: Long, dispatch: (Msg) ->
  * The screen stays on: the phone lies on the floor.
  */
 @Composable
-private fun TimerRunScreen(state: TimerState.Running, now: Long, dispatch: (Msg) -> Unit) {
+private fun TimerRunScreen(state: TimerState.Running, heart: Heart, now: Long, dispatch: (Msg) -> Unit) {
     val run = state.run
     val paused = run.pausedAt != null
     val view = timerView(run.config, activeTime(run, now))
@@ -212,6 +220,7 @@ private fun TimerRunScreen(state: TimerState.Running, now: Long, dispatch: (Msg)
     val tapped = countsRoundsByTap(run.config.mode)
     val forTime = run.config.mode == TimerMode.FOR_TIME
     val round = roundText(run, view.round)
+    var goalOpen by rememberSaveable(run.id) { mutableStateOf(false) }
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -224,11 +233,14 @@ private fun TimerRunScreen(state: TimerState.Running, now: Long, dispatch: (Msg)
     ) {
         val compact = maxHeight < 600.dp
         val controls = if (compact) 56.dp else 64.dp
+        // The pulse has a card of its own under the clock. A button to tap or a short screen leaves it one line.
+        val smallPulse = compact || tapped || largeText()
+        val pulse = if (heart.monitor == null) 0.dp else if (smallPulse) 84.dp else 142.dp
         // Where rounds are tapped, their button takes the lower third: it is hit with a sweaty thumb from above.
         val button = if (tapped) (maxHeight * if (compact) 0.19f else 0.26f).coerceIn(96.dp, 220.dp) else 0.dp
         val holdRow = if (forTime) 52.dp + 10.dp else 0.dp
         // The head, the phase word with its round, the lines below the ring, the controls and the gaps.
-        val fixed = (if (compact) 150.dp else 210.dp) + (if (round != null) 30.dp else 0.dp) + controls + holdRow + (if (tapped) button + 28.dp else 0.dp)
+        val fixed = (if (compact) 150.dp else 210.dp) + (if (round != null) 30.dp else 0.dp) + controls + holdRow + pulse + (if (tapped) button + 28.dp else 0.dp)
         val ring = minOf(maxWidth * 0.84f, maxHeight - fixed).coerceAtLeast(130.dp)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -270,6 +282,10 @@ private fun TimerRunScreen(state: TimerState.Running, now: Long, dispatch: (Msg)
                     BelowRing(run, view, compact)
                 }
             }
+            if (heart.monitor != null) {
+                PulseCard(heart, run, view, smallPulse) { goalOpen = true }
+                Spacer(Modifier.height(12.dp))
+            }
             if (tapped) {
                 RoundCounter(run.taps, button, color, enabled = !paused && view.phase != TimerPhase.READY, dispatch)
                 Spacer(Modifier.height(28.dp))
@@ -281,6 +297,7 @@ private fun TimerRunScreen(state: TimerState.Running, now: Long, dispatch: (Msg)
             PauseButton(paused, controls, dispatch)
         }
     }
+    if (goalOpen) HeartGoalSheet(heart, run.config, dispatch, resting = view.phase == TimerPhase.REST, onSet = { dispatch(Msg.Timer.SetHeartGoal(it)) }) { goalOpen = false }
     if (state.ending) EndSheet(dispatch)
 }
 
@@ -1082,9 +1099,9 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                         maxLines = 2,
                     )
                     HeartChart(session.heart, sessions.firstOrNull {
-                        it.id != session.id && it.config == session.config && it.wodId == session.wodId &&
+                        it.id != session.id && it.config.sameTimer(session.config) && it.wodId == session.wodId &&
                             it.activity == session.activity && it.seconds == session.seconds && it.heart != null
-                    }?.heart)
+                    }?.heart, listOfNotNull(session.config.heart?.work, session.config.heart?.top))
                     // The timer described once: "Tabata · 3 × 5s / 5s", a WOD by its format: "21-15-9 · For Time".
                     val summary = timerSummary(session.config)
                     Text(
@@ -1162,6 +1179,7 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                             }
                         }
                     }
+                    session.heart?.let { trace -> HeartGoalResult(session.config.heart?.let(::heartGoalText), session.config.work, secondsAtGoal(session.config, session.seconds, trace), restHeartGoal(session.config), secondsAboveRest(session.config, trace)) }
                     // What it was for, saved with the run at once. A WOD is what it was.
                     if (session.wodId == null) {
                         Spacer(Modifier.height(20.dp))

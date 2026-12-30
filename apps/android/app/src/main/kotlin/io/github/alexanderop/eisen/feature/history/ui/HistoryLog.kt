@@ -1,5 +1,10 @@
 package io.github.alexanderop.eisen.feature.history.ui
 
+import io.github.alexanderop.eisen.feature.timer.heartGoalText
+import io.github.alexanderop.eisen.core.ui.HeartGoalResult
+import io.github.alexanderop.eisen.feature.timer.restHeartGoal
+import io.github.alexanderop.eisen.feature.timer.secondsAboveRest
+import io.github.alexanderop.eisen.feature.timer.secondsAtGoal
 import io.github.alexanderop.eisen.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -376,7 +381,8 @@ private fun TimerSheet(item: LogItem.Interval, onDelete: () -> Unit, onClose: ()
         },
     ) { close ->
         Outcome(session)
-        HeartChart(session.heart)
+        HeartChart(session.heart, goals = listOfNotNull(session.config.heart?.work, session.config.heart?.top))
+        session.heart?.let { trace -> HeartGoalResult(session.config.heart?.let(::heartGoalText), session.config.work, secondsAtGoal(session.config, session.seconds, trace), restHeartGoal(session.config), secondsAboveRest(session.config, trace)) }
         if (onActivity != null) {
             Spacer(Modifier.height(8.dp))
             ChipChoice("What was it?", ACTIVITIES, session.activity, { it.label }, onActivity, icon = { sportIcon(it.label) })

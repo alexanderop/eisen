@@ -203,7 +203,6 @@
     <string name="ui_elapsed">Verstrichen</string>
     <string name="ui_email_it_or_keep_it_in_another_app">Per E-Mail senden oder in einer anderen App speichern.</string>
     <string name="ui_empty_slots_disappear_when_you_save">Leere Plätze verschwinden beim Speichern.</string>
-    <string name="ui_enable_zones_at_180_bpm">Zonen bei 180 bpm aktivieren</string>
     <string name="ui_end_timer">Timer beenden?</string>
     <string name="ui_end_training">Training beenden</string>
     <string name="ui_confirm_end_training">Training beenden?</string>
@@ -449,7 +448,6 @@
     <string name="ui_open_week_planner">Wochenplaner öffnen</string>
     <string name="ui_optional">Optional</string>
     <string name="ui_optional_results">Optionale Ergebnisse</string>
-    <string name="ui_optional_set_your_maximum_heart_rate_to_see_zones_from_your_next">Optional. Gib deinen Maximalpuls an, um ab der nächsten Aufzeichnung Pulszonen zu sehen.</string>
     <string name="ui_or_train_something_else">Oder etwas anderes trainieren</string>
     <string name="ui_overview">Überblick</string>
     <string name="ui_pace">Pace</string>

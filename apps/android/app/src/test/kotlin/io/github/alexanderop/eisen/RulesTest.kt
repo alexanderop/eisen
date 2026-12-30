@@ -136,7 +136,7 @@ class RulesTest {
     }
 
     /** What a wheel's values may be built with: functions `LimitsTest` checks stay short for any value, or a range up to a constant. */
-    private val boundedWheels = Regex("""\b(repsChoices|weightChoices|timerWheelSeconds|timerCapSeconds|wodAmounts|wodLoads)\(|\(\d+\.\.[A-Z][A-Z_]+\)|coerceAtMost\([A-Z][A-Z_]+\)""")
+    private val boundedWheels = Regex("""\b(repsChoices|weightChoices|timerWheelSeconds|timerCapSeconds|wodAmounts|wodLoads|heartStops)\(|\(\d+\.\.[A-Z][A-Z_]+\)|coerceAtMost\([A-Z][A-Z_]+\)""")
 
     /**
      * A wheel holds a row per value. Its values come from a builder that stays short whatever the value it

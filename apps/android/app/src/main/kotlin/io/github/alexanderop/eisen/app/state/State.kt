@@ -377,7 +377,7 @@ fun decodeState(json: String): AppState? = (loadState(json) as? Loaded.Ok)?.stat
 private fun inLimits(state: AppState): AppState {
     fun clean(trace: io.github.alexanderop.eisen.core.HeartTrace?) = trace?.takeIf { it.points.isNotEmpty() && it.valid() }
     fun validCalories(value: WorkoutCalories?) = value?.takeIf { it.kcal in 1..MAX_WORKOUT_KCAL && it.day.length == 10 && weekdayOf(it.day) != null }
-    fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING) timerConfig(config) else config
+    fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING || config.heart != null) timerConfig(config) else config
     return state.copy(
         greetingName = state.greetingName.trim().take(24),
         liveTraining = state.liveTraining?.takeIf { it.valid() }?.let { it.copy(heart = clean(it.heart)) },

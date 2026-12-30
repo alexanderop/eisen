@@ -74,7 +74,12 @@ data class TimerConfig(
     val rest: Int,
     val rounds: Int,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val boxing: BoxingPlan? = null,
+    /** The pulse to reach. Left out of the file without one, and always for boxing. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: HeartGoal? = null,
 )
+
+/** True for the same timer, whatever pulse it asked for. */
+fun TimerConfig.sameTimer(other: TimerConfig): Boolean = copy(heart = null) == other.copy(heart = null)
 
 /** What the voice says while a timer runs. */
 @Serializable
@@ -150,6 +155,7 @@ private fun clamp(value: Double, min: Int, max: Int): Int = Math.floor(value + 0
 /** A config from a form, a preset or a backup, brought into the limits of its mode. */
 fun timerConfig(config: TimerConfig): TimerConfig =
     timerConfig(config.mode, config.work.toDouble(), config.rest.toDouble(), config.rounds.toDouble(), config.boxing)
+        .copy(heart = heartGoal(config.heart).takeIf { config.mode != TimerMode.BOXING })
 
 /** [timerConfig] for numbers that may not be whole yet. */
 fun timerConfig(mode: TimerMode, work: Double, rest: Double, rounds: Double, boxing: BoxingPlan? = null): TimerConfig = when (mode) {

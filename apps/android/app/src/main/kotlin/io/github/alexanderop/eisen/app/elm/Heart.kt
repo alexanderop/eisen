@@ -1,5 +1,7 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.core.zonesWithin
+import io.github.alexanderop.eisen.core.suggestedZones
 import io.github.alexanderop.eisen.core.HeartTrace
 import io.github.alexanderop.eisen.feature.timer.*
 import io.github.alexanderop.eisen.feature.workout.TrainingMode
@@ -8,6 +10,8 @@ data class Monitor(val address: String, val name: String)
 data class Heart(
     val monitor: Monitor? = null,
     val maximum: Int? = null,
+    /** The lifter's own zones. Null follows [maximum]. */
+    val ownZones: List<Int>? = null,
     val scanning: Boolean = false,
     val nearby: List<Monitor> = emptyList(),
     val status: String? = null,
@@ -19,7 +23,10 @@ data class Heart(
     val events: List<String> = emptyList(),
     val lift: HeartTrace? = null,
     val activity: HeartTrace? = null,
-)
+) {
+    /** Where zones 2 to 5 begin. Null while no maximum is set. */
+    val zones: List<Int>? get() = ownZones ?: maximum?.let(::suggestedZones)
+}
 
 val Model.recordHeart get() = timerRun != null || state.active != null || state.liveTraining?.reviewing == false
 
@@ -62,14 +69,18 @@ internal fun Model.heartUpdate(event: Msg.HeartRate, now: Long): Next {
                 trainingFailure = event.failure?.takeIf { recordHeart && h.monitor != null } ?: h.trainingFailure,
             ).log(now, "$context · $detail"))
         }
-        is Msg.HeartRate.Maximum -> show(h.copy(maximum = event.value?.coerceIn(100, 250)))
+        is Msg.HeartRate.Maximum -> {
+            val maximum = event.value?.coerceIn(100, 250)
+            show(h.copy(maximum = maximum, ownZones = maximum?.let { zonesWithin(h.ownZones, it) }))
+        }
+        is Msg.HeartRate.Zones -> show(h.copy(ownZones = h.maximum?.let { zonesWithin(event.starts, it) }))
         is Msg.HeartRate.Reading -> {
             if (!listenHeart || h.monitor == null || event.bpm !in 1..300) return only()
             val receiving = if (h.bpm == null) h.log(now, if (recordHeart) "Training readings started" else "Preview readings started") else h
             var next = receiving.copy(status = null, bpm = event.bpm)
             if (!recordHeart) return show(next)
             fun sample(trace: HeartTrace?, millis: Long, rest: Boolean) =
-                (trace ?: HeartTrace(h.maximum)).append(millis / 1000, event.bpm, rest)
+                (trace ?: HeartTrace(h.maximum, zones = h.ownZones)).append(millis / 1000, event.bpm, rest)
             state.active?.let {
                 next = next.copy(lift = sample(h.lift ?: it.heart, now - it.startedAt, (rest?.endsAt ?: 0L) > now))
             }
@@ -93,8 +104,12 @@ internal fun Model.heartUpdate(event: Msg.HeartRate, now: Long): Next {
             val trace = sample(run.heart, view.elapsed, view.phase == TimerPhase.REST)
             if (trace === run.heart) return updated.only()
             val changed = run.copy(heart = trace)
-            updated = updated.copy(timer = running.copy(run = changed))
-            if (trace.points.size % 15 == 0) updated and Cmd.SaveTimer(changed) else updated.only()
+            val call = heartCall(changed, activeTime(changed, now), event.bpm)?.takeIf { it !in running.heartCalls }
+            updated = updated.copy(timer = running.copy(run = changed, heartCalls = running.heartCalls + setOfNotNull(call)))
+            updated and listOfNotNull(
+                Cmd.SaveTimer(changed).takeIf { trace.points.size % 15 == 0 },
+                call?.let { Cmd.PlayTimerSound(it.sound) },
+            )
         }
     }
 }

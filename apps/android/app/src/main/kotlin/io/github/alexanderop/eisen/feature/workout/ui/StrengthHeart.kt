@@ -24,8 +24,8 @@ import io.github.alexanderop.eisen.core.zone
 import io.github.alexanderop.eisen.core.ui.*
 
 private val heartPath = "M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"
-private val filledHeart = pathIcon("Heart filled", heartPath, filled = true)
-private val outlineHeart = pathIcon("Heart outline", heartPath)
+internal val filledHeart = pathIcon("Heart filled", heartPath, filled = true)
+internal val outlineHeart = pathIcon("Heart outline", heartPath)
 private enum class Signal(val label: Int) {
     LIVE(R.string.strength_heart_live),
     CONNECTING(R.string.strength_heart_connecting),
@@ -129,7 +129,7 @@ internal fun StrengthHeartSheet(model: Model, dispatch: (Msg) -> Unit, close: ()
                 bpm?.let { stringResource(R.string.strength_heart_bpm, it) } ?: "—",
                 style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold,
             )
-            if (bpm != null) model.heart.maximum?.let {
+            if (bpm != null) model.heart.zones?.let {
                 Text(stringResource(R.string.strength_heart_zone, zone(bpm, it)), color = EisenColors.MutedForeground)
             }
         }

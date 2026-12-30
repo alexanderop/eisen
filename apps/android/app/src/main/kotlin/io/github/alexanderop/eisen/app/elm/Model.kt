@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.feature.timer.HeartCall
 import io.github.alexanderop.eisen.core.PaceTarget
 import io.github.alexanderop.eisen.app.state.AppState
 import io.github.alexanderop.eisen.feature.food.DiaryChoice
@@ -262,9 +263,10 @@ data class PendingStart(val config: TimerConfig, val name: String, val wod: Wod?
 sealed interface TimerState {
     /**
      * [ending]: "End timer?" is asked. The run goes on meanwhile. [tappedAt]: the last "+1 round" that
-     * counted, so a second tap right after it (a bounce of a sweaty thumb) does not.
+     * counted, so a second tap right after it (a bounce of a sweaty thumb) does not. [heartCalls]: what the voice said
+     * about the pulse, so it says each once.
      */
-    data class Running(val run: TimerRun, val ending: Boolean = false, val tappedAt: Long? = null) : TimerState
+    data class Running(val run: TimerRun, val ending: Boolean = false, val tappedAt: Long? = null, val heartCalls: Set<HeartCall> = emptySet()) : TimerState
 
     /**
      * The result of the run that ended, with "Done" and "Again". [wod]: the WOD it was a run of, as it ran.

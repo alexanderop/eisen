@@ -9,7 +9,6 @@ import io.github.alexanderop.eisen.feature.workout.ui.LiveTrainingScreen
 import io.github.alexanderop.eisen.feature.workout.ui.ActivitySheet
 import androidx.compose.foundation.layout.Row
 import io.github.alexanderop.eisen.app.elm.timerRun
-import io.github.alexanderop.eisen.core.ui.HeartTrend
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -326,7 +325,9 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     val timer = model.timer
     if (timer != null) {
         ShowOverLockScreen()
-        WithHeart(model, timer is io.github.alexanderop.eisen.app.elm.TimerState.Running) { TimerOverlay(timer, model.state, model.now, dispatch) }
+        // A plain timer shows the pulse in a card of its own. A WOD and boxing keep their room for the work: a line on top.
+        val line = model.timerRun?.let { it.wod != null || it.config.mode == io.github.alexanderop.eisen.feature.timer.TimerMode.BOXING } == true
+        WithHeart(model, line) { TimerOverlay(timer, model.state, model.heart, model.now, dispatch) }
         return
     }
 
@@ -658,19 +659,12 @@ private fun WithHeart(model: Model, running: Boolean = true, content: @Composabl
     val heart = model.heart
     if (!running || heart.monitor == null) return content()
     Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        val bpm = heart.bpm
-        val label = if (bpm == null) heart.status ?: "Connecting…"
-            else "$bpm bpm" + (heart.maximum?.let { " · Zone ${io.github.alexanderop.eisen.core.zone(bpm, it)}" } ?: "")
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            androidx.compose.material3.Text("♥ $label", style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
-                color = io.github.alexanderop.eisen.core.ui.EisenColors.Primary, modifier = Modifier.weight(1f, fill = false))
-            val trace = when {
-                model.timerRun != null -> model.timerRun?.heart
-                model.state.liveTraining != null -> heart.activity ?: model.state.liveTraining?.heart
-                else -> heart.lift ?: model.state.active?.heart
-            }
-            if (bpm != null && trace != null) HeartTrend(trace)
+        val trace = when {
+            model.timerRun != null -> model.timerRun?.heart
+            model.state.liveTraining != null -> heart.activity ?: model.state.liveTraining?.heart
+            else -> heart.lift ?: model.state.active?.heart
         }
+        io.github.alexanderop.eisen.feature.timer.ui.PulseLine(heart, trace)
         Box(Modifier.weight(1f)) { content() }
     }
 }
