@@ -35,6 +35,11 @@ import io.github.alexanderop.eisen.feature.workout.loadText
 fun workoutMarkdown(workout: Workout, date: String): String {
     val minutes = durationMinutes(workout)
     val lines = mutableListOf("## ${workout.name}", "", if (minutes == null) date else "$date · $minutes min", "")
+    workout.heart?.takeIf { it.points.isNotEmpty() }?.let { trace ->
+        // Each stored point is one observed second; gaps are not added as measured time.
+        lines += "**Heart rate:** ${trace.average} avg · ${trace.peak} peak bpm · ${trace.points.size} recorded seconds"
+        lines += ""
+    }
     for (log in workout.exercises.flatMap { it.loadRuns() }) {
         if (log.sets.all { it == null }) continue
         lines += "- **${log.name}** ${loadText(log, workout.unit)}: ${repsText(log.sets, log.targetReps, log.timed)}${rirSuffix(log)}"

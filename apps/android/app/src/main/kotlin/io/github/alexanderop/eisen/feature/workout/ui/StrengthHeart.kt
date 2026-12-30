@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.feature.workout.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -117,6 +118,7 @@ internal fun RestHeartCard(model: Model, open: () -> Unit) {
 
 @Composable
 internal fun StrengthHeartSheet(model: Model, dispatch: (Msg) -> Unit, close: () -> Unit) {
+    BackHandler(onBack = close)
     val signal = model.signal()
     val trace = model.liftHeart?.takeIf { it.points.isNotEmpty() }
     val bpm = model.heart.bpm?.takeIf { signal == Signal.LIVE }
@@ -133,7 +135,7 @@ internal fun StrengthHeartSheet(model: Model, dispatch: (Msg) -> Unit, close: ()
         }
         if (signal != Signal.LIVE) {
             model.heart.status?.let { Text(it, color = EisenColors.MutedForeground) }
-            if (model.heart.monitor != null) SecondaryButton(stringResource(R.string.ui_reconnect)) {
+            if (model.heart.monitor != null) SecondaryButton(stringResource(R.string.shared_reconnect)) {
                 dispatch(Msg.HeartRate.Reconnect)
             }
         }

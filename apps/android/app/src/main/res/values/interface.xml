@@ -492,7 +492,7 @@
     <string name="ui_read_the_last_7_days_once_including_distance_and_average_heart_ra">"Read the last 7 days once, including distance and average heart rate if allowed. "</string>
     <string name="ui_ready_to_train">Ready to train?</string>
     <string name="ui_recent_results">Recent results</string>
-    <string name="ui_reconnect">Reconnect</string>
+
     <string name="ui_record">Record</string>
     <string name="ui_recorded_time_one_workout">Recorded time · One workout</string>
     <string name="ui_reduction_for_resets_and_lighter_sessions">Reduction for resets and lighter sessions</string>

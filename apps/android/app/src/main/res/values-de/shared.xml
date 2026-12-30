@@ -184,4 +184,5 @@
     <string name="shared_eisen_food_unknown">unbekannt</string>
     <string name="shared_history_no_entries">Keine Einträge in diesem Zeitraum</string>
     <string name="shared_history_show_older">Ältere Ergebnisse anzeigen</string>
+    <string name="shared_reconnect">Verbindung wieder herstellen</string>
 </resources>

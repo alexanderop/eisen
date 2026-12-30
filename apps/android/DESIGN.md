@@ -496,7 +496,7 @@ without permission, and a lost signal replaces the reading while the connection 
 
 The live header keeps the main clock visible. In the result or History, tap the heart rate summary to
 inspect readings by elapsed second. The slider follows time so missing readings remain selectable gaps.
-Rest is grey and named in the readout. Zones use the maximum selected when recording began.
+Rest is grey and named in the readout. Zones use the maximum selected when recording began. A strength workout shared as Markdown includes mean and peak BPM and the count of recorded seconds if it has a trace; missing seconds are never filled. Workouts without a trace share the same text as before.
 Today keeps its existing resume and recap actions. A separate pulse card would repeat a reading without
 its work or rest context.
 

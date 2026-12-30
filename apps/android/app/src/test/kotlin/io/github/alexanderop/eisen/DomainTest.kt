@@ -344,6 +344,17 @@ class DomainTest {
         )
     }
 
+    @Test fun `markdown includes only recorded heart rate and never fills gaps`() {
+        val workout = workoutWith(mapOf("hackSquat" to all)).copy(finishedAt = 50 * 60000L)
+        val without = workoutMarkdown(workout, "Thu, Nov 19")
+        assertFalse(without.contains("Heart rate"))
+        assertEquals(without, workoutMarkdown(workout.copy(heart = HeartTrace()), "Thu, Nov 19"))
+        val trace = HeartTrace().append(2, 100, false).append(3, 140, false).append(10, 120, true)
+        val markdown = workoutMarkdown(workout.copy(heart = trace), "Thu, Nov 19")
+        assertTrue(markdown.contains("**Heart rate:** 120 avg · 140 peak bpm · 3 recorded seconds"))
+        assertTrue(markdown.endsWith("- **Hack Squat** 80kg: 5×5"))
+    }
+
     @Test fun `formats weights without trailing zeros`() {
         assertEquals("80kg", formatWeight(80.0, kg))
         assertEquals("82.5kg", formatWeight(82.5, kg))
