@@ -9,4 +9,5 @@
     <string name="strength_heart_recent">Letzte aufgezeichnete Minute</string>
     <string name="strength_heart_summary">Training · %1$d Ø · %2$d max. bpm</string>
     <string name="strength_heart_no_readings">Noch keine Messwerte in diesem Training.</string>
+    <string name="strength_heart_last_minute">Letzte 60 s</string>
 </resources>

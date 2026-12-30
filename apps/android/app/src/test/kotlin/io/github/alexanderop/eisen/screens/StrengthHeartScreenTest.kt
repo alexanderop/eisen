@@ -44,11 +44,13 @@ class StrengthHeartScreenTest {
         gone("110 bpm")
         assertEquals(id, Eisen.model.state.active?.id)
         tap("Log 80kg × 5 reps")
-        has("End rest", "Heart rate · Receiving readings")
+        has("End rest", "Heart rate · Receiving readings", "110 bpm")
         tap("Heart rate · Receiving readings")
         has("110 bpm")
         back()
-        has("End rest")
+        has("End rest", "110 bpm")
+        tap("End rest")
+        gone("110 bpm")
     }
 
     @Test fun staleReadingStopsLookingLiveWithoutRevealingBpmInToolbar() = with(app.screen) {

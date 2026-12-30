@@ -366,7 +366,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 )
             }
         }
-        if (mode != Mode.FOCUS) RestScreenOverlay(if (restScreen != null && resting != null) Triple(restScreen, rest, resting) else null, model, dispatch)
+        if (mode != Mode.FOCUS) RestScreenOverlay(if (restScreen != null && resting != null) Triple(restScreen, rest, resting) else null, model, dispatch) { heartOpen = true }
         if (hold != null && holding != null) HoldTimerScreen(hold, holding, model.now, dispatch)
         RepsPicker(picker)
         ConfettiBurst(celebration.burst, Modifier.fillMaxSize())
@@ -476,7 +476,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
  * one stays on screen while it slides away.
  */
 @Composable
-private fun RestScreenOverlay(shown: Triple<RestScreen, RestState?, ExerciseLog>?, model: Model, dispatch: (Msg) -> Unit) {
+private fun RestScreenOverlay(shown: Triple<RestScreen, RestState?, ExerciseLog>?, model: Model, dispatch: (Msg) -> Unit, openHeart: () -> Unit) {
     val last = remember { mutableStateOf(shown) }
     if (shown != null) last.value = shown
     AnimatedVisibility(
@@ -485,7 +485,9 @@ private fun RestScreenOverlay(shown: Triple<RestScreen, RestState?, ExerciseLog>
         exit = slideOutVertically { it } + fadeOut(),
     ) {
         last.value?.let { (screen, rest, log) ->
-            RestTimerScreen(screen, rest, log, model.settings, model.now, dispatch, shown = shown != null)
+            RestTimerScreen(screen, rest, log, model.settings, model.now, dispatch, shown = shown != null) {
+                RestHeartCard(model, openHeart)
+            }
         }
     }
 }

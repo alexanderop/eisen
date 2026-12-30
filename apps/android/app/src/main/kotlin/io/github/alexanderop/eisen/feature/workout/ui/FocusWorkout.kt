@@ -165,9 +165,11 @@ internal fun FocusWorkout(
                         InlineClock(rest, model.now, next, log, workout.unit, compact, dispatch)
                         rest.set?.let { plateChange(log.weightAt(it), log.weight, log.equipment, model.settings) }
                             ?.let { Hint(it) }
+                        if (!compact) RestHeartCard(model) { panel = Panel.HEART }
                         if (previous != null && model.settings.trackRir && canRate(log, previous)) {
                             EffortPrompt(previous, rirOf(log, previous)) { send(WorkoutEvent.RateSet(index, previous, it)) }
                         }
+                        if (compact) RestHeartCard(model) { panel = Panel.HEART }
                     } else {
                         if (inline) key(log.id, next) {
                             SetInputs(log, draft, model) { panel = Panel.PLATES }

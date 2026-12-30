@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -75,6 +76,43 @@ internal fun StrengthHeartIcon(model: Model, open: () -> Unit) {
             Signal.LOST -> EisenColors.MutedForeground
         },
     )
+}
+
+/** Rest gives live data space without competing with the set logger or the countdown. */
+@Composable
+internal fun RestHeartCard(model: Model, open: () -> Unit) {
+    if (model.heart.monitor == null) return
+    val signal = model.signal()
+    val bpm = model.heart.bpm?.takeIf { signal == Signal.LIVE }
+    val trace = model.liftHeart?.takeIf { bpm != null && it.points.isNotEmpty() }
+    Surface(
+        onClick = open,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = EisenColors.Card,
+        contentColor = EisenColors.Foreground,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.strength_heart_title), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    bpm?.let { stringResource(R.string.strength_heart_bpm, it) } ?: stringResource(signal.label),
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                )
+            }
+            if (trace != null && !largeText()) {
+                Column(Modifier.weight(1f)) {
+                    HeartTrend(trace, Modifier.fillMaxWidth().height(36.dp))
+                    Text(stringResource(R.string.strength_heart_last_minute), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            androidx.compose.material3.Icon(Icons.ChevronRight, null, Modifier.size(18.dp), tint = EisenColors.MutedForeground)
+        }
+    }
 }
 
 @Composable

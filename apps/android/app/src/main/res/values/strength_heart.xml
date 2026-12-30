@@ -9,4 +9,5 @@
     <string name="strength_heart_recent">Last recorded minute</string>
     <string name="strength_heart_summary">Workout · %1$d avg · %2$d peak bpm</string>
     <string name="strength_heart_no_readings">No readings recorded in this workout yet.</string>
+    <string name="strength_heart_last_minute">Last 60s</string>
 </resources>

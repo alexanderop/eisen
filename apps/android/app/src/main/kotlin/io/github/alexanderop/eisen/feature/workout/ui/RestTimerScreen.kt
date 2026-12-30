@@ -161,6 +161,7 @@ internal fun RestTimerScreen(
     dispatch: (Msg) -> Unit,
     modifier: Modifier = Modifier,
     shown: Boolean = true,
+    heart: @Composable () -> Unit = {},
 ) {
     val minimiseAt = with(LocalDensity.current) { MinimiseDistance.toPx() }
     var pull by remember { mutableStateOf<RestPull>(RestPull.Still) }
@@ -210,6 +211,7 @@ internal fun RestTimerScreen(
                         if (rates) parts.Reserve()
                         parts.Lift()
                         parts.UpNext()
+                        if (rest != null) heart()
                     }
                     parts.NextButton()
                 }
@@ -231,6 +233,7 @@ internal fun RestTimerScreen(
                             if (rates) parts.Reserve()
                             parts.Lift()
                             parts.UpNext()
+                            if (rest != null) heart()
                         }
                         parts.NextButton()
                     }
