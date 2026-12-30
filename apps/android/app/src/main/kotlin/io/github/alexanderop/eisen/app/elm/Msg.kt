@@ -107,6 +107,9 @@ sealed interface Msg {
 
     /** The parts of the workout screen that are not the machine's business. */
     sealed interface WorkoutScreen : Msg {
+        /** Apply or decline the preview for this fresh workout only; stale taps cannot change another session. */
+        data class Comeback(val workoutId: String, val percent: Int?, val fewerSets: Boolean) : WorkoutScreen
+
         /** Ticks a warmup set off, or back on. [key] is [warmupKey]. */
         data class ToggleWarmup(val key: String) : WorkoutScreen
 

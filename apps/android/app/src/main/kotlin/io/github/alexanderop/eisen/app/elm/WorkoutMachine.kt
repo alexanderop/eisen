@@ -326,7 +326,7 @@ private fun running(run: Run, state: AppState, event: WorkoutEvent, env: Env): T
             }
             Transition(
                 Session.Running(run.copy(workout = workout.editLog(event.exercise) { it.withWorkingWeight(weight, event.keepLogged) })),
-                if (log.trial || log.light || state.slot(workout.routineId, log.id)?.plan != null) state
+                if (log.trial || log.light || log.comeback || state.slot(workout.routineId, log.id)?.plan != null) state
                 else state.editProgress(log.id) { if (it.weight == weight) it else it.copy(weight = weight, fails = 0, wins = 0) },
             )
         }
@@ -652,7 +652,7 @@ private fun setWorkingWeight(session: Session, state: AppState, event: WorkoutEv
     // The sets still to do follow, where the workout uses this weight: not a routine's own, and not a lighter session.
     fun follow(run: Run) = run.workout { workout ->
         val shared = state.slot(workout.routineId, event.id)?.plan == null
-        workout.copy(exercises = workout.exercises.map { if (it.id == event.id && shared && !it.light && !it.trial) it.withWorkingWeight(weight, keepLogged = true) else it })
+        workout.copy(exercises = workout.exercises.map { if (it.id == event.id && shared && !it.light && !it.trial && !it.comeback) it.withWorkingWeight(weight, keepLogged = true) else it })
     }
     val following = session.mapActiveRun(::follow)
     return Transition(following, next)

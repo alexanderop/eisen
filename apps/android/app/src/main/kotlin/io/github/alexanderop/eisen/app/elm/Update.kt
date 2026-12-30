@@ -491,6 +491,7 @@ private fun restoreSet(msg: Msg.WorkoutScreen.RestoreSet, model: Model, env: Env
 }
 
 private fun workoutScreen(msg: Msg.WorkoutScreen, model: Model, env: Env): Next = when (msg) {
+    is Msg.WorkoutScreen.Comeback -> chooseComeback(msg, model)
     is Msg.WorkoutScreen.ToggleWarmup -> {
         val done = model.warmupDone
         model.copy(warmupDone = if (msg.key in done) done - msg.key else done + msg.key).only()

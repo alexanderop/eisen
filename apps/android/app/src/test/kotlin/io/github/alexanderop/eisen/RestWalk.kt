@@ -67,6 +67,7 @@ internal fun restMsg(model: Model, dice: java.util.Random): Msg {
         Msg.Data.ConfirmRestore(model.restoreId ?: "stale"), Msg.Data.CancelRestore(model.restoreId ?: "stale"),
         Msg.Data.BackupRead(io.github.alexanderop.eisen.app.state.Loaded.Ok(freshState()), model.restoreId ?: "stale"),
         Msg.Settings.LightRoutine(pick(state.routines).id, dice.nextBoolean()),
+        Msg.WorkoutScreen.Comeback(state.active?.id ?: "gone", pick(listOf(null, 5, 10, 25, -5, 100)), dice.nextBoolean()),
         Msg.Settings.NextLoad(lift?.id ?: "gone", lift?.exercises?.firstOrNull()?.id ?: "bench", pick(listOf(null, 60.0, -5.0, 1e9))),
         logged?.let { Msg.WorkoutScreen.RestoreSet(state.active, it, null) },
         Msg.WorkoutScreen.RestoreSet(started().workout, started().workout.exercises.first(), null),

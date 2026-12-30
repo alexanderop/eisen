@@ -208,6 +208,8 @@ data class ExerciseLog(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val light: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val resetAccepted: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val trial: Boolean = false,
+    /** A voluntarily reduced return-to-training load. Never a failed regular session. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val comeback: Boolean = false,
 )
 
 /** The local diary date stays fixed when the lifter travels or edits a session later. */
@@ -228,6 +230,8 @@ data class Workout(
     val exercises: List<ExerciseLog>,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val calories: WorkoutCalories? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
+    /** Null: not decided, zero: declined, positive: accepted percentage for this workout. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val comebackPercent: Int? = null,
 )
 
 enum class Outcome { SUCCESS, FAIL, SKIPPED, INCOMPLETE }

@@ -127,6 +127,7 @@ internal fun FocusWorkout(
                                 "Last set · $load × ${counted(requireNotNull(log.sets[previous]), "rep")}"
                             }
                             log.light -> stringResource(R.string.ui_lighter_session_usual_plan_resumes_next_time)
+                            log.comeback -> stringResource(R.string.comeback_rir_hint)
                             log.repFloor != null -> "${counted(log.sets.size, "set")} · ${log.goalText()} per set"
                             history != null -> {
                                 summaryIcon = Icons.Previous
