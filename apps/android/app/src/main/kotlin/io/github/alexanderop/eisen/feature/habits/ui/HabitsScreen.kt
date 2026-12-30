@@ -303,7 +303,14 @@ private fun HabitCalendar(model: Model, habit: Habit, rule: HabitRule, end: Loca
                 ProgressTrack((week.done.toFloat() / week.target).coerceAtMost(1f))
             }
             val scroll = rememberScrollState()
-            Row(Modifier.fillMaxWidth().horizontalScroll(scroll, reverseScrolling = true), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            var positioned by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(scroll.maxValue) {
+                if (!positioned && scroll.maxValue != Int.MAX_VALUE) {
+                    scroll.scrollTo(scroll.maxValue)
+                    positioned = true
+                }
+            }
+            Row(Modifier.fillMaxWidth().scrollFade(scroll).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (daysAgo in 6L downTo 0L) {
                     val date = end.minusDays(daysAgo)
                     val reading = habitReading(model, habit, date)
@@ -432,12 +439,7 @@ private fun HabitEditor(model: Model, habit: Habit?, dispatch: (Msg) -> Unit, cl
                         source = chosen
                         kind = if (chosen == HabitSource.MANUAL) HabitKind.CHECK else HabitKind.MEASURE
                         direction = if (chosen == HabitSource.CALORIES) HabitDirection.AVOID else HabitDirection.BUILD
-                        target = when (chosen) {
-                            HabitSource.PROTEIN -> (model.state.foodGoal.protein ?: 180).toString()
-                            HabitSource.CALORIES -> (model.state.foodGoal.kcal ?: 2500).toString()
-                            HabitSource.STEPS -> (model.state.stepGoal ?: 7000).toString()
-                            else -> "1"
-                        }
+                        target = habitDefaultTarget(model, chosen).toString()
                         unit = chosen.defaultUnit()
                         if (name.isBlank() && chosen != HabitSource.MANUAL) name = sourceNames.getValue(chosen)
                         icon = when (chosen) {

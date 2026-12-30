@@ -45,6 +45,16 @@ class HabitsTest {
         assertEquals(HabitRate(1, 1, 0), habitRate(tomorrow.model, checked.state.habits.single(), date.plusDays(1), 2))
     }
 
+    @Test fun smartHabitDefaultsComeFromNativeTargetsWithoutEditingThem() {
+        val state = freshState().copy(foodGoal = io.github.alexanderop.eisen.feature.food.FoodGoal(kcal = 2600, protein = 190), stepGoal = 8500)
+        val model = stepOf(state).model
+        assertEquals(190, habitDefaultTarget(model, HabitSource.PROTEIN))
+        assertEquals(2600, habitDefaultTarget(model, HabitSource.CALORIES))
+        assertEquals(8500, habitDefaultTarget(model, HabitSource.STEPS))
+        assertEquals(1, habitDefaultTarget(model, HabitSource.WORKOUT))
+        assertEquals(state, model.state)
+    }
+
     @Test fun autoHabitsFollowExistingLogsAndDoNotWriteDuplicates() {
         val rule = HabitRule(day, source = HabitSource.STEPS, kind = HabitKind.MEASURE, target = 7000.0)
         val added = initial().send(create(rule), now = morning, id = "habit1")

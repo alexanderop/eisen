@@ -7,6 +7,14 @@ import io.github.alexanderop.eisen.feature.food.localDay
 import java.time.Instant
 import java.time.LocalDate
 
+/** Suggested targets from the native logs/settings. The habits UI only sees the scalar. */
+fun habitDefaultTarget(model: Model, source: HabitSource): Int = when (source) {
+    HabitSource.PROTEIN -> model.state.foodGoal.protein ?: 180
+    HabitSource.CALORIES -> model.state.foodGoal.kcal ?: 2500
+    HabitSource.STEPS -> model.state.stepGoal ?: 7000
+    else -> 1
+}
+
 /** One source of truth: editing native activity or diary rows changes their projected habits. */
 fun habitReading(model: Model, habit: Habit, day: LocalDate): HabitDay {
     val date = day.toString()
