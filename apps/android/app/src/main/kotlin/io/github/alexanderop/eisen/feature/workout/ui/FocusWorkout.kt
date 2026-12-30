@@ -99,15 +99,8 @@ internal fun FocusWorkout(
     Column(Modifier.fillMaxSize().background(EisenColors.Background).windowInsetsPadding(WindowInsets.safeDrawing)
         .then(if (panel != null) Modifier.clearAndSetSemantics { } else Modifier)) {
         val large = largeText()
-        Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            ActionIcon(Icons.ChevronDown, stringResource(R.string.ui_hide_workout), onClick = { dispatch(Msg.Nav.CloseWorkout) }, tint = EisenColors.Foreground)
-            if (large) Spacer(Modifier.weight(1f)) else {
-                Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            StrengthHeartIcon(model) { panel = Panel.HEART }
-            if (!large) Elapsed(model.now, workout.startedAt)
-            TextButton(onClick = { panel = Panel.REVIEW }) { LeadingIcon(Icons.Finish); Text(stringResource(R.string.shared_finish), fontWeight = FontWeight.Bold) }
-        }
+        FocusHeader(model, workout.name, workout.startedAt, large, onHide = { dispatch(Msg.Nav.CloseWorkout) },
+            onHeart = { panel = Panel.HEART }, onFinish = { panel = Panel.REVIEW })
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
             val compact = maxHeight < 680.dp || largeText()
             val scroll = key(log.id, next, rest != null) { rememberScrollState() }
@@ -244,6 +237,23 @@ internal fun FocusWorkout(
             send(WorkoutEvent.FinishReviewed)
         }
         null -> Unit
+    }
+}
+
+/** The single-line status bar keeps the rest of the focus screen independent of connection UI. */
+@Composable
+private fun FocusHeader(
+    model: Model, name: String, startedAt: Long, large: Boolean,
+    onHide: () -> Unit, onHeart: () -> Unit, onFinish: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        ActionIcon(Icons.ChevronDown, stringResource(R.string.ui_hide_workout), onClick = onHide, tint = EisenColors.Foreground)
+        if (large) Spacer(Modifier.weight(1f)) else {
+            Text(name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        StrengthHeartIcon(model, onHeart)
+        if (!large) Elapsed(model.now, startedAt)
+        TextButton(onClick = onFinish) { LeadingIcon(Icons.Finish); Text(stringResource(R.string.shared_finish), fontWeight = FontWeight.Bold) }
     }
 }
 
