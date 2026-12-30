@@ -84,6 +84,7 @@ import io.github.alexanderop.eisen.core.ui.TabularNumbers
 import androidx.compose.material3.LocalTextStyle
 import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.feature.share.ui.ShareWorkoutSheet
+import io.github.alexanderop.eisen.feature.habits.ui.HabitTodayCard
 import io.github.alexanderop.eisen.feature.food.ui.FoodTodayCard
 import io.github.alexanderop.eisen.feature.food.ui.WeightCardRow
 import io.github.alexanderop.eisen.core.ui.Icons
@@ -247,6 +248,7 @@ internal fun HomeScreen(
                                                 TodaySection.WEEK -> dispatch(Msg.Nav.OpenTrainingLog)
                                                 TodaySection.PLANNER, TodaySection.OPEN -> planner = true
                                                 TodaySection.PROGRESS -> dispatch(Msg.Nav.OpenProgress)
+                                                TodaySection.HABITS -> dispatch(Msg.Habits.Open)
                                                 else -> expanded = section
                                             }
                                         }
@@ -282,7 +284,7 @@ internal fun HomeScreen(
 private fun CompactSection(section: TodaySection, model: Model, view: TodayView, third: Boolean, open: () -> Unit) {
     val tile = sectionTile(model, view, section, rememberClockFormat())
     EisenCard(Modifier.fillMaxSize(), onClick = open) {
-        CompactTile(section.title, third, EisenColors.Primary) {
+        CompactTile(if (section == TodaySection.HABITS) stringResource(R.string.habit_title) else section.title, third, EisenColors.Primary) {
             TileValue(tile.value, third)
             tile.fraction?.let { ProgressTrack(it, animate = false) }
             TileNote(if (third) tile.hint else tile.detail)
@@ -384,6 +386,7 @@ private fun HomeSection(
         TodaySection.LAST -> LastActivity(model, dispatch)
         TodaySection.BONUS -> SectionLink(section, model, view) { dispatch(Msg.Food.Open) }
         TodaySection.PROGRESS -> SectionLink(section, model, view) { dispatch(Msg.Nav.OpenProgress) }
+        TodaySection.HABITS -> HabitTodayCard(model, dispatch)
     }
 }
 

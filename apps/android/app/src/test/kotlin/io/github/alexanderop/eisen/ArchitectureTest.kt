@@ -48,6 +48,7 @@ class ArchitectureTest {
         "food" to "share", // The food story uses the shared image preview and PNG file provider.
         "home" to "share", // the last workout can be shared from home
         "home" to "food", // home shows today's food as a card with Scan and Add (FoodTodayCard)
+        "home" to "habits", // Today embeds the full habit card and its quick check-in
         "progress" to "food", // Progress › Body shows what the lifter burns with the same sum and explainer as the check-in (BurnPanel)
         "settings" to "health", // settings show the Health Connect rows
         "settings" to "timer", // settings embed the timer's voice controls (TimerCallsControls)

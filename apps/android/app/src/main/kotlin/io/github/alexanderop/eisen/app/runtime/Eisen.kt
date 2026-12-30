@@ -237,6 +237,8 @@ object Eisen {
             when (cmd) {
                 is Cmd.Save, is Cmd.SaveTimer, is Cmd.SaveDraft, is Cmd.SavePlate -> Unit // One batch in runCommands.
                 is Cmd.SaveRest -> Prefs.saveRest(app, cmd.rest)
+                is Cmd.ScheduleHabitReminder -> io.github.alexanderop.eisen.feature.habits.platform.HabitSystem.schedule(app, cmd.at)
+                is Cmd.NotifyHabits -> io.github.alexanderop.eisen.feature.habits.platform.HabitSystem.notify(app, cmd.names)
                 is Cmd.ScheduleRestAlarms -> {
                     val clock = model.state.trainingEpoch ?: storage.epoch(System.currentTimeMillis())
                     RestSystem.schedule(cmd.tenAt?.let { clock.deadline(WallTime(it)) }, clock.deadline(WallTime(cmd.overAt)))

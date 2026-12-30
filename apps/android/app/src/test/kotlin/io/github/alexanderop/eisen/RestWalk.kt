@@ -4,6 +4,7 @@ import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.app.state.TodayLayout
 import io.github.alexanderop.eisen.app.state.freshState
 import io.github.alexanderop.eisen.core.Muscle
+import io.github.alexanderop.eisen.feature.habits.*
 import io.github.alexanderop.eisen.feature.food.WeightGoal
 import io.github.alexanderop.eisen.feature.food.dayBefore
 import io.github.alexanderop.eisen.feature.timer.TimerMode
@@ -28,7 +29,12 @@ internal fun restMsg(model: Model, dice: java.util.Random): Msg {
     val layout = pick(TodayPreset.entries).layout()
     val step = model.health.steps
     val monitor = Monitor("AA:BB:CC:DD:EE:FF", "Strap")
+    val habitId = pick(state.habits.map { it.id } + "gone")
     val home = listOf(
+        Msg.Habits.Open, Msg.Habits.Close, Msg.Habits.Reschedule, Msg.Habits.Reminder(model.now),
+        Msg.Habits.Save(null, "Walk", "", HabitRule(today), HabitColor.GREEN, HabitIcon.WALK, null),
+        Msg.Habits.Record(habitId, today, pick(listOf(null, 0.0, 1.0, -1.0))),
+        Msg.Habits.Pause(habitId, dice.nextBoolean()),
         Msg.HeartRate.Preview(true), Msg.HeartRate.Preview(false), Msg.HeartRate.Reconnect, Msg.HeartRate.CopyDiagnostics,
         Msg.HeartRate.Scan, Msg.HeartRate.Found(monitor), Msg.HeartRate.Status("Signal lost"),
         Msg.HeartRate.Select(monitor), Msg.HeartRate.Maximum(190), Msg.HeartRate.Reading(143), Msg.HeartRate.Reading(80 + dice.nextInt(120)),

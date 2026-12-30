@@ -79,6 +79,7 @@ private fun reduce(msg: Msg, model: Model, env: Env): Next {
         is Msg.WorkoutScreen -> workoutScreen(msg, model, env)
         is Msg.Nav -> nav(msg, if (model.finish != null && msg is Msg.Nav.SelectTab) model.closeFinish() else model, env)
         is Msg.Steps -> steps(msg, model, env)
+        is Msg.Habits -> habits(msg, model, env)
         is Msg.Home -> when (msg) {
             Msg.Home.Refresh -> {
                 val refreshed = model.copy(now = env.now, zone = env.zone)
@@ -188,6 +189,7 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpo
     if (model.food.photo != null && !model.food.waitingForPhoto() && !model.food.readingPhoto()) {
         model = model.food { it.copy(photo = null) }
     }
+    if (model.habitsOpen && model.nav.tab != Tab.HOME) model = model.copy(habitsOpen = false)
     val extra = mutableListOf<Cmd>()
     // Foreground or a set edit can cross the deadline and unsubscribe the clock before its final tick.
     val live = model.state.liveTraining
@@ -260,6 +262,13 @@ private fun follow(before: Model, after: Model, cmds: List<Cmd>, epoch: TimerEpo
     if (model.state != before.state || today(model) != today(before)) {
         val surfaces = refreshHomeSurfaces(model)
         if (surfaces != refreshHomeSurfaces(before)) extra += surfaces
+    }
+    // A changed definition, checked item or native reading can change the next alarm.
+    if (cmds.none { it is Cmd.ScheduleHabitReminder } &&
+        (before.state != model.state || before.health.steps != model.health.steps ||
+            before.notifications != model.notifications || today(before) != today(model) || before.zone != model.zone) &&
+        (before.state.habits.any { it.reminderMinute != null } || model.state.habits.any { it.reminderMinute != null })) {
+        if (nextHabitReminder(before) != nextHabitReminder(model)) extra += Cmd.ScheduleHabitReminder(nextHabitReminder(model))
     }
     return model to cmds + extra
 }
@@ -566,6 +575,7 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
             model.timer is TimerState.Running -> return timer(if ((model.timer as TimerState.Running).ending) Msg.Timer.KeepGoing else Msg.Timer.End, model, env)
             model.timer is TimerState.Finished -> return timer(Msg.Timer.Done, model, env)
             model.finish != null -> return model.closeFinish().only()
+            model.habitsOpen && !showsWorkout(model) -> return model.copy(habitsOpen = false).only()
             model.hold != null -> return model.overlay(OverlayEvent.HoldClosed).only()
             showsRestScreen(model) -> return rest(Msg.Rest.Minimise, model, env)
             model.activitySheet != null -> return history(Msg.History.CloseActivity, model)
@@ -608,10 +618,11 @@ internal fun nav(msg: Msg.Nav, model: Model, env: Env): Next {
     // when nothing ticked. Selecting the tab that shows does too. A move that changes nothing is ignored.
     // The weight sheet goes with the screen it lay over.
     val weighing = if (shown.tab != nav.tab || shown.workoutOpen != nav.workoutOpen || shown.history != nav.history) model.weight.copy(sheet = null, target = false) else model.weight
+    val closedHabits = if (msg is Msg.Nav.SelectTab || shown.tab != Tab.HOME) model.copy(habitsOpen = false) else model
     return when {
-        shown != nav || food != model.food -> model.copy(nav = shown, food = food, weight = weighing, now = env.now, zone = if (food != model.food) env.zone else model.zone)
-        msg is Msg.Nav.SelectTab -> model.copy(now = env.now)
-        else -> model
+        shown != nav || food != model.food -> closedHabits.copy(nav = shown, food = food, weight = weighing, now = env.now, zone = if (food != model.food) env.zone else model.zone)
+        msg is Msg.Nav.SelectTab -> closedHabits.copy(now = env.now)
+        else -> closedHabits
     }.only()
 }
 
@@ -806,6 +817,7 @@ private fun app(msg: Msg.App, model: Model, env: Env): Next = when (msg) {
         val (checked, cmds) = holdClock(shown, env)
         val checks = buildList {
             add(Cmd.Health(HealthJob.CheckAvailability))
+            if (checked.state.habits.any { it.reminderMinute != null }) add(Cmd.ScheduleHabitReminder(nextHabitReminder(checked)))
             if (checked.health.retryNutritionOnReturn && checked.health.enabled && checked.state.pendingNutrition.isNotEmpty()) {
                 add(Cmd.Health(HealthJob.CheckPermission(PermissionCheck.ROWS)))
             }
