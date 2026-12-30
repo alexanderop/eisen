@@ -492,7 +492,7 @@
     <string name="ui_read_the_last_7_days_once_including_distance_and_average_heart_ra">"Die letzten 7 Tage einmalig lesen, einschließlich Distanz und Durchschnittspuls, falls erlaubt. "</string>
     <string name="ui_ready_to_train">Bereit zum Training?</string>
     <string name="ui_recent_results">Jüngste Ergebnisse</string>
-    <string name="ui_reconnect">Verbindung wieder herstellen</string>
+
     <string name="ui_record">Rekord</string>
     <string name="ui_recorded_time_one_workout">Aufgenommene Zeit · Ein Training</string>
     <string name="ui_reduction_for_resets_and_lighter_sessions">Reduktion für Resets und leichtere Sessions</string>

@@ -340,7 +340,7 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     if (showsWorkout(model)) {
         ShowOverLockScreen()
         Box(Modifier.fillMaxSize()) {
-            WithHeart(model) { WorkoutScreen(model, dispatch, selectedExercise) { selectedExercise = it } }
+            WorkoutScreen(model, dispatch, selectedExercise) { selectedExercise = it }
             EisenSnackbarHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp))
         }
         return

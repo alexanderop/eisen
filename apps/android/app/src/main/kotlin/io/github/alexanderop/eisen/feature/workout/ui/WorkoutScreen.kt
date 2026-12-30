@@ -146,7 +146,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     var replacing by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
+    var heartOpen by rememberSaveable(workout.id) { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(emptySet<String>()) }
     val listState = rememberLazyListState()
     val picker = remember { RepsPickerState() }
@@ -217,7 +217,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
 
     Box(Modifier.fillMaxSize()) {
         // Under an open hold timer, rest screen or the numbers of a set the workout is out of reach, for TalkBack too.
-        val covered = holding != null || resting != null || picker.pick != null
+        val covered = holding != null || resting != null || picker.pick != null || heartOpen
         if (mode == Mode.FOCUS) {
             // Inline rest uses the very same alarms and saved rest as the overview's minimised bar.
             LaunchedEffect(restScreen) {
@@ -235,39 +235,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 }
             }
         } else Column(Modifier.fillMaxSize().background(EisenColors.Background).then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
-            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    ActionIcon(Icons.Back, stringResource(R.string.shared_back), onClick = { dispatch(Msg.Nav.CloseWorkout) })
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { send(WorkoutEvent.RequestFinish) }) {
-                        LeadingIcon(Icons.Finish)
-                        Text(stringResource(R.string.shared_finish), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Box {
-                        ActionIcon(MoreVertical, stringResource(R.string.shared_more_options), onClick = { menuOpen = true }, glyph = Modifier.size(20.dp))
-                        DropdownMenu(
-                            expanded = menuOpen,
-                            onDismissRequest = { menuOpen = false },
-                            containerColor = EisenColors.Muted,
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.shared_discard_workout), fontWeight = FontWeight.SemiBold) },
-                                onClick = {
-                                    menuOpen = false
-                                    send(WorkoutEvent.RequestDiscard)
-                                },
-                                leadingIcon = { Icon(Icons.Trash, contentDescription = null) },
-                                colors = MenuDefaults.itemColors(textColor = EisenColors.Destructive, leadingIconColor = EisenColors.Destructive),
-                            )
-                        }
-                    }
-                }
-                Text(
-                    workout.name, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
+            WorkoutOverviewHeader(model, workout.name, dispatch) { heartOpen = true }
 
             // The rest timer hangs below the header, at the top of the screen and away from the thumb.
             Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
@@ -364,7 +332,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
                 )
             }
         }
-        if (mode != Mode.FOCUS) RestScreenOverlay(if (restScreen != null && resting != null) Triple(restScreen, rest, resting) else null, model, dispatch)
+        if (mode != Mode.FOCUS) RestScreenOverlay(if (restScreen != null && resting != null) Triple(restScreen, rest, resting) else null, model, dispatch) { heartOpen = true }
         if (hold != null && holding != null) HoldTimerScreen(hold, holding, model.now, dispatch)
         RepsPicker(picker)
         ConfettiBurst(celebration.burst, Modifier.fillMaxSize())
@@ -403,6 +371,8 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
         )
     }
 
+    if (heartOpen && mode != Mode.FOCUS) StrengthHeartSheet(model, dispatch) { heartOpen = false }
+
     val editIndex = editing
     val edited = editIndex?.let { index -> ordered.firstOrNull { it.index == index } }
     if (editIndex != null && edited != null) {
@@ -440,30 +410,74 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
         )
     }
 
-    if (session is Session.ConfirmingFinish) {
-        val nothingLogged = session.reason == FinishReason.NOTHING_LOGGED
-        AlertDialog(
-            onDismissRequest = { send(WorkoutEvent.Cancel) },
-            containerColor = EisenColors.Card,
-            title = { Text(if (nothingLogged) stringResource(R.string.ui_nothing_logged) else stringResource(R.string.ui_finish_early)) },
-            text = {
-                Text(
-                    if (nothingLogged) stringResource(R.string.ui_this_workout_has_no_sets_it_will_not_be_saved)
-                    else stringResource(R.string.ui_some_sets_are_not_logged_exercises_you_started_kee),
-                    color = EisenColors.MutedForeground,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { send(WorkoutEvent.Confirm) }) {
-                    if (nothingLogged) Text(stringResource(R.string.shared_discard_workout), color = EisenColors.Destructive, fontWeight = FontWeight.Bold)
-                    else { LeadingIcon(Icons.Finish); Text(stringResource(R.string.shared_finish_workout), fontWeight = FontWeight.Bold) }
+    if (session is Session.ConfirmingFinish) WorkoutFinishDialog(session, ::send)
+}
+
+
+/** Keep the overview's header and menu independent of the scrolling workout body. */
+@Composable
+private fun WorkoutOverviewHeader(model: Model, name: String, dispatch: (Msg) -> Unit, openHeart: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ActionIcon(Icons.Back, stringResource(R.string.shared_back), onClick = { dispatch(Msg.Nav.CloseWorkout) })
+            Spacer(Modifier.weight(1f))
+            StrengthHeartIcon(model, openHeart)
+            TextButton(onClick = { dispatch(Msg.Workout(WorkoutEvent.RequestFinish)) }) {
+                LeadingIcon(Icons.Finish)
+                Text(stringResource(R.string.shared_finish), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Box {
+                ActionIcon(MoreVertical, stringResource(R.string.shared_more_options), onClick = { menuOpen = true }, glyph = Modifier.size(20.dp))
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    containerColor = EisenColors.Muted,
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.shared_discard_workout), fontWeight = FontWeight.SemiBold) },
+                        onClick = {
+                            menuOpen = false
+                            dispatch(Msg.Workout(WorkoutEvent.RequestDiscard))
+                        },
+                        leadingIcon = { Icon(Icons.Trash, contentDescription = null) },
+                        colors = MenuDefaults.itemColors(textColor = EisenColors.Destructive, leadingIconColor = EisenColors.Destructive),
+                    )
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { send(WorkoutEvent.Cancel) }) { Text(stringResource(R.string.shared_keep_going), color = EisenColors.Foreground) }
-            },
+            }
+        }
+        Text(
+            name, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+@Composable
+private fun WorkoutFinishDialog(session: Session.ConfirmingFinish, send: (WorkoutEvent) -> Unit) {
+    val nothingLogged = session.reason == FinishReason.NOTHING_LOGGED
+    AlertDialog(
+        onDismissRequest = { send(WorkoutEvent.Cancel) },
+        containerColor = EisenColors.Card,
+        title = { Text(if (nothingLogged) stringResource(R.string.ui_nothing_logged) else stringResource(R.string.ui_finish_early)) },
+        text = {
+            Text(
+                if (nothingLogged) stringResource(R.string.ui_this_workout_has_no_sets_it_will_not_be_saved)
+                else stringResource(R.string.ui_some_sets_are_not_logged_exercises_you_started_kee),
+                color = EisenColors.MutedForeground,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { send(WorkoutEvent.Confirm) }) {
+                if (nothingLogged) Text(stringResource(R.string.shared_discard_workout), color = EisenColors.Destructive, fontWeight = FontWeight.Bold)
+                else { LeadingIcon(Icons.Finish); Text(stringResource(R.string.shared_finish_workout), fontWeight = FontWeight.Bold) }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { send(WorkoutEvent.Cancel) }) { Text(stringResource(R.string.shared_keep_going), color = EisenColors.Foreground) }
+        },
+    )
 }
 
 /**
@@ -472,7 +486,7 @@ fun WorkoutScreen(model: Model, dispatch: (Msg) -> Unit, selected: String?, sele
  * one stays on screen while it slides away.
  */
 @Composable
-private fun RestScreenOverlay(shown: Triple<RestScreen, RestState?, ExerciseLog>?, model: Model, dispatch: (Msg) -> Unit) {
+private fun RestScreenOverlay(shown: Triple<RestScreen, RestState?, ExerciseLog>?, model: Model, dispatch: (Msg) -> Unit, openHeart: () -> Unit) {
     val last = remember { mutableStateOf(shown) }
     if (shown != null) last.value = shown
     AnimatedVisibility(
@@ -481,7 +495,9 @@ private fun RestScreenOverlay(shown: Triple<RestScreen, RestState?, ExerciseLog>
         exit = slideOutVertically { it } + fadeOut(),
     ) {
         last.value?.let { (screen, rest, log) ->
-            RestTimerScreen(screen, rest, log, model.settings, model.now, dispatch, shown = shown != null)
+            RestTimerScreen(screen, rest, log, model.settings, model.now, dispatch, shown = shown != null) {
+                RestHeartCard(model, openHeart)
+            }
         }
     }
 }

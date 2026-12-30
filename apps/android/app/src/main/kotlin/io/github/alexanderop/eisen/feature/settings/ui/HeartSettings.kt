@@ -46,7 +46,7 @@ internal fun HeartSettings(heart: Heart, dispatch: (Msg) -> Unit) {
                 style = MaterialTheme.typography.titleLarge)
             if (heart.bpm == null) {
                 Text(stringResource(R.string.ui_wear_the_sensor_snugly_keep_it_nearby_and_close_other_apps_using))
-                TextButton(onClick = { dispatch(HeartRate.Reconnect) }) { Text(stringResource(R.string.ui_reconnect)) }
+                TextButton(onClick = { dispatch(HeartRate.Reconnect) }) { Text(stringResource(R.string.shared_reconnect)) }
             }
             Text(stringResource(R.string.ui_eisen_checks_the_signal_here_and_reconnects_when_training_starts))
             TextButton(onClick = { dispatch(HeartRate.Select(null)) }) { Text(stringResource(R.string.ui_forget_monitor)) }

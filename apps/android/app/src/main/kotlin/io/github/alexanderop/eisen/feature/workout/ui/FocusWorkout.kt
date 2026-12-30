@@ -35,7 +35,7 @@ import io.github.alexanderop.eisen.core.*
 import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.workout.*
 
-private enum class Panel { LIST, SETS, PLATES, EDIT, LOAD, REVIEW }
+private enum class Panel { LIST, SETS, PLATES, EDIT, LOAD, REVIEW, HEART }
 
 @Composable
 internal fun FocusWorkout(
@@ -82,6 +82,12 @@ internal fun FocusWorkout(
     }
     // A bounce on Log must not hit End rest or Next in the same position.
     var lastPrimary by remember(log.id, log.sets.size) { mutableLongStateOf(-SET_TAP_GUARD_MILLIS) }
+    fun openHeart() {
+        // A separate deliberate action breaks the Log → End rest double-tap sequence.
+        // On return from the sheet the lifter can end rest immediately.
+        lastPrimary = -SET_TAP_GUARD_MILLIS
+        panel = Panel.HEART
+    }
     fun primary() {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastPrimary < SET_TAP_GUARD_MILLIS) return
@@ -99,14 +105,8 @@ internal fun FocusWorkout(
     Column(Modifier.fillMaxSize().background(EisenColors.Background).windowInsetsPadding(WindowInsets.safeDrawing)
         .then(if (panel != null) Modifier.clearAndSetSemantics { } else Modifier)) {
         val large = largeText()
-        Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            ActionIcon(Icons.ChevronDown, stringResource(R.string.ui_hide_workout), onClick = { dispatch(Msg.Nav.CloseWorkout) }, tint = EisenColors.Foreground)
-            if (large) Spacer(Modifier.weight(1f)) else {
-                Text(workout.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Elapsed(model.now, workout.startedAt)
-            }
-            TextButton(onClick = { panel = Panel.REVIEW }) { LeadingIcon(Icons.Finish); Text(stringResource(R.string.shared_finish), fontWeight = FontWeight.Bold) }
-        }
+        FocusHeader(model, workout.name, workout.startedAt, large, onHide = { dispatch(Msg.Nav.CloseWorkout) },
+            onHeart = ::openHeart, onFinish = { panel = Panel.REVIEW })
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
             val compact = maxHeight < 680.dp || largeText()
             val scroll = key(log.id, next, rest != null) { rememberScrollState() }
@@ -164,9 +164,11 @@ internal fun FocusWorkout(
                         InlineClock(rest, model.now, next, log, workout.unit, compact, dispatch)
                         rest.set?.let { plateChange(log.weightAt(it), log.weight, log.equipment, model.settings) }
                             ?.let { Hint(it) }
+                        if (!compact) RestHeartCard(model, ::openHeart)
                         if (previous != null && model.settings.trackRir && canRate(log, previous)) {
                             EffortPrompt(previous, rirOf(log, previous)) { send(WorkoutEvent.RateSet(index, previous, it)) }
                         }
+                        if (compact) RestHeartCard(model, ::openHeart)
                     } else {
                         if (inline) key(log.id, next) {
                             SetInputs(log, draft, model) { panel = Panel.PLATES }
@@ -235,11 +237,29 @@ internal fun FocusWorkout(
         }
         Panel.PLATES -> PlateGuide(log, draft, model, ::close)
         Panel.EDIT, Panel.LOAD -> FocusEditor(log, index, if (panel == Panel.EDIT) editing else null, model, run.lastRir, ::send, { dispatch(Msg.WorkoutScreen.ClearSet(log.id, editing)) }, ::close)
+        Panel.HEART -> StrengthHeartSheet(model, dispatch, ::close)
         Panel.REVIEW -> WorkoutReview(workout, ::close) {
             close()
             send(WorkoutEvent.FinishReviewed)
         }
         null -> Unit
+    }
+}
+
+/** The single-line status bar keeps the rest of the focus screen independent of connection UI. */
+@Composable
+private fun FocusHeader(
+    model: Model, name: String, startedAt: Long, large: Boolean,
+    onHide: () -> Unit, onHeart: () -> Unit, onFinish: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(end = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        ActionIcon(Icons.ChevronDown, stringResource(R.string.ui_hide_workout), onClick = onHide, tint = EisenColors.Foreground)
+        if (large) Spacer(Modifier.weight(1f)) else {
+            Text(name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        StrengthHeartIcon(model, onHeart)
+        if (!large) Elapsed(model.now, startedAt)
+        TextButton(onClick = onFinish) { LeadingIcon(Icons.Finish); Text(stringResource(R.string.shared_finish), fontWeight = FontWeight.Bold) }
     }
 }
 

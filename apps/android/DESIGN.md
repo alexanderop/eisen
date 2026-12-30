@@ -250,6 +250,8 @@ New routines stay in a draft through activity recreation. Save routine adds to t
 
 Focus checks the load on a first weighted set. All exercises adds lifts and sets to the running session. The finish review lists skipped lifts and is the final confirmation. The overview keeps its early-finish dialog.
 
+During strength training a selected heart monitor gets a 48 dp [heart action](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/StrengthHeart.kt) in the toolbar, not a separate row. A filled heart beats only for incoming readings; a coloured outline shows connection setup and a muted outline shows no live signal. Tap for current BPM, the last recorded minute, workout average/peak, zone if enabled, and reconnect if needed. During rest, a small tappable card shows current BPM and a recent sparkline underneath the countdown; on short screens, effort controls keep their priority. The overview rest screen shows this card below its other information. It disappears when logging resumes. The named action and sheet use the same controls as the other focus panels; closing keeps the workout and rest running. No selected monitor means no extra toolbar action. Timers and cardio retain their persistent BPM display. No Today card: this is live training feedback that only matters while a workout is running. StrengthHeartScreenTest covers live, missing and stale readings, recovery, and closing; HeartScreenTest covers timer readings.
+
 ## Smart Comeback after a strength-training break
 
 At the start of a fresh strength session, [ComebackSheet](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/ComebackSheet.kt) offers an adjustable return plan after at least seven days since the last logged strength session. It uses the existing wrapping choices and bottom-sheet apply/keep pattern; both paths are covered by ComebackScreenTest. The full preview compares working loads and set counts using the equipment increments. Leaving the sheet retains the usual plan. No Today card is needed because the choice belongs to the workout about to be logged, not a daily performance metric. Existing lighter plans and holds are not reduced twice. The return is an explicit choice, not a measured loss of strength, and an illness is not automatically considered recovered.
@@ -494,7 +496,7 @@ without permission, and a lost signal replaces the reading while the connection 
 
 The live header keeps the main clock visible. In the result or History, tap the heart rate summary to
 inspect readings by elapsed second. The slider follows time so missing readings remain selectable gaps.
-Rest is grey and named in the readout. Zones use the maximum selected when recording began.
+Rest is grey and named in the readout. Zones use the maximum selected when recording began. A strength workout shared as Markdown includes mean and peak BPM and the count of recorded seconds if it has a trace; missing seconds are never filled. Workouts without a trace share the same text as before.
 Today keeps its existing resume and recap actions. A separate pulse card would repeat a reading without
 its work or rest context.
 
