@@ -231,9 +231,7 @@
     <string name="ui_finish_your_first_workout_and_your_progress_shows_up_here">Finish your first workout and your progress shows up here.</string>
     <string name="ui_finish_your_workout_or_routine_edit_before_adjusting_this_plan">Finish your workout or routine edit before adjusting this plan.</string>
     <string name="ui_finished_workouts_what_you_eat_and_your_weight_show_up_in_google">Finished workouts, what you eat and your weight show up in Google Fit, Samsung Health and other apps.</string>
-    <string name="ui_first_name_optional">First name (optional)</string>
     <string name="ui_food_grades">Food grades</string>
-    <string name="ui_food_picture_style">Food picture style</string>
     <string name="ui_food_pictures">Food pictures</string>
     <string name="ui_food_today">Food today</string>
     <string name="ui_foods_appear_here_after_you_log_them_on_three_different_days_sche">Foods appear here after you log them on three different days. Scheduled entries don’t count.</string>
@@ -248,7 +246,6 @@
     <string name="ui_good_morning">Good morning.</string>
     <string name="ui_got_it">Got it</string>
     <string name="ui_grams_of_protein_per_day">Grams of protein per day</string>
-    <string name="ui_greeting_and_morning_weigh_in">Greeting and morning weigh-in</string>
     <string name="ui_greeting_art">Greeting art</string>
     <string name="ui_halfway">Halfway</string>
     <string name="ui_headline">Headline</string>
@@ -354,7 +351,6 @@
     <string name="ui_more_from_this_day">More from this day</string>
     <string name="ui_more_sports">More sports</string>
     <string name="ui_morning_1_s">Morning%1$s.</string>
-    <string name="ui_morning_weigh_in">Morning weigh-in</string>
     <string name="ui_most_common">Most common</string>
     <string name="ui_move">Move</string>
     <string name="ui_move_card">Move card</string>
@@ -452,7 +448,6 @@
     <string name="ui_pace">Pace</string>
     <string name="ui_partial_data">Partial data</string>
     <string name="ui_per_side">Per side</string>
-    <string name="ui_personalise_today">Personalise Today</string>
     <string name="ui_pick_a_similar_food_from_the_same_period">Pick a similar food from the same period.</string>
     <string name="ui_pick_a_weight_and_a_day_to_lift_it_by_and_follow_how_far_you_are">Pick a weight and a day to lift it by, and follow how far you are.</string>
     <string name="ui_pick_a_weight_and_a_day_to_reach_it_by_and_follow_how_far_you_are">Pick a weight and a day to reach it by, and follow how far you are.</string>
@@ -553,7 +548,6 @@
     <string name="ui_save_layout">Save layout</string>
     <string name="ui_save_meal">Save meal</string>
     <string name="ui_save_my_plan">Save my plan</string>
-    <string name="ui_save_preferences">Save preferences</string>
     <string name="ui_save_removal">Save removal</string>
     <string name="ui_save_routine">Save routine</string>
     <string name="ui_save_routine_only">Save routine only</string>
@@ -677,7 +671,6 @@
     <string name="ui_today_cards_always_show_the_last_7_days">Today cards always show the last 7 days.</string>
     <string name="ui_today_counts_as_one_workout">Today · Counts as one workout</string>
     <string name="ui_today_is_open">Today is open</string>
-    <string name="ui_today_layout">Today layout</string>
     <string name="ui_track_your_progress">Track your progress</string>
     <string name="ui_train_today_plan_later">Train today, plan later</string>
     <string name="ui_try_a_different_word_like_colour_steps_or_backup">Try a different word, like colour, steps or backup.</string>
@@ -910,4 +903,6 @@
     <string name="ui_history_twelve_months">12 months</string>
     <string name="ui_history_months">Months</string>
     <string name="ui_history_try_longer">Try a longer range.</string>
+    <string name="ui_name_morning_weigh_in_and_cards">Name, morning weigh-in and cards</string>
+    <string name="ui_style_and_missing_pictures">Style and missing pictures</string>
 </resources>

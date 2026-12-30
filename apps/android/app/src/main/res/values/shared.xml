@@ -44,7 +44,9 @@
     <string name="shared_exercises">Exercises</string>
     <string name="shared_finish">Finish</string>
     <string name="shared_finish_workout">Finish workout</string>
+    <string name="shared_first_name_optional">First name (optional)</string>
     <string name="shared_food">Food</string>
+    <string name="shared_food_picture_style">Food picture style</string>
     <string name="shared_full_screen_rest_timer">Full-screen rest timer</string>
     <string name="shared_goal">Goal</string>
     <string name="shared_health_connect">Health Connect</string>
@@ -65,7 +67,9 @@
     <string name="shared_log_set">Log set</string>
     <string name="shared_log_weight">Log weight</string>
     <string name="shared_log_your_weight_on_a_few_mornings_to_see_your_trend">Log your weight on a few mornings to see your trend.</string>
+    <string name="shared_missing_pictures">Missing pictures</string>
     <string name="shared_more_options">More options</string>
+    <string name="shared_morning_weigh_in">Morning weigh-in</string>
     <string name="shared_move_down">Move down</string>
     <string name="shared_move_up">Move up</string>
     <string name="shared_my_templates">My templates</string>
@@ -133,6 +137,7 @@
     <string name="shared_time_left_every">Time left, every</string>
     <string name="shared_timer">Timer</string>
     <string name="shared_today">Today</string>
+    <string name="shared_today_layout">Today layout</string>
     <string name="shared_track_reps_in_reserve">Track reps in reserve</string>
     <string name="shared_train">Train</string>
     <string name="shared_training">Training</string>

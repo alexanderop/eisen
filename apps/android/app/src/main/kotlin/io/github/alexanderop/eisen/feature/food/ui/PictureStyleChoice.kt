@@ -27,10 +27,10 @@ import io.github.alexanderop.eisen.feature.food.FoodIcon
 private val SAMPLES =
     listOf(FoodIcon.RUEHL_SNICKERDOODLES, FoodIcon.EHRMANN_HAZELNUT, FoodIcon.ZILLERTAL_HONIGMILCH, FoodIcon.BODY_ATTACK_STRAWBERRY)
 
-/** Each style shows the same foods, so the choice is made by looking. A tap saves it, the sheet stays open to compare. */
+/** Each style shows the same foods, so the choice is made by looking. A tap saves it. */
 @Composable
-internal fun PictureStyleSheet(current: FoodPictures, dispatch: (Msg) -> Unit, close: () -> Unit) {
-    FoodSheet("Food picture style", close) {
+internal fun PictureStyleChoice(current: FoodPictures, dispatch: (Msg) -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
         Column(Modifier.selectableGroup()) {
             FoodPictures.entries.forEachIndexed { index, pictures ->
                 if (index > 0) HorizontalDivider(color = EisenColors.Border)

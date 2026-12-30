@@ -121,7 +121,7 @@ editor. Keep the chosen picture beside the post-workout confirmation until Undo 
 Today and the diary share FoodActions in the same order. Scan and Quick kcal flank Add food.
 On Today, Quick kcal opens today's diary. In the diary it keeps the date being viewed.
 
-Packaged foods have two styles, picked in Settings → Food picture style. **Plain packs** is the default: one flat colour
+Packaged foods have two styles, picked in Settings → Food pictures → Food picture style. **Plain packs** is the default: one flat colour
 for the flavour, no text or logo, and the food always visible. Do not copy the colour or shape a brand is known for.
 **Original packs** shows the real packages. Build for Google Play with `-Pplay`, which leaves those pictures and the
 setting out. A new packaged food gets a plain picture first (`scripts/food-icons/unbranded.py`). Its label names the
@@ -228,7 +228,7 @@ Milestones count single runs. They never add runs together.
 
 ## Editing Today
 
-Edit cards, the pencil in the header, opens one draft. Settings opens the same one. Add a card opens that draft's picker directly. Adding or featuring a metric on the default page retains its adaptive sections. A saved custom grid keeps its rows, including repeated cards. Long-press targets the exact copy.
+Edit cards, the pencil in the header, opens one draft. Settings → Today → Today layout opens the same one. The name and the morning weigh-in on that page save as they change. Add a card opens that draft's picker directly. Adding or featuring a metric on the default page retains its adaptive sections. A saved custom grid keeps its rows, including repeated cards. Long-press targets the exact copy.
 
 Tap a card for actions or use its grip for a named destination. Above and Below create a row, Beside inserts after a card and Swap exchanges positions. Row tools reveals insertion, move and width handles. Tapping a width and dragging to it must have the same effect. Preserve reading order when pulling cards up or spilling them below.
 

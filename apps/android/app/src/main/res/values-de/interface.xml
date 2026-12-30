@@ -231,9 +231,7 @@
     <string name="ui_finish_your_first_workout_and_your_progress_shows_up_here">Nach deinem ersten Training siehst du hier deinen Fortschritt.</string>
     <string name="ui_finish_your_workout_or_routine_edit_before_adjusting_this_plan">Beende dein Training oder die Bearbeitung deiner Routine, bevor du den Plan anpasst.</string>
     <string name="ui_finished_workouts_what_you_eat_and_your_weight_show_up_in_google">Abgeschlossene Trainings, Ernährung und Gewicht erscheinen in Google Fit, Samsung Health und anderen Apps.</string>
-    <string name="ui_first_name_optional">Vorname (optional)</string>
     <string name="ui_food_grades">Bewertungen</string>
-    <string name="ui_food_picture_style">Bildstil für Lebensmittel</string>
     <string name="ui_food_pictures">Lebensmittelbilder</string>
     <string name="ui_food_today">Lebensmittel heute</string>
     <string name="ui_foods_appear_here_after_you_log_them_on_three_different_days_sche">Lebensmittel erscheinen hier, sobald du sie an drei verschiedenen Tagen eingetragen hast. Geplante Einträge zählen nicht.</string>
@@ -248,7 +246,6 @@
     <string name="ui_good_morning">Guten Morgen.</string>
     <string name="ui_got_it">Verstanden</string>
     <string name="ui_grams_of_protein_per_day">Gramm Protein pro Tag</string>
-    <string name="ui_greeting_and_morning_weigh_in">Begrüßung und morgendliches Wiegen</string>
     <string name="ui_greeting_art">Begrüßungsbild</string>
     <string name="ui_halfway">Halbzeit</string>
     <string name="ui_headline">Kopfzeile</string>
@@ -354,7 +351,6 @@
     <string name="ui_more_from_this_day">Mehr von diesem Tag</string>
     <string name="ui_more_sports">Mehr Sport</string>
     <string name="ui_morning_1_s">Guten Morgen%1$s.</string>
-    <string name="ui_morning_weigh_in">Morgens wiegen</string>
     <string name="ui_most_common">Häufig</string>
     <string name="ui_move">Bewegung</string>
     <string name="ui_move_card">Karte verschieben</string>
@@ -452,7 +448,6 @@
     <string name="ui_pace">Pace</string>
     <string name="ui_partial_data">Teildaten</string>
     <string name="ui_per_side">Je Seite</string>
-    <string name="ui_personalise_today">Heute personalisieren</string>
     <string name="ui_pick_a_similar_food_from_the_same_period">Wähle ein ähnliches Lebensmittel aus demselben Zeitraum.</string>
     <string name="ui_pick_a_weight_and_a_day_to_lift_it_by_and_follow_how_far_you_are">Wähle dein Zielgewicht und den Tag, an dem du es heben möchtest. Verfolge deinen Fortschritt.</string>
     <string name="ui_pick_a_weight_and_a_day_to_reach_it_by_and_follow_how_far_you_are">Wähle dein Zielgewicht und den Tag, an dem du es erreichen möchtest. Verfolge deinen Fortschritt.</string>
@@ -553,7 +548,6 @@
     <string name="ui_save_layout">Layout speichern</string>
     <string name="ui_save_meal">Mahlzeit speichern</string>
     <string name="ui_save_my_plan">Meinen Plan speichern</string>
-    <string name="ui_save_preferences">Präferenzen speichern</string>
     <string name="ui_save_removal">Entfernen speichern</string>
     <string name="ui_save_routine">Routine speichern</string>
     <string name="ui_save_routine_only">Nur Routine speichern</string>
@@ -677,7 +671,6 @@
     <string name="ui_today_cards_always_show_the_last_7_days">Heute zeigen die Karten immer die letzten 7 Tage.</string>
     <string name="ui_today_counts_as_one_workout">Heute · Zählt als ein Workout</string>
     <string name="ui_today_is_open">Heute ist noch nichts geplant</string>
-    <string name="ui_today_layout">Heute anpassen</string>
     <string name="ui_track_your_progress">Fortschritt verfolgen</string>
     <string name="ui_train_today_plan_later">Heute trainieren, später planen</string>
     <string name="ui_try_a_different_word_like_colour_steps_or_backup">Probiere ein anderes Wort wie Farbe, Schritte oder Sicherung.</string>
@@ -910,4 +903,6 @@
     <string name="ui_history_twelve_months">12 Monate</string>
     <string name="ui_history_months">Monate</string>
     <string name="ui_history_try_longer">Wähle einen längeren Zeitraum.</string>
+    <string name="ui_name_morning_weigh_in_and_cards">Name, morgendliches Wiegen und Karten</string>
+    <string name="ui_style_and_missing_pictures">Stil und fehlende Bilder</string>
 </resources>

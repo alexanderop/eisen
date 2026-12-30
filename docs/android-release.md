@@ -19,7 +19,7 @@ build alone. A push can cancel verification without interrupting an upload alrea
 ## Building for Google Play
 
 Add `-Pplay` to `assembleRelease` or `bundleRelease`. It leaves out the original food pictures in `app/src/classic`, which
-show real packages, and hides Settings → Food picture style. The APK published on GitHub keeps both styles.
+show real packages, and hides Settings → Food pictures → Food picture style. The APK published on GitHub keeps both styles.
 `bin/verify-apk` checks that the APK has all original pictures, or none with `--play`.
 
 ## Investigating a failed run

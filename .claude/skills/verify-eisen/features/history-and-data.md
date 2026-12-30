@@ -99,7 +99,7 @@ eisenctl has "Share Markdown" "Previous year" && eisenctl shot 03b-recap && eise
 `Save backup`, `Send backup`, `Restore backup`.
 
 ```sh
-eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Personalise Today"
+eisenctl tab Today && eisenctl wait "Settings" && eisenctl tap "Settings" && eisenctl wait "Search settings"
 for i in 1 2 3 4; do eisenctl visible "Backups and reset" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl tap "Backups and reset" && eisenctl wait "Restore backup"
 eisenctl has "Backups" "Save backup" "Send backup" && eisenctl shot 04-data

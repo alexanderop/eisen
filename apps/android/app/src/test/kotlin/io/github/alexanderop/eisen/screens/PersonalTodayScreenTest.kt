@@ -142,13 +142,19 @@ class PersonalTodayScreenTest {
 
     @Test fun personalPreferencesAreOptionalAndPersisted() = with(app.screen) {
         tap("Settings")
-        tap("Personalise Today")
+        tap("Today")
         tap("First name (optional)")
         type("Alex")
         tap("Morning weigh-in")
-        tap("Save preferences")
+        // No save button: leaving the page is enough, and the row leads to the same card editor as the pencil.
+        has("Today layout")
+        back()
+        has("Search settings")
         app.restart()
         has("Morning, Alex.", "Start workout")
         gone("Weigh in")
+        tap("Settings")
+        tap("Today")
+        has("Alex")
     }
 }

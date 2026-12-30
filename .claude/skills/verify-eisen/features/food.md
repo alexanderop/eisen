@@ -114,9 +114,9 @@ is added from a photo of its nutrition table, read on the phone. The food story 
 
 - Open a named diary entry and tap "Why this picture?" to review the reason. A saved picture with no
   recorded origin stays a saved picture. Choose a picture, undo the change, or preview a request.
-- Settings → Food picture style switches packaged foods between "Plain packs" (the default, no brands) and "Original
+- Settings → Food pictures → Food picture style switches packaged foods between "Plain packs" (the default, no brands) and "Original
   packs". The sheet shows both with the same four foods. A `-Pplay` build has no original packs and no such setting.
-- Settings → Food pictures lists distinct logged foods, newest first. "Copy all requests" always previews
+- Settings → Food pictures → Missing pictures lists distinct logged foods, newest first. "Copy all requests" always previews
   only general and missing pictures, including when "Show all logged foods" is on. Check that the barcode
   switch updates the text. Cancel leaves the clipboard unchanged. Copy includes no times, amounts or nutrition.
 

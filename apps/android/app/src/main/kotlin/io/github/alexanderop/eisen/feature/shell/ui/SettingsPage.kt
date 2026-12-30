@@ -13,7 +13,7 @@ import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.rememberFullSheetState
 import io.github.alexanderop.eisen.feature.food.ui.NutritionGoalSheet
 import io.github.alexanderop.eisen.feature.food.ui.FoodPicturesSheet
-import io.github.alexanderop.eisen.feature.food.ui.PictureStyleSheet
+import io.github.alexanderop.eisen.feature.food.ui.PictureStyleChoice
 import io.github.alexanderop.eisen.feature.home.ui.GoalEditor
 import io.github.alexanderop.eisen.feature.progress.ui.StepGoalSheet
 import io.github.alexanderop.eisen.feature.progress.ui.rememberProgressCards
@@ -26,11 +26,10 @@ import io.github.alexanderop.eisen.feature.settings.ui.SettingsScreen
 internal fun SettingsPage(model: Model, dispatch: (Msg) -> Unit, selectedExercise: String?) {
     var editor by rememberSaveable { mutableStateOf<SettingsEditor?>(null) }
     val close = { editor = null }
-    SettingsScreen(model, dispatch) { editor = it }
+    SettingsScreen(model, dispatch, { PictureStyleChoice(model.state.settings.foodPictures, dispatch) }) { editor = it }
     when (editor) {
         null -> Unit
         SettingsEditor.PICTURES -> FoodPicturesSheet(model, dispatch, close)
-        SettingsEditor.PICTURE_STYLE -> PictureStyleSheet(model.state.settings.foodPictures, dispatch, close)
         SettingsEditor.LAYOUT -> TodayLayoutEditor(model, rememberProgressCards(model), null, dispatch, selectedExercise, false, close)
         SettingsEditor.STEPS -> StepGoalSheet(model, dispatch, close)
         SettingsEditor.NUTRITION -> NutritionGoalSheet(model, { dispatch(Msg.Settings.SaveNutrition(it)); close() }, close)

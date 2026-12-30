@@ -766,6 +766,7 @@ class FoodScreenTest {
     @Test @Fixture("food-history") fun `settings copies all general pictures once even when showing all foods`() = with(screen) {
         tap("Settings")
         tap("Food pictures")
+        tap("Missing pictures")
         has("General or missing pictures · 2")
         tap("Show all logged foods")
         has("Banana")

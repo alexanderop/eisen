@@ -249,25 +249,11 @@ private fun workoutExercises(model: Model): List<Exercise> =
  * them, but they only hand the picked file on: the runtime reads and writes it.
  */
 @Composable
-internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (SettingsEditor) -> Unit) {
+internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, pictureStyle: @Composable () -> Unit, edit: (SettingsEditor) -> Unit) {
     val settings = model.settings
     val uriHandler = LocalUriHandler.current
     val haptics = rememberHaptics()
     var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Editing?>(null) }
-    var personalising by rememberSaveable { mutableStateOf(false) }
-    if (personalising) Sheet(stringResource(Entry.PERSONAL.title), { personalising = false }) { close ->
-        var name by rememberSaveable { mutableStateOf(model.state.greetingName) }
-        var weighIn by rememberSaveable { mutableStateOf(model.state.morningWeighIn) }
-        OutlinedTextField(
-            name, { name = it.take(24) }, label = { Text(stringResource(R.string.ui_first_name_optional)) },
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
-        )
-        SwitchRow(ScaleIcon, stringResource(R.string.ui_morning_weigh_in), weighIn, { weighIn = !weighIn })
-        Button(onClick = {
-            dispatch(Msg.Home.Preferences(name, weighIn))
-            close()
-        }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_save_preferences)) }
-    }
     var erasing by rememberSaveable { mutableStateOf(false) }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -313,8 +299,7 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
         exerciseRow = exerciseRow,
         row = { entry, match, open ->
             when (entry) {
-                Entry.PERSONAL -> SettingRow(stringResource(entry.title), Icons.Home, description = stringResource(R.string.ui_greeting_and_morning_weigh_in), onClick = { personalising = true })
-                Entry.LAYOUT -> SettingRow(stringResource(entry.title), LayoutIcon, description = stringResource(R.string.ui_choose_and_arrange_cards), onClick = { edit(SettingsEditor.LAYOUT) })
+                Entry.TODAY -> SettingRow(stringResource(entry.title), Icons.Home, description = match ?: stringResource(R.string.ui_name_morning_weigh_in_and_cards), onClick = open)
                 Entry.GOALS -> SettingRow(stringResource(entry.title), GoalIcon, description = match ?: stringResource(R.string.ui_weekly_activity_steps_and_nutrition), onClick = open)
                 Entry.WEIGHTS -> SettingRow(
                     stringResource(entry.title), WeightIcon,
@@ -344,9 +329,11 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                     onClick = open,
                 )
                 Entry.BACKUPS -> SettingRow(stringResource(entry.title), DownloadIcon, description = match ?: stringResource(R.string.ui_save_send_or_restore_a_backup), onClick = open)
-                Entry.PICTURES -> SettingRow(stringResource(entry.title), Icons.Food, description = stringResource(R.string.ui_review_matches_and_copy_picture_requests), onClick = { edit(SettingsEditor.PICTURES) })
-                Entry.PICTURE_STYLE -> SettingRow(
-                    stringResource(entry.title), PaletteIcon, value = settings.foodPictures.label, onClick = { edit(SettingsEditor.PICTURE_STYLE) },
+                // Without a style to pick, the page would hold a single row. Open what that row opens.
+                Entry.PICTURES -> SettingRow(
+                    stringResource(entry.title), Icons.Food,
+                    description = match ?: stringResource(if (BuildConfig.ORIGINAL_PACKS) R.string.ui_style_and_missing_pictures else R.string.ui_review_matches_and_copy_picture_requests),
+                    onClick = if (BuildConfig.ORIGINAL_PACKS) open else { { edit(SettingsEditor.PICTURES) } },
                 )
                 Entry.ABOUT -> SettingRow(stringResource(entry.title), TagIcon, description = stringResource(R.string.ui_version_1_s_check_for_updates, BuildConfig.VERSION_NAME), onClick = open)
             }
@@ -354,6 +341,21 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
     ) { page ->
         when (page) {
             Entry.LANGUAGE -> LanguageOptions()
+            Entry.TODAY -> {
+                Section { TodayPreferences(model.state.greetingName, model.state.morningWeighIn) { name, weighIn -> dispatch(Msg.Home.Preferences(name, weighIn)) } }
+                Section {
+                    SettingRow(stringResource(R.string.shared_today_layout), LayoutIcon, description = stringResource(R.string.ui_choose_and_arrange_cards), onClick = { edit(SettingsEditor.LAYOUT) })
+                }
+            }
+            Entry.PICTURES -> {
+                Section(stringResource(R.string.shared_food_picture_style)) { pictureStyle() }
+                Section {
+                    SettingRow(
+                        stringResource(R.string.shared_missing_pictures), Icons.Food,
+                        description = stringResource(R.string.ui_review_matches_and_copy_picture_requests), onClick = { edit(SettingsEditor.PICTURES) },
+                    )
+                }
+            }
             Entry.GOALS -> Section {
                 SettingRow(
                     stringResource(R.string.shared_weekly_goals), GoalIcon,
@@ -454,7 +456,7 @@ internal fun SettingsScreen(model: Model, dispatch: (Msg) -> Unit, edit: (Settin
                 SettingRow(icon = CommitIcon, label = stringResource(R.string.ui_build), value = BuildConfig.COMMIT, trailing = Trailing.NONE)
             }
             // These controls are edited directly in the directory.
-            Entry.PERSONAL, Entry.LAYOUT, Entry.ACCENT, Entry.HAPTICS, Entry.PICTURES, Entry.PICTURE_STYLE -> Unit
+            Entry.ACCENT, Entry.HAPTICS -> Unit
         }
     }
 
@@ -601,6 +603,22 @@ private fun Note(text: String, live: Boolean = false) {
         fontSize = 13.sp,
         color = EisenColors.MutedForeground,
     )
+}
+
+/** Saved as they change, like the other switches. The field keeps what is typed, since the saved name is trimmed. */
+@Composable
+private fun TodayPreferences(savedName: String, weighIn: Boolean, save: (String, Boolean) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(savedName) }
+    OutlinedTextField(
+        name,
+        {
+            name = it.take(24)
+            save(name, weighIn)
+        },
+        label = { Text(stringResource(R.string.shared_first_name_optional)) },
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), singleLine = true,
+    )
+    SwitchRow(ScaleIcon, stringResource(R.string.shared_morning_weigh_in), weighIn, { save(name, !weighIn) })
 }
 
 private enum class Trailing { CHEVRON, EXTERNAL, NONE }

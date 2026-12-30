@@ -64,19 +64,18 @@ class SettingsScreenTest {
 
     @Test @Fixture("food-history") fun `foods show plain packs until the lifter picks the original ones, and back`() {
         screen.tap("Settings")
+        screen.tap("Food pictures")
         screen.has("Food picture style", "Plain packs")
-        screen.tap("Food picture style")
         screen.has("Simple colours, no brand names", "The package pictures from before")
         screen.tap("Original packs")
         assertEquals(FoodPictures.ORIGINAL, persistedState().settings.foodPictures)
         assertEquals(R.drawable.classic_milka_oreo, drawableOf(FoodIcon.MILKA_OREO, FoodPictures.ORIGINAL))
         assertEquals(R.drawable.food_banana, drawableOf(FoodIcon.BANANA, FoodPictures.ORIGINAL))
-        screen.tap("Close")
-        screen.has("Original packs")
+        screen.tap("Back")
 
         app.restart()
         screen.tap("Settings")
-        screen.tap("Food picture style")
+        screen.tap("Food pictures")
         screen.tap("Plain packs")
         assertEquals(FoodPictures.PLAIN, persistedState().settings.foodPictures)
         assertEquals(R.drawable.food_milka_oreo, drawableOf(FoodIcon.MILKA_OREO, FoodPictures.PLAIN))
@@ -86,6 +85,7 @@ class SettingsScreenTest {
         tap("Settings")
         type("icons")
         tap("Food pictures")
+        tap("Missing pictures")
         has("No named foods logged yet. Log a food to see how Eisen picks its picture.")
         gone("Show all logged foods")
     }
@@ -151,6 +151,7 @@ class SettingsScreenTest {
 
     @Test fun layoutAndResetCanBeCancelledWithoutChangingToday() = with(screen) {
         tap("Settings")
+        tap("Today")
         tap("Today layout")
         tap("My templates")
         tap("Preview Blank")
@@ -158,6 +159,7 @@ class SettingsScreenTest {
         tap("Cancel editing")
         tap("Discard changes")
         has("Today layout")
+        tap("Back")
         tap("Backups and reset")
         tap("Erase all data")
         has("Erase all data?", "Erase everything")
@@ -165,6 +167,20 @@ class SettingsScreenTest {
         tap("Back")
         tap("Back")
         has("Start workout", "Settings")
+    }
+
+    @Test fun mergedPagesAreFoundByTheNamesOfTheirControls() = with(screen) {
+        tap("Settings")
+        type("arrange cards")
+        has("Today", "Today layout")
+        gone("Goals")
+        tap("Clear search")
+        type("weigh in")
+        has("Today", "Morning weigh-in")
+        tap("Clear search")
+        type("original packs")
+        has("Food pictures", "Food picture style")
+        gone("Goals", "Accent colour")
     }
 
     @Test fun searchCanBeClearedWithBackAndFindsAlternativeSpellings() = with(screen) {
@@ -201,7 +217,7 @@ class SettingsScreenTest {
     @Test @Config(fontScale = 2f, qualifiers = "w360dp-h760dp-xhdpi")
     fun largeTextKeepsValuesAndNavigationReachable() = with(screen) {
         tap("Settings")
-        inView("Back", "Search settings", "Personalise Today")
+        inView("Back", "Search settings", "Today")
         tap("Weights")
         inView("Unit", "Kilograms", "Bar weight", "20kg")
         tap("Back")

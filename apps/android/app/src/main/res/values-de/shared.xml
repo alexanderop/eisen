@@ -44,7 +44,9 @@
     <string name="shared_exercises">Übungen</string>
     <string name="shared_finish">Beenden</string>
     <string name="shared_finish_workout">Workout beenden</string>
+    <string name="shared_first_name_optional">Vorname (optional)</string>
     <string name="shared_food">Essen</string>
+    <string name="shared_food_picture_style">Bildstil für Lebensmittel</string>
     <string name="shared_full_screen_rest_timer">Pausentimer im Vollbild</string>
     <string name="shared_goal">Ziel</string>
     <string name="shared_health_connect">Health Connect</string>
@@ -65,7 +67,9 @@
     <string name="shared_log_set">Satz eintragen</string>
     <string name="shared_log_weight">Gewicht eintragen</string>
     <string name="shared_log_your_weight_on_a_few_mornings_to_see_your_trend">Trage dein Gewicht an einigen Morgen ein, um den Trend zu sehen.</string>
+    <string name="shared_missing_pictures">Fehlende Bilder</string>
     <string name="shared_more_options">Weitere Optionen</string>
+    <string name="shared_morning_weigh_in">Morgens wiegen</string>
     <string name="shared_move_down">Nach unten</string>
     <string name="shared_move_up">Nach oben</string>
     <string name="shared_my_templates">Meine Vorlagen</string>
@@ -133,6 +137,7 @@
     <string name="shared_time_left_every">Verbleibende Zeit ansagen alle</string>
     <string name="shared_timer">Timer</string>
     <string name="shared_today">Heute</string>
+    <string name="shared_today_layout">Heute anpassen</string>
     <string name="shared_track_reps_in_reserve">Wiederholungen in Reserve erfassen</string>
     <string name="shared_train">Training</string>
     <string name="shared_training">Training</string>

@@ -22,7 +22,7 @@ import io.github.alexanderop.eisen.core.Accent
 import io.github.alexanderop.eisen.core.Exercise
 import io.github.alexanderop.eisen.core.ui.*
 
-internal enum class SettingsEditor { LAYOUT, STEPS, WEEKLY, NUTRITION, PICTURES, PICTURE_STYLE }
+internal enum class SettingsEditor { LAYOUT, STEPS, WEEKLY, NUTRITION, PICTURES }
 
 private enum class Group(val title: Int) {
     TODAY(R.string.ui_today_and_goals), TRAINING(R.string.shared_training), APP(R.string.ui_app_preferences), DATA(R.string.ui_your_data),
@@ -30,8 +30,10 @@ private enum class Group(val title: Int) {
 
 /** Search the words people use as well as the labels. Show which control matched inside a page. */
 internal enum class Entry(val title: Int, private val group: Group, terms: String, vararg topics: Pair<Int, String>) {
-    PERSONAL(R.string.ui_personalise_today, Group.TODAY, "personalize profile first name greeting morning weigh-in weigh in home"),
-    LAYOUT(R.string.ui_today_layout, Group.TODAY, "edit home screen dashboard choose arrange cards progress rows artwork level"),
+    TODAY(R.string.shared_today, Group.TODAY, "home screen dashboard",
+        R.string.shared_first_name_optional to "personalize personalise profile greeting",
+        R.string.shared_morning_weigh_in to "weigh in weight scale",
+        R.string.shared_today_layout to "edit choose arrange cards progress rows artwork level"),
     GOALS(R.string.ui_goals, Group.TODAY, "targets",
         R.string.shared_weekly_goals to "workouts activity active days cardio minutes sport",
         R.string.shared_daily_step_goal to "steps walking",
@@ -57,8 +59,9 @@ internal enum class Entry(val title: Int, private val group: Group, terms: Strin
     LANGUAGE(R.string.ui_language, Group.APP, "language sprache deutsch englisch german english system automatic automatisch"),
     ACCENT(R.string.ui_accent_colour, Group.APP, "color theme appearance " + Accent.entries.joinToString(" ") { it.label }),
     HAPTICS(R.string.ui_vibrate_on_taps, Group.APP, "vibration haptics feedback"),
-    PICTURES(R.string.ui_food_pictures, Group.APP, "icons missing general request copy food bilder lebensmittel symbole"),
-    PICTURE_STYLE(R.string.ui_food_picture_style, Group.APP, "icons packs plain original classic old new brand bilder symbole"),
+    PICTURES(R.string.ui_food_pictures, Group.APP, "icons general food bilder lebensmittel symbole",
+        R.string.shared_food_picture_style to "packs plain original classic old new brand",
+        R.string.shared_missing_pictures to "copy request review"),
     ABOUT(R.string.ui_about_eisen, Group.APP, "version build check for updates github releases"),
     HEALTH(R.string.shared_health_connect, Group.DATA, "sync past workouts import food weight permissions google fit samsung health"),
     BACKUPS(R.string.ui_backups_and_reset, Group.DATA, "file back up",
@@ -75,6 +78,7 @@ internal enum class Entry(val title: Int, private val group: Group, terms: Strin
         val remaining = words.filterNot { it in keywords }
         if (remaining.isEmpty()) return ""
         for ((id, terms) in controls) {
+            if (id == R.string.shared_food_picture_style && !BuildConfig.ORIGINAL_PACKS) continue
             val label = resources.getString(id)
             if (remaining.all { it in "$label $terms".lowercase() }) return label
         }
@@ -83,8 +87,7 @@ internal enum class Entry(val title: Int, private val group: Group, terms: Strin
 
     companion object {
         fun results(words: List<String>, resources: android.content.res.Resources) =
-            entries.filter { it != PICTURE_STYLE || BuildConfig.ORIGINAL_PACKS }
-                .mapNotNull { entry -> entry.match(words, resources)?.let { entry to it } }
+            entries.mapNotNull { entry -> entry.match(words, resources)?.let { entry to it } }
                 .groupBy { it.first.group.title }
     }
 }
