@@ -5,6 +5,7 @@ import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.feature.workout.MAX_BAR
 import io.github.alexanderop.eisen.feature.workout.MAX_INCREMENT
 import io.github.alexanderop.eisen.feature.workout.MAX_REST_SECONDS
+import io.github.alexanderop.eisen.feature.workout.RECOVERED_UNDER
 import io.github.alexanderop.eisen.feature.workout.logWithin
 import io.github.alexanderop.eisen.feature.workout.slotWithin
 import io.github.alexanderop.eisen.app.state.AppState
@@ -288,6 +289,7 @@ internal fun settings(msg: Msg.Settings, model: Model, env: Env): Next {
         is Msg.Settings.SetHaptics -> edit { it.copy(haptics = msg.on) }.only()
         is Msg.Settings.SetRestFullScreen -> edit { it.copy(restFullScreen = msg.on) }.only()
         is Msg.Settings.SetTrackRir -> edit { it.copy(trackRir = msg.on) }.only()
+        is Msg.Settings.SetRecoveredUnder -> edit { it.copy(recoveredUnder = msg.bpm.coerceIn(RECOVERED_UNDER)) }.only()
         is Msg.Settings.SetAccent -> edit { it.copy(accent = msg.accent) }.only()
         is Msg.Settings.SetFoodPictures -> edit { it.copy(foodPictures = msg.pictures) }.only()
         is Msg.Settings.LightRoutine -> if (model.state.active != null) model.only() else model.withState { state ->

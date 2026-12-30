@@ -523,6 +523,19 @@ keep their room for the work and show the pulse in one line on top.
 The result and History show the seconds in the range per round. Only seconds with a reading count.
 Today has no card for it: a pulse says little without its workout.
 
+### Match a workout's pulse to its exercises
+
+A finished strength workout with a pulse and set times opens in History, and from Highest pulse on the finish screen, with the
+[heart review panel](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/HeartReviewPanel.kt).
+It names the set with the highest pulse and the one with the longest recovery, and gives both numbers for each exercise.
+Slide along the line to read a moment. Tap an exercise for its sets; Whole workout or Back returns.
+Red is the pulse, blue is a recovery: from the peak until the pulse is under the lifter's limit (120 bpm until Change).
+`>2:13, still 121` means the next set came first. The rules are in
+[HeartReview.kt](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/HeartReview.kt): a peak is looked for from 45 seconds
+before the logged set to 20 seconds after it, and nothing is read across more than 5 seconds without a reading.
+Workouts from builds that kept no set times show the plain heart rate summary and say why. Today has no card for it: a pulse
+says little without its exercises.
+
 ### Combine training steps
 
 Train → Combine and Quick actions → Combine open the same draft. Quick actions also keeps Timer and

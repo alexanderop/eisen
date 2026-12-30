@@ -32,7 +32,7 @@ internal fun restMsg(model: Model, dice: java.util.Random): Msg {
         Msg.HeartRate.Preview(true), Msg.HeartRate.Preview(false), Msg.HeartRate.Reconnect, Msg.HeartRate.CopyDiagnostics,
         Msg.HeartRate.Scan, Msg.HeartRate.Found(monitor), Msg.HeartRate.Status("Signal lost"),
         Msg.HeartRate.Select(monitor), Msg.HeartRate.Maximum(190), Msg.HeartRate.Reading(143), Msg.HeartRate.Reading(80 + dice.nextInt(120)),
-        Msg.HeartRate.Zones(pick(listOf(null, listOf(100, 120, 140, 160), listOf(200, 10, 10, 999), listOf(1)))),
+        Msg.Settings.SetRecoveredUnder(80 + dice.nextInt(120)), Msg.HeartRate.Zones(pick(listOf(null, listOf(100, 120, 140, 160), listOf(200, 10, 10, 999), listOf(1)))),
         Msg.Home.OpenSummary, Msg.Home.LogFinishMeal(entries, 1 + dice.nextInt(4)), Msg.Home.UndoFinishMeal, Msg.Home.Refresh,
         Msg.Home.SelectMusclePeriod(pick(MusclePeriod.entries)), Msg.Home.MuscleTarget(pick(Muscle.entries), pick(listOf(null, 10, -4, 9_999))),
         Msg.Home.StrengthReference(pick(listOf(null, "gone"))), Msg.Home.Template(pick(listOf("", "Mine")), pick(listOf(null, layout))),

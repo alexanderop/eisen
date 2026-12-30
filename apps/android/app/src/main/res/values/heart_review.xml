@@ -1,0 +1,26 @@
+<resources>
+    <string name="heart_review_highest">Highest pulse</string>
+    <string name="heart_review_longest">Longest recovery</string>
+    <string name="heart_review_name_set">%1$s · set %2$d</string>
+    <string name="heart_review_after_set">%1$s, after set %2$d</string>
+    <string name="heart_review_slide">Slide along the line, or tap an exercise</string>
+    <string name="heart_review_no_reading">No reading</string>
+    <string name="heart_review_whole">Whole workout</string>
+    <string name="heart_review_chart">Pulse over the workout</string>
+    <string name="heart_review_set_number">Set %1$d</string>
+    <string name="heart_review_limit">Recovering to under %1$d bpm</string>
+    <string name="heart_review_limit_title">Recovered under · bpm</string>
+    <string name="heart_review_change">Change</string>
+    <string name="heart_review_exercise">Exercise</string>
+    <string name="heart_review_set">Set</string>
+    <string name="heart_review_peak">Peak</string>
+    <string name="heart_review_recovery">Recovery</string>
+    <string name="heart_review_peak_spoken">Peak %1$s bpm</string>
+    <string name="heart_review_recovery_spoken">Recovery %1$s</string>
+    <string name="heart_review_still">still %1$d</string>
+    <string name="heart_review_average">%1$d bpm average</string>
+    <string name="heart_review_untimed">The times of the sets were not saved for this workout, so its pulse can\'t be matched to exercises.</string>
+    <string name="heart_review_open">Heart rate by exercise</string>
+    <string name="heart_review_slide_only">Slide along the line</string>
+    <string name="heart_review_missing">not recorded</string>
+</resources>

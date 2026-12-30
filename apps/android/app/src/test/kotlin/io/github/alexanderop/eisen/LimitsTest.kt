@@ -30,11 +30,13 @@ import io.github.alexanderop.eisen.feature.workout.MAX_HELD_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_HOLD_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_INCREMENT
 import io.github.alexanderop.eisen.feature.workout.MAX_LOGGED_REPS
+import io.github.alexanderop.eisen.feature.workout.MAX_LOGGED_SECOND
 import io.github.alexanderop.eisen.feature.workout.MAX_REPS
 import io.github.alexanderop.eisen.feature.workout.MAX_REST_SECONDS
 import io.github.alexanderop.eisen.feature.workout.MAX_RIR
 import io.github.alexanderop.eisen.feature.workout.MAX_SETS
 import io.github.alexanderop.eisen.feature.workout.MIN_HOLD_SECONDS
+import io.github.alexanderop.eisen.feature.workout.RECOVERED_UNDER
 import io.github.alexanderop.eisen.feature.workout.Slot
 import io.github.alexanderop.eisen.feature.workout.repsChoices
 import io.github.alexanderop.eisen.feature.workout.weightChoices
@@ -82,6 +84,7 @@ class LimitsTest {
         if (settings.bar !in 0.0..MAX_BAR) add("bar ${settings.bar}")
         if (settings.restDone !in 0..MAX_REST_SECONDS) add("restDone ${settings.restDone}")
         if (settings.restMissed !in 0..MAX_REST_SECONDS) add("restMissed ${settings.restMissed}")
+        if (settings.recoveredUnder !in RECOVERED_UNDER) add("recoveredUnder ${settings.recoveredUnder}")
         for ((id, entry) in state.progress) {
             if (entry.weight !in 0.0..MAX_WEIGHT) add("$id weight ${entry.weight}")
             if (entry.increment !in 0.0..MAX_INCREMENT) add("$id increment ${entry.increment}")
@@ -97,6 +100,7 @@ class LimitsTest {
             val most = if (log.timed) MAX_HELD_SECONDS else MAX_LOGGED_REPS
             for (count in log.sets.filterNotNull()) if (count !in 0..most) add("${workout.id} ${log.id} set $count")
             for (rir in log.rir.filterNotNull()) if (rir !in 0..MAX_RIR) add("${workout.id} ${log.id} rir $rir")
+            for (second in log.loggedAt.filterNotNull()) if (second !in 0..MAX_LOGGED_SECOND) add("${workout.id} ${log.id} logged at $second")
         }
         val configs = state.timerConfigs.values + state.timerPresets.map { it.config } + state.timerSessions.map { it.config }
         for (config in configs) if (config != timerConfig(config)) add("timer $config")
@@ -258,6 +262,7 @@ class LimitsTest {
             dips to Msg.Workout(WorkoutEvent.CorrectReps(3, 0, big)),
             running to Msg.Settings.SetBar(heavy),
             running to Msg.Settings.SetRestDone(big),
+            running to Msg.Settings.SetRecoveredUnder(big),
             running to Msg.Settings.SetRestMissed(big),
             running to Msg.Settings.SetIncrement("bench", heavy),
             running to Msg.Routines.UpdateSlot("A", 0, Slot("hackSquat", big, big)),

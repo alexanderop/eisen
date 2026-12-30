@@ -34,7 +34,7 @@ fun ExerciseLog.loadRuns(): List<ExerciseLog> {
             val load = weightAt(start)
             var end = start + 1
             while (end < sets.size && weightAt(end) == load) end++
-            add(copy(weight = load, sets = sets.subList(start, end), rir = rir.drop(start).take(end - start), setWeights = emptyList()))
+            add(copy(weight = load, sets = sets.subList(start, end), rir = rir.drop(start).take(end - start), setWeights = emptyList(), loggedAt = loggedAt.drop(start).take(end - start)))
             start = end
         }
     }

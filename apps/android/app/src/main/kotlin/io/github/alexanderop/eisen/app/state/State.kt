@@ -107,6 +107,8 @@ data class Settings(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val recognizeMeals: Boolean = true,
     /** How packaged foods are drawn. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val foodPictures: FoodPictures = FoodPictures.PLAIN,
+    /** The pulse a lifter counts as recovered between sets, see `heartReview`. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val recoveredUnder: Int = io.github.alexanderop.eisen.feature.workout.DEFAULT_RECOVERED_UNDER,
 )
 
 /** The same shape the PWA stores and exports, so a backup moves between the two apps. */
@@ -379,6 +381,7 @@ private fun inLimits(state: AppState): AppState {
     fun validCalories(value: WorkoutCalories?) = value?.takeIf { it.kcal in 1..MAX_WORKOUT_KCAL && it.day.length == 10 && weekdayOf(it.day) != null }
     fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING || config.heart != null) timerConfig(config) else config
     return state.copy(
+        settings = state.settings.copy(recoveredUnder = state.settings.recoveredUnder.coerceIn(io.github.alexanderop.eisen.feature.workout.RECOVERED_UNDER)),
         greetingName = state.greetingName.trim().take(24),
         liveTraining = state.liveTraining?.takeIf { it.valid() }?.let { it.copy(heart = clean(it.heart)) },
         active = state.active?.copy(calories = null, heart = clean(state.active.heart)),

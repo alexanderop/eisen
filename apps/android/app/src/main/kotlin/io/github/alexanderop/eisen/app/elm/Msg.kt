@@ -299,6 +299,7 @@ sealed interface Msg {
         data class SetHaptics(val on: Boolean) : Settings
         data class SetRestFullScreen(val on: Boolean) : Settings
         data class SetTrackRir(val on: Boolean) : Settings
+        data class SetRecoveredUnder(val bpm: Int) : Settings
         data class SetAccent(val accent: Accent) : Settings
         data class SetFoodPictures(val pictures: io.github.alexanderop.eisen.core.FoodPictures) : Settings
 

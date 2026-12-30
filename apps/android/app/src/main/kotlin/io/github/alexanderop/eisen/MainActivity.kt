@@ -120,6 +120,7 @@ import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.LeadingIcon
 import io.github.alexanderop.eisen.feature.history.ui.HistoryScreen
 import io.github.alexanderop.eisen.feature.history.ui.HistorySessionDetail
+import io.github.alexanderop.eisen.feature.workout.ui.HeartReviewPanel
 import io.github.alexanderop.eisen.feature.progress.ui.LocalCalendarSessionDetail
 import io.github.alexanderop.eisen.app.elm.LogItem
 import io.github.alexanderop.eisen.app.elm.deleteMessage
@@ -351,7 +352,9 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
         // Keep the receipt at the chosen lift across the writer's temporary progress indicator.
         val receipt = rememberSaveableStateHolder()
         if (saved) receipt.SaveableStateProvider(model.finish.recap.endedAt) {
-            FinishScreen(model, model.finish, dispatch) { NextLoads(model, dispatch) }
+            FinishScreen(model, model.finish, dispatch, heart = { workout, review ->
+                HeartReviewPanel(model, workout, review, emptySet(), dispatch)
+            }) { NextLoads(model, dispatch) }
         }
         else androidx.compose.material3.LinearProgressIndicator()
         return

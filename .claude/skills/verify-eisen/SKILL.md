@@ -257,6 +257,9 @@ change to the state that breaks one is fixed in the same change: load it and sav
   an AMRAP stopped early, Fran in 7:42, Cindy with 14 rounds, and the lifter's own AMRAP
   `Garage burner` (10:00) with a best of 7 rounds.
 
+- `heart`: the `lifter` with a pulse on its two newest workouts. `Workout B` of the 21st has the time of every set and a
+  signal lost for over two minutes during the overhead presses; `Workout A` before it has a pulse but no set times, as older
+  builds saved it.
 - `food`: fresh data, a goal of 2,400 kcal and 160 g protein, and `Skyr Natur` found before by its barcode.
 - `food-history`: the same, plus two weeks of food: eight foods, each eaten every day at its own time three hours
   apart (Milk 01:30, Banana 04:30, Oats 07:30, Skyr 10:30, Rice 13:30, Apple 16:30, Chicken 19:30, Cottage cheese

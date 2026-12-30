@@ -12,6 +12,8 @@ and leave Health Connect records alone. A second restore or an erase also cancel
 ## Sub-features
 
 - `history-log` lists what was done by week, one row per session. A tap opens the sets, the details and the actions in a sheet.
+- A strength workout with a pulse and set times opens with `Highest pulse`, `Longest recovery` and the pulse over its
+  exercises; an exercise opens its sets (`HeartReviewScreenTest`; `launch --state heart` shows it on a phone).
 - `history-progress` shows the training calendar under History → Summary.
 - `Strength` compares the first and latest completed lifts, total reps or longest holds. Tap an exercise for its chart.
 - A strength goal: an exercise with a weight on it takes a weight to lift by a day (`Set a goal` under its chart: `Bench

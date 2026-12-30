@@ -60,9 +60,10 @@ fun rirLine(log: ExerciseLog): String? {
 /** " · RIR 2 2 1 –" after the reps, empty when no set is rated. */
 fun rirSuffix(log: ExerciseLog): String = rirLine(log)?.let { " · $it" } ?: ""
 
-/** The log with set [set] logged as [reps]. A cleared set loses its rating, a corrected count keeps it. */
+/** The log with set [set] logged as [reps]. A cleared set loses its rating and its time, a corrected count keeps them. */
 fun withReps(log: ExerciseLog, set: Int, reps: Int?): ExerciseLog {
-    val logged = log.copy(sets = log.sets.mapIndexed { at, value -> if (at == set) reps else value }).normalizedLoads()
+    val timed = if (reps == null && log.loggedAt.getOrNull(set) != null) log.withLoggedAt(set, null) else log
+    val logged = timed.copy(sets = log.sets.mapIndexed { at, value -> if (at == set) reps else value }).normalizedLoads()
     return if (reps == null && log.rir.getOrNull(set) != null) withRir(logged, set, null) else logged
 }
 

@@ -29,6 +29,7 @@ import io.github.alexanderop.eisen.feature.workout.nextReps
 import io.github.alexanderop.eisen.feature.workout.nextRoutineId
 import io.github.alexanderop.eisen.feature.workout.outcome
 import io.github.alexanderop.eisen.feature.workout.rirOf
+import io.github.alexanderop.eisen.feature.workout.stampSets
 import io.github.alexanderop.eisen.feature.workout.startProgress
 import io.github.alexanderop.eisen.feature.workout.prefilledRir
 import io.github.alexanderop.eisen.feature.workout.withReps
@@ -289,8 +290,12 @@ fun transition(session: Session, state: AppState, event: WorkoutEvent, env: Env,
             is Session.Discarded -> discarded(session, state, event, env)
         }
     } ?: Transition(session, state)
+    // However a set was logged (a tap, the wheel, the hold timer), the workout keeps when: its pulse is found by that.
+    val before = (session as? Session.Running)?.run?.workout
+    val after = next.session
+    val stamped = if (before != null && after is Session.Running) after.copy(run = after.run.workout { stampSets(before, it, env.now) }) else after
     // Keeps the saved workout and the session in step whatever the branch above did.
-    return next.copy(state = next.state.copy(active = next.session.active))
+    return next.copy(session = stamped, state = next.state.copy(active = stamped.active))
 }
 
 // Each state lists the events it ignores, so a new event does not compile until every state says what it does.

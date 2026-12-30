@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen
 
+import io.github.alexanderop.eisen.feature.workout.Workout
 import io.github.alexanderop.eisen.app.elm.restScreen
 import io.github.alexanderop.eisen.app.elm.repsQuestion
 import io.github.alexanderop.eisen.feature.workout.ExerciseProgress
@@ -260,7 +261,8 @@ class WorkoutMachineTest {
     @Test fun `a picked count below the target logs it in one step, warns and starts the longer rest`() {
         val picked = started().send(LogReps(0, 0, 3))
         val tappedDown = (1..3).fold(started()) { at, tap -> at.send(TapSet(0, 0), now = LATER - (3 - tap) * 1_000L) }
-        assertEquals(tappedDown.workout, picked.workout)
+        // Tapping down began two seconds earlier, which is when that set was logged.
+        assertEquals(tappedDown.workout.withoutTimes(), picked.workout.withoutTimes())
         assertEquals(3, picked.workout.exercises[0].sets[0])
         assertEquals(listOf(Feel.WARNING), picked.feels)
         assertEquals(rest(300, "Missed reps. Rest longer."), picked.model.rest)
@@ -282,7 +284,7 @@ class WorkoutMachineTest {
         assertNull(missed.model.rest)
         assertTrue(missed.stopsRest())
         // The same as tapping it down to 3; with all reps it feels like a success.
-        assertEquals((1..3).fold(four) { at, tap -> at.send(TapSet(0, 4), now = LATER + tap * 1_000L) }.workout, missed.workout)
+        assertEquals((1..3).fold(four) { at, tap -> at.send(TapSet(0, 4), now = LATER + tap * 1_000L) }.workout.withoutTimes(), missed.workout.withoutTimes())
         val full = four.send(LogReps(0, 4, 5))
         assertEquals(listOf(Feel.SUCCESS), full.feels)
         assertNull(full.model.rest)
@@ -697,3 +699,6 @@ class WorkoutMachineTest {
         assertEquals(Session.Idle, Session.restore(freshState(WeightUnit.KG)))
     }
 }
+
+/** What was logged, whenever it was. */
+private fun Workout.withoutTimes() = copy(exercises = exercises.map { it.copy(loggedAt = emptyList()) })

@@ -1,0 +1,26 @@
+<resources>
+    <string name="heart_review_highest">Höchster Puls</string>
+    <string name="heart_review_longest">Längste Erholung</string>
+    <string name="heart_review_name_set">%1$s · Satz %2$d</string>
+    <string name="heart_review_after_set">%1$s, nach Satz %2$d</string>
+    <string name="heart_review_slide">Über die Linie wischen oder Übung antippen</string>
+    <string name="heart_review_no_reading">Kein Messwert</string>
+    <string name="heart_review_whole">Ganzes Training</string>
+    <string name="heart_review_chart">Puls im Training</string>
+    <string name="heart_review_set_number">Satz %1$d</string>
+    <string name="heart_review_limit">Erholung bis unter %1$d bpm</string>
+    <string name="heart_review_limit_title">Erholt unter · bpm</string>
+    <string name="heart_review_change">Ändern</string>
+    <string name="heart_review_exercise">Übung</string>
+    <string name="heart_review_set">Satz</string>
+    <string name="heart_review_peak">Max.</string>
+    <string name="heart_review_recovery">Erholung</string>
+    <string name="heart_review_peak_spoken">Maximum %1$s bpm</string>
+    <string name="heart_review_recovery_spoken">Erholung %1$s</string>
+    <string name="heart_review_still">noch %1$d</string>
+    <string name="heart_review_average">%1$d bpm im Schnitt</string>
+    <string name="heart_review_untimed">Für dieses Training wurden keine Satzzeiten gespeichert. Der Puls lässt sich den Übungen nicht zuordnen.</string>
+    <string name="heart_review_open">Puls je Übung</string>
+    <string name="heart_review_slide_only">Über die Linie wischen</string>
+    <string name="heart_review_missing">nicht erfasst</string>
+</resources>

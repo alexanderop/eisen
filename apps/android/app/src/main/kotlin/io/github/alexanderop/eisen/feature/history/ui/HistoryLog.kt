@@ -40,6 +40,8 @@ import io.github.alexanderop.eisen.core.ui.*
 import io.github.alexanderop.eisen.feature.share.ui.ShareWorkoutSheet
 import io.github.alexanderop.eisen.feature.timer.*
 import io.github.alexanderop.eisen.feature.workout.*
+import io.github.alexanderop.eisen.feature.workout.ui.HeartReviewPanel
+import io.github.alexanderop.eisen.feature.workout.ui.rememberHeartReview
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -209,7 +211,7 @@ internal fun HistorySessionDetail(
             onClose = close,
         )
         is LogItem.Lift -> WorkoutDetail(
-            item,
+            item, model, dispatch,
             calories = { calories(CalorieSession.Lift(item.workout.id)) },
             onShare = { sharing = true },
             onSaveRoutine = { leave(); dispatch(Msg.Routines.Begin(item.workout.id)) },
@@ -423,6 +425,8 @@ private fun ActivityDetail(item: LogItem.Manual, model: Model, calories: @Compos
 @Composable
 private fun WorkoutDetail(
     item: LogItem.Lift,
+    model: Model,
+    dispatch: (Msg) -> Unit,
     calories: @Composable () -> Unit,
     onShare: () -> Unit,
     onSaveRoutine: () -> Unit,
@@ -459,11 +463,16 @@ private fun WorkoutDetail(
             }
         },
     ) {
-        workout.exercises.forEachIndexed { index, log ->
-            if (index > 0) HorizontalDivider(color = EisenColors.Border)
-            for ((part, record) in log.loadRows(log.id in item.records)) LiftRow(part, workout, record)
+        val review = rememberHeartReview(model, workout)
+        if (review != null) HeartReviewPanel(model, workout, review, item.records, dispatch)
+        else {
+            workout.exercises.forEachIndexed { index, log ->
+                if (index > 0) HorizontalDivider(color = EisenColors.Border)
+                for ((part, record) in log.loadRows(log.id in item.records)) LiftRow(part, workout, record)
+            }
+            HeartChart(workout.heart)
+            if (workout.heart != null) Text(stringResource(R.string.heart_review_untimed), style = MaterialTheme.typography.bodySmall, color = EisenColors.MutedForeground)
         }
-        HeartChart(workout.heart)
         calories()
     }
 }

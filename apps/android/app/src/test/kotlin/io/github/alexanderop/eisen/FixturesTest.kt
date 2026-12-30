@@ -24,6 +24,7 @@ import io.github.alexanderop.eisen.feature.timer.wod.isLibraryWod
 import io.github.alexanderop.eisen.feature.food.FoodGoal
 import io.github.alexanderop.eisen.feature.food.FoodSource
 import io.github.alexanderop.eisen.feature.food.barcodeProblem
+import io.github.alexanderop.eisen.feature.workout.heartReview
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -46,6 +47,13 @@ class FixturesTest {
     private val promises: Map<String, (AppState) -> Unit> = mapOf(
         "short-timers" to ::shortTimers,
         "lifter" to ::lifter,
+        "heart" to { state ->
+            val (timed, untimed) = state.history
+            val review = requireNotNull(heartReview(timed, state.settings.recoveredUnder))
+            assertEquals("deadlift", review.hardest?.exercise)
+            assertTrue("no lost signal", review.sets.any { it.peak == null })
+            assertTrue(untimed.heart != null && heartReview(untimed, state.settings.recoveredUnder) == null)
+        },
         "comeback" to { state ->
             assertEquals(1, state.history.size)
             assertEquals(null, state.active)

@@ -34,11 +34,11 @@ private val shareIcon = pathIcon("Share",
     "M15 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M3 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
     "M15 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M8.59 13.51 15.42 17.49", "M15.41 6.51 8.59 10.49")
 
-private enum class Panel { DETAILS, SHARE, VISIT, PLANNER }
+private enum class Panel { DETAILS, HEART, SHARE, VISIT, PLANNER }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nextLoads: @Composable () -> Unit) {
+fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, heart: @Composable (Workout, HeartReview) -> Unit, nextLoads: @Composable () -> Unit) {
     val recap = finish.recap
     val highlight = remember(recap, model.state.history) { finishHighlight(model, recap) }
     val next = remember(model.state, model.now, model.zone) { nextAfterFinish(model) }
@@ -56,7 +56,9 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 18.dp)) {
                 val activity = recap.calorieSession as? CalorieSession.Activity
-                HeartChart(recap.workout?.heart ?: activity?.let { owner -> model.state.activitySessions.find { it.id == owner.id }?.heart })
+                val review = remember(recap.workout, model.settings.recoveredUnder) { recap.workout?.let { heartReview(it, model.settings.recoveredUnder) } }
+                if (review?.hardest != null) HardestSet(recap.workout, review.hardest) { panel = Panel.HEART }
+                else HeartChart(recap.workout?.heart ?: activity?.let { owner -> model.state.activitySessions.find { it.id == owner.id }?.heart })
                 EisenCard(Modifier.fillMaxWidth(), onClick = { panel = Panel.DETAILS }) {
                     Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -121,6 +123,7 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                 val title = when (open) {
                     Panel.SHARE -> "Share preview"
                     Panel.VISIT -> "Next visit"
+                    Panel.HEART -> stringResource(R.string.heart_review_open)
                     else -> recap.title
                 }
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -130,6 +133,9 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                 Panel.DETAILS -> {
                     FinishDetails(model, recap)
                     Button(onClick = close, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.ui_back_to_recap)) }
+                }
+                Panel.HEART -> recap.workout?.let { workout ->
+                    heartReview(workout, model.settings.recoveredUnder)?.let { heart(workout, it) }
                 }
                 Panel.SHARE -> {
                     FinishShare {
@@ -146,6 +152,24 @@ fun FinishScreen(model: Model, finish: FinishState, dispatch: (Msg) -> Unit, nex
                 }
                 Panel.VISIT -> Unit
                 Panel.PLANNER -> Unit
+            }
+        }
+    }
+}
+
+/** The set that moved the pulse most, and the way to the pulse of every exercise. */
+@Composable
+private fun HardestSet(workout: Workout?, set: SetPulse, open: () -> Unit) {
+    val name = workout?.exercises?.firstOrNull { it.id == set.exercise }?.name.orEmpty()
+    EisenCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), onClick = open) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.heart_review_highest), Modifier.weight(1f), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = EisenColors.MutedForeground)
+            }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.heart_review_name_set, name, set.set + 1), fontWeight = FontWeight.ExtraBold)
+                Text("${set.peak} bpm", fontWeight = FontWeight.Black, fontSize = 22.sp)
             }
         }
     }

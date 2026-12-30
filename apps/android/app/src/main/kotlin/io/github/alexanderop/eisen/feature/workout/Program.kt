@@ -133,8 +133,11 @@ fun slotWithin(slot: Slot, timed: Boolean): Slot = slot.copy(
 /** A logged [log] within its limits: weights up to [MAX_WEIGHT], counts up to [MAX_LOGGED_REPS] (a hold: [MAX_HELD_SECONDS]). */
 fun logWithin(log: ExerciseLog): ExerciseLog {
     val most = if (log.timed) MAX_HELD_SECONDS else maxOf(MAX_LOGGED_REPS, log.targetReps ?: 0)
-    return log.copy(weight = log.weight.coerceIn(0.0, MAX_WEIGHT), sets = log.sets.map { it?.coerceIn(0, most) }).normalizedLoads()
+    return log.copy(weight = log.weight.coerceIn(0.0, MAX_WEIGHT), sets = log.sets.map { it?.coerceIn(0, most) }, loggedAt = timesWithin(log)).normalizedLoads()
 }
+
+private fun timesWithin(log: ExerciseLog): List<Int?> =
+    log.loggedAt.indices.map(log::loggedSecond).dropLastWhile { it == null }
 
 /** Warmup weights on a machine use whole plates: nobody loads 1.25s onto a sled to warm up. */
 fun warmupStep(equipment: Equipment, unit: WeightUnit): Double {
@@ -210,6 +213,8 @@ data class ExerciseLog(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val trial: Boolean = false,
     /** A voluntarily reduced return-to-training load. Never a failed regular session. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val comeback: Boolean = false,
+    /** The second of the workout each set was logged at, parallel to [sets]. Unknown for sets of older builds and ones added later. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val loggedAt: List<Int?> = emptyList(),
 )
 
 /** The local diary date stays fixed when the lifter travels or edits a session later. */
