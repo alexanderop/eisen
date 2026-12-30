@@ -208,7 +208,7 @@ Each clock starts with ten seconds to get ready. Adding an activity leaves the c
 
 ```sh
 eisenctl launch --state short-timers
-eisenctl tap "Quick actions" && eisenctl tap "Combine" && eisenctl tap "Cardio + boxing · 60 min"
+eisenctl tab Train && eisenctl tap "Combine" && eisenctl tap "Cardio + boxing · 60 min"
 eisenctl wait "Start session" && eisenctl shot session-plan
 eisenctl tap "Timer for Boxing" && eisenctl wait "Quick Tabata" && eisenctl shot session-presets
 eisenctl tap "Save changes" && eisenctl tap "Start session" && eisenctl wait "Activity 1 of 2"

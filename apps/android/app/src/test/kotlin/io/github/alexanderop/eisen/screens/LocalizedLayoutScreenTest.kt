@@ -33,6 +33,13 @@ class LocalizedLayoutScreenTest {
         }
     }
 
+    @Test @Config(fontScale = 1.25f)
+    fun quickActionTilesKeepTheirWordsWhole() = with(app.screen) {
+        tap("Schnellaktionen")
+        for (label in listOf("Essen", "Gewicht", "Schritte")) readable(label)
+        has("Schritte eintragen")
+    }
+
     @Test fun overviewKeepsTheRoutineNameAndBothActions() = with(app.screen) {
         tap("Training starten")
         tap("Alle Übungen")

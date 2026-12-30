@@ -55,7 +55,7 @@ class SessionBuilderScreenTest {
         assertEquals(12, block.exerciseSplits.size)
         assertEquals(((requireNotNull(session.finishedAt) - requireNotNull(session.startedAt)) / 1000).toInt(), block.seconds)
         assertEquals(json("[]"), saved("timerSessions"))
-        tap("Quick actions")
+        tab("Train")
         tap("Combine")
         tap("Repeat · Venus")
         tap("Start session")
@@ -70,7 +70,7 @@ class SessionBuilderScreenTest {
     }
 
     @Test fun queueNewCircuitDuringTraining() = with(app.screen) {
-        tap("Quick actions")
+        tab("Train")
         tap("Combine")
         tap("Cross trainer")
         tap("Start session")
@@ -87,7 +87,7 @@ class SessionBuilderScreenTest {
     }
 
     @Test fun anHourOfCardioAdvancesWithoutTapping() = with(app.screen) {
-        tap("Quick actions")
+        tab("Train")
         tap("Combine")
         tap("Warm-up + intervals + cooldown")
         has("Intervals · 25 min", "Cooldown · 20 min")
@@ -117,7 +117,7 @@ class SessionBuilderScreenTest {
     @Config(sdk = [36], qualifiers = "w320dp-h740dp-xhdpi")
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     fun chooseSeveralStepsAndRecoverARemovalOnANarrowScreen() = with(app.screen) {
-        tap("Quick actions")
+        tab("Train")
         tap("Combine")
         tap("Add step")
         type("Venu")

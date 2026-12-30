@@ -60,8 +60,8 @@ class DraftContinuityScreenTest {
     }
 
     @Test fun configuredIntervalSurvivesBack() = with(app.screen) {
-        tap("Quick actions")
-        tap("Choose timer")
+        tab("Train")
+        tap("Timer")
         tap("Tabata")
         tap("Edit work")
         find("Seconds").performTextReplacement("90")

@@ -458,7 +458,7 @@ Manage stays available for explicitly reviewing or scheduling the dismissed food
 
 ### Quick actions and drafts
 
-[Quick actions](app/src/main/kotlin/io/github/alexanderop/eisen/feature/shell/ui/QuickActions.kt) resumes active training first. Otherwise name today's planned visit or the next available routine. Choose timer opens Timers. Back from there returns to the originating tab. Cancelling a predictive gesture leaves the current screen in place.
+[Quick actions](app/src/main/kotlin/io/github/alexanderop/eisen/feature/shell/ui/QuickActions.kt) resumes active training first. Log follows as a row of tiles: Food, Weight and Steps. A tile shows one word and carries its full name, such as Log steps, for a screen reader. Large text shows the same choices as full rows. Train holds today's planned visit or the next available routine, an empty workout and Log activity. Combine and timers open from Train, not from here. Cancelling a predictive gesture leaves the current screen in place.
 
 [Steps](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/StepsSheet.kt) carries a typed total to an empty date. A saved total belongs to its day. Closing without Save steps changes nothing.
 [New food](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/FoodSheets.kt) keeps the entire form when opening the label reader. Close and Back return to that form. Review changes before applying a second reading. Missing fields retain their values only for matching units.

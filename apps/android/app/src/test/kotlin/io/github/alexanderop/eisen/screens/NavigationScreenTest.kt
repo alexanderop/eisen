@@ -28,8 +28,7 @@ class NavigationScreenTest {
     @Test fun wideWindowKeepsDestinationsAndQuickActions() {
         screen.tab("Food")
         screen.tap("Quick actions")
-        screen.tap("Choose timer")
-        screen.has("Tabata")
+        screen.tap("Log weight")
         screen.back()
         screen.has("Manage")
         screen.tab("Progress")
@@ -75,17 +74,37 @@ class NavigationScreenTest {
         screen.has("Add food", "Search foods")
     }
 
-    @Test fun `quick timer bypasses WODs and Back returns to its origin`() {
-        screen.tap("Quick actions")
-        screen.tap("Choose timer")
-        screen.has("Tabata", "Timer")
+    @Test fun `quick actions log first and leave building a session and timers to Train`() {
+        screen.tab("Train")
+        screen.has("Combine")
+        screen.tap("Timer")
+        screen.has("Tabata")
         screen.back()
-        screen.has("Week planner")
+        screen.has("Strength training")
         screen.tab("Progress")
         screen.tap("Quick actions")
-        screen.tap("Choose timer")
+        screen.has("Log food", "Log weight", "Log steps", "Start Workout A", "Start empty workout", "Log activity")
+        screen.gone("Combine", "Choose timer")
+    }
+
+    @Test fun `a running workout leads quick actions and can still log food`() {
+        screen.tab("Progress")
+        screen.tap("Quick actions")
+        screen.tap("Start Workout A")
         screen.back()
-        screen.has("Overview", "History")
+        screen.tab("Train")
+        screen.tap("Quick actions")
+        screen.has("Resume workout", "Log activity")
+        screen.gone("Start Workout A", "Start empty workout")
+        screen.tap("Log food")
+        screen.has("Add food", "Search foods")
+    }
+
+    @Config(qualifiers = "w320dp-h740dp-xhdpi", fontScale = 2f)
+    @Test fun `large text turns the log tiles into rows`() {
+        screen.tap("Quick actions")
+        screen.tap("Log steps")
+        screen.has("Save steps")
     }
 
     @Test fun `Today previews the routine without starting it`() {

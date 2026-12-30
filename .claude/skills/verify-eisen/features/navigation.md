@@ -7,8 +7,8 @@ eisenctl launch --state food
 eisenctl font 1.0 && eisenctl visible "Start workout" "View exercises" "Train" && eisenctl small && eisenctl shot today
 eisenctl tap "Week planner" && eisenctl wait "Plan today" && eisenctl shot today-planner && eisenctl back
 eisenctl tab Train && eisenctl wait "Strength training" && eisenctl shot train
-eisenctl tap "Quick actions" && eisenctl has "Start Workout A" "Choose timer" "Log weight" "Log food" && eisenctl shot quick-actions
-eisenctl tap "Choose timer" && eisenctl wait Tabata && eisenctl back && eisenctl wait "Strength training"
+eisenctl tap "Quick actions" && eisenctl has "Log food" "Log weight" "Log steps" "Start Workout A" "Log activity" && eisenctl shot quick-actions && eisenctl back
+eisenctl tap "Timer" && eisenctl wait Tabata && eisenctl back && eisenctl wait "Strength training"
 eisenctl scroll down && eisenctl tap Exercises && eisenctl wait "Search exercises" && eisenctl shot exercises
 eisenctl tap "Hack Squat" && eisenctl wait Close && eisenctl shot detail && eisenctl tap Close && eisenctl back && eisenctl wait "Strength training"
 eisenctl tab Food && eisenctl wait "Manage" && eisenctl shot food && eisenctl tap "Manage" && eisenctl has "Saved meals" "Schedules" && eisenctl tap "Close"

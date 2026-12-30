@@ -232,7 +232,6 @@
     <string name="ui_finish_your_workout_or_routine_edit_before_adjusting_this_plan">Finish your workout or routine edit before adjusting this plan.</string>
     <string name="ui_finished_workouts_what_you_eat_and_your_weight_show_up_in_google">Finished workouts, what you eat and your weight show up in Google Fit, Samsung Health and other apps.</string>
     <string name="ui_first_name_optional">First name (optional)</string>
-    <string name="ui_food">Food</string>
     <string name="ui_food_grades">Food grades</string>
     <string name="ui_food_picture_style">Food picture style</string>
     <string name="ui_food_pictures">Food pictures</string>
@@ -784,7 +783,7 @@
     <string name="ui_your_stats">Your stats</string>
     <string name="ui_your_weights_are_converted_and_rounded_to_what_the_plates_can_loa">Your weights are converted and rounded to what the plates can load.</string>
     <string formatted="false" name="ui_zones_2_3_4_and_5_begin_at_60_70_80_and_90_of_maximum_lower_readi">Zones 2, 3, 4 and 5 begin at 60%, 70%, 80% and 90% of maximum. Lower readings are Zone 1.</string>
-    <string name="ui_choose_timer">Choose timer</string>
+    <string name="ui_steps">Steps</string>
     <string name="ui_log_steps">Log steps</string>
     <string name="ui_open">Open</string>
     <string name="ui_change_today_s_weight">Change today\'s weight</string>

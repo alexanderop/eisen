@@ -259,7 +259,7 @@ private val Tab.label: Int
         Tab.HOME -> R.string.shared_today
         Tab.WORKOUTS -> R.string.shared_train
         Tab.TIMER -> R.string.shared_timer
-        Tab.FOOD -> R.string.ui_food
+        Tab.FOOD -> R.string.shared_food
         Tab.HISTORY -> R.string.shared_progress
         Tab.SETTINGS -> R.string.shared_settings
     }
