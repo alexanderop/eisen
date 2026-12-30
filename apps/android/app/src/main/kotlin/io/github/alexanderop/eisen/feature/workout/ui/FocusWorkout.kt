@@ -82,6 +82,12 @@ internal fun FocusWorkout(
     }
     // A bounce on Log must not hit End rest or Next in the same position.
     var lastPrimary by remember(log.id, log.sets.size) { mutableLongStateOf(-SET_TAP_GUARD_MILLIS) }
+    fun openHeart() {
+        // A separate deliberate action breaks the Log → End rest double-tap sequence.
+        // On return from the sheet the lifter can end rest immediately.
+        lastPrimary = -SET_TAP_GUARD_MILLIS
+        panel = Panel.HEART
+    }
     fun primary() {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastPrimary < SET_TAP_GUARD_MILLIS) return
@@ -100,7 +106,7 @@ internal fun FocusWorkout(
         .then(if (panel != null) Modifier.clearAndSetSemantics { } else Modifier)) {
         val large = largeText()
         FocusHeader(model, workout.name, workout.startedAt, large, onHide = { dispatch(Msg.Nav.CloseWorkout) },
-            onHeart = { panel = Panel.HEART }, onFinish = { panel = Panel.REVIEW })
+            onHeart = ::openHeart, onFinish = { panel = Panel.REVIEW })
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
             val compact = maxHeight < 680.dp || largeText()
             val scroll = key(log.id, next, rest != null) { rememberScrollState() }
@@ -158,11 +164,11 @@ internal fun FocusWorkout(
                         InlineClock(rest, model.now, next, log, workout.unit, compact, dispatch)
                         rest.set?.let { plateChange(log.weightAt(it), log.weight, log.equipment, model.settings) }
                             ?.let { Hint(it) }
-                        if (!compact) RestHeartCard(model) { panel = Panel.HEART }
+                        if (!compact) RestHeartCard(model, ::openHeart)
                         if (previous != null && model.settings.trackRir && canRate(log, previous)) {
                             EffortPrompt(previous, rirOf(log, previous)) { send(WorkoutEvent.RateSet(index, previous, it)) }
                         }
-                        if (compact) RestHeartCard(model) { panel = Panel.HEART }
+                        if (compact) RestHeartCard(model, ::openHeart)
                     } else {
                         if (inline) key(log.id, next) {
                             SetInputs(log, draft, model) { panel = Panel.PLATES }
