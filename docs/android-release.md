@@ -49,6 +49,8 @@ bin/verify-apk "$apk" "${EISEN_VERSION_CODE:-1}" && bin/smoke-apk "$apk"
 [bin/smoke-apk](../bin/smoke-apk) starts a fresh, muted Pixel 8 on port 5558 and removes it on exit.
 The Linux job checks for ARM64 translation before installing the unchanged APK. The release journey
 checks the installed bytes, exercises real screens including ML Kit label reading, and checks logcat.
+The boot and the journey have five minutes in CI, then the step fails. So the phone takes only what the
+JVM cannot show; the steps between `jvm begin` and `jvm end` in the journey run in `bin/check` alone.
 Look in `verify/android/*-release-eisen-smoke/` and `verify/android/emulator/` or download the
 `release-verification-*` artifact within seven days. A failed build or journey blocks publication.
 

@@ -74,12 +74,13 @@ eisenctl release-smoke --apk <file>
 
 Every journey runs the debug build; builds 22 and 23 broke only under R8. This runs the release build: it keeps the
 debug app's files, uninstalls it (the release key is another signature), installs the release APK muted with the
-animations off, and drives it: Home, a workout started and discarded, Workouts, a timer's setup, the Food tab, its add
-screen, Scan (the scanner's own screen, or the typed barcode while Play services fetches the scanner), a typed barcode
-looked up in airplane mode ("No network": a release build reads no local answers), a new own food (its picture following its name, the grid of pictures, one picked)
-put on the plate and logged, a photo of a nutrition table (`fixtures/labels/vanille-eis.jpg`, pushed to the pictures) chosen in the
-system's photo picker and read on the phone by ML Kit (the form must show its 200 kcal, 1.6 g protein, 25.5 g carbs and 10.1 g
-fat, each marked read), Settings behind the gear, History › Progress and a weight logged in its Weight section. Before it installs anything it counts the pictures of the foods in the APK's resource table (`aapt2 dump resources`): one
+animations off, and drives it: Home, a workout started and discarded, the Food tab, its add screen, Scan (the scanner's
+own screen, or the typed barcode while Play services fetches the scanner), a photo of a nutrition table
+(`fixtures/labels/vanille-eis.jpg`, pushed to the pictures) chosen in the system's photo picker and read on the phone by
+ML Kit (the form must show its 200 kcal, 1.6 g protein, 25.5 g carbs and 10.1 g fat, each marked read), and a weight
+logged in Progress › Body. The steps between `jvm begin` and `jvm end` in `release-journey` (routines, a timer's setup, a
+barcode without a network, an own food, Settings, the summary) run only in `ReleaseJourneyScreenTest`: CI gives the
+emulator five minutes. Before it installs anything it counts the pictures of the foods in the APK's resource table (`aapt2 dump resources`): one
 missing, as resource shrinking could drop it, fails. It **fails on a crash, an ANR, or a `ClassNotFoundException`,
 `NoSuchMethodException` or `ComponentDiscovery` warning of the app's process in logcat**, and on any step that does
 not show. Then, failed or not, the debug build goes back on with its files, airplane mode off, animations and font as

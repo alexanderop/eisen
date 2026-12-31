@@ -22,7 +22,7 @@ builder's every field, own boxing combinations, saving a preset, the backup file
 a row take about 35 minutes (measured with `journey`: 29:20, plus 1:59 and 3:39 for "What was it?").
 
 The release build has no feature file: `eisenctl release-smoke` (see `SKILL.md`) installs the signed release APK
-in place of the debug one, opens every tab and the main ways in, fails on a crash, an ANR or a class R8 took away, and
+in place of the debug one, takes the steps only a phone can prove (see `release-journey`), fails on a crash, an ANR or a class R8 took away, and
 puts the debug build back. Run it after every change that touches the build, a dependency, ProGuard rules or a
 screen's way in (about 2:20 on a built APK, 3:40 with `--build`).
 

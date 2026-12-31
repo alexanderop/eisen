@@ -168,7 +168,7 @@ jobs:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     outputs:
       sha256: ${{ steps.record.outputs.sha256 }}
     permissions:
@@ -195,6 +195,8 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "build-tools;37.0.0" "system-images;android-${EISEN_IMAGE_API};google_apis;x86_64"
       - name: Run the release journey
         id: smoke
+        # The boot and the journey. Too slow? Put steps between `jvm begin` and `jvm end` in release-journey.
+        timeout-minutes: 5
         run: |
           set -o pipefail
           mkdir -p verify/android/emulator

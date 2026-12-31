@@ -11,6 +11,11 @@
 #   offline, online  airplane mode on a phone; on the JVM, Open Food Facts has no answer
 #   phone <block>    what only a phone can do: eisenctl's phone_<block> (the camera, the photo picker, ML Kit). The
 #                    JVM skips it, so the step after a block must hold both with it and without it.
+#   jvm begin, jvm end   the steps between them run on the JVM only: the phone goes from the step before to the step
+#                    after, so both must fit the same screen (ReleaseJourneyScreenTest also takes the phone's way).
+#
+# The emulator has five minutes in CI, boot included, and a step costs it about four seconds. Only what the JVM cannot
+# show goes there: the signed app starts, runs a workout, reads the camera and a label, and saves. The rest is `jvm`.
 
 wait "Build my own workout" 30
 has "Start empty workout" "Try a sample workout"
@@ -21,10 +26,12 @@ reach "Start workout"
 tap "Start workout"
 wait "All exercises"
 has "Hide workout" "View sets" "Log 80kg × 5 reps"
+jvm begin
 tap "Increase reps"
 wait "Log 80kg × 6 reps"
 tap "Decrease reps"
 wait "Log 80kg × 5 reps"
+jvm end
 shot 01a-focused-workout
 tap "All exercises"
 reach "Workout overview"
@@ -35,6 +42,7 @@ tap "More options"
 tap "Discard workout"
 wait "Start workout"
 
+jvm begin
 tab Train
 wait "Strength training"
 has "WODs" "Timer" "Boxing" "Cardio" "Combine"
@@ -56,6 +64,7 @@ tap "Tabata"
 wait "Start"
 shot 03-timer-setup
 back
+jvm end
 
 # The Food tab, its add screen, the scanner (its own screen or the typed barcode, either way put away).
 tab Food
@@ -67,6 +76,7 @@ phone scan
 wait "Search foods"
 shot 06-after-scan
 
+jvm begin
 # A typed barcode looked up without a network: the request, its failure and the sheet. A release build reads no local
 # answers (only debug builds do), so this is the lookup that needs no network.
 offline
@@ -116,6 +126,7 @@ wait "Manage"
 # A photo of a label: its way in here, the photo picker and ML Kit reading it on the phone.
 tap "Add food"
 wait "Search foods"
+jvm end
 tap "Nutrition label"
 wait "Photo of the label"
 wait "Choose a photo"
@@ -123,6 +134,7 @@ phone label
 tap "Close"
 wait "Search foods"
 tap "Back"
+jvm begin
 wait "Manage"
 tap "Manage"
 reach "Food data"
@@ -137,12 +149,15 @@ wait "Weights"
 shot 09-settings
 back
 wait "Settings"
+jvm end
 tab Progress
+jvm begin
 tap "History"
 tap "Summary"
 wait "Previous week"
 has "Week" "Month" "Year"
 shot 10-progress
+jvm end
 
 # The Body tab starts the trend from the first measurement.
 tap "Body"
