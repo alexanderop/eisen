@@ -120,7 +120,8 @@ class FixturesTest {
         fun quick(preset: TimerPreset) = if (preset.config.mode == TimerMode.FOR_TIME) preset.config.work in 1..60
         else TIMER_LEAD_IN_SECONDS + (timerSeconds(preset.config) ?: Int.MAX_VALUE) <= 40
         val quick = state.timerPresets.filter(::quick)
-        assertEquals(TimerMode.entries.toSet(), quick.map { it.config.mode }.toSet())
+        // A 4×4 has a length of its own: no preset of it is quick.
+        assertEquals(TimerMode.entries.toSet() - TimerMode.NORWEGIAN, quick.map { it.config.mode }.toSet())
         val coached = quick.filter { it.config.mode == TimerMode.BOXING }.flatMap { it.config.boxing!!.rounds }
         assertTrue("no quick boxing timer with a coach", coached.any { it.theme != BoxingTheme.FREESTYLE })
         val long = state.timerPresets.single { it.config.mode == TimerMode.BOXING && it.config.work == 180 && it.config.rounds == 1 }
@@ -135,7 +136,7 @@ class FixturesTest {
         assertTrue("the workouts span less than three weeks", (days.max() - days.min()) >= 21)
         assertTrue("no workout with a rating", state.history.any { log -> log.exercises.any { it.rir.any { rir -> rir != null } } })
         val modes = state.timerSessions.map { it.config.mode }.toSet()
-        assertTrue("sessions of $modes only", modes.containsAll(TimerMode.entries - TimerMode.FOR_TIME))
+        assertTrue("sessions of $modes only", modes.containsAll(TimerMode.entries - TimerMode.FOR_TIME - TimerMode.NORWEGIAN))
         assertTrue("no boxing session with punches", state.timerSessions.any { it.config.mode == TimerMode.BOXING && (it.punches ?: 0) > 0 })
         assertTrue("no benchmark WOD result", state.timerSessions.any { it.wodId?.let(::isLibraryWod) == true })
         val own = state.wods.singleOrNull() ?: error("no own WOD")
@@ -250,6 +251,7 @@ class FixturesTest {
                 on(config.work, timerWheelSeconds(MIN_BOXING_ROUND_SECONDS, MAX_BOXING_ROUND_SECONDS, -1), "round")
                 on(config.rest, timerWheelSeconds(MIN_BOXING_REST_SECONDS, MAX_BOXING_REST_SECONDS, -1), "rest")
             }
+            TimerMode.NORWEGIAN -> on(config.warmup, io.github.alexanderop.eisen.feature.timer.FOUR_WARMUPS, "warm-up")
         }
     }
 

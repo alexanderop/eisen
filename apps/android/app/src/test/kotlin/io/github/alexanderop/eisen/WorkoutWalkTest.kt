@@ -98,7 +98,8 @@ internal fun randomMsg(model: Model, random: java.util.Random): Msg {
                 Msg.Timer.KeepGoing, Msg.Timer.SaveAndEnd, Msg.Timer.Discard, Msg.Timer.Finish, Msg.Timer.Tap, Msg.Timer.Tap,
                 Msg.Timer.Untap, Msg.Timer.CorrectRounds(1), Msg.Timer.CorrectRounds(-1),
                 Msg.Timer.Done, Msg.Timer.Again, Msg.Nav.Back, Msg.Timer.Release(model.timerRun?.id ?: "gone"),
-                Msg.Timer.UndoFinish, Msg.Timer.Tap, Msg.Timer.SkipRest, Msg.Timer.DontCount,
+                Msg.Timer.UndoFinish, Msg.Timer.Tap, Msg.Timer.SkipRest, Msg.Timer.DontCount, Msg.Timer.SkipPhase,
+                Msg.Timer.SetSpare(model.state.timerSessions.firstOrNull()?.id ?: "gone", pick(listOf(null) + io.github.alexanderop.eisen.feature.timer.Spare.entries)),
             ),
         )
     }

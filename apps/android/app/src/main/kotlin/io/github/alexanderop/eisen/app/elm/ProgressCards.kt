@@ -5,6 +5,9 @@ import io.github.alexanderop.eisen.app.state.pinnedToday
 import io.github.alexanderop.eisen.core.*
 import io.github.alexanderop.eisen.feature.food.*
 import io.github.alexanderop.eisen.feature.progress.weekStreak
+import io.github.alexanderop.eisen.feature.timer.TimerMode
+import io.github.alexanderop.eisen.feature.timer.TimerOutcome
+import io.github.alexanderop.eisen.feature.timer.timerOutcome
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -129,6 +132,9 @@ class ProgressCards(all: List<ProgressCard>, saved: List<String>?, private val l
 
 private const val CARD_HISTORY = 12
 
+/** Two sessions a week: a third added nothing clear in the study behind it, see docs/brainstorm/norwegian-4x4-ux.md. */
+private const val FOUR_WEEKLY_GOAL = 2
+
 /** Include older lifts even on a rest week. Never mix holding time, added weight and repetitions. */
 private fun liftCards(model: Model, historyStart: LocalDate? = null): List<ProgressCard> {
     val unit = model.settings.unit
@@ -211,6 +217,9 @@ fun progressCards(model: Model, expandedHistory: Boolean = false): ProgressCards
         if (week.any { it.sessions > 0 }) streak++ else if (week.last().date < today) streak = 0
         streak.toDouble()
     }
+    val fourDays = state.timerSessions.filter { it.config.mode == TimerMode.NORWEGIAN && timerOutcome(it) == TimerOutcome.COMPLETED && it.startedAt <= model.now }
+        .groupingBy { LocalDate.ofEpochDay(model.epochDay(it.startedAt)) }.eachCount()
+    val fours = weekly { week -> week.sumOf { fourDays[it.date] ?: 0 }.toDouble() }
     val trainingDays = days.takeLast(28).map { day ->
         day.date to day.sports.map { (sport, seconds) -> Slice(sport, seconds / 60.0) }
     }
@@ -243,6 +252,8 @@ fun progressCards(model: Model, expandedHistory: Boolean = false): ProgressCards
         weekCard("sessions", "Weekly goal", CardGroup.ACTIVITY, WeekMetric.SESSIONS, "sessions", "Sessions completed each week",
             state.weeklyGoals.workouts),
         weekCard("time", "Training time", CardGroup.ACTIVITY, WeekMetric.TIME, "min", "Total training time each week"),
+        ProgressCard("norwegian", "Norwegian 4×4", CardGroup.ACTIVITY, "sessions", "Finished 4×4 sessions each week. Two a week is enough to get fitter.",
+            fours, goal = FOUR_WEEKLY_GOAL),
         ProgressCard("training-mix", "Training mix", CardGroup.ACTIVITY, "min", "Training time by sport",
             emptyList(), mix = trainingMix),
         ProgressCard("streak", "Week streak", CardGroup.ACTIVITY, "weeks", "Consecutive weeks with a session",

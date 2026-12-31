@@ -125,6 +125,7 @@ fun modeLine(mode: TimerMode): String = when (mode) {
     TimerMode.AMRAP -> stringResource(R.string.ui_as_many_rounds_as_possible)
     TimerMode.FOR_TIME -> stringResource(R.string.ui_as_fast_as_you_can)
     TimerMode.BOXING -> stringResource(R.string.ui_rounds_with_a_coach_calling_combinations)
+    TimerMode.NORWEGIAN -> stringResource(R.string.four_line)
 }
 
 
@@ -171,6 +172,7 @@ fun TimerScreen(model: Model, dispatch: (Msg) -> Unit) {
     )
     when {
         setup != null && setup.config.mode == TimerMode.BOXING -> BoxingSetupScreen(model, setup, send)
+        setup != null && setup.config.mode == TimerMode.NORWEGIAN -> FourByFourSetup(model, setup, send)
         setup != null -> TimerSetupScreen(model, setup, send)
         wods && draft != null -> WodBuilder(model, draft, dispatch)
         wods && detail != null -> WodDetail(model, detail, dispatch)
@@ -214,13 +216,14 @@ private fun TimerHome(model: Model, dispatch: (Msg) -> Unit) {
     ) {
         item(key = "modes") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (row in TIMER_MODES.filter { it != TimerMode.BOXING }.chunked(columns)) {
+                for (row in TIMER_MODES.filter { it != TimerMode.BOXING && it != TimerMode.NORWEGIAN }.chunked(columns)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         for (mode in row) {
                             ModeCard(mode, timerSummary(lastTimerConfig(model, mode)), Modifier.weight(1f)) { dispatch(Msg.Timer.Open(mode)) }
                         }
                     }
                 }
+                FourByFourCard(lastTimerConfig(model, TimerMode.NORWEGIAN)) { dispatch(Msg.Timer.Open(TimerMode.NORWEGIAN)) }
                 // The showpiece gets the whole row, with its plan in colour.
                 BoxingModeCard(lastTimerConfig(model, TimerMode.BOXING), model.state.knownCombos) { dispatch(Msg.Timer.Open(TimerMode.BOXING)) }
             }
@@ -393,8 +396,8 @@ private fun TimerSetupScreen(model: Model, setup: TimerSetup, dispatch: (Msg) ->
                             SecondsWheel(stringResource(R.string.shared_time), config.work, timerWheelSeconds(30, 3600, config.work), row, Modifier.weight(1f), editing) { v -> edit { it.copy(work = v) } }
                         TimerMode.FOR_TIME ->
                             SecondsWheel(stringResource(R.string.shared_time_cap), config.work, timerCapSeconds(config.work), row, Modifier.weight(1f), editing, off = stringResource(R.string.shared_off)) { v -> edit { it.copy(work = v) } }
-                        // Boxing has a setup of its own, see BoxingSetup.kt.
-                        TimerMode.BOXING -> Unit
+                        // These have a setup of their own, see BoxingSetup.kt and FourByFour.kt.
+                        TimerMode.BOXING, TimerMode.NORWEGIAN -> Unit
                     }
                 }
                 Text(

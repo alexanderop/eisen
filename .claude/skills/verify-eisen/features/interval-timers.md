@@ -6,6 +6,10 @@ is filed in the history, where it counts as training like a workout. The result 
 (jump rope, cross trainer, ...), which the history shows and can change. A run survives the screen
 going off and the app being killed.
 
+The Norwegian 4×4 has its own card, setup, run and result. `FourByFourScreenTest` walks through all of it with readings a
+strap would send, which an emulator has none of. On a phone, check only that the voice and the notification keep going with
+the screen off.
+
 ## Sub-features
 
 - `timer-setup` shows a mode's wheels, the total and the voice summary.

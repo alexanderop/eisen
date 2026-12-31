@@ -165,6 +165,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import io.github.alexanderop.eisen.feature.timer.boxing.ui.BoxingResultLines
 import io.github.alexanderop.eisen.feature.timer.boxing.ui.BoxingRunScreen
+import io.github.alexanderop.eisen.feature.timer.fourReview
 
 /** The height of a line of the round card with its picture: the 40dp tile and a little air. */
 private val PictureRow = 44.dp
@@ -179,8 +180,8 @@ private const val HOLD_TO_FINISH_MS = 700
 @Composable @ReadOnlyComposable
 internal fun phaseColor(phase: TimerPhase, paused: Boolean): Color = when {
     paused -> EisenColors.MutedForeground
-    phase == TimerPhase.READY -> EisenColors.Warn
-    phase == TimerPhase.REST -> EisenColors.Rest
+    phase == TimerPhase.READY || phase == TimerPhase.WARMUP -> EisenColors.Warn
+    phase == TimerPhase.REST || phase == TimerPhase.COOLDOWN -> EisenColors.Rest
     else -> EisenColors.Primary
 }
 
@@ -195,12 +196,13 @@ fun TimerOverlay(state: TimerState, app: AppState, heart: Heart, now: Long, disp
             when {
                 wod != null -> WodRunScreen(state, wod, app, now, dispatch)
                 state.run.config.mode == TimerMode.BOXING -> BoxingRunScreen(state, now, dispatch)
+                state.run.config.mode == TimerMode.NORWEGIAN -> FourByFourRun(state, heart, now, dispatch)
                 else -> TimerRunScreen(state, heart, now, dispatch)
             }
         }
         is TimerState.Finished -> {
             val history = remember(app.timerSessions, app.activitySessions) { benchmarkHistory(app) }
-            TimerResultScreen(state.session, state.wod, history, state.undo != null, state.combos, dispatch,
+            TimerResultScreen(state.session, state.wod, history, state.undo != null, state.combos, dispatch, heart.maximum,
                 state.undo?.paceTarget ?: PaceTarget.LAST)
         }
     }
@@ -409,7 +411,7 @@ private fun WodRunScreen(state: TimerState.Running, wod: Wod, app: AppState, now
 
 /** Pause in the dark tonal style, so the big button above it is the one thing in colour; Resume is lime. */
 @Composable
-private fun PauseButton(paused: Boolean, height: Dp, dispatch: (Msg) -> Unit) {
+internal fun PauseButton(paused: Boolean, height: Dp, dispatch: (Msg) -> Unit) {
     FilledTonalButton(
         onClick = { dispatch(if (paused) Msg.Timer.Resume else Msg.Timer.Pause) },
         modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp).heightIn(min = height),
@@ -1048,7 +1050,8 @@ internal fun outcomeColor(outcome: TimerOutcome): Color = if (outcome == TimerOu
  * and can be corrected here: a round missed or counted twice changes the saved session.
  */
 @Composable
-private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<TimerSession>, undo: Boolean, combos: Int?, dispatch: (Msg) -> Unit, target: PaceTarget) {
+private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<TimerSession>, undo: Boolean, combos: Int?, dispatch: (Msg) -> Unit, maximum: Int?, target: PaceTarget) {
+    val four = fourReview(session)
     // A For Time WOD is about its time: that is the big number, the rounds are a line below it.
     val wodForTime = wod != null && session.config.mode == TimerMode.FOR_TIME
     val tapped = countsRoundsByTap(session.config.mode) && !wodForTime
@@ -1098,7 +1101,8 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                     )
-                    HeartChart(session.heart, sessions.firstOrNull {
+                    // A 4×4 shows its pulse in the lane below. History has the readings one by one.
+                    if (four == null) HeartChart(session.heart, sessions.firstOrNull {
                         it.id != session.id && it.config.sameTimer(session.config) && it.wodId == session.wodId &&
                             it.activity == session.activity && it.seconds == session.seconds && it.heart != null
                     }?.heart, listOfNotNull(session.config.heart?.work, session.config.heart?.top))
@@ -1132,6 +1136,8 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                         Text(if (session.rounds == 1) "round" else "rounds", color = EisenColors.Foreground, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                         Spacer(Modifier.height(6.dp))
                         Text(formatClock(session.seconds), color = EisenColors.MutedForeground, fontSize = 26.sp, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
+                    } else if (four != null) {
+                        FourByFourResult(session, four, maximum, hero, dispatch)
                     } else {
                         Text(
                             formatClock(session.seconds),
@@ -1179,7 +1185,8 @@ private fun TimerResultScreen(session: TimerSession, wod: Wod?, sessions: List<T
                             }
                         }
                     }
-                    session.heart?.let { trace -> HeartGoalResult(session.config.heart?.let(::heartGoalText), session.config.work, secondsAtGoal(session.config, session.seconds, trace), restHeartGoal(session.config), secondsAboveRest(session.config, trace)) }
+                    if (four == null) session.heart?.let { trace -> HeartGoalResult(session.config.heart?.let(::heartGoalText), session.config.work, secondsAtGoal(session.config, session.seconds, trace), restHeartGoal(session.config), secondsAboveRest(session.config, trace)) }
+                    if (session.config.mode == TimerMode.NORWEGIAN) SpareQuestion(session, dispatch)
                     // What it was for, saved with the run at once. A WOD is what it was.
                     if (session.wodId == null) {
                         Spacer(Modifier.height(20.dp))

@@ -236,7 +236,7 @@ fun progressWeek(model: Model, report: Recap): ProgressWeek {
         val byRounds = wod != null && mode == TimerMode.AMRAP
         val faster = wod != null && mode == TimerMode.FOR_TIME
         val value = if (byRounds) session.rounds else session.seconds
-        val key = wod?.let { "wod:$it:$mode" } ?: "timer:$sport:${session.config}"
+        val key = wod?.let { "wod:$it:$mode" } ?: "timer:$sport:${session.config.copy(warmup = 0, cooldown = 0)}"
         add(key, session.name, sport, if (byRounds) Measure.ROUNDS else Measure.TIME,
             ResultPoint(at, day, value.toDouble(), info, !completed, session = id), faster = faster)
     }

@@ -507,6 +507,12 @@ sealed interface Msg {
 
         /** The answers to "End timer?". [SaveAndEnd] is also the "End" on the notification, which cannot ask. */
         data object KeepGoing : Timer
+
+        /** Norwegian 4×4: ends the warm-up in a moment, or the cool-down at once. Nothing in the rounds and while paused. */
+        data object SkipPhase : Timer
+
+        /** Norwegian 4×4: whether one more round was in the lifter, on the result. Null takes the answer back. */
+        data class SetSpare(val id: String, val spare: io.github.alexanderop.eisen.feature.timer.Spare?) : Timer
         data object SaveAndEnd : Timer
         data object Discard : Timer
 

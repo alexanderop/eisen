@@ -47,6 +47,7 @@ import io.github.alexanderop.eisen.feature.timer.wod.wod
  * amrap: one block of `work`. The lifter counts rounds by tapping.
  * forTime: counts up to a cap of `work`, 0 for no cap. The lifter stops it when done.
  * boxing: `rounds` rounds of `work` with `rest` between them, and a coach who calls combinations.
+ * norwegian: a warm-up, 4 × 4 minutes at a high pulse with 3 easy minutes between, a cool-down. See [fourByFourGoal].
  */
 @Serializable
 enum class TimerMode(val title: String) {
@@ -55,6 +56,7 @@ enum class TimerMode(val title: String) {
     @SerialName("amrap") AMRAP("AMRAP"),
     @SerialName("forTime") FOR_TIME("For Time"),
     @SerialName("boxing") BOXING("Boxing"),
+    @SerialName("norwegian") NORWEGIAN("Norwegian 4×4"),
 }
 
 val TIMER_MODES: List<TimerMode> = TimerMode.entries
@@ -76,10 +78,14 @@ data class TimerConfig(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val boxing: BoxingPlan? = null,
     /** The pulse to reach. Left out of the file without one, and always for boxing. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: HeartGoal? = null,
+    /** Before the first round and after the last, Norwegian 4×4 only. Cutting one short in a run shortens it here. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val warmup: Int = 0,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val cooldown: Int = 0,
 )
 
-/** True for the same timer, whatever pulse it asked for. */
-fun TimerConfig.sameTimer(other: TimerConfig): Boolean = copy(heart = null) == other.copy(heart = null)
+/** True for the same rounds, whatever pulse they asked for and however long the warm-up was. */
+fun TimerConfig.sameTimer(other: TimerConfig): Boolean =
+    copy(heart = null, warmup = 0, cooldown = 0) == other.copy(heart = null, warmup = 0, cooldown = 0)
 
 /** What the voice says while a timer runs. */
 @Serializable
@@ -122,7 +128,11 @@ val DEFAULT_TIMERS: Map<TimerMode, TimerConfig> = mapOf(
             BoxingStyle.NAMES,
         ),
     ),
+    TimerMode.NORWEGIAN to TimerConfig(TimerMode.NORWEGIAN, work = 240, rest = 180, rounds = FOUR_ROUNDS, warmup = 600, cooldown = FOUR_COOLDOWN_SECONDS),
 )
+
+/** What a new file holds. A mode that came later is written once the lifter sets it, so older files load unchanged. */
+val FRESH_TIMERS: Map<TimerMode, TimerConfig> = DEFAULT_TIMERS - TimerMode.NORWEGIAN
 
 const val TIMER_LEAD_IN_SECONDS = 10
 const val MIN_TIMER_SECONDS = 5
@@ -156,6 +166,10 @@ private fun clamp(value: Double, min: Int, max: Int): Int = Math.floor(value + 0
 fun timerConfig(config: TimerConfig): TimerConfig =
     timerConfig(config.mode, config.work.toDouble(), config.rest.toDouble(), config.rounds.toDouble(), config.boxing)
         .copy(heart = heartGoal(config.heart).takeIf { config.mode != TimerMode.BOXING })
+        .let {
+            if (config.mode != TimerMode.NORWEGIAN) it
+            else it.copy(warmup = config.warmup.coerceIn(0, MAX_WARMUP_SECONDS), cooldown = config.cooldown.coerceIn(0, FOUR_COOLDOWN_SECONDS))
+        }
 
 /** [timerConfig] for numbers that may not be whole yet. */
 fun timerConfig(mode: TimerMode, work: Double, rest: Double, rounds: Double, boxing: BoxingPlan? = null): TimerConfig = when (mode) {
@@ -178,6 +192,8 @@ fun timerConfig(mode: TimerMode, work: Double, rest: Double, rounds: Double, box
             boxing = boxingPlan(boxing, count),
         )
     }
+    // The protocol is the point: only the number of rounds is open.
+    TimerMode.NORWEGIAN -> TimerConfig(mode, work = 240, rest = 180, rounds = clamp(rounds, 1, FOUR_ROUNDS))
 }
 
 /** True for the modes where the lifter counts rounds by tapping. */
@@ -185,7 +201,8 @@ fun countsRoundsByTap(mode: TimerMode): Boolean = mode == TimerMode.AMRAP || mod
 
 /** Length of the timer without the lead-in, in seconds. Null for a For Time without a cap. */
 fun timerSeconds(config: TimerConfig): Int? = when (config.mode) {
-    TimerMode.TABATA, TimerMode.BOXING -> config.rounds * config.work + (config.rounds - 1) * config.rest
+    TimerMode.TABATA, TimerMode.BOXING, TimerMode.NORWEGIAN ->
+        config.warmup + config.rounds * config.work + (config.rounds - 1) * config.rest + config.cooldown
     TimerMode.EMOM -> config.rounds * config.work
     TimerMode.AMRAP -> config.work
     TimerMode.FOR_TIME -> config.work.takeIf { it > 0 }
@@ -194,12 +211,15 @@ fun timerSeconds(config: TimerConfig): Int? = when (config.mode) {
 /** "8 × 20s / 10s", "10 × 1:00", "10:00", "Cap 20:00", "No cap". */
 fun timerSummary(config: TimerConfig): String = when (config.mode) {
     TimerMode.TABATA, TimerMode.BOXING -> "${config.rounds} × ${holdText(config.work)} / ${holdText(config.rest)}"
+    TimerMode.NORWEGIAN -> if (config.rounds == 1) "1 × ${holdText(config.work)}" else "${config.rounds} × ${holdText(config.work)} / ${holdText(config.rest)}"
     TimerMode.EMOM -> "${config.rounds} × ${holdText(config.work)}"
     TimerMode.AMRAP -> holdText(config.work)
     TimerMode.FOR_TIME -> if (config.work > 0) "Cap ${holdText(config.work)}" else "No cap"
 }
 
-private enum class SegmentKind { WORK, REST }
+private enum class SegmentKind(val phase: TimerPhase) {
+    WARMUP(TimerPhase.WARMUP), WORK(TimerPhase.WORK), REST(TimerPhase.REST), COOLDOWN(TimerPhase.COOLDOWN)
+}
 
 /** [start] and [end] in milliseconds from the start of the timer, after the lead-in. A rest belongs to the round before it. */
 private class Segment(val kind: SegmentKind, val start: Long, val end: Long, val round: Int)
@@ -211,7 +231,8 @@ private fun segments(config: TimerConfig): List<Segment> {
         return listOf(Segment(SegmentKind.WORK, 0, seconds * SECOND, 1))
     }
     val list = mutableListOf<Segment>()
-    var at = 0L
+    var at = config.warmup * SECOND
+    if (at > 0) list += Segment(SegmentKind.WARMUP, 0, at, 1)
     for (round in 1..config.rounds) {
         list += Segment(SegmentKind.WORK, at, at + config.work * SECOND, round)
         at += config.work * SECOND
@@ -220,10 +241,12 @@ private fun segments(config: TimerConfig): List<Segment> {
             at += config.rest * SECOND
         }
     }
+    if (config.cooldown > 0) list += Segment(SegmentKind.COOLDOWN, at, at + config.cooldown * SECOND, config.rounds)
     return list
 }
 
-enum class TimerPhase { READY, WORK, REST, DONE }
+/** [WARMUP] and [COOLDOWN] only in the Norwegian 4×4. */
+enum class TimerPhase { READY, WARMUP, WORK, REST, COOLDOWN, DONE }
 
 /** One block of a timer: work or rest, [millis] long. */
 data class TimerSpan(val phase: TimerPhase, val millis: Long)
@@ -233,7 +256,7 @@ data class TimerSpan(val phase: TimerPhase, val millis: Long)
  * block of work, an open For Time up to the limit it stops at.
  */
 fun timerSpans(config: TimerConfig): List<TimerSpan> =
-    segments(config).map { TimerSpan(if (it.kind == SegmentKind.REST) TimerPhase.REST else TimerPhase.WORK, it.end - it.start) }
+    segments(config).map { TimerSpan(it.kind.phase, it.end - it.start) }
 
 /** Where a timer stands. All times in milliseconds. */
 data class TimerView(
@@ -299,10 +322,10 @@ fun timerView(config: TimerConfig, active: Long): TimerView {
     val open = seconds == null
     val length = segment.end - segment.start
     return TimerView(
-        phase = if (segment.kind == SegmentKind.REST) TimerPhase.REST else TimerPhase.WORK,
+        phase = segment.kind.phase,
         round = segment.round,
         rounds = rounds,
-        roundsDone = if (!structured) 0 else if (segment.kind == SegmentKind.REST) segment.round else segment.round - 1,
+        roundsDone = if (!structured) 0 else if (segment.kind == SegmentKind.REST || segment.kind == SegmentKind.COOLDOWN) segment.round else segment.round - 1,
         phaseLeft = if (open) null else segment.end - elapsed,
         phaseElapsed = elapsed - segment.start,
         phaseTotal = if (open) null else length,
@@ -352,6 +375,7 @@ fun timerCues(config: TimerConfig, calls: TimerCalls, seed: Int = 1): List<Timer
         for (segment in list) {
             val at = LEAD_IN + segment.start + VOICE_AFTER_BEEP
             when {
+                config.mode == TimerMode.NORWEGIAN -> phases += TimerCue(at, fourSound(segment.kind.phase, segment.round, config.rounds))
                 segment.kind == SegmentKind.REST -> phases += TimerCue(at, "rest")
                 countsRoundsByTap(config.mode) || config.rounds == 1 -> phases += TimerCue(at, "go")
                 segment.round == config.rounds -> phases += TimerCue(at, "last-round")
@@ -436,6 +460,8 @@ data class TimerSession(
     /** What the lifter did to the timer: jump rope, cross trainer, ... Left out of the file when not said. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) @Serializable(with = ActivityOrNone::class) val activity: Activity? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val heart: io.github.alexanderop.eisen.core.HeartTrace? = null,
+    /** Norwegian 4×4: whether one more round was in the lifter. Left out until they say. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val spare: Spare? = null,
 )
 
 /**

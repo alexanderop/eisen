@@ -52,7 +52,7 @@ fun heartStops(from: Int, to: Int, value: Int?): List<Int> {
 
 /** True when each round is long enough to reach the goal in it. Otherwise the goal counts over the whole timer. */
 fun heartByRound(config: TimerConfig): Boolean =
-    config.rounds > 1 && config.work >= HEART_ROUND_SECONDS && !countsRoundsByTap(config.mode)
+    config.mode == TimerMode.NORWEGIAN || config.rounds > 1 && config.work >= HEART_ROUND_SECONDS && !countsRoundsByTap(config.mode)
 
 /** True when the breaks are long enough for a rest goal to mean something. */
 fun hasHeartRest(config: TimerConfig): Boolean =
@@ -96,8 +96,8 @@ fun secondsAtGoal(config: TimerConfig, seconds: Int, trace: HeartTrace): List<In
     val goal = config.heart ?: return emptyList()
     if (!heartByRound(config)) return listOf(trace.points.count { goal.holds(it.bpm) })
     val round = config.work + config.rest
-    val held = trace.points.filter { !it.resting && goal.holds(it.bpm) }.groupingBy { it.second / round }.eachCount()
-    return List((seconds / round + 1).coerceIn(1, config.rounds)) { held[it] ?: 0 }
+    val held = trace.points.filter { !it.resting && goal.holds(it.bpm) }.groupingBy { (it.second - config.warmup) / round }.eachCount()
+    return List(((seconds - config.warmup) / round + 1).coerceIn(1, config.rounds)) { held[it] ?: 0 }
 }
 
 /** Seconds of the breaks at the rest goal or above it, of those with a reading. */
@@ -117,18 +117,19 @@ val HEART_SOUNDS = listOf(HEART_GOAL_SOUND, HEART_HIGH_SOUND, HEART_LOW_SOUND)
 
 /**
  * What the voice says about a pulse of [bpm] at [active] milliseconds after Start. Null when there is nothing to say,
- * or when the coach talks around this moment: the next reading asks again.
+ * when it is in [said] already, or when the coach talks around this moment: the next reading asks again.
  */
-fun heartCall(run: TimerRun, active: Long, bpm: Int): HeartCall? {
+fun heartCall(run: TimerRun, active: Long, bpm: Int, said: Set<HeartCall> = emptySet()): HeartCall? {
     if (!run.calls.phases || run.config.heart == null) return null
     val view = timerView(run.config, active)
     val block = if (heartByRound(run.config)) view.round else 0
-    val call = when (pulseView(run.config, view, null, bpm).state) {
+    val call = if (run.config.mode == TimerMode.NORWEGIAN) fourCall(run, view, bpm, said) else when (pulseView(run.config, view, null, bpm).state) {
         PulseState.AT_GOAL -> HeartCall(HEART_GOAL_SOUND, block, resting = false)
         PulseState.OVER -> HeartCall(HEART_HIGH_SOUND, block, resting = false)
         PulseState.UNDER_REST -> HeartCall(HEART_LOW_SOUND, view.round, resting = true)
-        else -> return null
+        else -> null
     }
+    if (call == null || call in said) return null
     val busy = timerCues(run.config, run.calls, run.seed ?: 1).any { abs(it.at - active) < HEART_VOICE_GAP }
     return call.takeUnless { busy }
 }

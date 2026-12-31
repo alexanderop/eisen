@@ -14,8 +14,10 @@ fun sessionChoices(model: Model): List<SessionChoice> = buildList {
     fun timer(name: String, config: TimerConfig, wod: Wod? = null) {
         val lines = wod?.let { wodLines(it, wodFind(model), model.state.settings.unit) }.orEmpty()
         if (wod != null && lines.size != wod.items.size) return
-        val guide = SessionGuide(config.mode.title, timerSeconds(config) ?: 1200, lines,
-            wod?.let { wodRounds(it) } ?: config.rounds, config.work, config.rest, wod?.scheme.orEmpty())
+        // A combined session knows a 4×4 as rounds with a warm-up and a cooldown.
+        val format = if (config.mode == TimerMode.NORWEGIAN) TimerMode.TABATA.title else config.mode.title
+        val guide = SessionGuide(format, timerSeconds(config) ?: 1200, lines,
+            wod?.let { wodRounds(it) } ?: config.rounds, config.work, config.rest, wod?.scheme.orEmpty(), config.warmup, config.cooldown)
         step(name, if (wod == null) "Timers" else "WODs", guidedBlock(name, guide))
     }
 

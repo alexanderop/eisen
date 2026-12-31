@@ -48,6 +48,8 @@ object EisenColors {
     val Warn = Color(0xFFFFB020)
     /** The rest of an interval timer: calm, and told apart from work across the room. */
     val Rest = Color(0xFF5BC8FF)
+    /** Time with the pulse in its zone. */
+    val Heat = Color(0xFFFF7A45)
 }
 
 private fun schemeOf(accent: Accent) = darkColorScheme(

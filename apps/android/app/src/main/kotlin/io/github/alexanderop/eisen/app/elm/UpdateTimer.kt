@@ -19,6 +19,7 @@ import io.github.alexanderop.eisen.feature.timer.countsRoundsByTap
 import io.github.alexanderop.eisen.feature.timer.isTimerOver
 import io.github.alexanderop.eisen.feature.timer.timerConfig
 import io.github.alexanderop.eisen.feature.timer.timerCues
+import io.github.alexanderop.eisen.feature.timer.fourByFourGoal
 import io.github.alexanderop.eisen.feature.timer.timerSeconds
 import io.github.alexanderop.eisen.feature.timer.timerSpans
 import io.github.alexanderop.eisen.feature.timer.timerSession
@@ -431,6 +432,10 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
             if (timerView(running.run.config, activeTime(running.run, env.now)).phase == TimerPhase.READY) closeRun(model, env)
             else model.copy(timer = running.copy(ending = true), now = env.now).only()
         }
+        Msg.Timer.SkipPhase -> {
+            val run = running?.run ?: return model.only()
+            skipPhase(model, running, run, env)
+        }
         Msg.Timer.KeepGoing -> if (running?.ending == true) model.copy(timer = running.copy(ending = false), now = env.now).only() else model.only()
         Msg.Timer.SaveAndEnd -> {
             val run = running?.run ?: return model.only()
@@ -510,6 +515,14 @@ internal fun timer(msg: Msg.Timer, model: Model, env: Env): Next {
             if (saved.wodId != null || saved.activity == msg.activity) return model.only()
             val changed = saved.copy(activity = msg.activity)
             // The result that shows it and the history entry are the same session.
+            val shown = result?.takeIf { it.session.id == msg.id }
+            model.withState { state -> state.copy(timerSessions = state.timerSessions.map { if (it.id == msg.id) changed else it }) }
+                .let { if (shown == null) it else it.copy(timer = shown.copy(session = changed)) }.only()
+        }
+        is Msg.Timer.SetSpare -> {
+            val saved = model.state.timerSessions.firstOrNull { it.id == msg.id } ?: return model.only()
+            if (saved.config.mode != TimerMode.NORWEGIAN || saved.spare == msg.spare) return model.only()
+            val changed = saved.copy(spare = msg.spare)
             val shown = result?.takeIf { it.session.id == msg.id }
             model.withState { state -> state.copy(timerSessions = state.timerSessions.map { if (it.id == msg.id) changed else it }) }
                 .let { if (shown == null) it else it.copy(timer = shown.copy(session = changed)) }.only()
@@ -733,11 +746,37 @@ private fun startTimer(model: Model, config: TimerConfig, name: String, env: Env
     }
     // A boxing run picks its combinations with a seed of its own, so a reload calls the same ones and "Again" others.
     val seed = if (config.mode == TimerMode.BOXING) env.newSeed() else null
-    val sessionConfig = model.state.knownCombos.forSession(config)
+    // The ranges of a 4×4 follow the maximum the lifter has set by now.
+    val ranged = if (config.mode == TimerMode.NORWEGIAN) config.copy(heart = fourByFourGoal(model.heart.maximum)) else config
+    val sessionConfig = model.state.knownCombos.forSession(ranged)
     val run = TimerRun(id = env.newId(), name = name, config = sessionConfig, calls = model.state.settings.timerCalls, startedAt = env.now, wod = wod, seed = seed, epoch = env.epoch, paceTarget = target)
     val (stopped, stopCmds) = stopRest(kept)
     val started = stopped.copy(timer = TimerState.Running(run), now = env.now)
     return started.copy(pendingStart = null) and stopCmds + listOf(Cmd.SaveTimer(run), schedule(model, run, env.now), Cmd.ShowTimer(timerNotice(run, env.now, model.state)))
+}
+
+/** How long "Start rounds" gives the lifter: the three short beeps still come before the round. */
+private const val SKIP_WARMUP_SECONDS = 4
+
+/**
+ * "Start rounds" cuts the warm-up of a 4×4 short, "Finish" its cool-down: the block now ends here, and the rest of the
+ * run follows from that. Paused, nothing moves.
+ */
+private fun skipPhase(model: Model, running: TimerState.Running, run: TimerRun, env: Env): Next {
+    if (run.pausedAt != null) return model.only()
+    val view = timerView(run.config, activeTime(run, env.now))
+    val into = (view.phaseElapsed / 1000).toInt()
+    return when (view.phase) {
+        TimerPhase.WARMUP -> {
+            val warmup = into + SKIP_WARMUP_SECONDS
+            if (warmup >= run.config.warmup) return model.only()
+            val cut = run.copy(config = run.config.copy(warmup = warmup))
+            model.copy(timer = running.copy(run = cut), now = env.now) and
+                listOf(Cmd.SaveTimer(cut), schedule(model, cut, env.now), Cmd.ShowTimer(timerNotice(cut, env.now, model.state)))
+        }
+        TimerPhase.COOLDOWN -> finishNaturally(model.copy(now = env.now), run.copy(config = run.config.copy(cooldown = into)), env)
+        else -> model.only()
+    }
 }
 
 /** The answer to the notification question came: the run that waited for it starts now. */
@@ -851,6 +890,13 @@ private fun phaseChanges(config: TimerConfig): List<Pair<Long, List<Long>>> {
                 }
             }
         }
+        TimerMode.NORWEGIAN -> {
+            var at = 0L
+            for (span in timerSpans(config)) {
+                changes += at to if (span.phase == TimerPhase.WORK) TIMER_WORK_VIBRATION else TIMER_REST_VIBRATION
+                at += span.millis
+            }
+        }
         TimerMode.AMRAP, TimerMode.FOR_TIME -> changes += 0L to TIMER_WORK_VIBRATION
     }
     if (seconds != null) changes += seconds * 1000L to TIMER_END_VIBRATION
@@ -890,7 +936,9 @@ internal fun schedule(model: Model, run: TimerRun, now: Long): Cmd.ScheduleTimer
 /** "Work", "Round 3 of 8", "Paused": what a phase is called on the notification and the run screen. */
 fun phaseName(phase: TimerPhase): String = when (phase) {
     TimerPhase.READY -> "Get ready"
+    TimerPhase.WARMUP -> "Warm-up"
     TimerPhase.WORK -> "Work"
+    TimerPhase.COOLDOWN -> "Cool-down"
     TimerPhase.REST -> "Rest"
     TimerPhase.DONE -> "Complete"
 }
@@ -904,12 +952,14 @@ fun phaseName(phase: TimerPhase): String = when (phase) {
 fun nextText(run: TimerRun, view: TimerView): String? {
     val config = run.config
     if (view.phase == TimerPhase.READY) {
-        return if (config.mode == TimerMode.FOR_TIME && config.work == 0) "Next: Go" else "Next: Work ${holdText(config.work)}"
+        return if (config.mode == TimerMode.FOR_TIME && config.work == 0) "Next: Go"
+        else if (config.warmup > 0) "Next: Warm-up ${holdText(config.warmup)}" else "Next: Work ${holdText(config.work)}"
     }
     if (countsRoundsByTap(config.mode)) return null
     val nextRound = if (view.round + 1 == config.rounds) "Next: Last round" else "Next: Round ${view.round + 1}"
     return when (view.phase) {
         TimerPhase.WORK -> when {
+            view.round == config.rounds && config.cooldown > 0 -> "Next: Cool-down ${holdText(config.cooldown)}"
             view.round == config.rounds -> "Last round"
             config.rest > 0 -> "Next: Rest ${holdText(config.rest)}"
             else -> nextRound
@@ -1077,7 +1127,7 @@ fun timerNotice(run: TimerRun, now: Long, state: AppState): TimerNotice {
     val where = when {
         theme != null && view.phase == TimerPhase.WORK -> "$round · $theme"
         theme != null && view.phase == TimerPhase.REST -> "Rest · next: $theme"
-        else -> listOfNotNull(phase, round.takeIf { view.phase != TimerPhase.READY }).joinToString(" · ")
+        else -> listOfNotNull(phase, round.takeIf { view.phase == TimerPhase.WORK || view.phase == TimerPhase.REST || view.phase == TimerPhase.DONE }).joinToString(" · ")
     }
     // A rest counts down to its end, the For Time around it keeps counting up.
     val restEnd = restEndsAt(run, now)
@@ -1130,7 +1180,7 @@ fun noticeProgress(config: TimerConfig, view: TimerView): NoticeProgress? {
     if (timerSeconds(config) == null) return null
     val spans = timerSpans(config)
     val segments = if (spans.size <= MAX_NOTICE_SEGMENTS) {
-        spans.map { NoticeSegment(seconds(it.millis), if (it.phase == TimerPhase.REST) NoticeTone.REST else NoticeTone.WORK) }
+        spans.map { NoticeSegment(seconds(it.millis), if (it.phase == TimerPhase.WORK) NoticeTone.WORK else NoticeTone.REST) }
     } else {
         // A rest belongs to the round before it. Very many rounds share a segment, so the bar keeps them all.
         val rounds = mutableListOf<Long>()

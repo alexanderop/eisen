@@ -49,6 +49,7 @@ internal fun ProgressCards.catalog(
                 "sessions" -> "workouts"
                 "duration", "time" -> "minutes"
                 "steps" -> "walking"
+                "norwegian" -> "cardio intervals vo2max heart rate zone 4x4"
                 else -> ""
             }
             val description = "${card.title} ${card.group.label} ${card.description} $aliases"

@@ -100,11 +100,11 @@ internal fun Model.heartUpdate(event: Msg.HeartRate, now: Long): Next {
             val running = timer as? TimerState.Running ?: return updated.only()
             val run = running.run
             val view = timerView(run.config, activeTime(run, now))
-            if (run.pausedAt != null || view.phase !in listOf(TimerPhase.WORK, TimerPhase.REST)) return updated.only()
-            val trace = sample(run.heart, view.elapsed, view.phase == TimerPhase.REST)
+            if (run.pausedAt != null || view.phase == TimerPhase.READY || view.phase == TimerPhase.DONE) return updated.only()
+            val trace = sample(run.heart, view.elapsed, view.phase != TimerPhase.WORK)
             if (trace === run.heart) return updated.only()
             val changed = run.copy(heart = trace)
-            val call = heartCall(changed, activeTime(changed, now), event.bpm)?.takeIf { it !in running.heartCalls }
+            val call = heartCall(changed, activeTime(changed, now), event.bpm, running.heartCalls)
             updated = updated.copy(timer = running.copy(run = changed, heartCalls = running.heartCalls + setOfNotNull(call)))
             updated and listOfNotNull(
                 Cmd.SaveTimer(changed).takeIf { trace.points.size % 15 == 0 },

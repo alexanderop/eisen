@@ -5,6 +5,7 @@ import io.github.alexanderop.eisen.app.elm.pending
 import io.github.alexanderop.eisen.app.elm.draft
 import io.github.alexanderop.eisen.app.elm.hold
 import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMERS
+import io.github.alexanderop.eisen.feature.timer.FRESH_TIMERS
 import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.app.state.STATE_VERSION
 import io.github.alexanderop.eisen.feature.timer.TimerConfig
@@ -157,7 +158,7 @@ class WodUpdateTest {
         assertEquals(lib("wod-fran"), run.wod)
         assertEquals("Fran", run.name)
         assertEquals(lib("wod-fran").timer, run.config)
-        assertEquals(DEFAULT_TIMERS, step.state.timerConfigs)
+        assertEquals(FRESH_TIMERS, step.state.timerConfigs)
         assertTrue(step.cmds.none { it is Cmd.Save })
         val notice = timerNotice(run, STARTED_AT, step.state)
         assertTrue(Cmd.ShowTimer(notice) in step.cmds)

@@ -172,7 +172,7 @@ internal fun cardIcon(card: ProgressCard) = when (card.group) {
     CardGroup.ACTIVITY -> when (card.family) {
         "sessions", "active-days", "plan-follow" -> Calendar
         "steps" -> sportIcon("Walking")
-        "duration", "time" -> Icons.Timer
+        "duration", "time", "norwegian" -> Icons.Timer
         "streak" -> Icons.Streak
         "running" -> sportIcon("Running")
         else -> Icons.Progress
@@ -199,7 +199,7 @@ internal fun CardValue(card: ProgressCard) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), itemVerticalAlignment = Alignment.Bottom) {
         Text(card.number(value), fontSize = 34.sp, style = TabularNumbers, fontWeight = FontWeight.Bold)
         val suffix = when {
-            card.key == "sessions" -> "/ ${card.goal}"
+            card.key == "sessions" || card.key == "norwegian" -> "/ ${card.goal}"
             value == 1.0 && card.unit in listOf("weeks", "reps", "sets") -> card.unit.dropLast(1)
             else -> card.unit
         }

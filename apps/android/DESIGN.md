@@ -539,6 +539,27 @@ keep their room for the work and show the pulse in one line on top.
 The result and History show the seconds in the range per round. Only seconds with a reading count.
 Today has no card for it: a pulse says little without its workout.
 
+### Train the Norwegian 4×4
+
+[Norwegian 4×4](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/ui/FourByFour.kt) has a card of its own on the
+Timers page. It is a protocol, so its setup offers only what may change: four rounds or one, and a warm-up of 10 or 5 minutes
+or none. Hard is 85 to 95% of the maximum pulse and easy about 70%, always worked out from the maximum at the start. It has no
+goal sheet and no presets. Without a strap, or without a maximum, it runs by feel.
+
+To hold a pulse for four minutes the effort has to fall, round after round. So the run steers the effort: one line says Build up,
+Hold this effort, Push a little or Ease back, amber when something has to change. The pulse runs through a lane that climbs and
+falls as a pulse does, so the first minute of a round never looks like a failure. Time in the zone fills three blocks a round and is
+never taken away. The screen glows from below while the pulse is in the zone; the words and the blocks say the same.
+The voice says how each block should feel and steers at most every 20 seconds, never over the coach. Start rounds ends the
+warm-up after three beeps. Finish ends the cool-down and files a whole session.
+
+The result leads with the time in the zone. Could you do one more round? is saved with the session, and the next setup repeats its
+advice. A pulse above the maximum is offered as the new one, never taken over silently.
+Today has an optional card from the catalogue, Norwegian 4×4, in all three sizes: sessions finished this week, of two. It appears
+only when the lifter adds it. The rules are in [FourByFour.kt](app/src/main/kotlin/io/github/alexanderop/eisen/feature/timer/FourByFour.kt),
+the studies in [norwegian-4x4-ux.md](../../docs/brainstorm/norwegian-4x4-ux.md). FourByFourScreenTest covers the whole session, the
+one without a strap and the first visit.
+
 ### Match a workout's pulse to its exercises
 
 A finished strength workout with a pulse and set times opens in History, and from Highest pulse on the finish screen, with the

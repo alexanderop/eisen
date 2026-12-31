@@ -48,6 +48,7 @@ import io.github.alexanderop.eisen.feature.workout.nextRoutineId
 import io.github.alexanderop.eisen.feature.workout.startProgress
 import io.github.alexanderop.eisen.feature.workout.validPlan
 import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMERS
+import io.github.alexanderop.eisen.feature.timer.FRESH_TIMERS
 import io.github.alexanderop.eisen.feature.timer.DEFAULT_TIMER_CALLS
 import io.github.alexanderop.eisen.feature.timer.TimerCalls
 import io.github.alexanderop.eisen.feature.timer.boxing.KnownCombos
@@ -219,7 +220,7 @@ data class AppState(
     /** Finished interval timers, newest first. */
     val timerSessions: List<TimerSession> = emptyList(),
     /** The config each mode was last started with, so it opens the way the lifter left it. */
-    val timerConfigs: Map<TimerMode, TimerConfig> = DEFAULT_TIMERS,
+    val timerConfigs: Map<TimerMode, TimerConfig> = FRESH_TIMERS,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val knownCombos: KnownCombos = KnownCombos(),
     /** The lifter's own WODs, in the order the Timer tab shows them. The benchmarks are code, see [WOD_LIBRARY]. */
     val wods: List<Wod> = emptyList(),
@@ -266,7 +267,7 @@ fun freshState(unit: WeightUnit = WeightUnit.KG): AppState {
         history = emptyList(),
         timerPresets = emptyList(),
         timerSessions = emptyList(),
-        timerConfigs = DEFAULT_TIMERS,
+        timerConfigs = FRESH_TIMERS,
         wods = emptyList(),
     )
 }
@@ -387,7 +388,7 @@ fun decodeState(json: String): AppState? = (loadState(json) as? Loaded.Ok)?.stat
 private fun inLimits(state: AppState): AppState {
     fun clean(trace: io.github.alexanderop.eisen.core.HeartTrace?) = trace?.takeIf { it.points.isNotEmpty() && it.valid() }
     fun validCalories(value: WorkoutCalories?) = value?.takeIf { it.kcal in 1..MAX_WORKOUT_KCAL && it.day.length == 10 && weekdayOf(it.day) != null }
-    fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING || config.heart != null) timerConfig(config) else config
+    fun boxing(config: TimerConfig) = if (config.mode == TimerMode.BOXING || config.mode == TimerMode.NORWEGIAN || config.heart != null) timerConfig(config) else config
     return state.copy(
         settings = state.settings.copy(recoveredUnder = state.settings.recoveredUnder.coerceIn(io.github.alexanderop.eisen.feature.workout.RECOVERED_UNDER)),
         greetingName = state.greetingName.trim().take(24),
@@ -568,7 +569,7 @@ fun migrate(value: JsonElement): JsonElement {
             "version" to JsonPrimitive(7),
             "timerPresets" to JsonArray(emptyList()),
             "timerSessions" to JsonArray(emptyList()),
-            "timerConfigs" to StateJson.encodeToJsonElement(DEFAULT_TIMERS),
+            "timerConfigs" to StateJson.encodeToJsonElement(FRESH_TIMERS),
         )
         data["settings"].obj()?.let { settings ->
             data = data.with("settings" to settings.with("timerCalls" to StateJson.encodeToJsonElement(DEFAULT_TIMER_CALLS)))

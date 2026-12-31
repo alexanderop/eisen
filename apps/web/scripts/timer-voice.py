@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12,<3.13"
-# dependencies = ["qwen-tts==0.1.1", "soundfile", "numpy"]
+# dependencies = ["qwen-tts==0.1.1", "soundfile", "numpy", "numba>=0.60"]
 # ///
 """Generate the spoken interval-timer cues in the voice of the rest-timer cues, locally.
 
@@ -39,12 +39,26 @@ CUES = {
     "thirty-seconds": "Thirty seconds.",
     "ten-seconds": "Ten seconds.",
     "complete": "Workout complete.",
+    # The Norwegian 4×4: what each part asks for, and how the effort should follow the pulse.
+    "four-warm-up": "Warm up. Easy enough to talk.",
+    "four-round-1": "Round one. Build up, no sprint.",
+    "four-round-2": "Round two. A little slower than the last one.",
+    "four-round-3": "Round three. A little slower than the last one.",
+    "four-last-round": "Last round. Same pulse, a little slower.",
+    "four-hold": "In the zone. Hold this.",
+    "four-ease": "Ease back a little.",
+    "four-push": "Push a little.",
+    "four-easy": "Easy. Keep moving.",
+    "four-cool-down": "That was the last one. Cool down.",
 }
 for n in range(1, 61):
     spoken = words(n).capitalize()
     CUES[f"round-{n}"] = f"Round {words(n)}."
     CUES[f"minutes-left-{n}"] = f"{spoken} minute{'' if n == 1 else 's'} left."
     CUES[f"minutes-{n}"] = f"{spoken} minute{'' if n == 1 else 's'}."
+
+# Seed 7 put a stray "But" in front of these.
+SEEDS = {"four-ease": (23,), "four-hold": (23,), "four-round-3": (23,)}
 
 reference, out = sys.argv[1], Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
@@ -63,7 +77,7 @@ for name, text in CUES.items():
         continue
     # About 0.09s a letter at a coach's pace. A take far off that is a slip of the model.
     low, high = 0.25 + 0.03 * len(text), 0.9 + 0.14 * len(text)
-    for seed in (7, 23, 42, 101, 202, 303):
+    for seed in SEEDS.get(name, ()) or (7, 23, 42, 101, 202, 303):
         torch.manual_seed(seed)
         wavs, rate = model.generate_voice_clone(
             text=text, language="English", voice_clone_prompt=voice, max_new_tokens=120

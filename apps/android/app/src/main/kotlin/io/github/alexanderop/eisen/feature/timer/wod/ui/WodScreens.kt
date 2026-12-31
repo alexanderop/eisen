@@ -905,7 +905,7 @@ internal fun WodBuilder(model: Model, draft: WodDraft, dispatch: (Msg) -> Unit) 
                     ValueRow("Rounds", wod.timer.rounds.toString()) { number = Number.INTERVALS }
                 }
                 // Not one of the WOD modes: the builder never offers it.
-                TimerMode.BOXING -> Unit
+                TimerMode.BOXING, TimerMode.NORWEGIAN -> Unit
             }
 
             SectionTitle("Movements")

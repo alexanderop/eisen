@@ -210,8 +210,9 @@ private fun PhaseLine(phase: TimerPhase, round: Int, rounds: Int, theme: BoxingT
     val word = when (phase) {
         TimerPhase.READY -> "GET READY"
         TimerPhase.REST -> "REST"
-        TimerPhase.DONE -> "DONE"
         TimerPhase.WORK -> "ROUND $round/$rounds"
+        // A boxing timer has no warm-up or cool-down block.
+        else -> "DONE"
     }
     val after = when (phase) {
         TimerPhase.WORK -> theme.title
