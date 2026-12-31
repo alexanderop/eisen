@@ -1,7 +1,6 @@
 package io.github.alexanderop.eisen.app.elm
 
 import io.github.alexanderop.eisen.feature.habits.*
-import io.github.alexanderop.eisen.feature.food.entriesOf
 import io.github.alexanderop.eisen.feature.food.totalsOf
 import io.github.alexanderop.eisen.feature.food.localDay
 import java.time.Instant
@@ -15,85 +14,112 @@ fun habitDefaultTarget(model: Model, source: HabitSource): Int = when (source) {
     else -> 1
 }
 
+/**
+ * The logs automatic habits read, sorted by day once. A screen asks for months of days: keep one of these for all of
+ * them. Each log is only read when a habit needs it.
+ */
+class HabitLogs(private val model: Model) {
+    private val food by lazy { model.state.foodLog.groupBy { it.day } }
+    private val strength by lazy { count(model.state.history.filter { it.finishedAt != null }.map { it.startedAt }) }
+    private val others by lazy { count(model.state.activitySessions.map { it.loggedAt } + model.state.timerSessions.map { it.startedAt }) }
+
+    private fun count(times: List<Long>) = times.groupingBy { localDay(it, model.zone) }.eachCount()
+
+    fun value(source: HabitSource, day: String): Double? = when (source) {
+        HabitSource.MANUAL -> null
+        HabitSource.PROTEIN -> food[day]?.let { totalsOf(it).protein }
+        HabitSource.CALORIES -> food[day]?.let { totalsOf(it).kcal.toDouble() }
+        HabitSource.STEPS -> model.stepTotal(day)?.toDouble()
+        HabitSource.STRENGTH -> strength[day]?.toDouble()
+        HabitSource.WORKOUT -> ((strength[day] ?: 0) + (others[day] ?: 0)).takeIf { it > 0 }?.toDouble()
+    }
+}
+
 /** One source of truth: editing native activity or diary rows changes their projected habits. */
-fun habitReading(model: Model, habit: Habit, day: LocalDate): HabitDay {
+fun habitReading(model: Model, habit: Habit, day: LocalDate, logs: HabitLogs = HabitLogs(model)): HabitDay {
     val date = day.toString()
     val rule = habit.ruleOn(date)
     val current = LocalDate.ofEpochDay(planningToday(model))
     if (rule == null || !rule.due(day) || day > current) return HabitDay(HabitStatus.NOT_DUE)
-    val value = when (rule.source) {
-        HabitSource.MANUAL -> habit.entries[date]
-        HabitSource.PROTEIN, HabitSource.CALORIES -> {
-            val logs = entriesOf(model.state.foodLog, date)
-            if (logs.isEmpty()) null else totalsOf(logs).let {
-                if (rule.source == HabitSource.PROTEIN) it.protein else it.kcal.toDouble()
-            }
-        }
-        HabitSource.STEPS -> model.stepTotal(date)?.toDouble()
-        HabitSource.STRENGTH, HabitSource.WORKOUT -> {
-            fun sameDay(at: Long) = localDay(at, model.zone) == date
-            val strength = model.state.history.count { it.finishedAt != null && sameDay(it.startedAt) }
-            val others = if (rule.source == HabitSource.WORKOUT)
-                model.state.activitySessions.count { sameDay(it.loggedAt) } +
-                    model.state.timerSessions.count { sameDay(it.startedAt) } else 0
-            (strength + others).takeIf { it > 0 }?.toDouble()
-        }
-    }
+    val value = if (rule.source == HabitSource.MANUAL) habit.entries[date] else logs.value(rule.source, date)
     return habitDay(rule, day, current, value)
 }
 
 data class HabitWeek(val done: Int, val target: Int)
-fun habitWeek(model: Model, habit: Habit, day: LocalDate): HabitWeek? {
+fun habitWeek(model: Model, habit: Habit, day: LocalDate, logs: HabitLogs = HabitLogs(model)): HabitWeek? {
     val rule = habit.ruleOn(day.toString()) ?: return null
     val goal = rule.weeklyDays ?: return null
     val monday = day.minusDays(day.dayOfWeek.value - 1L)
     val done = (0L..6L).count {
         val date = monday.plusDays(it)
-        habit.ruleOn(date.toString()) == rule && habitReading(model, habit, date).status == HabitStatus.COMPLETE
+        habit.ruleOn(date.toString()) == rule && habitReading(model, habit, date, logs).status == HabitStatus.COMPLETE
     }
     return HabitWeek(done, goal)
 }
 
 data class HabitRate(val done: Int, val due: Int, val unknown: Int)
-fun habitRate(model: Model, habit: Habit, end: LocalDate, days: Int): HabitRate {
-    val readings = (0 until days).map { habitReading(model, habit, end.minusDays(it.toLong())) }
+fun habitRate(model: Model, habit: Habit, end: LocalDate, days: Int, logs: HabitLogs = HabitLogs(model)): HabitRate {
+    val readings = (0 until days).map { habitReading(model, habit, end.minusDays(it.toLong()), logs) }
         .filter { it.status != HabitStatus.NOT_DUE }
     return HabitRate(readings.count { it.status == HabitStatus.COMPLETE }, readings.size,
         readings.count { it.status == HabitStatus.OPEN || it.status == HabitStatus.IN_PROGRESS })
 }
 
-/** Only whole, elapsed weeks count towards a flexible weekly adherence rate.
- * A partial first week or a midweek target change is left out, not treated as failure. */
-fun habitWeeklyRate(model: Model, habit: Habit, end: LocalDate): HabitRate {
-    val monday = end.minusDays(end.dayOfWeek.value - 1L)
-    val weeks = (1L..4L).mapNotNull { offset ->
-        val start = monday.minusWeeks(offset)
-        val rule = habit.ruleOn(start.toString()) ?: return@mapNotNull null
-        val goal = rule.weeklyDays ?: return@mapNotNull null
-        if (rule.paused || (0L..6L).any { habit.ruleOn(start.plusDays(it).toString()) != rule }) return@mapNotNull null
-        val values = (0L..6L).map { habitReading(model, habit, start.plusDays(it)) }
-        val completed = values.count { it.status == HabitStatus.COMPLETE }
-        val unknown = values.count { it.status == HabitStatus.OPEN || it.status == HabitStatus.IN_PROGRESS }
+data class HabitStreak(val now: Int, val best: Int)
+
+/** Scheduled days in a row that were done. Days off are skipped, and today only counts once it is decided. */
+fun habitStreak(model: Model, habit: Habit, logs: HabitLogs = HabitLogs(model)): HabitStreak {
+    val today = LocalDate.ofEpochDay(planningToday(model))
+    val first = habit.rules.firstOrNull()?.let { habitDate(it.from) } ?: return HabitStreak(0, 0)
+    var run = 0
+    var best = 0
+    var day = maxOf(first, today.minusDays(STREAK_DAYS))
+    while (day <= today) {
+        val status = habitReading(model, habit, day, logs).status
         when {
-            completed >= goal -> HabitStatus.COMPLETE
-            completed + unknown >= goal -> HabitStatus.OPEN
-            else -> HabitStatus.MISSED
+            status == HabitStatus.COMPLETE -> run++
+            status == HabitStatus.NOT_DUE || (day == today && status != HabitStatus.MISSED) -> Unit
+            else -> run = 0
         }
+        best = maxOf(best, run)
+        day = day.plusDays(1)
     }
-    return HabitRate(weeks.count { it == HabitStatus.COMPLETE }, weeks.size, weeks.count { it == HabitStatus.OPEN })
+    return HabitStreak(run, best)
 }
 
-fun habitsToday(model: Model): List<Habit> = model.state.habits.filter {
-    val date = LocalDate.ofEpochDay(planningToday(model))
-    it.ruleOn(date.toString())?.due(date) == true
-}
+private const val STREAK_DAYS = 3_660L
 
-fun habitDoneToday(model: Model, habit: Habit): Boolean {
-    val date = LocalDate.ofEpochDay(planningToday(model))
+fun habitsOn(model: Model, day: LocalDate): List<Habit> = model.state.habits.filter { it.ruleOn(day.toString())?.due(day) == true }
+
+fun habitsToday(model: Model): List<Habit> = habitsOn(model, LocalDate.ofEpochDay(planningToday(model)))
+
+fun habitDone(model: Model, habit: Habit, day: LocalDate, logs: HabitLogs = HabitLogs(model)): Boolean {
+    if (habitReading(model, habit, day, logs).status == HabitStatus.COMPLETE) return true
     // A flexible weekly goal is no longer due once the week's target is reached.
-    val week = habitWeek(model, habit, date)
-    return week?.let { it.done >= it.target } == true || habitReading(model, habit, date).status == HabitStatus.COMPLETE
+    return habitWeek(model, habit, day, logs)?.let { it.done >= it.target } == true
 }
+
+fun habitDoneToday(model: Model, habit: Habit): Boolean = habitDone(model, habit, LocalDate.ofEpochDay(planningToday(model)))
+
+data class HabitProgress(val done: Int, val due: Int) {
+    val fraction: Float get() = if (due == 0) 0f else done.toFloat() / due
+}
+
+/** A past day owes nothing to a goal of any three days a week: such a habit counts there only when it was done. */
+fun habitProgress(model: Model, day: LocalDate, logs: HabitLogs = HabitLogs(model)): HabitProgress {
+    val today = LocalDate.ofEpochDay(planningToday(model))
+    if (day > today) return HabitProgress(0, 0)
+    val done = habitsOn(model, day).map { habit ->
+        val flexible = habit.ruleOn(day.toString())?.weeklyDays != null
+        val hit = habitDone(model, habit, day, logs)
+        if (flexible && !hit && day < today) null else hit
+    }.filterNotNull()
+    return HabitProgress(done.count { it }, done.size)
+}
+
+private const val HABIT_SNACKBAR = "habit"
+
+private fun shownValue(value: Double) = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
 
 internal fun habits(msg: Msg.Habits, model: Model, env: Env): Next {
     val day = localDay(env.now, env.zone)
@@ -130,8 +156,26 @@ internal fun habits(msg: Msg.Habits, model: Model, env: Env): Next {
             if (msg.day > day || !rule.due(date) || rule.source != HabitSource.MANUAL ||
                 (msg.value != null && !rule.validValue(msg.value))) return model.only()
             val entries = if (msg.value == null) habit.entries - msg.day else habit.entries + (msg.day to msg.value)
-            current.withState { it.copy(habits = it.habits.map { h -> if (h.id == habit.id) h.copy(entries = entries) else h }) }.only()
+            val next = current.withState { it.copy(habits = it.habits.map { h -> if (h.id == habit.id) h.copy(entries = entries) else h }) }
+            if (!msg.offerUndo || msg.value == null) next.only()
+            else next and Cmd.Ui(UiEvent.Snackbar("${habit.name}: ${shownValue(msg.value)} ${rule.unit}".trim(), actionLabel = "Undo",
+                onAction = Msg.Habits.Record(habit.id, msg.day, habit.entries[msg.day]), tag = HABIT_SNACKBAR))
         }
+        is Msg.Habits.Delete -> {
+            val index = model.state.habits.indexOfFirst { it.id == msg.id }
+            val habit = model.state.habits.getOrNull(index) ?: return model.only()
+            current.withState { it.copy(habits = it.habits - habit) }.undo { it.copy(deletedHabit = habit to index) } and
+                recordDeleted("${habit.name} deleted", Msg.Habits.UndoDelete, HABIT_SNACKBAR)
+        }
+        Msg.Habits.UndoDelete -> {
+            val (habit, index) = model.undo.deletedHabit ?: return model.only()
+            val cleared = current.undo { it.copy(deletedHabit = null) }
+            if (model.state.habits.size >= MAX_HABITS || model.state.habits.any { it.id == habit.id }) return cleared.only()
+            cleared.withState { state ->
+                state.copy(habits = state.habits.toMutableList().apply { add(index.coerceAtMost(size), habit) })
+            }.only()
+        }
+        is Msg.Habits.SetLayout -> current.withState { it.copy(settings = it.settings.copy(habitLayout = msg.layout)) }.only()
         is Msg.Habits.Pause -> {
             val habit = model.state.habits.firstOrNull { it.id == msg.id } ?: return model.only()
             val rule = habit.ruleOn(day) ?: return model.only()
@@ -158,12 +202,13 @@ internal fun habits(msg: Msg.Habits, model: Model, env: Env): Next {
 internal fun nextHabitReminder(model: Model): Long? {
     if (!model.notifications.granted || model.state.habits.none { it.reminderMinute != null }) return null
     val date = LocalDate.ofEpochDay(planningToday(model))
+    val logs = HabitLogs(model)
     return (0L..7L).flatMap { offset ->
         val day = date.plusDays(offset)
         model.state.habits.mapNotNull { habit ->
             val minute = habit.reminderMinute ?: return@mapNotNull null
             val rule = habit.ruleOn(day.toString()) ?: return@mapNotNull null
-            if (!rule.due(day) || (offset == 0L && habitDoneToday(model, habit))) return@mapNotNull null
+            if (!rule.due(day) || (offset == 0L && habitDone(model, habit, day, logs))) return@mapNotNull null
             day.atStartOfDay().plusMinutes(minute.toLong()).atZone(model.zone).toInstant().toEpochMilli()
                 .takeIf { it > model.now }
         }

@@ -12,6 +12,7 @@ import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
 import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.feature.workout.valid
 import io.github.alexanderop.eisen.feature.habits.Habit
+import io.github.alexanderop.eisen.feature.habits.HabitLayout
 import io.github.alexanderop.eisen.feature.habits.MAX_HABITS
 import io.github.alexanderop.eisen.feature.habits.validated
 import kotlinx.serialization.EncodeDefault
@@ -110,6 +111,7 @@ data class Settings(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val recognizeMeals: Boolean = true,
     /** How packaged foods are drawn. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val foodPictures: FoodPictures = FoodPictures.PLAIN,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val habitLayout: HabitLayout = HabitLayout.ROWS,
     /** The pulse a lifter counts as recovered between sets, see `heartReview`. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val recoveredUnder: Int = io.github.alexanderop.eisen.feature.workout.DEFAULT_RECOVERED_UNDER,
 )

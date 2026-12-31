@@ -191,7 +191,12 @@ sealed interface Msg {
             val icon: io.github.alexanderop.eisen.feature.habits.HabitIcon,
             val reminderMinute: Int?,
         ) : Habits
-        data class Record(val id: String, val day: String, val value: Double?) : Habits
+        /** [offerUndo]: a tap that adds to a count, where a slip is easy to make and hard to see. */
+        data class Record(val id: String, val day: String, val value: Double?, val offerUndo: Boolean = false) : Habits
+        /** Gone with its days, with Undo. */
+        data class Delete(val id: String) : Habits
+        data object UndoDelete : Habits
+        data class SetLayout(val layout: io.github.alexanderop.eisen.feature.habits.HabitLayout) : Habits
         data class Pause(val id: String, val paused: Boolean) : Habits
         data object Reschedule : Habits
         data class Reminder(val at: Long) : Habits

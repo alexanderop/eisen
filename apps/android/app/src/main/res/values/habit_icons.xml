@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/habit-icons/generate.py. Each icon: its label, then words that find it. -->
+<resources>
+    <string-array name="habit_icon_words">
+        <item>TRAINING: Barbell, strength, training, gym, weights, lift, workout</item>
+        <item>PERSON_SIMPLE_RUN: Running, run, jog, cardio</item>
+        <item>PERSON_SIMPLE_WALK: Walking, walk</item>
+        <item>WALK: Footprints, steps, walk</item>
+        <item>SNEAKER_MOVE: Running shoe, sneaker, run</item>
+        <item>PERSON_SIMPLE_BIKE: Cycling, bike, spin</item>
+        <item>BICYCLE: Bicycle, bike, cycle</item>
+        <item>PERSON_SIMPLE_SWIM: Swimming, swim, pool</item>
+        <item>SWIMMING_POOL: Pool, swim</item>
+        <item>PERSON_SIMPLE_TAI_CHI: Stretching, stretch, mobility, yoga, tai chi</item>
+        <item>PERSON_ARMS_SPREAD: Posture, stand, body</item>
+        <item>PERSON_SIMPLE_HIKE: Hiking, hike</item>
+        <item>MOUNTAINS: Mountains, climb, hike</item>
+        <item>STAIRS: Stairs, climb</item>
+        <item>BOXING_GLOVE: Boxing, box, fight</item>
+        <item>HAND_FIST: Fist, grip, martial arts</item>
+        <item>SOCCER_BALL: Football, soccer</item>
+        <item>BASKETBALL: Basketball</item>
+        <item>VOLLEYBALL: Volleyball</item>
+        <item>TENNIS_BALL: Tennis, padel</item>
+        <item>RACQUET: Racquet, badminton, squash, tennis</item>
+        <item>PING_PONG: Table tennis, ping pong</item>
+        <item>FOOTBALL: American football, rugby</item>
+        <item>BASEBALL: Baseball</item>
+        <item>GOLF: Golf</item>
+        <item>HOCKEY: Hockey</item>
+        <item>PERSON_SIMPLE_THROW: Throwing, throw, handball</item>
+        <item>PERSON_SIMPLE_SKI: Skiing, ski</item>
+        <item>PERSON_SIMPLE_SNOWBOARD: Snowboarding, snowboard</item>
+        <item>SAILBOAT: Sailing, sail, boat, row</item>
+        <item>HEARTBEAT: Heart rate, cardio, pulse, workout</item>
+        <item>TIMER: Stopwatch, interval, timer, hiit</item>
+        <item>DROP: Water, drink, hydrate</item>
+        <item>PINT_GLASS: Glass, water, drink</item>
+        <item>COFFEE: Coffee, caffeine, cup, espresso</item>
+        <item>TEA_BAG: Tea, herbal</item>
+        <item>FOOD: Meal, eat, food, calories, lunch, dinner</item>
+        <item>BOWL_FOOD: Bowl, meal, salad, breakfast</item>
+        <item>BOWL_STEAM: Soup, hot meal</item>
+        <item>COOKING_POT: Cooking, cook, meal prep</item>
+        <item>CHEF_HAT: Chef, cook, recipe</item>
+        <item>EGG: Egg, protein, breakfast</item>
+        <item>FISH_SIMPLE: Fish, omega 3</item>
+        <item>SHRIMP: Seafood, shrimp</item>
+        <item>CHEESE: Cheese, dairy</item>
+        <item>CARROT: Vegetables, carrot, veggies, greens</item>
+        <item>PEPPER: Pepper, vegetables, spicy</item>
+        <item>AVOCADO: Avocado, healthy fat</item>
+        <item>ORANGE: Fruit, orange, vitamin c</item>
+        <item>CHERRIES: Cherries, fruit, berries</item>
+        <item>GRAINS: Grains, fibre, fiber, oats</item>
+        <item>BREAD: Bread, carbs</item>
+        <item>ACORN: Nuts, seeds</item>
+        <item>PIZZA: Pizza, fast food</item>
+        <item>HAMBURGER: Burger, fast food, junk food</item>
+        <item>COOKIE: Cookie, sweets, sugar, snack, chocolate</item>
+        <item>CAKE: Cake, sweets, dessert, sugar</item>
+        <item>ICE_CREAM: Ice cream, sweets, dessert</item>
+        <item>POPCORN: Popcorn, snack, crisps</item>
+        <item>WINE: Wine, alcohol</item>
+        <item>BEER_STEIN: Beer, alcohol</item>
+        <item>MARTINI: Cocktail, alcohol</item>
+        <item>DROP_SLASH: No drinks, dry, fasting</item>
+        <item>BED: Bed, sleep, rest</item>
+        <item>MOON_STARS: Night, sleep, bedtime, moon</item>
+        <item>SUN_HORIZON: Sunrise, wake up, early, morning</item>
+        <item>ALARM: Alarm clock, wake up, early</item>
+        <item>SUN: Sunlight, sun, daylight, outside</item>
+        <item>PILL: Pill, supplement, vitamin, medicine, magnesium</item>
+        <item>FLASK: Shake, creatine, supplement</item>
+        <item>PRESCRIPTION: Medicine, prescription</item>
+        <item>SYRINGE: Injection, medicine</item>
+        <item>TOOTH: Teeth, brush, floss, dentist</item>
+        <item>SHOWER: Shower, wash</item>
+        <item>BATHTUB: Bath, relax</item>
+        <item>SNOWFLAKE: Cold, ice bath, cold shower, cold plunge</item>
+        <item>THERMOMETER_HOT: Sauna, heat, temperature</item>
+        <item>HAND_SOAP: Skincare, soap, cream, wash hands</item>
+        <item>HAIR_DRYER: Hair care, hair</item>
+        <item>SCISSORS: Grooming, haircut, nails</item>
+        <item>EYE: Eyes, screen break, vision</item>
+        <item>EYEGLASSES: Glasses, contact lenses</item>
+        <item>EAR: Hearing, ear, quiet</item>
+        <item>SCALES: Balance, scale, weigh</item>
+        <item>HEART: Heart, love, health</item>
+        <item>FIRST_AID_KIT: Health kit, health, first aid</item>
+        <item>BANDAIDS: Rehab, recovery, injury</item>
+        <item>STETHOSCOPE: Check-up, doctor</item>
+        <item>WIND: Breathing, breathe, air</item>
+        <item>CIGARETTE_SLASH: No smoking, smoke, cigarettes, nicotine, vape</item>
+        <item>PROHIBIT: Stop, avoid, quit</item>
+        <item>FLOWER_LOTUS: Lotus, meditate, meditation, yoga, mindfulness</item>
+        <item>BRAIN: Brain, mind, learn, think</item>
+        <item>BOOK: Book, read, reading, pages</item>
+        <item>BOOKS: Books, study, library</item>
+        <item>NOTEBOOK: Journal, diary, write</item>
+        <item>PENCIL_SIMPLE_LINE: Writing, write, notes</item>
+        <item>GRADUATION_CAP: Studying, study, school, university</item>
+        <item>TRANSLATE: Language, vocabulary, english, spanish</item>
+        <item>MATH_OPERATIONS: Maths, numbers</item>
+        <item>LIGHTBULB: Idea, learn, creative</item>
+        <item>PUZZLE_PIECE: Puzzle, brain training</item>
+        <item>STRATEGY: Strategy, chess, plan</item>
+        <item>HANDS_PRAYING: Prayer, pray, gratitude</item>
+        <item>SPARKLE: Sparkle, gratitude, magic</item>
+        <item>SMILEY: Mood, happy, smile</item>
+        <item>YIN_YANG: Harmony, balance, calm</item>
+        <item>MUSIC_NOTES: Music, listen, practice</item>
+        <item>GUITAR: Guitar, instrument, practice</item>
+        <item>PIANO_KEYS: Piano, instrument, practice</item>
+        <item>HEADPHONES: Headphones, podcast, audiobook</item>
+        <item>MICROPHONE_STAGE: Singing, sing, karaoke</item>
+        <item>PALETTE: Art, paint, draw</item>
+        <item>PAINT_BRUSH: Paint brush, paint, craft</item>
+        <item>CAMERA: Photo, photography</item>
+        <item>FILM_SLATE: Film, movie, video</item>
+        <item>MASK_HAPPY: Theatre, acting</item>
+        <item>CLOCK: Clock, time</item>
+        <item>HOURGLASS: Focus, deep work, time</item>
+        <item>LIST_CHECKS: To-do list, tasks, plan</item>
+        <item>CALENDAR_CHECK: Plan the day, calendar</item>
+        <item>BRIEFCASE: Work, job, office</item>
+        <item>LAPTOP: Laptop, computer, work</item>
+        <item>CODE: Coding, code, programming</item>
+        <item>KANBAN: Projects, board</item>
+        <item>PRESENTATION_CHART: Presentation, talk, speech</item>
+        <item>ENVELOPE_SIMPLE: Inbox, email, mail</item>
+        <item>DEVICE_MOBILE: Phone, screen time, mobile</item>
+        <item>DEVICE_MOBILE_SLASH: No phone, screen time, social media, digital detox</item>
+        <item>BELL_SLASH: Do not disturb, quiet, notifications</item>
+        <item>TELEVISION: TV, television, series, streaming</item>
+        <item>GAME_CONTROLLER: Gaming, games, play</item>
+        <item>NEWSPAPER: News, read</item>
+        <item>CHATS_CIRCLE: Conversation, talk, chat</item>
+        <item>CHALKBOARD_TEACHER: Lesson, teach, course</item>
+        <item>HOME: House, home, tidy</item>
+        <item>BROOM: Cleaning, clean, tidy, sweep</item>
+        <item>WASHING_MACHINE: Laundry, wash</item>
+        <item>T_SHIRT: Clothes, outfit, laundry</item>
+        <item>TRASH: Rubbish, trash, declutter</item>
+        <item>RECYCLE: Recycling, recycle</item>
+        <item>OVEN: Kitchen, dishes, bake</item>
+        <item>COUCH: Sofa, relax, rest</item>
+        <item>WRENCH: Repairs, fix, DIY</item>
+        <item>POTTED_PLANT: Houseplants, plant, water plants</item>
+        <item>SHOVEL: Gardening, garden</item>
+        <item>FLOWER: Flower, garden</item>
+        <item>LEAF: Nature, green, sustainable</item>
+        <item>TREE: Tree, nature, outside, fresh air</item>
+        <item>CAMPFIRE: Outdoors, camping, fire</item>
+        <item>WALLET: Budget, money, spending</item>
+        <item>PIGGY_BANK: Saving, save money</item>
+        <item>COINS: Coins, money</item>
+        <item>SHOPPING_CART: Shopping, groceries, buy</item>
+        <item>CAR: Car, drive</item>
+        <item>TRAIN: Commute, train</item>
+        <item>AIRPLANE_TILT: Travel, flight, trip</item>
+        <item>USERS_THREE: Friends, family, social</item>
+        <item>PHONE_CALL: Call, phone, family, parents</item>
+        <item>HAND_HEART: Kindness, help, care</item>
+        <item>HANDSHAKE: Meeting people, network</item>
+        <item>HAND_WAVING: Say hello, hello</item>
+        <item>GIFT: Gift, give, donate</item>
+        <item>BABY: Baby, child, kids</item>
+        <item>DOG: Dog, pet, walk the dog</item>
+        <item>CAT: Cat, pet</item>
+        <item>PAW_PRINT: Pet, animal</item>
+        <item>HORSE: Horse, riding</item>
+        <item>CHURCH: Church, faith</item>
+        <item>MOSQUE: Mosque, faith, prayer</item>
+        <item>SYNAGOGUE: Synagogue, faith</item>
+        <item>CHECK: Check mark, done, yes</item>
+        <item>TARGET: Target, goal</item>
+        <item>STAR: Star, favourite</item>
+        <item>FLAG: Flag, goal</item>
+        <item>FLAG_CHECKERED: Finish, race</item>
+        <item>TROPHY: Trophy, win</item>
+        <item>MEDAL: Medal, win</item>
+        <item>CROWN: Crown, king, queen</item>
+        <item>FIRE: Fire, streak, energy</item>
+        <item>LIGHTNING: Lightning, energy, power</item>
+        <item>ROCKET_LAUNCH: Rocket, start, launch</item>
+        <item>TREND_UP: Progress, growth</item>
+        <item>SHIELD_CHECK: Shield, protect</item>
+        <item>SWORD: Sword, challenge</item>
+        <item>DIAMOND: Diamond, treasure</item>
+        <item>INFINITY: Forever, infinity</item>
+        <item>BELL: Bell, remind</item>
+        <item>KEY: Key, unlock</item>
+    </string-array>
+</resources>

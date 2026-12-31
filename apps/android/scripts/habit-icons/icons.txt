@@ -1,0 +1,199 @@
+# Habit icons, in picker order. NAME[=phosphor-name] | English label, search words | German label, search words
+# A name is saved with the habit: never rename or remove one. Then run generate.py.
+[TRAINING]
+TRAINING=barbell | Barbell, strength, training, gym, weights, lift, workout | Langhantel, Kraft, Krafttraining, Training, Gewichte, Fitness
+PERSON_SIMPLE_RUN | Running, run, jog, cardio | Laufen, Joggen, Rennen, Cardio
+PERSON_SIMPLE_WALK | Walking, walk | Gehen, Spaziergang, Spazieren
+WALK=footprints | Footprints, steps, walk | Schritte, Gehen, Fußspuren
+SNEAKER_MOVE | Running shoe, sneaker, run | Laufschuh, Turnschuh, Laufen
+PERSON_SIMPLE_BIKE | Cycling, bike, spin | Radfahren, Rad, Fahrrad
+BICYCLE | Bicycle, bike, cycle | Fahrrad, Rad
+PERSON_SIMPLE_SWIM | Swimming, swim, pool | Schwimmen, Bahnen
+SWIMMING_POOL | Pool, swim | Schwimmbad, Becken, Pool
+PERSON_SIMPLE_TAI_CHI | Stretching, stretch, mobility, yoga, tai chi | Dehnen, Mobilität, Yoga, Tai Chi
+PERSON_ARMS_SPREAD | Posture, stand, body | Haltung, Stehen, Körper
+PERSON_SIMPLE_HIKE | Hiking, hike | Wandern, Wanderung
+MOUNTAINS | Mountains, climb, hike | Berge, Klettern, Wandern
+STAIRS | Stairs, climb | Treppe, Treppen, Steigen
+BOXING_GLOVE | Boxing, box, fight | Boxen, Kampf
+HAND_FIST | Fist, grip, martial arts | Faust, Griffkraft, Kampfsport
+SOCCER_BALL | Football, soccer | Fußball
+BASKETBALL | Basketball | Basketball
+VOLLEYBALL | Volleyball | Volleyball
+TENNIS_BALL | Tennis, padel | Tennis, Padel
+RACQUET | Racquet, badminton, squash, tennis | Schläger, Badminton, Squash, Tennis
+PING_PONG | Table tennis, ping pong | Tischtennis, Pingpong
+FOOTBALL | American football, rugby | American Football, Rugby
+BASEBALL | Baseball | Baseball
+GOLF | Golf | Golf
+HOCKEY | Hockey | Hockey, Eishockey
+PERSON_SIMPLE_THROW | Throwing, throw, handball | Werfen, Handball
+PERSON_SIMPLE_SKI | Skiing, ski | Skifahren, Ski
+PERSON_SIMPLE_SNOWBOARD | Snowboarding, snowboard | Snowboarden, Snowboard
+SAILBOAT | Sailing, sail, boat, row | Segeln, Boot, Rudern
+HEARTBEAT | Heart rate, cardio, pulse, workout | Puls, Cardio, Herzfrequenz, Training
+TIMER | Stopwatch, interval, timer, hiit | Stoppuhr, Intervall, Timer, HIIT
+[FOOD]
+DROP | Water, drink, hydrate | Wasser, Trinken, Flüssigkeit
+PINT_GLASS | Glass, water, drink | Glas, Wasser, Trinken
+COFFEE | Coffee, caffeine, cup, espresso | Kaffee, Koffein, Tasse, Espresso
+TEA_BAG | Tea, herbal | Tee, Kräutertee
+FOOD=fork-knife | Meal, eat, food, calories, lunch, dinner | Mahlzeit, Essen, Kalorien, Mittagessen, Abendessen
+BOWL_FOOD | Bowl, meal, salad, breakfast | Schüssel, Mahlzeit, Salat, Frühstück
+BOWL_STEAM | Soup, hot meal | Suppe, warm essen
+COOKING_POT | Cooking, cook, meal prep | Kochen, Vorkochen, Topf
+CHEF_HAT | Chef, cook, recipe | Kochmütze, Kochen, Rezept
+EGG | Egg, protein, breakfast | Ei, Eiweiß, Protein, Frühstück
+FISH_SIMPLE | Fish, omega 3 | Fisch, Omega 3
+SHRIMP | Seafood, shrimp | Meeresfrüchte, Garnele
+CHEESE | Cheese, dairy | Käse, Milchprodukte
+CARROT | Vegetables, carrot, veggies, greens | Gemüse, Karotte, Möhre
+PEPPER | Pepper, vegetables, spicy | Paprika, Gemüse, scharf
+AVOCADO | Avocado, healthy fat | Avocado, gesunde Fette
+ORANGE | Fruit, orange, vitamin c | Obst, Orange, Vitamin C
+CHERRIES | Cherries, fruit, berries | Kirschen, Obst, Beeren
+GRAINS | Grains, fibre, fiber, oats | Getreide, Ballaststoffe, Haferflocken
+BREAD | Bread, carbs | Brot, Kohlenhydrate
+ACORN | Nuts, seeds | Nüsse, Samen, Eichel
+PIZZA | Pizza, fast food | Pizza, Fast Food
+HAMBURGER | Burger, fast food, junk food | Burger, Fast Food
+COOKIE | Cookie, sweets, sugar, snack, chocolate | Keks, Süßes, Süßigkeiten, Zucker, Snack, Schokolade
+CAKE | Cake, sweets, dessert, sugar | Kuchen, Süßes, Nachtisch, Zucker
+ICE_CREAM | Ice cream, sweets, dessert | Eiscreme, Süßes, Nachtisch
+POPCORN | Popcorn, snack, crisps | Popcorn, Snack, Chips
+WINE | Wine, alcohol | Wein, Alkohol
+BEER_STEIN | Beer, alcohol | Bier, Alkohol
+MARTINI | Cocktail, alcohol | Cocktail, Alkohol
+DROP_SLASH | No drinks, dry, fasting | Nichts trinken, trocken, Fasten
+[HEALTH]
+BED | Bed, sleep, rest | Bett, Schlaf, Schlafen, Ruhe
+MOON_STARS | Night, sleep, bedtime, moon | Nacht, Schlaf, Schlafenszeit, Mond
+SUN_HORIZON | Sunrise, wake up, early, morning | Sonnenaufgang, Aufstehen, früh, Morgen
+ALARM | Alarm clock, wake up, early | Wecker, Aufstehen, früh
+SUN | Sunlight, sun, daylight, outside | Sonnenlicht, Sonne, Tageslicht, draußen
+PILL | Pill, supplement, vitamin, medicine, magnesium | Tablette, Nahrungsergänzung, Vitamin, Medikament, Magnesium
+FLASK | Shake, creatine, supplement | Shake, Kreatin, Creatin, Pulver
+PRESCRIPTION | Medicine, prescription | Medizin, Rezept, Medikament
+SYRINGE | Injection, medicine | Spritze, Medikament
+TOOTH | Teeth, brush, floss, dentist | Zähne, putzen, Zahnseide, Zahnarzt
+SHOWER | Shower, wash | Dusche, Duschen, Waschen
+BATHTUB | Bath, relax | Badewanne, Baden, Entspannen
+SNOWFLAKE | Cold, ice bath, cold shower, cold plunge | Kälte, Eisbad, Kaltdusche, kalt duschen
+THERMOMETER_HOT | Sauna, heat, temperature | Sauna, Hitze, Temperatur
+HAND_SOAP | Skincare, soap, cream, wash hands | Hautpflege, Seife, Creme, Hände waschen
+HAIR_DRYER | Hair care, hair | Haarpflege, Haare
+SCISSORS | Grooming, haircut, nails | Körperpflege, Haarschnitt, Nägel
+EYE | Eyes, screen break, vision | Augen, Bildschirmpause, Sehen
+EYEGLASSES | Glasses, contact lenses | Brille, Kontaktlinsen
+EAR | Hearing, ear, quiet | Gehör, Ohr, Ruhe
+SCALES | Balance, scale, weigh | Gleichgewicht, Waage, Wiegen
+HEART | Heart, love, health | Herz, Liebe, Gesundheit
+FIRST_AID_KIT | Health kit, health, first aid | Verbandskasten, Gesundheit, Erste Hilfe
+BANDAIDS | Rehab, recovery, injury | Reha, Erholung, Verletzung
+STETHOSCOPE | Check-up, doctor | Untersuchung, Arzt, Vorsorge
+WIND | Breathing, breathe, air | Atmen, Atemübung, Luft
+CIGARETTE_SLASH | No smoking, smoke, cigarettes, nicotine, vape | Nicht rauchen, Rauchen, Zigaretten, Nikotin, Vape
+PROHIBIT | Stop, avoid, quit | Stopp, Vermeiden, Aufhören
+[MIND]
+FLOWER_LOTUS | Lotus, meditate, meditation, yoga, mindfulness | Lotus, Meditieren, Meditation, Yoga, Achtsamkeit
+BRAIN | Brain, mind, learn, think | Gehirn, Kopf, Lernen, Denken
+BOOK=book-open | Book, read, reading, pages | Buch, Lesen, Seiten
+BOOKS | Books, study, library | Bücher, Lernen, Bibliothek
+NOTEBOOK | Journal, diary, write | Tagebuch, Journal, Schreiben
+PENCIL_SIMPLE_LINE | Writing, write, notes | Schreiben, Notizen, Stift
+GRADUATION_CAP | Studying, study, school, university | Studium, Lernen, Schule, Uni
+TRANSLATE | Language, vocabulary, english, spanish | Sprache, Vokabeln, Englisch, Spanisch
+MATH_OPERATIONS | Maths, numbers | Mathe, Rechnen, Zahlen
+LIGHTBULB | Idea, learn, creative | Idee, Lernen, kreativ
+PUZZLE_PIECE | Puzzle, brain training | Rätsel, Puzzle, Gehirntraining
+STRATEGY | Strategy, chess, plan | Strategie, Schach, Plan
+HANDS_PRAYING | Prayer, pray, gratitude | Gebet, Beten, Dankbarkeit
+SPARKLE | Sparkle, gratitude, magic | Funkeln, Dankbarkeit, Magie
+SMILEY | Mood, happy, smile | Stimmung, glücklich, Lächeln
+YIN_YANG | Harmony, balance, calm | Harmonie, Ausgleich, Ruhe
+MUSIC_NOTES | Music, listen, practice | Musik, Hören, Üben
+GUITAR | Guitar, instrument, practice | Gitarre, Instrument, Üben
+PIANO_KEYS | Piano, instrument, practice | Klavier, Instrument, Üben
+HEADPHONES | Headphones, podcast, audiobook | Kopfhörer, Podcast, Hörbuch
+MICROPHONE_STAGE | Singing, sing, karaoke | Singen, Gesang, Karaoke
+PALETTE | Art, paint, draw | Kunst, Malen, Zeichnen
+PAINT_BRUSH | Paint brush, paint, craft | Pinsel, Malen, Basteln
+CAMERA | Photo, photography | Foto, Fotografieren
+FILM_SLATE | Film, movie, video | Film, Kino, Video
+MASK_HAPPY | Theatre, acting | Theater, Schauspiel
+[WORK]
+CLOCK | Clock, time | Uhr, Zeit
+HOURGLASS | Focus, deep work, time | Fokus, Konzentration, Zeit, Sanduhr
+LIST_CHECKS | To-do list, tasks, plan | To-do-Liste, Aufgaben, Planen
+CALENDAR_CHECK | Plan the day, calendar | Tag planen, Kalender, Planung
+BRIEFCASE | Work, job, office | Arbeit, Job, Büro
+LAPTOP | Laptop, computer, work | Laptop, Computer, Arbeit
+CODE | Coding, code, programming | Programmieren, Code
+KANBAN | Projects, board | Projekte, Board
+PRESENTATION_CHART | Presentation, talk, speech | Präsentation, Vortrag, Rede
+ENVELOPE_SIMPLE | Inbox, email, mail | Posteingang, E-Mail, Mail
+DEVICE_MOBILE | Phone, screen time, mobile | Handy, Bildschirmzeit, Smartphone
+DEVICE_MOBILE_SLASH | No phone, screen time, social media, digital detox | Kein Handy, Bildschirmzeit, Social Media, Digital Detox
+BELL_SLASH | Do not disturb, quiet, notifications | Nicht stören, Ruhe, Mitteilungen
+TELEVISION | TV, television, series, streaming | Fernsehen, TV, Serien, Streaming
+GAME_CONTROLLER | Gaming, games, play | Gaming, Spielen, Zocken
+NEWSPAPER | News, read | Nachrichten, Zeitung
+CHATS_CIRCLE | Conversation, talk, chat | Gespräch, Reden, Chat
+CHALKBOARD_TEACHER | Lesson, teach, course | Unterricht, Lehren, Kurs
+[HOME]
+HOME=house | House, home, tidy | Haus, Zuhause, Aufräumen
+BROOM | Cleaning, clean, tidy, sweep | Putzen, Aufräumen, Fegen
+WASHING_MACHINE | Laundry, wash | Wäsche, Waschen
+T_SHIRT | Clothes, outfit, laundry | Kleidung, Outfit, Wäsche
+TRASH | Rubbish, trash, declutter | Müll, Ausmisten
+RECYCLE | Recycling, recycle | Recycling, Mülltrennung
+OVEN | Kitchen, dishes, bake | Küche, Abwasch, Backen
+COUCH | Sofa, relax, rest | Sofa, Entspannen, Pause
+WRENCH | Repairs, fix, DIY | Reparieren, Heimwerken, Werkzeug
+POTTED_PLANT | Houseplants, plant, water plants | Zimmerpflanzen, Pflanze, Blumen gießen
+SHOVEL | Gardening, garden | Gartenarbeit, Garten, Schaufel
+FLOWER | Flower, garden | Blume, Garten
+LEAF | Nature, green, sustainable | Natur, Grün, nachhaltig, Blatt
+TREE | Tree, nature, outside, fresh air | Baum, Natur, draußen, frische Luft
+CAMPFIRE | Outdoors, camping, fire | Outdoor, Camping, Lagerfeuer
+WALLET | Budget, money, spending | Budget, Geld, Ausgaben, Geldbeutel
+PIGGY_BANK | Saving, save money | Sparen, Geld sparen, Sparschwein
+COINS | Coins, money | Münzen, Geld
+SHOPPING_CART | Shopping, groceries, buy | Einkaufen, Lebensmittel, Kaufen
+CAR | Car, drive | Auto, Fahren
+TRAIN | Commute, train | Pendeln, Bahn, Zug
+AIRPLANE_TILT | Travel, flight, trip | Reisen, Flug, Reise
+[PEOPLE]
+USERS_THREE | Friends, family, social | Freunde, Familie, Sozial
+PHONE_CALL | Call, phone, family, parents | Anrufen, Telefon, Familie, Eltern
+HAND_HEART | Kindness, help, care | Freundlichkeit, Helfen, Fürsorge
+HANDSHAKE | Meeting people, network | Leute treffen, Netzwerk
+HAND_WAVING | Say hello, hello | Hallo sagen, Grüßen
+GIFT | Gift, give, donate | Geschenk, Schenken, Spenden
+BABY | Baby, child, kids | Baby, Kind, Kinder
+DOG | Dog, pet, walk the dog | Hund, Haustier, Gassi gehen
+CAT | Cat, pet | Katze, Haustier
+PAW_PRINT | Pet, animal | Haustier, Tier, Pfote
+HORSE | Horse, riding | Pferd, Reiten
+CHURCH | Church, faith | Kirche, Glaube
+MOSQUE | Mosque, faith, prayer | Moschee, Glaube, Gebet
+SYNAGOGUE | Synagogue, faith | Synagoge, Glaube
+[GOALS]
+CHECK=check-fat | Check mark, done, yes | Häkchen, Erledigt, Ja
+TARGET | Target, goal | Ziel, Zielscheibe
+STAR | Star, favourite | Stern, Favorit
+FLAG | Flag, goal | Flagge, Ziel
+FLAG_CHECKERED | Finish, race | Zielflagge, Rennen
+TROPHY | Trophy, win | Pokal, Gewinnen
+MEDAL | Medal, win | Medaille, Gewinnen
+CROWN | Crown, king, queen | Krone, König, Königin
+FIRE | Fire, streak, energy | Feuer, Serie, Energie
+LIGHTNING | Lightning, energy, power | Blitz, Energie, Kraft
+ROCKET_LAUNCH | Rocket, start, launch | Rakete, Start
+TREND_UP | Progress, growth | Fortschritt, Wachstum
+SHIELD_CHECK | Shield, protect | Schild, Schutz
+SWORD | Sword, challenge | Schwert, Herausforderung
+DIAMOND | Diamond, treasure | Diamant, Schatz
+INFINITY | Forever, infinity | Für immer, Unendlich
+BELL | Bell, remind | Glocke, Erinnern
+KEY | Key, unlock | Schlüssel, Öffnen

@@ -442,6 +442,8 @@ data class RemovedSlot(val routineId: String, val index: Int, val slot: Slot)
 /** Only the newest delete of each kind can be undone, like the snackbar that offers it. */
 data class Undo(
     val plan: PlanEdit? = null,
+    /** The habit and its place in the list. */
+    val deletedHabit: Pair<io.github.alexanderop.eisen.feature.habits.Habit, Int>? = null,
     val deletedActivity: DeletedActivity? = null,
     val deletedSteps: Pair<String, Int>? = null,
     val deletedWorkout: DeletedWorkout? = null,

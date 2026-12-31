@@ -40,6 +40,21 @@ class LocalizedLayoutScreenTest {
         has("Schritte eintragen")
     }
 
+    @Test fun habitsKeepTheirWordsWholeOnASmallPhone() = with(app.screen) {
+        runOnUiThread { Eisen.dispatch(Msg.Habits.Open) }
+        for (label in listOf("Wähle deine erste Gewohnheit", "Krafttraining", "Wasser trinken")) { find(label); readable(label) }
+        tap("Wasser trinken")
+        for (label in listOf("Ziel pro Tag", "Erinnerung", "8 Gläser · Jeden Tag", "Gewohnheit hinzufügen")) { find(label); readable(label) }
+        tap("Gewohnheit hinzufügen")
+        readable("0 von 1 erledigt")
+        readable("Wasser trinken")
+        tap("Ansicht")
+        tap("Kacheln")
+        find("0 von 8 Gläser")
+        readable("Wasser trinken")
+        readable("0 von 8 Gläser")
+    }
+
     @Test fun overviewKeepsTheRoutineNameAndBothActions() = with(app.screen) {
         tap("Training starten")
         tap("Alle Übungen")

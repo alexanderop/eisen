@@ -84,6 +84,7 @@ import io.github.alexanderop.eisen.core.ui.TabularNumbers
 import androidx.compose.material3.LocalTextStyle
 import io.github.alexanderop.eisen.core.ui.Eyebrow
 import io.github.alexanderop.eisen.feature.share.ui.ShareWorkoutSheet
+import io.github.alexanderop.eisen.feature.habits.ui.HabitCompactCard
 import io.github.alexanderop.eisen.feature.habits.ui.HabitTodayCard
 import io.github.alexanderop.eisen.feature.food.ui.FoodTodayCard
 import io.github.alexanderop.eisen.feature.food.ui.WeightCardRow
@@ -282,9 +283,10 @@ internal fun HomeScreen(
 
 @Composable
 private fun CompactSection(section: TodaySection, model: Model, view: TodayView, third: Boolean, open: () -> Unit) {
+    if (section == TodaySection.HABITS) return HabitCompactCard(model, third, open)
     val tile = sectionTile(model, view, section, rememberClockFormat())
     EisenCard(Modifier.fillMaxSize(), onClick = open) {
-        CompactTile(if (section == TodaySection.HABITS) stringResource(R.string.habit_title) else section.title, third, EisenColors.Primary) {
+        CompactTile(section.title, third, EisenColors.Primary) {
             TileValue(tile.value, third)
             tile.fraction?.let { ProgressTrack(it, animate = false) }
             TileNote(if (third) tile.hint else tile.detail)

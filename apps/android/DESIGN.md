@@ -327,6 +327,22 @@ for Start empty workout, New routine and Plan week.
 
 [Exercise cards](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/WorkoutsScreen.kt) use the shared steppers for sets, reps or hold time, and weight. A weight edit belongs to this routine. More options exposes progression, max effort, movement and removal. Discarding the draft keeps existing weights intact.
 
+### Track a habit
+
+[Habits](app/src/main/kotlin/io/github/alexanderop/eisen/feature/habits/ui/HabitsScreen.kt) shows one day under a strip
+of seven. One tap ticks a habit or adds a step to a count, which offers Undo. A habit counted from a log opens that log.
+The rest of the row opens the habit, where any day can be corrected below its month. Layout switches between Rows,
+Tiles and History. The choice is saved and all three log the same way.
+
+A new habit starts from an idea or a typed name, which also picks its icon. The form keeps its summary and the main
+button in view. Back asks before it drops changes. Pause keeps a habit out of the day, Delete removes it with Undo.
+
+The habit's own colour and solid picture identify it everywhere, so its colour may fill a tile, a ring or a tick. Controls
+keep the line icons and the accent. On Today, the full card logs from its pictures. The medium card shows what is next and
+the simple card the count. Both open Habits, and an empty day offers the first habit.
+
+Add icons in [icons.txt](scripts/habit-icons/icons.txt) with English and German search words, then run `generate.py` beside it.
+
 ### Look back at a session
 
 [History](app/src/main/kotlin/io/github/alexanderop/eisen/feature/history/ui/HistoryLog.kt) lists one row per session under a heading per week

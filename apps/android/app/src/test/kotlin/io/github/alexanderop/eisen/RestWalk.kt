@@ -33,7 +33,8 @@ internal fun restMsg(model: Model, dice: java.util.Random): Msg {
     val home = listOf(
         Msg.Habits.Open, Msg.Habits.Close, Msg.Habits.Reschedule, Msg.Habits.Reminder(model.now),
         Msg.Habits.Save(null, "Walk", "", HabitRule(today), HabitColor.GREEN, HabitIcon.WALK, null),
-        Msg.Habits.Record(habitId, today, pick(listOf(null, 0.0, 1.0, -1.0))),
+        Msg.Habits.Record(habitId, today, pick(listOf(null, 0.0, 1.0, -1.0)), dice.nextBoolean()),
+        Msg.Habits.Delete(habitId), Msg.Habits.UndoDelete, Msg.Habits.SetLayout(pick(HabitLayout.entries)),
         Msg.Habits.Pause(habitId, dice.nextBoolean()),
         Msg.HeartRate.Preview(true), Msg.HeartRate.Preview(false), Msg.HeartRate.Reconnect, Msg.HeartRate.CopyDiagnostics,
         Msg.HeartRate.Scan, Msg.HeartRate.Found(monitor), Msg.HeartRate.Status("Signal lost"),

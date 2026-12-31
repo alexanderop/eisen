@@ -4,6 +4,7 @@ import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.app.state.*
 import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.habits.*
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import org.junit.Assert.*
@@ -117,5 +118,85 @@ class HabitsTest {
         assertFalse(open.send(Msg.Nav.Back, now = morning).model.habitsOpen)
         assertEquals(start.state, open.state)
         assertTrue(originalToday(emptyList(), true).rows.any { "@habits" in it })
+    }
+
+    @Test fun aStreakSkipsDaysOffAndWaitsForToday() {
+        val rule = HabitRule("2026-12-14", weekdays = setOf(1, 2, 3, 4, 5))
+        val days = listOf("2026-12-14", "2026-12-15", "2026-12-16", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25")
+        val habit = Habit("walk", "Walk", listOf(rule), entries = days.associateWith { 1.0 })
+        val start = stepOf(freshState().copy(habits = listOf(habit))).send(Msg.Home.Refresh, now = morning)
+        // Thursday the 17th was missed. The weekend is off, and Monday the 28th is today and still open.
+        assertEquals(HabitStreak(6, 6), habitStreak(start.model, habit))
+        val done = start.send(Msg.Habits.Record("walk", day, 1.0), now = morning)
+        assertEquals(HabitStreak(7, 7), habitStreak(done.model, done.state.habits.single()))
+        val slipped = start.send(Msg.Habits.Record("walk", day, 0.0), now = morning)
+        assertEquals(HabitStreak(0, 6), habitStreak(slipped.model, slipped.state.habits.single()))
+    }
+
+    @Test fun aPastDayOwesNothingToAFlexibleWeeklyGoal() {
+        val daily = Habit("read", "Read", listOf(HabitRule("2026-12-21")), entries = mapOf("2026-12-22" to 1.0))
+        val weekly = Habit("sauna", "Sauna", listOf(HabitRule("2026-12-21", weeklyDays = 2)))
+        val model = stepOf(freshState().copy(habits = listOf(daily, weekly))).send(Msg.Home.Refresh, now = morning).model
+        assertEquals(HabitProgress(1, 1), habitProgress(model, LocalDate.parse("2026-12-22")))
+        assertEquals(HabitProgress(0, 2), habitProgress(model, date))
+        assertEquals(HabitProgress(0, 0), habitProgress(model, date.plusDays(1)))
+    }
+
+    @Test fun deletingOffersUndoAndPutsTheHabitBackInItsPlace() {
+        val habits = listOf("a", "b", "c").map { Habit(it, it, listOf(HabitRule(day)), entries = mapOf(day to 1.0)) }
+        val start = stepOf(freshState().copy(habits = habits)).send(Msg.Home.Refresh, now = morning)
+        val gone = start.send(Msg.Habits.Delete("b"), now = morning)
+        assertEquals(listOf("a", "c"), gone.state.habits.map { it.id })
+        assertTrue(gone.cmds.any { it is Cmd.Ui && (it.event as? UiEvent.Snackbar)?.onAction == Msg.Habits.UndoDelete })
+        val back = gone.send(Msg.Habits.UndoDelete, now = morning)
+        assertEquals(habits, back.state.habits)
+        assertEquals(habits, back.send(Msg.Habits.UndoDelete, now = morning).state.habits)
+    }
+
+    @Test fun addingToACountCanBeTakenBack() {
+        val habit = Habit("w", "Water", listOf(HabitRule(day, kind = HabitKind.COUNT, target = 8.0, unit = "glasses")), entries = mapOf(day to 5.0))
+        val start = stepOf(freshState().copy(habits = listOf(habit))).send(Msg.Home.Refresh, now = morning)
+        val six = start.send(Msg.Habits.Record("w", day, 6.0, offerUndo = true), now = morning)
+        val snack = six.cmds.filterIsInstance<Cmd.Ui>().map { it.event }.filterIsInstance<UiEvent.Snackbar>().single()
+        assertEquals("Water: 6 glasses", snack.text)
+        assertEquals(start.state, six.send(requireNotNull(snack.onAction), now = morning).state)
+    }
+
+    @Test fun aTapAddsAUsefulStep() {
+        fun step(target: Int) = HabitRule(day, kind = HabitKind.COUNT, target = target.toDouble()).step()
+        assertEquals(listOf(1.0, 1.0, 5.0, 5.0, 10.0, 500.0), listOf(2, 8, 10, 30, 100, 10_000).map(::step))
+    }
+
+    @Test fun theLayoutIsSavedAndOldFilesShowRows() {
+        val tiles = initial().send(Msg.Habits.SetLayout(HabitLayout.TILES), now = morning)
+        assertEquals(HabitLayout.TILES, decodeState(backupJson(tiles.state))?.settings?.habitLayout)
+        assertEquals(HabitLayout.ROWS, decodeState(backupJson(freshState()))?.settings?.habitLayout)
+    }
+
+    private fun words(folder: String) = Regex("<item>(.*)</item>").findAll(File("src/main/res/$folder/habit_icons.xml").readText())
+        .map { it.groupValues[1].replace("&amp;", "&") }.toList()
+
+    @Test fun everyIconHasAPictureAndWordsInBothLanguages() {
+        val names = HabitIcon.entries.map { it.name }
+        val pictures = File("src/main/assets/habits/icons.txt").readLines()
+        assertEquals(names, pictures.map { it.substringBefore(' ') })
+        assertTrue(pictures.all { it.substringAfter(' ').startsWith("M") })
+        for (folder in listOf("values", "values-de")) {
+            assertEquals(names, words(folder).map { it.substringBefore(": ") })
+            val labels = HabitIconWords(words(folder)).let { all -> HabitIcon.entries.map(all::label) }
+            assertEquals("two icons share a name in $folder", emptyMap<String, Int>(), labels.groupingBy { it }.eachCount().filterValues { it > 1 })
+        }
+        // Saved by the first version of the feature.
+        for (old in listOf("CHECK", "TRAINING", "WALK", "FOOD", "BOOK", "CLOCK", "HOME", "TARGET")) assertTrue(old, old in names)
+    }
+
+    @Test fun aNamedHabitGetsAFittingPicture() {
+        val english = HabitIconWords(words("values"))
+        val german = HabitIconWords(words("values-de"))
+        assertEquals(listOf(HabitIcon.SNOWFLAKE, HabitIcon.TELEVISION, HabitIcon.COOKIE, HabitIcon.DOG, HabitIcon.BOOK, HabitIcon.STAR),
+            listOf("Ice bath", "No TV", "Less sugar", "Walk the dog", "Read 10 pages", "Xyz").map(english::guess))
+        assertEquals(listOf(HabitIcon.SNOWFLAKE, HabitIcon.BOOK, HabitIcon.WINE), listOf("Eisbad", "Lesen", "Kein Alkohol").map(german::guess))
+        assertTrue(english.matches(HabitIcon.BED, "slee"))
+        assertFalse(english.matches(HabitIcon.BED, "sleep run"))
     }
 }

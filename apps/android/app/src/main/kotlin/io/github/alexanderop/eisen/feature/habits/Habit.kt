@@ -11,8 +11,9 @@ enum class HabitKind { CHECK, COUNT, MEASURE }
 enum class HabitDirection { BUILD, AVOID }
 @Serializable
 enum class HabitColor { PURPLE, BLUE, GREEN, ORANGE, RED, TEAL, YELLOW, PINK }
+/** How the Habits screen lists the day. The lifter picks one there. */
 @Serializable
-enum class HabitIcon { CHECK, TRAINING, WALK, FOOD, BOOK, CLOCK, HOME, TARGET }
+enum class HabitLayout { ROWS, TILES, HISTORY }
 
 const val MAX_HABITS = 100
 const val MAX_HABIT_VALUE = 1_000_000.0
@@ -58,6 +59,15 @@ fun HabitRule.validValue(value: Double): Boolean = value.isFinite() && value in 
         HabitKind.COUNT -> value % 1.0 == 0.0
         HabitKind.MEASURE -> true
     }
+
+/** What one tap on a counter adds. Bigger goals move faster; the day in the habit's page takes any number. */
+fun HabitRule.step(): Double = when {
+    target >= 1_000 -> 500.0
+    target >= 200 -> 50.0
+    target >= 100 -> 10.0
+    target >= 10 && target % 5.0 == 0.0 -> 5.0
+    else -> 1.0
+}
 
 fun HabitRule.validated(): HabitRule? {
     if (habitDate(from) == null || !target.isFinite() || target !in 0.0..MAX_HABIT_VALUE ||
