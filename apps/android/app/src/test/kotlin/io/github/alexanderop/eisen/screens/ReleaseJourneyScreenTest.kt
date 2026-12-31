@@ -47,6 +47,13 @@ class ReleaseJourneyScreenTest {
     }
 
     @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    /** Shorter than a stall of a slow emulator, a swipe arrives without its moves and taps what it should scroll. */
+    @Test fun `the phone's scroll outlasts a slow frame`() {
+        val script = java.io.File("../../../.claude/skills/verify-eisen/bin/eisenctl").readText()
+        val durations = Regex("input swipe 540 \\d+ 540 \\d+ (\\d+)").findAll(script).map { it.groupValues[1].toInt() }.toList()
+        assertTrue("$durations", durations.size == 2 && durations.all { it >= 1_500 })
+    }
+
     @Test fun `a control below the fold needs an explicit reach before the journey can use it`() {
         assertFailsOnScreen("""tap "Settings"""", """tap "About Eisen"""")
         take(Step(1, "", "reach", listOf("About Eisen")))

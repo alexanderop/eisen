@@ -586,7 +586,9 @@ $(echo "$ignored" | cut -c1-160)"
   back) "$ADB" shell input keyevent KEYCODE_BACK; touched; sleep 0.6 ;;
   scroll)
     clear_of_shade
-    case "${2:-down}" in down) "$ADB" shell input swipe 540 1700 540 800 300;; up) "$ADB" shell input swipe 540 800 540 1700 300;; *) die "scroll down|up";; esac
+    # `input swipe` waits until the app has handled the finger going down. An app busy for longer than the swipe gets no
+    # move at all, only the finger lifted, and Compose takes that for a tap on whatever was under it. So it takes 1.5 s.
+    case "${2:-down}" in down) "$ADB" shell input swipe 540 1700 540 800 1500;; up) "$ADB" shell input swipe 540 800 540 1700 1500;; *) die "scroll down|up";; esac
     touched
     # The list keeps rolling after the swipe, and a tap on a rolling list only stops it.
     sleep 1.5
@@ -759,7 +761,7 @@ $(echo "$ignored" | cut -c1-160)"
       go tap "Choose a photo" && go wait "Photo taken on .*" 20 && go pick-photo
       go wait "Calories read from the photo" 30 && go back
       go has "Calories read from the photo" "Protein read from the photo" "calories per 100 g 200 kcal" "protein per 100 g 1.6 g" && go shot 08b-label-read && seen
-      for _ in 1 2 3; do "$self" visible "Save food" 2> /dev/null && break; "$self" scroll down; done
+      for _ in 1 2 3 4 5 6; do "$self" visible "Save food" 2> /dev/null && break; "$self" scroll down; done
       go has "Carbs read from the photo" "Fat read from the photo" "carbs per 100 g 25.5 g" "fat per 100 g 10.1 g" "serving 50 g" && go shot 08c-label-read-below
     }
     # The steps of ../release-journey, which ReleaseJourneyScreenTest takes on the JVM too. A line is read only after it
@@ -780,7 +782,7 @@ $(echo "$ignored" | cut -c1-160)"
       [ "$jvm" = 0 ] || continue
       case "$1" in
         tap|wait|has|tab|back|type) go "$@";;
-        reach) for _ in 1 2 3 4; do "$self" visible "$2" 2> /dev/null && break; "$self" scroll down; done;;
+        reach) for _ in 1 2 3 4 5 6 7 8; do "$self" visible "$2" 2> /dev/null && break; "$self" scroll down; done;;
         hide-keyboard) go back;;
         shot) go shot "$2" && seen;;
         offline) "$ADB" shell cmd connectivity airplane-mode enable > /dev/null 2>&1;;
