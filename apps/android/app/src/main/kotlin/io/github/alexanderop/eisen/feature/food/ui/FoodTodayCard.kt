@@ -91,6 +91,7 @@ fun FoodTodayCard(model: Model, dispatch: (Msg) -> Unit, modifier: Modifier = Mo
                     MacroRow("Fat", totals.fat, goal.fat)
                 }
             }
+            ExtraTodayChoice(model, dispatch)
             FoodActions(dispatch, fromToday = true)
         }
     }

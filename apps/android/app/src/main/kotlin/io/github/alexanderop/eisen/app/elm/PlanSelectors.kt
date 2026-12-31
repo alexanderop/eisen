@@ -37,10 +37,10 @@ import kotlin.math.abs
  * Pure, so a screen and a test read the same.
  */
 
-/** The goal of [day] in [state]: the calorie goal (null: none) and the direction of the weight goal. */
+/** The goal of [day] in [state]: the calorie goal with what the day got or evens out ([goalShift]) and its workouts (null: none), and the direction of the weight goal. */
 fun goalOfDay(state: AppState, day: String): Pair<Int?, GoalDirection> {
     val (base, direction) = goalOn(state.goalMarks, day, state.foodGoal.kcal to state.weightGoal.direction)
-    return base?.plus(state.workoutBonuses[day] ?: 0) to direction
+    return base?.plus(goalShift(state, day) + (state.workoutBonuses[day] ?: 0)) to direction
 }
 
 /** What was eaten on each day with food logged, by day. */
@@ -217,6 +217,18 @@ fun weekPlan(model: Model): WeekPlan? {
         GoalDirection.GAIN -> roundToStep(base + share, 10).coerceAtMost(MAX_GOAL_KCAL) + bonus
         GoalDirection.MAINTAIN -> goal
     }
+    // The days after today have goals of their own once one of them evens out an extra. One number then only fits while
+    // they are all the same.
+    val later = days.filter { it.day > now }.mapNotNull { it.goal }.distinct()
+    val laterCap = later.singleOrNull()?.let {
+        if (direction == GoalDirection.LOSE) roundToStep(it - share, 10).coerceAtLeast(MIN_TARGET_KCAL.coerceAtMost(it))
+        else roundToStep(it + share, 10).coerceAtMost(MAX_GOAL_KCAL)
+    }
+    val rest = when {
+        later.isEmpty() -> RestOfWeek.None
+        laterCap == null -> RestOfWeek.Each(roundToStep(share, 10))
+        else -> RestOfWeek.Same(laterCap)
+    }
     val unit = state.settings.unit
     val burn = (burnNow(model) as? Estimate.Ready)?.takeIf { it.note != EstimateNote.CLAMPED }?.kcal
     val planned = signedPace(state.weightGoal)
@@ -243,12 +255,12 @@ fun weekPlan(model: Model): WeekPlan? {
         excess = excess,
         cap = cap,
         goal = goal,
-        nudge = nudgeOf(off, on, excess, cap, bonus, now == week.last(), goal, direction, course,
+        nudge = nudgeOf(off, on, excess, cap, bonus, rest, goal, direction, course,
             days.firstOrNull { it.state == PlanDayState.TODAY }?.eaten ?: 0),
         planned = if (burn == null) null else if (direction == GoalDirection.MAINTAIN) "0 ${unit.label}" else changeText(planned, unit),
         onCourse = course,
         onTrack = onTrack,
-        label = "This week against a plan of ${kcalText(base)} kcal" +
+        label = "This week against a plan of ${kcalText(baseGoalOf(state, now) ?: base)} kcal" +
             (if (days.any { it.day in state.workoutBonuses }) " plus workout bonuses" else "") +
             ": ${counted(on, "day")} on plan, ${counted(off.size, "day")} off" +
             (course?.let { ", on course for $it" } ?: ""),
@@ -269,16 +281,24 @@ private fun capText(cap: Int, direction: GoalDirection): String = when (directio
     GoalDirection.MAINTAIN -> "Stay near ${kcalText(cap)}"
 }
 
+/** What the days after today may reach: nothing left, the [Same] number each, or [Each] its own goal and this far inside it. */
+private sealed interface RestOfWeek {
+    data object None : RestOfWeek
+    data class Same(val cap: Int) : RestOfWeek
+    data class Each(val inside: Int) : RestOfWeek
+}
+
 private fun nudgeOf(
-    off: List<PlanWeekDay>, on: Int, excess: Int, cap: Int, bonus: Int, sunday: Boolean,
+    off: List<PlanWeekDay>, on: Int, excess: Int, cap: Int, bonus: Int, rest: RestOfWeek,
     goal: Int, direction: GoalDirection, course: String?, todayEaten: Int,
 ): Nudge? {
     val way = wrongWay(direction)
     val dailyCap = when {
-        bonus == 0 && off.size == 1 -> "${capText(cap, direction)} today and each day until Sunday"
-        bonus == 0 -> "${capText(cap, direction)} each day until Sunday"
-        sunday -> "${capText(cap, direction)} today"
-        else -> "${capText(cap, direction)} today, then ${capText(cap - bonus, direction).lowercase()} each day until Sunday"
+        rest is RestOfWeek.Each -> "${capText(cap, direction)} today, then stay ${kcalText(rest.inside)} ${if (direction == GoalDirection.LOSE) "under" else "over"} each day's goal until Sunday"
+        rest is RestOfWeek.Same && rest.cap != cap -> "${capText(cap, direction)} today, then ${capText(rest.cap, direction).lowercase()} each day until Sunday"
+        rest == RestOfWeek.None && bonus != 0 -> "${capText(cap, direction)} today"
+        off.size == 1 -> "${capText(cap, direction)} today and each day until Sunday"
+        else -> "${capText(cap, direction)} each day until Sunday"
     }
     val ending = course?.let { ", or this week ends at $it" }.orEmpty()
     return when (off.size) {

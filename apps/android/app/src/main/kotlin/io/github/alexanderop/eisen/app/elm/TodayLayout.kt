@@ -169,7 +169,8 @@ internal fun sectionTile(model: Model, view: TodayView, section: TodaySection, f
             if (section == TodaySection.FOOD) {
                 val kcal = calorieRing(day)
                 val protein = macroText(day.totals.protein, dailyProteinGrams(model.state))
-                SectionTile(kcal.value, kcal.label, "${kcal.label} · Protein $protein", fraction)
+                val extra = extraToday(model)?.kcal?.takeIf { it != 0 }
+                SectionTile(kcal.value, kcal.label, "${kcal.label} · " + if (extra != null) "${signedKcal(extra)} today" else "Protein $protein", fraction)
             } else {
                 val target = day.goal.kcal
                 when {

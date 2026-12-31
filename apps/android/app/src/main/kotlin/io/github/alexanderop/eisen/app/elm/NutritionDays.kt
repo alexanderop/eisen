@@ -22,11 +22,11 @@ data class NutrientDay(val entries: Int, val missing: Int, val goal: Int?, val o
 /** [hits] of [days] finished, fully recorded days landed on their goal. [partial] days could not be judged. */
 data class GoalRecord(val hits: Int, val days: Int, val partial: Int)
 
-/** Calories keep the goal of each day. Protein, carbs and fat only have the goal of now. */
+/** Calories keep the goal of each day. Protein, carbs and fat only have the goal of now, and carbs carry what a day got more or less. */
 private fun goalFor(state: AppState, nutrient: Nutrient, day: String): Int? = when (nutrient) {
     Nutrient.CALORIES -> goalOfDay(state, day).first
     Nutrient.PROTEIN -> dailyProteinGrams(state)
-    Nutrient.CARBS -> state.foodGoal.carbs
+    Nutrient.CARBS -> carbsGoalOf(state, day)
     Nutrient.FAT -> state.foodGoal.fat
 }?.takeIf { it > 0 }
 

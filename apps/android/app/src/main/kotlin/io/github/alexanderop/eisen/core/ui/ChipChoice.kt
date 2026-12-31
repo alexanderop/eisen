@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
  * any font size. A tap on a chip chooses it; a tap on the lit one takes the choice back ([onSelect]
  * with null). TalkBack reads the title as a heading and each chip as selected or not. Each chip takes
  * touches on 48 dp, like every Material chip. [icon] puts a picture before each label.
+ * [neutral] lights the chosen one white, on a page whose main button has the accent.
  */
 @Composable
 fun <T> ChipChoice(
@@ -39,15 +40,16 @@ fun <T> ChipChoice(
     modifier: Modifier = Modifier,
     centered: Boolean = false,
     icon: ((T) -> ImageVector)? = null,
+    neutral: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     val colors = FilterChipDefaults.filterChipColors(
         containerColor = EisenColors.Muted,
         labelColor = EisenColors.Foreground,
-        selectedContainerColor = EisenColors.Primary,
-        selectedLabelColor = EisenColors.OnPrimary,
+        selectedContainerColor = if (neutral) EisenColors.Foreground else EisenColors.Primary,
+        selectedLabelColor = if (neutral) EisenColors.Background else EisenColors.OnPrimary,
         iconColor = EisenColors.Foreground,
-        selectedLeadingIconColor = EisenColors.OnPrimary,
+        selectedLeadingIconColor = if (neutral) EisenColors.Background else EisenColors.OnPrimary,
     )
     Column(modifier.fillMaxWidth(), horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
         Text(

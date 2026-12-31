@@ -216,6 +216,17 @@
     <string name="ui_exercise_times_by_round">Übungszeiten in Runden</string>
     <string name="ui_exercises_and_targets">Übungen und Ziele</string>
     <string name="ui_expanded">Erweitert</string>
+    <string name="ui_extra_title">Heute mehr oder weniger essen?</string>
+    <string name="ui_extra_normal">Normal</string>
+    <string name="ui_extra_other">Andere</string>
+    <string name="ui_extra_next_less">Die nächsten %1$d Tage bekommen je %2$s kcal weniger.</string>
+    <string name="ui_extra_next_more">Die nächsten %1$d Tage bekommen je %2$s kcal mehr.</string>
+    <string name="ui_extra_evens_less">Heute %1$s kcal weniger, um die letzten Tage auszugleichen.</string>
+    <string name="ui_extra_evens_more">Heute %1$s kcal mehr, um die letzten Tage auszugleichen.</string>
+    <string name="ui_extra_floor">Kein Tag geht unter %1$s kcal, daher wird ein Teil nicht ausgeglichen.</string>
+    <string name="ui_extra_goal_today">Ziel heute · %1$s kcal</string>
+    <string name="ui_extra_save">Für heute speichern</string>
+    <string name="ui_extra_covers_workout">Du hast diesem Tag %1$s kcal mehr gegeben. Das deckt das Training ab, deshalb werden die Kalorien hier nur protokolliert.</string>
     <string name="ui_fat_a_quarter_of_the_calories_carbs_the_rest_after_protein">Ein Viertel der Kalorien für Fett, der Rest nach Abzug des Eiweißes für Kohlenhydrate.</string>
     <string name="ui_fill_carbs_and_fat_from_the_rest">Rest auf Kohlenhydrate und Fett verteilen</string>
     <string name="ui_final_exercise">Schlussübung</string>

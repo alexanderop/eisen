@@ -291,6 +291,7 @@ private fun foodStep(msg: Msg.Food, model: Model, env: Env): Next {
             if (model.food.sheet != FoodSheet.Goal) return model.only()
             saveNutritionGoal(timed, msg).food { it.copy(sheet = null) }.only()
         }
+        is Msg.Food.SetExtra -> setExtra(timed, msg.kcal).only()
         is Msg.Food.FixPlan -> {
             val mismatch = planMismatch(model) ?: return model.only()
             val goal = model.state.foodGoal

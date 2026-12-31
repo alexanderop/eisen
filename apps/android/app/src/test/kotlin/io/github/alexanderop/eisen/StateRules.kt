@@ -94,6 +94,17 @@ val STATE_RULES: Map<String, (Step, Msg, Step) -> Unit> = mapOf(
     "only seeing a usual meal notes it" to { before, msg, after ->
         if (msg !is Msg.Food.UsualSeen && msg !is Msg.Data) assertEquals(before.state.mealOffers, after.state.mealOffers)
     },
+    // The goal that was set stays the lifter's: more or less to eat touches today only, and the days after it work it out.
+    "more or less to eat is today's alone" to { before, msg, after ->
+        val old = before.state.goalExtras
+        val new = after.state.goalExtras
+        if (msg !is Msg.Food.SetExtra && msg !is Msg.Data) assertEquals(old, new)
+        if (msg is Msg.Food.SetExtra) {
+            assertEquals(old - today(after.model), new - today(after.model))
+            assertEquals(before.state.copy(goalExtras = new), after.state)
+        }
+        for ((day, _) in new) assertTrue(goalOfDay(after.state, day).first?.let { it > 0 } ?: true)
+    },
     "only dismissing a product remembers the choice" to { before, msg, after ->
         if (msg !is Msg.Data && msg !is Msg.Food.DismissPattern) assertEquals(before.state.dismissedFoodPatterns, after.state.dismissedFoodPatterns)
         if (msg is Msg.Food.DismissPattern) {

@@ -512,6 +512,7 @@ private fun DaySummary(model: Model, day: FoodDay, streak: String?, dispatch: (M
             Bar(stringResource(R.string.ui_fat), totals.fat, goal.fat?.toDouble(), macroText(totals.fat, goal.fat))
             TextButton(onClick = { dispatch(Msg.Food.OpenGoal) }) { Text(stringResource(R.string.ui_edit_targets)) }
         }
+        if (day.day == today(model)) ExtraTodayChoice(model, dispatch, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         GradeLinks(sources, grades)
         WorkoutBonus(model, day, dispatch)
         streak?.let { StreakLine(it) }

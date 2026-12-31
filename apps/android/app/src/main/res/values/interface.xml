@@ -216,6 +216,17 @@
     <string name="ui_exercise_times_by_round">Exercise times by round</string>
     <string name="ui_exercises_and_targets">Exercises and targets</string>
     <string name="ui_expanded">Expanded</string>
+    <string name="ui_extra_title">Eat more or less today?</string>
+    <string name="ui_extra_normal">Normal</string>
+    <string name="ui_extra_other">Other</string>
+    <string name="ui_extra_next_less">The next %1$d days each get %2$s kcal less.</string>
+    <string name="ui_extra_next_more">The next %1$d days each get %2$s kcal more.</string>
+    <string name="ui_extra_evens_less">%1$s kcal less today to even out the last days.</string>
+    <string name="ui_extra_evens_more">%1$s kcal more today to even out the last days.</string>
+    <string name="ui_extra_floor">No day goes under %1$s kcal, so part of this is not evened out.</string>
+    <string name="ui_extra_goal_today">Goal today · %1$s kcal</string>
+    <string name="ui_extra_save">Save for today</string>
+    <string name="ui_extra_covers_workout">You gave this day %1$s kcal more to eat. That covers the workout, so this only logs the calories.</string>
     <string name="ui_fat_a_quarter_of_the_calories_carbs_the_rest_after_protein">Fat a quarter of the calories, carbs the rest after protein.</string>
     <string name="ui_fill_carbs_and_fat_from_the_rest">Fill carbs and fat from the rest</string>
     <string name="ui_final_exercise">Final exercise</string>

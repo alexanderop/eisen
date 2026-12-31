@@ -67,7 +67,7 @@ data class FoodDay(
 fun foodDay(model: Model, day: String): FoodDay {
     val now = today(model)
     val entries = entriesOf(model.state.foodLog, day)
-    val goal = model.state.foodGoal.copy(kcal = goalOfDay(model.state, day).first)
+    val goal = model.state.foodGoal.copy(kcal = goalOfDay(model.state, day).first, carbs = carbsGoalOf(model.state, day))
     val bonus = if (goal.kcal != null) model.state.workoutBonuses[day] ?: 0 else 0
     return FoodDay(day, dayTitle(day, now), entries, totalsOf(entries), goal,
         isPastOrToday(dayAfter(day), now), timeline(entries, model.zone, model.state.settings.groupFoods), bonus)

@@ -83,6 +83,8 @@ import io.github.alexanderop.eisen.feature.food.WeightEntry
 import io.github.alexanderop.eisen.core.FoodPictures
 import io.github.alexanderop.eisen.feature.food.GoalMark
 import io.github.alexanderop.eisen.feature.food.WeightGoal
+import io.github.alexanderop.eisen.feature.food.eveningOut
+import io.github.alexanderop.eisen.feature.food.extrasWithin
 import io.github.alexanderop.eisen.feature.food.goalMarksWithin
 import io.github.alexanderop.eisen.feature.food.weightGoalWithin
 import io.github.alexanderop.eisen.feature.food.weightsWithin
@@ -193,6 +195,11 @@ data class AppState(
      * goal. Left out of the file while the goal never changed: older files read as before, older builds ignore it.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val goalMarks: List<GoalMark> = emptyList(),
+    /**
+     * What the lifter gave a day more (or less) than its goal, by day. The days after it even it out by themselves
+     * ([eveningOut]). Left out of the file while empty: older files read as before, older builds ignore it.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val goalExtras: Map<String, Int> = emptyMap(),
     /** Saved interval timers, in the order the Timer tab shows them. */
     val timerPresets: List<TimerPreset> = emptyList(),
     /** One manually entered total per local calendar day. Device readings stay out of the backup. */
@@ -232,10 +239,16 @@ data class AppState(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val seenMedals: List<String> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val nextEdits: Map<String, LiftEdit> = emptyMap(),
 ) {
-    /** Derived once per snapshot. Streaks and medals can look up many days in one pass. */
+    /** What each day carries for the [goalExtras] before it. Derived once per snapshot, like the bonuses. */
+    val goalEvening: Map<String, Int> by lazy { eveningOut(goalExtras) }
+
+    /**
+     * Derived once per snapshot. Streaks and medals can look up many days in one pass. A day that was given more to eat
+     * has its training in that already: the workout's calories do not raise its goal a second time.
+     */
     val workoutBonuses: Map<String, Int> by lazy {
         val logged = history.asSequence().mapNotNull { it.calories } + activitySessions.asSequence().mapNotNull { it.calories }
-        logged.filter { it.addToGoal }.groupingBy { it.day }.fold(0) { total, entry ->
+        logged.filter { it.addToGoal && (goalExtras[it.day] ?: 0) <= 0 }.groupingBy { it.day }.fold(0) { total, entry ->
             (total + entry.kcal).coerceAtMost(1_000_000)
         }
     }
@@ -433,6 +446,7 @@ private fun inLimits(state: AppState): AppState {
         weights = weightsWithin(state.weights),
         weightGoal = weightGoalWithin(state.weightGoal),
         goalMarks = goalMarksWithin(state.goalMarks),
+        goalExtras = extrasWithin(state.goalExtras),
         seenMedals = state.seenMedals.filter { it.isNotBlank() && it.length <= MEDAL_ID_LENGTH }.distinct().take(MAX_SEEN_MEDALS),
     )
 }

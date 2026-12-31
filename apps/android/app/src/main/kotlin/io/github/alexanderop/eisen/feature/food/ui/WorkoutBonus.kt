@@ -114,7 +114,9 @@ private fun EditCalories(model: Model, log: CalorieLog, dispatch: (Msg) -> Unit,
                     Text(if (invalid) "Enter 1 to ${kcalText(MAX_ACTIVE_KCAL)} whole kcal." else "Use the active calories from your watch or machine.")
                 },
             )
-            if (log.goal != null) {
+            if (log.extra > 0) {
+                Text(stringResource(R.string.ui_extra_covers_workout, kcalText(log.extra)), color = EisenColors.MutedForeground)
+            } else if (log.goal != null) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(add, role = Role.Switch, onValueChange = { add = it }),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (isToday) stringResource(R.string.ui_add_to_today_s_goal) else stringResource(R.string.ui_add_to_this_day_s_goal), Modifier.weight(1f))

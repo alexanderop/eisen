@@ -138,6 +138,7 @@ internal fun foodMsg(model: Model, food: java.util.Random): Msg? {
         { Msg.Food.NewOwn(pick(listOf("", "Bread"))) }, { Msg.Food.EditOwn(pick(foods.filter { it.source == FoodSource.OWN }.map { it.id } + "gone")) },
         { Msg.Food.SaveOwn(pick(listOf("", "Bread", "y".repeat(90))), pick(listOf(250.0, 1e9)), pick(listOf(9.0, 1e9)), pick(listOf(null, 0.0, 40.0)), pick(listOf(null, 3.0)), pick(listOf(null, 0.0, 50.0, 1e9))) },
         { Msg.Food.DeleteOwn(pick(foods.filter { it.source == FoodSource.OWN }.map { it.id } + "gone")) },
+        { Msg.Food.SetExtra(pick(listOf(-300, 0, 500, 500, Int.MAX_VALUE, Int.MIN_VALUE))) },
         { Msg.Food.OpenGoal }, { Msg.Food.SaveGoal(pick(listOf(0, 2400, Int.MAX_VALUE)), pick(listOf(0, 160, Int.MAX_VALUE)), pick(listOf(0, 289, Int.MAX_VALUE)), pick(listOf(0, 67, -1))) },
         { Msg.Food.OpenAdd }, { Msg.Food.OpenAdd }, { Msg.Food.Search(pick(listOf("", "s", "sky", "oats", "z".repeat(90)))) }, { Msg.Food.SubmitSearch },
         { Msg.Food.CloseAdd }, { Msg.Food.PlateAdd(foodId) }, { Msg.Food.OpenPlateItem(plateId) }, { Msg.Food.RemovePlateItem(plateId) },

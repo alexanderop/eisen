@@ -436,6 +436,17 @@ place first. A meal seen on screen steps back by a fifth each time its time pass
 again starts over. A coffee, a small snack, a day without the app and a meal listed below the eaten one do not count.
 Why this meal? names the skips. After the same new portion twice, one button makes it the usual one. Nothing changes without it.
 
+### Eat more or less today
+
+[ExtraTodayChoice](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/ExtraToday.kt) sits under today's
+calories in Food and on the full Food card: −300, Normal, +300, +500 or Other. One tap applies it to today only. Normal, or
+the lit chip again, takes it back. Other opens a stepper that changes nothing until Save for today. Each of the next five days
+gets a fifth the other way, so the average stays where the goal has it. The line under the chips says so. There is no plan
+to keep, because the lifter decides on the day.
+Protein and fat stay and carbs carry the change. A day given more to eat covers its training: a workout then only logs its
+calories and never raises the goal a second time. No day goes more than a quarter under the goal to even out others.
+Medium and small Food cards open Food. The medium one names the change.
+
 ### First time logging a food
 
 [DiscoverySnackbar](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/DiscoverySnackbar.kt)

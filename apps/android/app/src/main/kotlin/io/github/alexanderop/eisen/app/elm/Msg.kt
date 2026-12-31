@@ -836,6 +836,9 @@ sealed interface Msg {
          */
         data class SaveGoal(val kcal: Int, val protein: Int, val carbs: Int = 0, val fat: Int = 0, val weight: io.github.alexanderop.eisen.feature.food.WeightGoal? = null) : Food
 
+        /** Today gets [kcal] more (or less) than its goal, 0 for the usual day. The next days even it out. */
+        data class SetExtra(val kcal: Int) : Food
+
         /**
          * One of the ways out of a plan that does not add up ([planMismatch]): its target for the pace of now, a slower
          * pace, or the goal kept and the weight goal turned to match it. Worked out again in `update`: a stale tap does nothing.

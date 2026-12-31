@@ -204,6 +204,9 @@ class LimitsTest {
         }
         assertWithin(photo, "LabelRecognized")
         assertWithin(open.send(Msg.Food.OpenGoal).send(Msg.Food.SaveGoal(big, big, big, big)), "SaveGoal")
+        val fed = open.send(Msg.Food.OpenGoal).send(Msg.Food.SaveGoal(big, 0, 0, 0)).send(Msg.Food.SetExtra(big))
+        assertWithin(fed, "SetExtra")
+        assertEquals(setOf(io.github.alexanderop.eisen.feature.food.MAX_EXTRA_KCAL), fed.state.goalExtras.values.toSet())
         val search = open.send(Msg.Food.OpenAdd).send(Msg.Food.Search("s".repeat(500)))
         assertWithin(search, "Search")
         val answered = search.send(Msg.Food.SubmitSearch).send(Msg.Food.Searched("w2", SearchAnswer.Found(listOf(io.github.alexanderop.eisen.feature.food.hitOf(huge)))))

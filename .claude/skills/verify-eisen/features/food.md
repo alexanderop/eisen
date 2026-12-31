@@ -31,6 +31,9 @@ is added from a photo of its nutrition table, read on the phone. The food story 
   row on goal", "· today keeps it going" while today is not on goal yet, "· best N" when an earlier run was longer. Hidden until a streak starts. A day is on goal within a tenth of the calorie goal, in the
   direction of the weight goal: losing up to the goal, gaining at least the goal, maintaining either side. Every day is
   held against today's goal. Nothing without a calorie goal.
+- `food-extra` "Eat more or less today?" under today's calories and on the full Food card: `−300`, `Normal`, `+300`, `+500`
+  and `Other`, today only. The next five days each carry a fifth the other way. `ExtraTodayScreenTest` covers undo, restart,
+  an own amount and a workout logged on a day that was given more.
 - `food-goal` the goal sheet: calories, protein, carbs and fat (the last two optional), "Fill carbs and fat from the rest".
 - `food-dish` "Dish photo" beside `Scan barcode` and `Nutrition label` under the food search field, only on a phone that has Gemini Nano
   (Android's AICore, asked through ML Kit's Prompt API each time the add screen opens): the camera app or the photo

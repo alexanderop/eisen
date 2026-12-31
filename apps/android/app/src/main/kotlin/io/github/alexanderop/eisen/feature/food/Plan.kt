@@ -73,3 +73,39 @@ fun kgPerWeekAt(kcal: Int, burn: Int): Double = (kcal - burn) * 7 / KCAL_PER_KG
 
 /** The pace that a goal of [kcal] against [burn] makes, in kilograms a week, to a hundredth. */
 fun paceAt(kcal: Int, burn: Int): Double = kotlin.math.round(kotlin.math.abs(kgPerWeekAt(kcal, burn)) * 100) / 100
+
+// More or less for one day
+
+/** How many days after it even out what one day got more or less. */
+const val EVEN_OUT_DAYS = 5
+
+/** The most a lifter gives one day more, and less, than its goal. */
+const val MAX_EXTRA_KCAL = 1_000
+const val MIN_EXTRA_KCAL = -500
+
+/** An extra is in steps of this, so each of the [EVEN_OUT_DAYS] carries a round number. */
+const val EXTRA_STEP = 50
+
+/** The lowest a day goes to even out others: a quarter under [base], never under [MIN_TARGET_KCAL] (or [base], when that is lower). */
+fun lowestGoal(base: Int): Int = maxOf(roundToStep(base * 0.75, 10), minOf(base, MIN_TARGET_KCAL)).coerceAtMost(base)
+
+/** The least a day with a goal of [base] can be given: the goal it leaves is still a day's food. */
+fun leastExtra(base: Int): Int = ((lowestGoal(base) - base) / EXTRA_STEP * EXTRA_STEP).coerceIn(MIN_EXTRA_KCAL, 0)
+
+/** What each day carries for the ones before it, by day: a fifth of every one of [extras], the other way, on the days after it. */
+fun eveningOut(extras: Map<String, Int>): Map<String, Int> = buildMap {
+    for ((day, kcal) in extras) for (after in 1..EVEN_OUT_DAYS) {
+        val date = plusDays(day, after.toLong())
+        put(date, (get(date) ?: 0) - kcal / EVEN_OUT_DAYS)
+    }
+}
+
+/** The goal of a day of [base] that got [extra] and carries [evening] for the days before it, in its limits. */
+fun goalWith(base: Int, extra: Int, evening: Int): Int =
+    if (extra == 0 && evening == 0) base else (base + extra + evening).coerceIn(lowestGoal(base), maxOf(base, MAX_GOAL_KCAL) + MAX_EXTRA_KCAL)
+
+/** [extras] of a file in their limits: real days, whole steps, and no day that got nothing. */
+fun extrasWithin(extras: Map<String, Int>): Map<String, Int> = extras
+    .filterKeys { day -> runCatching { LocalDate.parse(day).toString() == day }.getOrDefault(false) }
+    .mapValues { (_, kcal) -> kcal.coerceIn(MIN_EXTRA_KCAL, MAX_EXTRA_KCAL) / EXTRA_STEP * EXTRA_STEP }
+    .filterValues { it != 0 }
