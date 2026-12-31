@@ -39,9 +39,44 @@ jobs:
           git cat-file -e "${base:-none}^{commit}" 2> /dev/null || base=--history
           bin/check-handles "$base"
 
+  # Lint and the tests each take all four cores for minutes, so each has a runner of its own.
   checks:
-    name: Test, lint and build debug
-    needs: preflight
+    name: Unit and screen tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # The lint job writes the cache, one writer is enough.
+          cache-provider: basic
+          cache-read-only: true
+      - name: Unit and screen tests
+        working-directory: apps/android
+        run: ./gradlew :app:testDebugUnitTest -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" --console=plain --profile
+      - name: Summarize test failures
+        if: failure()
+        run: bin/ci-report tests >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep Gradle timings and reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports-${{ github.run_attempt }}
+          retention-days: 7
+          path: |
+            apps/android/build/reports/profile/
+            apps/android/app/build/reports/tests/testDebugUnitTest/
+
+  lint:
+    name: Lint and debug build
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -59,26 +94,21 @@ jobs:
           # Only trusted main builds populate the shared Gradle cache.
           cache-provider: basic
           cache-read-only: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
-      - name: Unit tests, lint and debug build
+      - name: Lint and debug build
         working-directory: apps/android
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain --profile
-      - name: Summarize test failures
-        if: failure()
-        run: bin/ci-report tests >> "$GITHUB_STEP_SUMMARY"
-      - name: Keep Gradle timings and test reports
+        run: ./gradlew :app:lintDebug :app:assembleDebug -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" --console=plain --profile
+      - name: Keep Gradle timings and reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-reports-${{ github.run_attempt }}
+          name: android-lint-${{ github.run_attempt }}
           retention-days: 7
           path: |
             apps/android/build/reports/profile/
-            apps/android/app/build/reports/tests/testDebugUnitTest/
             apps/android/app/build/reports/lint-results-debug.*
 
   build:
     name: Build signed APK
-    needs: preflight
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -109,7 +139,9 @@ jobs:
           export EISEN_KEYSTORE="$RUNNER_TEMP/eisen-release.jks"
           trap 'rm -f "$EISEN_KEYSTORE"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$EISEN_KEYSTORE"
-          ./gradlew :app:assembleRelease --no-configuration-cache --console=plain
+          # Lint has its own job, and nothing is published when it fails.
+          ./gradlew :app:assembleRelease -x :app:lintVitalAnalyzeRelease -x :app:lintVitalReportRelease -x :app:lintVitalRelease \
+            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" --no-configuration-cache --console=plain
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/eisen.apk"
       - name: Verify the signed candidate and record its digest
         id: candidate

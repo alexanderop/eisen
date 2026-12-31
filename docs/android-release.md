@@ -2,10 +2,11 @@
 
 The [Android workflow](../.github/workflows/android.yml) calls
 [Android verification](../.github/workflows/android-verify.yml) at the same commit.
-The first job exercises the release scripts and checks journey handles against the push or PR base.
-After that, tests, lint and debug assembly run in parallel with the signed build on `main`.
-Pull requests run the checks without signing or publishing. Only the main debug job writes the
-Gradle cache. The signing job can read it and runs without the configuration cache.
+Four jobs start at once: the release scripts and journey handles (against the push or PR base), the
+tests, lint with the debug build, and on `main` the signed build. The signed build skips its own lint
+pass, because publication waits for the lint job.
+Pull requests run the checks without signing or publishing. Only the main lint job writes the
+Gradle cache. Its key is made of the Gradle files, so the first run after one changes starts empty. The signing job can read it and runs without the configuration cache.
 
 On `main`, the build signs once and records the APK's SHA-256 after checking its certificate, package,
 version code, SDK, ABI, debug flag, food pictures and bundled exercise, motion and voice assets.
@@ -24,8 +25,8 @@ show real packages, and hides Settings → Food pictures → Food picture style.
 
 ## Investigating a failed run
 
-Start with the failed job's summary. Download `android-reports-*` for test and lint reports and the
-Gradle timing profile, or `release-verification-*` for the emulator logs and screenshots. Both are
+Start with the failed job's summary. Download `android-reports-*` for the test report, `android-lint-*` for lint (both with the
+Gradle timing profile), or `release-verification-*` for the emulator logs and screenshots. Both are
 retained for seven days. Compare warm runs separately from the first run after Gradle inputs change.
 
 `bin/test-workflow` runs the workflow's shell steps with a fake SDK and release, including a stale
