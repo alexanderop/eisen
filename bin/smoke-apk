@@ -60,4 +60,8 @@ case ",$abis," in
   *,arm64-v8a,*) ;;
   *) echo "The emulator cannot run Eisen's ARM64 libraries" >&2; exit 1 ;;
 esac
+# Build 217: the launcher was stuck for 19 s after a cold boot, and its "isn't responding" dialog lay over Eisen and took
+# every touch. Without dialogs Android ends an app that hangs. Eisen's own hang still fails: the journey loses the app,
+# and release-smoke reads "ANR in" from the log.
+"$adb" shell settings put global hide_error_dialogs 1
 .claude/skills/verify-eisen/bin/eisenctl release-smoke --apk "$apk"
