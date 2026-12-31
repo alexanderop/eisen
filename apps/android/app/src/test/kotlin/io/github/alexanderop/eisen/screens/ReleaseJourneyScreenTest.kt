@@ -30,6 +30,14 @@ class ReleaseJourneyScreenTest {
         walk(steps)
     }
 
+    @Test fun `the shorter way the phone takes, without the jvm steps, reaches its end too`() {
+        val steps = phoneSteps(journey())
+        assertTrue("found only ${steps.size} steps for the phone", steps.size > 25)
+        // The emulator has five minutes in CI, at about four seconds a step.
+        assertTrue("${steps.size} steps are too many for the emulator: put some between jvm begin and jvm end", steps.size <= 45)
+        walk(steps)
+    }
+
     @Test fun `the journey of the releases after b67b8a9 fails here - it tapped "+ Add"`() {
         assertFailsOnScreen("tab Food", """wait "Your first meal"""", """tap "\+ Add"""")
     }
@@ -103,12 +111,30 @@ class ReleaseJourneyScreenTest {
             "type" -> screen.type(step.args.single())
             "offline" -> app.answers()
             "online" -> File(app.files, "off").deleteRecursively()
-            "hide-keyboard", "shot", "phone" -> Unit
+            "hide-keyboard", "shot", "phone", "jvm" -> Unit
             else -> error("no step '${step.verb}'")
         }
     }
 
     private class Step(val line: Int, val source: String, val verb: String, val args: List<String>)
+
+    /** The steps eisenctl takes: none between `jvm begin` and `jvm end`. */
+    private fun phoneSteps(steps: List<Step>): List<Step> {
+        var jvm = false
+        val phone = steps.filter { step ->
+            if (step.verb != "jvm") return@filter !jvm
+            val begins = when (step.args.single()) {
+                "begin" -> true
+                "end" -> false
+                else -> error("release-journey:${step.line}: jvm begin or jvm end")
+            }
+            check(begins != jvm) { "release-journey:${step.line}: ${step.source} without its other half" }
+            jvm = begins
+            false
+        }
+        check(!jvm) { "release-journey: a jvm begin without a jvm end" }
+        return phone
+    }
 
     private fun journey(): List<Step> = JOURNEY.readLines().mapIndexedNotNull { index, line -> parse(index + 1, line) }
 

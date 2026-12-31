@@ -623,7 +623,7 @@ $(echo "$ignored" | cut -c1-160)"
     [ -z "$missing" ] || die "not said since launch:$missing (see $run/logcat.txt)"
     ;;
   release-smoke)
-    # The signed release build (R8) on the emulator: install it, open every tab and the main ways in, fail on a crash,
+    # The signed release build (R8) on the emulator: install it, take the phone's steps of release-journey, fail on a crash,
     # an ANR or a class or method R8 took away; then the debug build and the app's files come back. Builds 22 and 23
     # broke only under R8, and every journey runs the debug build.
     shift; build=0; apk="$ROOT/apps/android/app/build/outputs/apk/release/app-release.apk"
@@ -738,8 +738,9 @@ $(echo "$ignored" | cut -c1-160)"
         sleep 1
       done
     fi
-    # Every step reads the screen itself: this run also sends input the kept read does not know of.
-    go() { touched; "$self" "$@" || fail "$*"; }
+    # Every step reads the screen itself: this run also sends input the kept read does not know of. A `has` may use the
+    # read of the step before it, and reads again before it fails.
+    go() { [ "$1" = has ] || touched; "$self" "$@" || fail "$*"; }
     pids=""
     seen() { pids="$pids $("$ADB" shell pidof $PKG | tr -d '\r')"; }
     # What only a phone can do, named in the journey by `phone <block>`. The screen test skips a block, so the step after
@@ -767,10 +768,16 @@ $(echo "$ignored" | cut -c1-160)"
     journey="$ROOT/.claude/skills/verify-eisen/release-journey"
     [ -f "$journey" ] || fail "no journey at $journey"
     step='^[a-z-]+( +("([^"\\$`]|\\.)*"|[A-Za-z0-9_.-]+))* *$'
+    jvm=0
     while IFS= read -r line <&3 || [ -n "$line" ]; do
       [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
       [[ "$line" =~ $step ]] || fail "release-journey: not a step: $line"
       eval "set -- $line"
+      case "$*" in
+        "jvm begin") jvm=1; continue;;
+        "jvm end") jvm=0; continue;;
+      esac
+      [ "$jvm" = 0 ] || continue
       case "$1" in
         tap|wait|has|tab|back|type) go "$@";;
         reach) for _ in 1 2 3 4; do "$self" visible "$2" 2> /dev/null && break; "$self" scroll down; done;;
