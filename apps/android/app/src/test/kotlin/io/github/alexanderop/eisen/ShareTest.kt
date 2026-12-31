@@ -53,6 +53,12 @@ class ShareTest {
         assertEquals(shared, sharedFromHash("#" + URI(url).rawFragment))
     }
 
+    @Test fun `a workout whose name was left empty still has a link that opens`() {
+        for (blank in listOf("", "  ", "\uFEFF")) {
+            assertEquals("Workout", decodeShared(encodeShared(toShared(workout.copy(name = blank))))?.name)
+        }
+    }
+
     @Test fun `rejects links that hold no workout`() {
         assertNull(sharedFromHash(""))
         assertNull(sharedFromHash("#w="))

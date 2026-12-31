@@ -76,7 +76,8 @@ data class SharedWorkout(
 
 /** Exercises without a logged set are left out, as in the Markdown. */
 fun toShared(workout: Workout, records: Set<String> = emptySet()): SharedWorkout = SharedWorkout(
-    name = workout.name,
+    // A name can be left empty when the app closes while it is edited, and a link without one does not open.
+    name = if (workout.name.all(::isJsSpace)) "Workout" else workout.name,
     unit = workout.unit,
     startedAt = workout.startedAt,
     minutes = durationMinutes(workout),

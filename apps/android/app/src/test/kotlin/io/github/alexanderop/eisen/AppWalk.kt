@@ -247,6 +247,7 @@ fun checkRules(walk: Walk, sent: Sent, reached: Reached): Walk {
     // The file is written exactly when the saved state changed, with that state.
     val saves = after.cmds.filterIsInstance<Cmd.Save>()
     assertEquals(where, if (after.state != step.state) listOf(Cmd.Save(after.state)) else emptyList<Cmd>(), saves)
+    checkSavedFiles(step, after, where)
     // The widget and the shortcuts are redrawn exactly when what they show changed, with that.
     val surfaces = refreshHomeSurfaces(after.model)
     val redraws = after.cmds.filterIsInstance<Cmd.RefreshHomeSurfaces>()

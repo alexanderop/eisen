@@ -36,7 +36,8 @@ These groups describe what ran. The Gradle task name alone makes every one look 
 | Robolectric screen harness, including runtime checks | 79 | 15.42 s |
 
 The walk covers 480 seeds × 300 turns plus interleaved messages. Its failure report shrinks the
-sequence. Keep that coverage in the full check. For quick feedback during an edit, run the relevant
+sequence. Every file a walk writes is also read back and must hold the same data
+(`SavedFileRules.kt`), because loading silently drops what is outside its limits. Keep that coverage in the full check. For quick feedback during an edit, run the relevant
 class first. The times above sum JUnit XML `testcase` durations from one run, including startup costs
 where charged. They exclude emulator journeys. The whole local check took 51.2 s including lint and
 the debug build. Use repeated measurements before changing the suite for speed.
