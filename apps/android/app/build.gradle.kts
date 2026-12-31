@@ -68,6 +68,9 @@ android {
     // The screen tests in src/test run the real activity under Robolectric: they need the app's resources and assets.
     testOptions.unitTests.isIncludeAndroidResources = true
 
+    // The tests ship in no APK. Reading them took lint two and a half minutes of a CI run.
+    lint.ignoreTestSources = true
+
     // The exercise pictures and the spoken cues are the PWA's files: one copy for both apps.
     sourceSets["main"].assets.srcDir("../../web/src/assets")
     if (originalPacks) sourceSets["main"].res.srcDir("src/classic/res")
@@ -105,6 +108,9 @@ dependencies {
 tasks.withType<Test>().configureEach {
     // The full Robolectric suite retains Android resources across screens and exhausts the default worker heap.
     maxHeapSize = "1536m"
+    // The walks take as long as all the screens: side by side in two processes the suite is a fifth faster. Four gain
+    // little more and need 6 GB.
+    maxParallelForks = 2
     inputs.dir("../../../.claude/skills/verify-eisen/fixtures").withPropertyName("verifyFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
     // SmokeHandlesTest reads the release journey: an edit to eisenctl runs it again.
     inputs.file("../../../.claude/skills/verify-eisen/bin/eisenctl").withPropertyName("verifyDriver").withPathSensitivity(PathSensitivity.RELATIVE)
