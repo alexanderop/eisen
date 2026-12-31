@@ -589,7 +589,7 @@ class FoodIconTest {
         val script = File("../scripts/food-icons/cut.py").readText()
         val sheets = Regex("""SHEETS = \[(.*?)\n\]""", RegexOption.DOT_MATCHES_ALL).find(script)?.groupValues?.get(1).orEmpty()
         val cut = Regex(""""([a-z_]+)"""").findAll(sheets).map { it.groupValues[1] }.toList()
-        assertEquals(234, enum.size)
+        assertEquals(236, enum.size)
         assertEquals("cut.py names a picture twice", cut.size, cut.toSet().size)
         assertEquals(enum, cut.toSet())
         assertEquals(FoodIcon.entries.map { it.fileName }.toSet(), files)
@@ -607,12 +607,14 @@ class FoodIconTest {
         }
         val brands = Regex("andechser|ehrmann|rühl|bergader|kölln|weihenstephan|edeka|rapunzel|rewe|oetker|golden toast|gustavo|staud|alnatura|" +
             "zillertal|salakis|esn|krone|koro|yfood|milka|toffifee|powerx|sportness|oreo|handl|snickers|zwergenwiese|body attack|" +
-            "ben & jerry|augustiner|ironmaxx|ofenfrische|enerbio|berchtesgadener|maxmilk", RegexOption.IGNORE_CASE)
+            "ben & jerry|augustiner|ironmaxx|ofenfrische|enerbio|berchtesgadener|maxmilk|kupfer|barebells", RegexOption.IGNORE_CASE)
         assertEquals(emptyList<String>(), FoodIcon.entries.map { it.label }.filter { brands.containsMatchIn(it) })
     }
 
     @Test fun `the picture picker still finds a product by its brand`() {
         assertTrue(FoodIcon.MILKA_OREO in matchingPictures("Milka"))
+        assertTrue(FoodIcon.KUPFER_NUERNBERGER in matchingPictures("Kupfer"))
+        assertTrue(FoodIcon.BAREBELLS_LEMON_CHEESECAKE in matchingPictures("Barebells"))
         assertTrue(FoodIcon.RUEHL_SNICKERDOODLES in matchingPictures("Protein powder"))
     }
 }
