@@ -242,6 +242,7 @@ internal fun HomeScreen(
                                         card != null -> stat(card, row.size, cardIndex)
                                         section == null -> Unit
                                         row.size == 1 -> HomeSection(section, model, view, dispatch, artwork, morning, openPlanner, adaptive = adaptiveDashboard)
+                                        section == TodaySection.HABITS -> HabitCompactCard(model, row.size == 3, dispatch)
                                         else -> CompactSection(section, model, view, third = row.size == 3) {
                                             when (section) {
                                                 TodaySection.FOOD, TodaySection.BONUS -> dispatch(Msg.Food.Open)
@@ -249,7 +250,6 @@ internal fun HomeScreen(
                                                 TodaySection.WEEK -> dispatch(Msg.Nav.OpenTrainingLog)
                                                 TodaySection.PLANNER, TodaySection.OPEN -> planner = true
                                                 TodaySection.PROGRESS -> dispatch(Msg.Nav.OpenProgress)
-                                                TodaySection.HABITS -> dispatch(Msg.Habits.Open)
                                                 else -> expanded = section
                                             }
                                         }
@@ -283,7 +283,6 @@ internal fun HomeScreen(
 
 @Composable
 private fun CompactSection(section: TodaySection, model: Model, view: TodayView, third: Boolean, open: () -> Unit) {
-    if (section == TodaySection.HABITS) return HabitCompactCard(model, third, open)
     val tile = sectionTile(model, view, section, rememberClockFormat())
     EisenCard(Modifier.fillMaxSize(), onClick = open) {
         CompactTile(section.title, third, EisenColors.Primary) {

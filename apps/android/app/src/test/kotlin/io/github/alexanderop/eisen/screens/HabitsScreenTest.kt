@@ -117,6 +117,23 @@ class HabitsScreenTest {
         has("Complete No alcohol")
     }
 
+    @Test fun compactCardsCompleteAndClearWithoutLeavingToday() = with(app.screen) {
+        openHabits()
+        tap("Read")
+        tap("Just do it")
+        tap("Add habit")
+        tap("Back")
+        for (row in listOf(listOf("@habits", "@food"), listOf("@habits", "@food", "@weigh"))) {
+            runOnUiThread { Eisen.dispatch(Msg.Home.SetLayout(TodayLayout(listOf(row)))) }
+            tap("Complete Read")
+            has(if (row.size == 2) "All done" else "1/1")
+            assertEquals(1.0, persistedState().habits.single().entries.values.single(), 0.0)
+            tap("Clear Read")
+            has(if (row.size == 2) "0 of 1 done" else "0/1")
+            assertTrue(persistedState().habits.single().entries.isEmpty())
+        }
+    }
+
     @Test fun compactCardsShowTheDayAndOpenHabits() = with(app.screen) {
         runOnUiThread { Eisen.dispatch(Msg.Home.SetLayout(TodayLayout(listOf(listOf("@habits", "@food"))))) }
         tap("Add habit")
@@ -126,6 +143,10 @@ class HabitsScreenTest {
         has("0 of 1 done", "Next: Read")
         runOnUiThread { Eisen.dispatch(Msg.Home.SetLayout(TodayLayout(listOf(listOf("@habits", "@food", "@weigh"))))) }
         has("0/1")
+        tap("Add 5 to Read")
+        assertEquals(5.0, persistedState().habits.single().entries.values.single(), 0.0)
+        tap("Undo")
+        assertTrue(persistedState().habits.single().entries.isEmpty())
         tap("Habits")
         has("Add 5 to Read")
     }

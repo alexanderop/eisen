@@ -338,8 +338,9 @@ A new habit starts from an idea or a typed name, which also picks its icon. The 
 button in view. Back asks before it drops changes. Pause keeps a habit out of the day, Delete removes it with Undo.
 
 The habit's own colour and solid picture identify it everywhere, so its colour may fill a tile, a ring or a tick. Controls
-keep the line icons and the accent. On Today, the full card logs from its pictures. The medium card shows what is next and
-the simple card the count. Both open Habits, and an empty day offers the first habit.
+keep the line icons and the accent. On Today, tap a habit picture on any card size to log it. Tap a completed
+yes/no habit again to clear it. Medium and simple cards scroll sideways through the habits in a stable order.
+The heading opens Habits, and an empty day offers the first habit.
 
 Add icons in [icons.txt](scripts/habit-icons/icons.txt) with English and German search words, then run `generate.py` beside it.
 

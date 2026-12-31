@@ -1,7 +1,9 @@
 package io.github.alexanderop.eisen.feature.habits.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -15,7 +17,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,30 +98,29 @@ private fun HabitDisc(view: HabitView, modifier: Modifier, onClick: () -> Unit) 
     }
 }
 
-/** Two or three cards a row. The whole card opens Habits. */
 @Composable
-internal fun HabitCompactCard(model: Model, third: Boolean, open: () -> Unit) {
+internal fun HabitCompactCard(model: Model, third: Boolean, dispatch: (Msg) -> Unit) {
     val views = rememberToday(model)
-    val title = stringResource(R.string.habit_title)
+    val open = { dispatch(Msg.Habits.Open) }
+    val haptics = rememberHaptics()
     EisenCard(Modifier.fillMaxSize(), onClick = open) {
-        if (views.isEmpty()) CompactTile(title, third, EisenColors.Foreground) {
-            HabitMark(HabitIcon.CHECK, HabitColor.BLUE, size = 32.dp)
-            TileNote(stringResource(if (model.state.habits.isEmpty()) R.string.habit_add else R.string.habit_nothing_planned))
-        } else if (third) CompactTile(title, true, EisenColors.Foreground) {
-            val done = views.count { it.done }
-            val size = if (largeText()) 72.dp else 56.dp
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ProgressRing(done.toFloat() / views.size, EisenColors.Foreground, size, 5.dp) {
-                    Text("$done/${views.size}", style = MaterialTheme.typography.labelLarge.merge(TabularNumbers), fontWeight = FontWeight.Bold)
+        CompactTile(stringResource(R.string.habit_title), third, EisenColors.Foreground) {
+            if (views.isEmpty()) {
+                HabitMark(HabitIcon.CHECK, HabitColor.BLUE, size = 32.dp)
+                TileNote(stringResource(if (model.state.habits.isEmpty()) R.string.habit_add else R.string.habit_nothing_planned))
+                return@CompactTile
+            }
+            TileValue(if (third) "${views.count { it.done }}/${views.size}" else doneLabel(views), third)
+            // Keep each target in place so a second tap clears the same habit.
+            val scroll = rememberScrollState()
+            Row(Modifier.fillMaxWidth().scrollFade(scroll).horizontalScroll(scroll)) {
+                for (view in views) HabitDisc(view, Modifier.width(if (largeText()) 84.dp else 64.dp)) {
+                    view.act(view.day, haptics, dispatch, open)
                 }
             }
-        } else CompactTile(title, false, EisenColors.Foreground) {
-            val waiting = views.sortedBy { it.done }
-            TileValue(doneLabel(views), false)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                for (view in waiting.take(4)) HabitMark(view.habit.icon, view.habit.color, size = 28.dp, done = view.done)
+            if (!third) views.firstOrNull { !it.done }?.let {
+                TileNote(stringResource(R.string.habit_next_up, it.habit.name))
             }
-            waiting.firstOrNull { !it.done }?.let { TileNote(stringResource(R.string.habit_next_up, it.habit.name)) }
         }
     }
 }
