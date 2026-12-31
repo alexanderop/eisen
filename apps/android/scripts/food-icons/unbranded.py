@@ -132,6 +132,14 @@ SHEETS = [
         "nutriluv_sour_gummies": "plain dark teal pouch and sugar-dusted gummy rings and worms",
         "spare_almond": "one almond",
     }),
+    (MAGENTA, {
+        "kupfer_nuernberger": "neutral grey tray holding four thin short grilled Nuremberg sausages with sear marks and marjoram flecks",
+        "barebells_lemon_cheesecake": "rectangular lemon cheesecake protein bar half out of a blank cream-yellow wrapper, pale coating and creamy crumb-filled cross-section, small lemon wedge",
+        "spare_hazelnut": "one hazelnut",
+        "spare_almond": "one almond",
+        "spare_lemon": "one lemon wedge",
+        "spare_biscuit": "one round biscuit",
+    }),
 ]
 SIZE, INSIDE = 160, 148  # as in cut.py
 

@@ -211,6 +211,8 @@ SHEETS = [
     ["iglo_spaetzle"],
     ["mandarin"],
     ["nutriluv_sour_gummies"],
+    ["kupfer_nuernberger"],
+    ["barebells_lemon_cheesecake"],
 ]
 SIZE = 160      # the file's edge in pixels: 40 dp on the densest screens
 INSIDE = 148    # the icon's longer edge inside it

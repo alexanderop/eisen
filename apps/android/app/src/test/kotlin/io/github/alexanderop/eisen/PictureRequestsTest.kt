@@ -81,6 +81,23 @@ class PictureRequestsTest {
         }
     }
 
+    @Test fun `Nuremberg sausages and lemon cheesecake bars upgrade old automatic pictures without a rescan`() {
+        val expected = listOf(
+            scanned.copy(id = "off:4018703070479", barcode = "4018703070479", name = "Original Nürnberger Rostbratwürste", brand = "Kupfer") to "kupfer_nuernberger",
+            scanned.copy(id = "off:7340001805932", barcode = "7340001805932", name = "Lemon Cheesecake", brand = "Barebells", icon = FoodIcon.BAR) to "barebells_lemon_cheesecake",
+        )
+        val foods = expected.flatMap { (food, _) -> listOf(food, food.copy(id = "manual-${food.id}", pictureOrigin = PictureOrigin.CHOSEN)) }
+        val restored = (loadState(encodeState(freshState(WeightUnit.KG).copy(foods = foods))) as Loaded.Ok).state
+        expected.forEachIndexed { index, (food, key) ->
+            val row = describePicture(food.id, food.name, restored.foods[index * 2])
+            assertEquals(key, row.icon.key)
+            assertEquals("Product match", row.reason)
+            assertFalse(row.general)
+            val manual = restored.foods[index * 2 + 1]
+            assertEquals(food.icon, describePicture(manual.id, manual.name, manual).icon)
+        }
+    }
+
     @Test fun `copy includes each unmatched food once without disclosing diary details`() {
         val log = listOf(
             entry(scanned.id, scanned.name, 1), entry(scanned.id, scanned.name, 3),

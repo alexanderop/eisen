@@ -263,6 +263,8 @@ enum class FoodIcon(val label: String, internal val family: FoodIcon? = null) {
     @SerialName("iglo_spaetzle") IGLO_SPAETZLE("Chicken spätzle skillet", MEAL),
     @SerialName("mandarin") MANDARIN("Mandarin", FRUIT),
     @SerialName("nutriluv_sour_gummies") NUTRILUV_SOUR_GUMMIES("Sour fruit gummies", FRUIT),
+    @SerialName("kupfer_nuernberger") KUPFER_NUERNBERGER("Nürnberger Rostbratwürste", SAUSAGE),
+    @SerialName("barebells_lemon_cheesecake") BAREBELLS_LEMON_CHEESECAKE("Lemon cheesecake protein bar", BAR),
 }
 
 /** The name an icon has in the file, the asset and the picture's file: "milk", "ice_cream". */

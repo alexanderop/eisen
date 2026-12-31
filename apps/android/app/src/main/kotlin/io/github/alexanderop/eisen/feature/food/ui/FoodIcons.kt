@@ -297,6 +297,8 @@ private fun plainDrawableOf(icon: FoodIcon): Int = when (icon) {
     FoodIcon.IGLO_SPAETZLE -> R.drawable.food_iglo_spaetzle
     FoodIcon.MANDARIN -> R.drawable.food_mandarin
     FoodIcon.NUTRILUV_SOUR_GUMMIES -> R.drawable.food_nutriluv_sour_gummies
+    FoodIcon.KUPFER_NUERNBERGER -> R.drawable.food_kupfer_nuernberger
+    FoodIcon.BAREBELLS_LEMON_CHEESECAKE -> R.drawable.food_barebells_lemon_cheesecake
 }
 
 /** The size of a picture next to a name in a row. */
