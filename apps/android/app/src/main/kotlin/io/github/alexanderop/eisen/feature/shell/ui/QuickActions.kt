@@ -31,6 +31,8 @@ import io.github.alexanderop.eisen.app.elm.Model
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.elm.WorkoutEvent
 import io.github.alexanderop.eisen.app.elm.findExercise
+import io.github.alexanderop.eisen.app.elm.habitDoneToday
+import io.github.alexanderop.eisen.app.elm.habitsToday
 import io.github.alexanderop.eisen.app.elm.nextRoutine
 import io.github.alexanderop.eisen.app.elm.today
 import io.github.alexanderop.eisen.core.ui.ActionIcon
@@ -78,6 +80,19 @@ internal fun QuickActions(model: Model, dispatch: (Msg) -> Unit, modifier: Modif
             }
             GroupLabel(stringResource(R.string.shared_log))
             LogTiles(logTargets(model, dispatch) { logSteps = true }, close)
+            // A row, because its name is too long for a tile in German. Not on the Habits page, which it opens.
+            if (!model.habitsOpen) {
+                val due = habitsToday(model)
+                val progress = when {
+                    model.state.habits.isEmpty() -> stringResource(R.string.habit_add_first)
+                    due.isEmpty() -> stringResource(R.string.habit_nothing_planned)
+                    else -> stringResource(R.string.habit_progress, due.count { habitDoneToday(model, it) }, due.size)
+                }
+                Action(Icons.Habits, stringResource(R.string.habit_title), progress) {
+                    close()
+                    dispatch(Msg.Habits.Open)
+                }
+            }
             if (!live) {
                 GroupLabel(stringResource(R.string.shared_train))
                 if (!active) {
@@ -176,7 +191,7 @@ private fun GroupLabel(text: String) {
 }
 
 @Composable
-private fun Action(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun Action(icon: ImageVector, label: String, detail: String? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -184,7 +199,10 @@ private fun Action(icon: ImageVector, label: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = EisenColors.Primary)
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = EisenColors.Foreground)
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.titleMedium, color = EisenColors.Foreground)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = EisenColors.MutedForeground)
+        }
         Icon(Icons.ChevronRight, null, tint = EisenColors.MutedForeground)
     }
 }

@@ -329,18 +329,19 @@ for Start empty workout, New routine and Plan week.
 
 ### Track a habit
 
-[Habits](app/src/main/kotlin/io/github/alexanderop/eisen/feature/habits/ui/HabitsScreen.kt) shows one day under a strip
-of seven. One tap ticks a habit or adds a step to a count, which offers Undo. A habit counted from a log opens that log.
+[Habits](app/src/main/kotlin/io/github/alexanderop/eisen/feature/habits/ui/HabitsScreen.kt) is a page of Today: the bar stays, and only the habit form hides it, because a
+tab would drop the draft. It shows one day in a card over its week, under the same PeriodNavigation as Progress. One tap ticks a habit or adds a step to a count, which offers Undo. A habit counted from a log opens that log.
 The rest of the row opens the habit, where any day can be corrected below its month. Layout switches between Rows,
 Tiles and History. The choice is saved and all three log the same way.
 
 A new habit starts from an idea or a typed name, which also picks its icon. The form keeps its summary and the main
 button in view. Back asks before it drops changes. Pause keeps a habit out of the day, Delete removes it with Undo.
 
-The habit's own colour and solid picture identify it everywhere, so its colour may fill a tile, a ring or a tick. Controls
-keep the line icons and the accent. On Today, tap a habit picture on any card size to log it. Tap a completed
+The habit's own colour belongs to its solid picture and the ground of its tile. Done is the accent everywhere: the tick, a
+full day of the week, a day in the month and in History. Progress below that is neutral. Controls keep the line icons. On Today, tap a habit picture on any card size to log it. Tap a completed
 yes/no habit again to clear it. Medium and simple cards scroll sideways through the habits in a stable order.
-The heading opens Habits, and an empty day offers the first habit.
+The heading opens Habits, and an empty day offers the first habit. On the adaptive Today the card follows the workout once
+a habit exists. Quick actions → Habits opens the page from every tab, also when a custom Today has no card for it.
 
 Add icons in [icons.txt](scripts/habit-icons/icons.txt) with English and German search words, then run `generate.py` beside it.
 
@@ -486,7 +487,7 @@ Manage stays available for explicitly reviewing or scheduling the dismissed food
 
 ### Quick actions and drafts
 
-[Quick actions](app/src/main/kotlin/io/github/alexanderop/eisen/feature/shell/ui/QuickActions.kt) resumes active training first. Log follows as a row of tiles: Food, Weight and Steps. A tile shows one word and carries its full name, such as Log steps, for a screen reader. Large text shows the same choices as full rows. Train holds today's planned visit or the next available routine, an empty workout and Log activity. Combine and timers open from Train, not from here. Cancelling a predictive gesture leaves the current screen in place.
+[Quick actions](app/src/main/kotlin/io/github/alexanderop/eisen/feature/shell/ui/QuickActions.kt) resumes active training first. Log follows as a row of tiles: Food, Weight and Steps. A tile shows one word and carries its full name, such as Log steps, for a screen reader. Habits is a row below them with the count of the day. Large text shows the same choices as full rows. Train holds today's planned visit or the next available routine, an empty workout and Log activity. Combine and timers open from Train, not from here. Cancelling a predictive gesture leaves the current screen in place.
 
 [Steps](app/src/main/kotlin/io/github/alexanderop/eisen/feature/progress/ui/StepsSheet.kt) carries a typed total to an empty date. A saved total belongs to its day. Closing without Save steps changes nothing.
 [New food](app/src/main/kotlin/io/github/alexanderop/eisen/feature/food/ui/FoodSheets.kt) keeps the entire form when opening the label reader. Close and Back return to that form. Review changes before applying a second reading. Missing fields retain their values only for matching units.

@@ -4,6 +4,7 @@
     <string name="habit_new">New habit</string>
     <string name="habit_edit">Edit habit</string>
     <string name="habit_add">Add habit</string>
+    <string name="habit_add_first">Add your first</string>
     <string name="habit_save">Save habit</string>
     <string name="habit_name">Name</string>
     <string name="habit_own_name">Name your own habit</string>
@@ -106,6 +107,7 @@
     <string name="habit_nothing_planned">Nothing planned</string>
     <string name="habit_not_planned_day">Not planned this day</string>
     <string name="habit_paused">Paused</string>
+    <string name="habit_last_week">Last week</string>
     <string name="habit_previous_week">Previous week</string>
     <string name="habit_next_week">Next week</string>
     <string name="habit_previous_month">Previous month</string>

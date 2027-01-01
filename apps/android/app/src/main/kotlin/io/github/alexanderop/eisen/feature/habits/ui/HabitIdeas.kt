@@ -77,12 +77,12 @@ internal fun HabitIdeas(model: Model, back: () -> Unit, start: (HabitIdea?, Stri
     val name = query.trim()
     val words = rememberIconWords()
     BackHandler(onBack = back)
-    Column(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier.fillMaxSize().keyboardPadding()) {
         DetailHeader(stringResource(R.string.habit_new), back)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenInset).padding(bottom = ScreenBottom),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SearchField(query, { query = it }, stringResource(R.string.habit_own_name)) { if (name.isNotEmpty()) start(null, name) }
-            if (name.isNotEmpty()) Surface(onClick = { start(null, name) }, color = EisenColors.Muted, contentColor = EisenColors.Foreground, shape = RoundedCornerShape(18.dp)) {
+            if (name.isNotEmpty()) Surface(onClick = { start(null, name) }, color = EisenColors.Muted, contentColor = EisenColors.Foreground, shape = MaterialTheme.shapes.large) {
                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     HabitMark(remember(name, words) { words.guess(name) }, freeColor(model), size = 44.dp)
                     Column(Modifier.weight(1f)) {
@@ -118,7 +118,7 @@ private fun IdeaGrid(model: Model, title: String, ideas: List<HabitIdea>, query:
             val added = model.state.habits.any {
                 if (idea.source == HabitSource.MANUAL) it.name.equals(name, ignoreCase = true) else it.rules.last().source == idea.source
             }
-            Surface(onClick = { start(idea) }, enabled = !added, color = EisenColors.Card, contentColor = EisenColors.Foreground, shape = RoundedCornerShape(18.dp),
+            EisenCard(onClick = { start(idea) }, enabled = !added,
                 modifier = Modifier.weight(1f).fillMaxHeight().alpha(if (added) .5f else 1f)) {
                 Row(Modifier.heightIn(min = 60.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     HabitMark(idea.icon, idea.color, size = 44.dp)

@@ -131,6 +131,7 @@
     <string name="shared_start_session">Start session</string>
     <string name="shared_start_workout">Start workout</string>
     <string name="shared_take_a_photo">Take a photo</string>
+    <string name="shared_mmm_d">MMM d</string>
     <string name="shared_this_week">This week</string>
     <string name="shared_time">Time</string>
     <string name="shared_time_cap">Time cap</string>

@@ -353,7 +353,6 @@
     <string name="ui_meals">Meals</string>
     <string name="ui_meet_every_target_at_the_working_weight_to_increase_it_open_sets">Meet every target at the working weight to increase it. Open sets alone never count as a miss.</string>
     <string name="ui_minimum_reps">Minimum reps</string>
-    <string name="ui_mmm_d">MMM d</string>
     <string name="ui_monday_to_sunday_set_optional_goals_to_zero_to_turn_them_off">Monday to Sunday. Set optional goals to zero to turn them off.</string>
     <string name="ui_monday_to_sunday_top_to_bottom_brighter_days_have_more_sessions">Monday to Sunday, top to bottom. Brighter days have more sessions.</string>
     <string name="ui_monthly_averages_per_logged_day">Monthly averages per logged day</string>

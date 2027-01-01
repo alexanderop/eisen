@@ -117,7 +117,11 @@ class HabitsTest {
         assertEquals(listOf(Tab.HOME, Tab.WORKOUTS, Tab.FOOD, Tab.HISTORY), BAR_TABS)
         assertFalse(open.send(Msg.Nav.Back, now = morning).model.habitsOpen)
         assertEquals(start.state, open.state)
-        assertTrue(originalToday(emptyList(), true).rows.any { "@habits" in it })
+        val offered = originalToday(emptyList(), true).rows
+        assertEquals(offered.size - 2, offered.indexOf(listOf("@habits")))
+        val kept = originalToday(listOf("weight"), true, prioritizeHabits = true).rows
+        assertEquals(kept.indexOf(listOf("@workout")) + 1, kept.indexOf(listOf("@habits")))
+        assertEquals(1, kept.count { "@habits" in it })
     }
 
     @Test fun aStreakSkipsDaysOffAndWaitsForToday() {

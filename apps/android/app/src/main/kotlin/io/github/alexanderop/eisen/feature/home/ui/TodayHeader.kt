@@ -31,7 +31,7 @@ import java.time.format.DateTimeFormatter
 internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit, level: Boolean = true, edit: (() -> Unit)? = null) {
     var planner by rememberSaveable { mutableStateOf(false) }
     val day = LocalDate.ofEpochDay(planningToday(model))
-    val format = stringResource(if (edit == null) R.string.ui_eeee_mmm_d else R.string.ui_mmm_d)
+    val format = stringResource(if (edit == null) R.string.ui_eeee_mmm_d else R.string.shared_mmm_d)
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
@@ -42,8 +42,6 @@ internal fun TodayBar(model: Model, dispatch: (Msg) -> Unit, level: Boolean = tr
                 }
             }
             if (level) LevelChip(model, dispatch)
-            if (edit != null && model.state.todayLayout?.rows?.none { "@habits" in it } == true)
-                ActionIcon(Icons.Check, stringResource(R.string.habit_title), onClick = { dispatch(Msg.Habits.Open) }, tint = Color.White)
             if (edit != null) ActionIcon(Icons.Pencil, stringResource(R.string.shared_edit_cards), onClick = edit, tint = Color.White)
             ActionIcon(Icons.Gear, stringResource(R.string.shared_settings), onClick = { dispatch(Msg.Nav.SelectTab(Tab.SETTINGS)) }, tint = Color.White)
         }

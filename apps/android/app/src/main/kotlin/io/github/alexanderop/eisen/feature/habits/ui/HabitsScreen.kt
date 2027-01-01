@@ -2,12 +2,14 @@ package io.github.alexanderop.eisen.feature.habits.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,8 +55,9 @@ private val HabitLayout.icon: ImageVector get() = when (this) {
     HabitLayout.HISTORY -> HistoryIcon
 }
 
+/** [form] hears when the habit form takes the screen, so the bar can make way for it. */
 @Composable
-internal fun HabitsScreen(model: Model, dispatch: (Msg) -> Unit) {
+internal fun HabitsScreen(model: Model, dispatch: (Msg) -> Unit, form: (Boolean) -> Unit) {
     var page by rememberSaveable { mutableStateOf(HabitPage.LIST) }
     var habitId by rememberSaveable { mutableStateOf<String?>(null) }
     var idea by rememberSaveable { mutableStateOf<HabitIdea?>(null) }
@@ -68,6 +71,7 @@ internal fun HabitsScreen(model: Model, dispatch: (Msg) -> Unit) {
     when {
         page == HabitPage.IDEAS -> HabitIdeas(model, back = { page = HabitPage.LIST }, start = start)
         page == HabitPage.EDITOR && (habit != null || habitId == null) -> key(habitId, idea, typed) {
+            DisposableEffect(Unit) { form(true); onDispose { form(false) } }
             HabitEditor(model, habit, idea, typed, dispatch,
                 back = { page = if (habit == null) HabitPage.IDEAS else HabitPage.DETAIL },
                 saved = { page = if (habit == null) HabitPage.LIST else HabitPage.DETAIL; if (habit == null) picked = null },
@@ -100,23 +104,32 @@ private fun HabitList(
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             ActionIcon(Icons.Back, stringResource(R.string.shared_back), onClick = { dispatch(Msg.Habits.Close) })
-            ScreenTitle(stringResource(R.string.habit_title), Modifier.weight(1f))
+            // The title is one long word in German. Large text gives it a line of its own below.
+            if (largeText()) Spacer(Modifier.weight(1f)) else ScreenTitle(stringResource(R.string.habit_title), Modifier.weight(1f))
             if (habits.isNotEmpty()) {
                 ActionIcon(layout.icon, stringResource(R.string.habit_layout), onClick = { choosing = true })
                 ActionIcon(Icons.Plus, stringResource(R.string.habit_new), onClick = ideas,
                     enabled = habits.size < MAX_HABITS, tint = EisenColors.Primary)
             }
         }
+        if (largeText()) Text(stringResource(R.string.habit_title), Modifier.padding(horizontal = ScreenInset).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         if (habits.isEmpty()) {
             FirstHabit(model, ideas, start)
             return@Column
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = ScreenInset, end = ScreenInset, bottom = ScreenBottom),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item(key = "week") { WeekRings(model, day, today, logs, pick) }
-            item(key = "day") { DayHeader(model, day, today, logs, pick) }
+            item(key = "period") { WeekNavigation(model, day, today, pick) }
+            item(key = "week") { WeekCard(model, day, today, logs, pick) }
             when (layout) {
-                HabitLayout.ROWS -> items(views, key = { it.habit.id }) { HabitRow(it, view, act) }
+                HabitLayout.ROWS -> if (views.isNotEmpty()) item(key = "rows") {
+                    EisenCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        views.forEachIndexed { index, item ->
+                            if (index > 0) HorizontalDivider(color = EisenColors.Border)
+                            key(item.habit.id) { HabitRowContent(item, view, act) }
+                        }
+                    }
+                }
                 HabitLayout.TILES -> tiles(views, view, act)
                 HabitLayout.HISTORY -> items(views, key = { it.habit.id }) { HabitHistory(model, it, today, logs, view, act) }
             }
@@ -127,74 +140,92 @@ private fun HabitList(
     if (choosing) LayoutSheet(layout, { choosing = false }) { dispatch(Msg.Habits.SetLayout(it)); choosing = false }
 }
 
+/** The same switcher as Progress and the planner, in the phone's language. */
 @Composable
-private fun WeekRings(model: Model, day: LocalDate, today: LocalDate, logs: HabitLogs, pick: (LocalDate) -> Unit) {
+private fun WeekNavigation(model: Model, day: LocalDate, today: LocalDate, pick: (LocalDate) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val pattern = stringResource(R.string.shared_mmm_d)
+    val short = remember(locale, pattern) { DateTimeFormatter.ofPattern(pattern, locale) }
+    val first = remember(model.state.habits) { model.state.habits.mapNotNull { it.rules.firstOrNull()?.from?.let(::habitDate) }.minOrNull() } ?: today
+    val monday = day.minusDays(day.dayOfWeek.value - 1L)
+    val current = today.minusDays(today.dayOfWeek.value - 1L)
+    val dates = "${monday.format(short)} – ${monday.plusDays(6).format(short)}"
+    val label = when (monday) {
+        current -> "${stringResource(R.string.shared_this_week)} · $dates"
+        current.minusWeeks(1) -> "${stringResource(R.string.habit_last_week)} · $dates"
+        else -> dates
+    }
+    PeriodNavigation("week", label, monday < current, { pick(day.plusDays(7L * it).coerceAtMost(today)) }, previousEnabled = monday > first,
+        previousLabel = stringResource(R.string.habit_previous_week), nextLabel = stringResource(R.string.habit_next_week))
+}
+
+/** The chosen day's result over its week, as the weekly goal on Progress. */
+@Composable
+private fun WeekCard(model: Model, day: LocalDate, today: LocalDate, logs: HabitLogs, pick: (LocalDate) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val named = remember(locale) { DateTimeFormatter.ofPattern("EEEE, d MMM", locale) }
+    val progress = remember(logs, day, today) { habitProgress(model, day, logs) }
+    EisenCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Eyebrow(when (day) {
+                    today -> stringResource(R.string.shared_today)
+                    today.minusDays(1) -> stringResource(R.string.habit_yesterday)
+                    else -> day.format(named)
+                }, Modifier.semantics { heading() })
+                Text(when {
+                    progress.due == 0 -> stringResource(R.string.habit_nothing_planned)
+                    progress.done == progress.due -> stringResource(R.string.habit_all_done)
+                    else -> stringResource(R.string.habit_progress, progress.done, progress.due)
+                }, style = MaterialTheme.typography.titleLarge.merge(TabularNumbers), fontWeight = FontWeight.ExtraBold)
+            }
+            if (day < today) ActionIcon(Icons.Calendar, stringResource(R.string.habit_back_today), onClick = { pick(today) })
+        }
+        WeekDays(model, day, today, logs, pick)
+    }
+}
+
+@Composable
+private fun WeekDays(model: Model, day: LocalDate, today: LocalDate, logs: HabitLogs, pick: (LocalDate) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val full = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale) }
     val monday = day.minusDays(day.dayOfWeek.value - 1L)
-    // The rings measure up to the screen's edges, so each day keeps a finger's width on a small phone.
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    // The days measure up to the card's edges, so each keeps a finger's width on a small phone.
+    Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp)) {
         for (offset in 0L..6L) {
             val date = monday.plusDays(offset)
             val progress = remember(logs, date, today) { habitProgress(model, date, logs) }
             val label = stringResource(R.string.habit_day_progress, date.format(full), progress.done, progress.due)
             val chosen = date == day
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (chosen) EisenColors.Muted else Color.Transparent)
+            Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).background(if (chosen) EisenColors.Muted else Color.Transparent)
                 .selectable(chosen, enabled = date <= today, role = Role.RadioButton) { pick(date) }
                 .alpha(if (date > today) .4f else 1f)
                 .padding(vertical = 8.dp).semantics { contentDescription = label },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale), Modifier.clearAndSetSemantics {}, maxLines = 1,
-                    style = MaterialTheme.typography.labelSmall, color = if (chosen) EisenColors.Foreground else EisenColors.MutedForeground)
+                Text(date.dayOfWeek.getDisplayName(if (largeText()) TextStyle.NARROW else TextStyle.SHORT, locale), Modifier.clearAndSetSemantics {}, maxLines = 1,
+                    style = MaterialTheme.typography.labelSmall, color = if (date == today) EisenColors.Primary else EisenColors.MutedForeground)
                 val number = @Composable {
                     Text(date.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}, maxLines = 1,
                         style = MaterialTheme.typography.labelMedium.merge(TabularNumbers), fontWeight = FontWeight.Bold)
                 }
-                if (date > today) Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { number() }
-                else ProgressRing(progress.fraction, EisenColors.Foreground, 38.dp, 3.5.dp) { number() }
+                when {
+                    date > today -> Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) { number() }
+                    progress.due > 0 && progress.done == progress.due -> Box(Modifier.size(34.dp).clip(CircleShape).background(EisenColors.Primary), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Check, null, Modifier.size(18.dp), tint = EisenColors.OnPrimary)
+                    }
+                    else -> ProgressRing(progress.fraction, EisenColors.Foreground, 34.dp, 3.dp, Modifier.then(if (chosen) Modifier.background(EisenColors.Card, CircleShape) else Modifier)) { number() }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DayHeader(model: Model, day: LocalDate, today: LocalDate, logs: HabitLogs, pick: (LocalDate) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    val named = remember(locale) { DateTimeFormatter.ofPattern("EEEE, d MMM", locale) }
-    val first = remember(model.state.habits) { model.state.habits.mapNotNull { it.rules.firstOrNull()?.from?.let(::habitDate) }.minOrNull() } ?: today
-    val progress = remember(logs, day, today) { habitProgress(model, day, logs) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(when (day) {
-                today -> stringResource(R.string.shared_today)
-                today.minusDays(1) -> stringResource(R.string.habit_yesterday)
-                else -> day.format(named)
-            }, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            Text(when {
-                progress.due == 0 -> stringResource(R.string.habit_nothing_planned)
-                progress.done == progress.due -> stringResource(R.string.habit_all_done)
-                else -> stringResource(R.string.habit_progress, progress.done, progress.due)
-            }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-        }
-        if (day < today) ActionIcon(Icons.Calendar, stringResource(R.string.habit_back_today), onClick = { pick(today) })
-        val monday = day.minusDays(day.dayOfWeek.value - 1L)
-        ActionIcon(Icons.ChevronLeft, stringResource(R.string.habit_previous_week), onClick = { pick(day.minusDays(7)) }, enabled = monday > first)
-        ActionIcon(Icons.ChevronRight, stringResource(R.string.habit_next_week), onClick = { pick(day.plusDays(7).coerceAtMost(today)) },
-            enabled = monday.plusDays(6) < today)
-    }
-}
-
-@Composable
-private fun HabitRow(item: HabitView, view: (String) -> Unit, act: (HabitView) -> Unit) {
-    Surface(color = EisenColors.Card, contentColor = EisenColors.Foreground, shape = RoundedCornerShape(20.dp)) { HabitRowContent(item, view, act) }
-}
-
-@Composable
 private fun HabitRowContent(item: HabitView, view: (String) -> Unit, act: (HabitView) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { view(item.habit.id) }
+        Row(Modifier.weight(1f).clickable(role = Role.Button) { view(item.habit.id) }
             .heightIn(min = 72.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HabitMark(item.habit.icon, item.habit.color, done = item.done)
+            HabitMark(item.habit.icon, item.habit.color)
             Column(Modifier.weight(1f)) {
                 Text(item.habit.name, style = MaterialTheme.typography.titleMedium)
                 HabitStatusLine(item, EisenColors.MutedForeground)
@@ -224,29 +255,29 @@ private fun LazyListScope.tiles(views: List<HabitView>, view: (String) -> Unit, 
     }
 }
 
-/** The colour rises with the day's progress and fills the tile when it is done. */
+/** The habit's colour rises with the day's progress. The accent's tick says it is done, as in a row. */
 @Composable
 private fun HabitTile(item: HabitView, modifier: Modifier, view: (String) -> Unit, act: (HabitView) -> Unit) {
     val tint = item.habit.color.tint
     val label = item.actionLabel()
     val status = item.status()
-    val ink = if (item.done) HabitInk else EisenColors.Foreground
-    Box(modifier.ticked(item.done).clip(RoundedCornerShape(24.dp)).background(item.habit.color.ground)) {
+    val shape = MaterialTheme.shapes.large
+    Box(modifier.ticked(item.done).clip(shape).background(item.habit.color.ground).border(1.dp, EisenColors.Border, shape)) {
         val filled = grownFraction(item.fraction)
         Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
-            if (filled > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(filled).background(if (item.done) tint else tint.copy(alpha = .28f)))
+            if (filled > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(filled).background(tint.copy(alpha = .22f)))
         }
         Column(Modifier.fillMaxSize().clickable(role = Role.Button) { act(item) }
             .semantics { contentDescription = label; stateDescription = status }
             .heightIn(min = 148.dp).padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(habitPicture(item.habit.icon), null, Modifier.size(42.dp), tint = if (item.done) HabitInk else tint)
+            HabitMark(item.habit.icon, item.habit.color, done = item.done)
             Column(Modifier.padding(top = 20.dp)) {
-                Text(item.habit.name, color = ink, style = MaterialTheme.typography.titleMedium)
-                HabitStatusLine(item, ink.copy(alpha = .8f))
+                Text(item.habit.name, style = MaterialTheme.typography.titleMedium)
+                HabitStatusLine(item, EisenColors.Foreground.copy(alpha = .8f))
             }
         }
-        ActionIcon(if (item.done) Icons.Check else Icons.ChevronRight, stringResource(R.string.habit_view_named, item.habit.name),
-            onClick = { view(item.habit.id) }, modifier = Modifier.align(Alignment.TopEnd), tint = ink)
+        ActionIcon(Icons.ChevronRight, stringResource(R.string.habit_view_named, item.habit.name),
+            onClick = { view(item.habit.id) }, modifier = Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -260,11 +291,11 @@ private fun HabitHistory(model: Model, item: HabitView, today: LocalDate, logs: 
         (0 until HISTORY_WEEKS * 7).map { habitReading(model, item.habit, start.plusDays(it.toLong()), logs).status }
     }
     val label = stringResource(R.string.habit_history_done, days.count { it == HabitStatus.COMPLETE })
-    Surface(color = EisenColors.Card, contentColor = EisenColors.Foreground, shape = RoundedCornerShape(20.dp)) {
+    EisenCard(Modifier.fillMaxWidth()) {
         Column {
             HabitRowContent(item, view, act)
-            val tint = item.habit.color.tint
-            val part = tint.copy(alpha = .35f).compositeOver(EisenColors.Muted)
+            val tint = EisenColors.Primary
+            val part = EisenColors.Foreground.copy(alpha = .25f).compositeOver(EisenColors.Muted)
             Canvas(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp).aspectRatio(HISTORY_WEEKS / 7f)
                 .semantics { contentDescription = label }) {
                 val cell = size.width / HISTORY_WEEKS
@@ -290,7 +321,7 @@ private fun LazyListScope.quiet(habits: List<Habit>, title: Int, view: (String) 
         Text(stringResource(title), Modifier.padding(top = 12.dp).semantics { heading() }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.labelLarge)
     }
     items(habits, key = { it.id }) { habit ->
-        Surface(onClick = { view(habit.id) }, color = EisenColors.Card, contentColor = EisenColors.Foreground, shape = RoundedCornerShape(20.dp), modifier = Modifier.alpha(.7f)) {
+        EisenCard(Modifier.fillMaxWidth().alpha(.7f), onClick = { view(habit.id) }) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HabitMark(habit.icon, habit.color, size = 40.dp)
                 Text(habit.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

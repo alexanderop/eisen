@@ -213,6 +213,8 @@ object Icons {
     val ChevronRight = pathIcon("ChevronRight", "m9 18 6-6-6-6")
     val ChevronUp = pathIcon("ChevronUp", "m18 15-6-6-6 6")
     val ChevronDown = pathIcon("ChevronDown", "m6 9 6 6 6-6")
+    /** A list being ticked off: the habits. */
+    val Habits = pathIcon("Habits", "M11 6h10M11 12h10M11 18h10M3 6l1.5 1.5L7.5 4.5M3 12l1.5 1.5 3-3M3 18l1.5 1.5 3-3")
     val Check = pathIcon("Check", "M20 6 9 17l-5-5")
     val Trash = pathIcon("Trash", "M3 6h18", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2")
     val Pencil = pathIcon("Pencil", "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z", "m15 5 4 4")

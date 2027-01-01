@@ -386,7 +386,12 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
     val screens = rememberSaveableStateHolder()
     val selected = if (tab == Tab.TIMER) Tab.WORKOUTS else tab
     val editingPreset = tab == Tab.TIMER && model.timerSetup?.let { io.github.alexanderop.eisen.app.elm.setupChanged(model, it) } == true
-    val visible = selected in BAR_TABS && !model.habitsOpen && !editingPreset && (tab != Tab.WORKOUTS || openRoutine(model) == null)
+    // The form of a habit hides the bar: a tab would drop its draft without asking.
+    var habitForm by rememberSaveable { mutableStateOf(false) }
+    val habitPages = rememberSaveableStateHolder()
+    // Leaving Habits by a tab ends the visit: the next one starts on the list, not on an old page.
+    LaunchedEffect(model.habitsOpen) { if (!model.habitsOpen) habitPages.removeState("habits") }
+    val visible = selected in BAR_TABS && !(model.habitsOpen && habitForm) && !editingPreset && (tab != Tab.WORKOUTS || openRoutine(model) == null)
     val size = LocalWindowInfo.current.containerDpSize
     val scale = LocalDensity.current.fontScale
     val rail = visible && size.width >= 840.dp && size.height >= (480 * scale).dp
@@ -424,7 +429,9 @@ private fun AppContent(model: Model, dispatch: (Msg) -> Unit, saved: Boolean) {
                 screens.SaveableStateProvider(tab) {
                     when (tab) {
                         Tab.HOME -> if (model.habitsOpen) {
-                            io.github.alexanderop.eisen.feature.habits.ui.HabitsScreen(model, dispatch)
+                            habitPages.SaveableStateProvider("habits") {
+                                io.github.alexanderop.eisen.feature.habits.ui.HabitsScreen(model, dispatch) { habitForm = it }
+                            }
                         } else if (live != null && model.liveMinimised) {
                             LiveToday(model, live, dispatch) { TodayBar(model, dispatch) }
                         } else TodayPage(model, dispatch, selectedExercise)

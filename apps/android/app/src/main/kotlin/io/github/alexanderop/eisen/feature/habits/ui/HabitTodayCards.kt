@@ -90,8 +90,8 @@ private fun HabitDisc(view: HabitView, modifier: Modifier, onClick: () -> Unit) 
         .semantics { contentDescription = label; stateDescription = status }.padding(horizontal = 2.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(54.dp).ticked(view.done), contentAlignment = Alignment.Center) {
-            if (!view.done) ProgressRing(view.fraction, view.habit.color.tint, 54.dp, 3.dp)
-            HabitMark(view.habit.icon, view.habit.color, size = if (view.done) 54.dp else 43.dp, done = view.done, shape = CircleShape)
+            ProgressRing(view.fraction, if (view.done) EisenColors.Primary else EisenColors.Foreground, 54.dp, 3.dp)
+            HabitMark(view.habit.icon, view.habit.color, size = 43.dp, done = view.done, shape = CircleShape)
         }
         Text(view.habit.name, style = MaterialTheme.typography.labelSmall, color = EisenColors.MutedForeground, textAlign = TextAlign.Center,
             maxLines = 2, overflow = TextOverflow.Ellipsis)

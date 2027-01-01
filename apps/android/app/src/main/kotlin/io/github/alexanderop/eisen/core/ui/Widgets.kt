@@ -165,10 +165,10 @@ private val CardBorder = BorderStroke(1.dp, EisenColors.Border)
 
 /** A raised surface that groups one topic, with shared borders and corners. */
 @Composable
-internal fun EisenCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun EisenCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, enabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val colors = CardDefaults.outlinedCardColors(containerColor = EisenColors.Card, contentColor = EisenColors.Foreground)
     if (onClick != null) {
-        OutlinedCard(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large, colors = colors, border = CardBorder, content = content)
+        OutlinedCard(onClick = onClick, modifier = modifier, enabled = enabled, shape = MaterialTheme.shapes.large, colors = colors, border = CardBorder, content = content)
     } else {
         OutlinedCard(modifier = modifier, shape = MaterialTheme.shapes.large, colors = colors, border = CardBorder, content = content)
     }

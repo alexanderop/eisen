@@ -28,14 +28,15 @@ internal fun weekLabel(monday: LocalDate, offset: Int): String {
 @Composable
 internal fun PeriodNavigation(
     period: String, label: String, nextEnabled: Boolean, shift: (Int) -> Unit,
+    previousEnabled: Boolean = true, previousLabel: String = "Previous $period", nextLabel: String = "Next $period",
     center: (@Composable (String) -> Unit)? = null,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ActionIcon(Icons.ChevronLeft, "Previous $period", onClick = { shift(-1) })
+        ActionIcon(Icons.ChevronLeft, previousLabel, onClick = { shift(-1) }, enabled = previousEnabled)
         Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
             if (center != null) center(label)
             else Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
         }
-        ActionIcon(Icons.ChevronRight, "Next $period", onClick = { shift(1) }, enabled = nextEnabled)
+        ActionIcon(Icons.ChevronRight, nextLabel, onClick = { shift(1) }, enabled = nextEnabled)
     }
 }

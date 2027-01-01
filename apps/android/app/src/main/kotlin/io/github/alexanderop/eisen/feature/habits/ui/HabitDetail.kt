@@ -56,7 +56,7 @@ internal fun HabitDetail(model: Model, habit: Habit, start: LocalDate, dispatch:
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenInset).padding(bottom = ScreenBottom),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                HabitMark(habit.icon, habit.color, size = 72.dp, done = true)
+                HabitMark(habit.icon, habit.color, size = 72.dp)
                 Column(Modifier.weight(1f)) {
                     Text(habit.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     Text(if (rule.paused) stringResource(R.string.habit_paused) else ruleLabel(rule), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
@@ -64,7 +64,7 @@ internal fun HabitDetail(model: Model, habit: Habit, start: LocalDate, dispatch:
             }
             if (habit.description.isNotEmpty()) Text(habit.description, color = EisenColors.MutedForeground)
             Stats(model, habit, rule, today, logs)
-            Surface(color = EisenColors.Card, contentColor = EisenColors.Foreground, shape = RoundedCornerShape(20.dp)) {
+            EisenCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) {
                     Month(model, habit, YearMonth.from(start).plusMonths(months.toLong()), day, today, logs, { months += it }) { chosen = it.toString() }
                     HorizontalDivider(Modifier.padding(8.dp), color = EisenColors.Border)
@@ -91,7 +91,7 @@ private fun Stats(model: Model, habit: Habit, rule: HabitRule, today: LocalDate,
         else listOf("${streak.now}" to R.string.habit_stat_streak, "${streak.best}" to R.string.habit_stat_best,
             (if (rate.due == 0) "–" else "${rate.done * 100 / rate.due}%") to R.string.habit_stat_rate)
     Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((value, label) in shown) Surface(Modifier.weight(1f).fillMaxHeight(), color = EisenColors.Card, contentColor = EisenColors.Foreground, shape = RoundedCornerShape(16.dp)) {
+        for ((value, label) in shown) EisenCard(Modifier.weight(1f).fillMaxHeight()) {
             Column(Modifier.semantics(mergeDescendants = true) {}.padding(12.dp)) {
                 Text(value, style = MaterialTheme.typography.titleLarge.merge(TabularNumbers), fontWeight = FontWeight.ExtraBold)
                 Text(stringResource(label), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
@@ -124,10 +124,9 @@ private fun Month(model: Model, habit: Habit, month: YearMonth, day: LocalDate, 
             val date = month.atDay(number)
             val status = states[number - 1]
             val label = "${date.format(full)}, ${statusLabel(status)}"
-            val tint = habit.color.tint
             val ground = when (status) {
-                HabitStatus.COMPLETE -> tint
-                HabitStatus.IN_PROGRESS -> tint.copy(alpha = .35f).compositeOver(EisenColors.Muted)
+                HabitStatus.COMPLETE -> EisenColors.Primary
+                HabitStatus.IN_PROGRESS -> EisenColors.Foreground.copy(alpha = .25f).compositeOver(EisenColors.Muted)
                 HabitStatus.NOT_DUE -> Color.Transparent
                 HabitStatus.OPEN, HabitStatus.MISSED -> EisenColors.Muted
             }
@@ -139,7 +138,7 @@ private fun Month(model: Model, habit: Habit, month: YearMonth, day: LocalDate, 
                     .then(if (status == HabitStatus.MISSED) Modifier.border(1.5.dp, EisenColors.MutedForeground, RoundedCornerShape(11.dp)) else Modifier), contentAlignment = Alignment.Center) {
                     Text(number.toString(), Modifier.clearAndSetSemantics {}, maxLines = 1, style = MaterialTheme.typography.labelMedium.merge(TabularNumbers),
                         fontWeight = FontWeight.Bold, color = when (status) {
-                            HabitStatus.COMPLETE -> HabitInk
+                            HabitStatus.COMPLETE -> EisenColors.OnPrimary
                             HabitStatus.NOT_DUE -> EisenColors.MutedForeground.copy(alpha = .6f)
                             else -> EisenColors.Foreground
                         })

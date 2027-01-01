@@ -2,7 +2,6 @@ package io.github.alexanderop.eisen.feature.habits.ui
 
 import android.content.Context
 import androidx.annotation.StringRes
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,7 +53,7 @@ internal val HabitColor.tint: Color get() = when (this) {
 /** The habit's colour as a ground its picture stands on. */
 internal val HabitColor.ground: Color get() = tint.copy(alpha = .16f).compositeOver(EisenColors.Card)
 
-/** Text and pictures on a full [tint]. */
+/** A picture on a full [tint]. */
 internal val HabitInk = Color(0xFF101218)
 
 @get:StringRes
@@ -105,12 +104,16 @@ internal fun rememberIconWords(): HabitIconWords {
     return remember(LocalConfiguration.current) { HabitIconWords(rows.toList()) }
 }
 
-/** The habit's picture on its own colour, filled with it once the day is done. */
+/** The habit's picture on its own colour. The lifter's accent says [done], as it does for a training day. */
 @Composable
 internal fun HabitMark(icon: HabitIcon, color: HabitColor, modifier: Modifier = Modifier, size: Dp = 48.dp, done: Boolean = false, shape: Shape = RoundedCornerShape(size * .3f)) {
-    val ground by animateColorAsState(if (done) color.tint else color.ground, MaterialTheme.motionScheme.fastEffectsSpec(), label = "habit")
-    Box(modifier.size(size).clip(shape).background(ground), contentAlignment = Alignment.Center) {
-        Icon(habitPicture(icon), null, Modifier.size(size * .58f), tint = if (done) HabitInk else color.tint)
+    Box(modifier.size(size)) {
+        Box(Modifier.matchParentSize().clip(shape).background(color.ground), contentAlignment = Alignment.Center) {
+            Icon(habitPicture(icon), null, Modifier.size(size * .58f), tint = color.tint)
+        }
+        if (done) Box(Modifier.align(Alignment.BottomEnd).offset(3.dp, 3.dp).size(20.dp).clip(CircleShape).background(EisenColors.Primary), contentAlignment = Alignment.Center) {
+            Icon(Icons.Check, null, Modifier.size(14.dp), tint = EisenColors.OnPrimary)
+        }
     }
 }
 
@@ -223,12 +226,11 @@ internal fun Modifier.ticked(done: Boolean): Modifier {
 internal fun HabitTick(view: HabitView, onClick: () -> Unit) {
     val label = view.actionLabel()
     val status = view.status()
-    val tint = view.habit.color.tint
     Box(Modifier.size(56.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label; stateDescription = status }.ticked(view.done), contentAlignment = Alignment.Center) {
-        if (view.done) Box(Modifier.size(46.dp).clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {
-            Icon(Icons.Check, null, tint = HabitInk)
-        } else ProgressRing(view.fraction, tint, 46.dp, 4.dp) {
+        if (view.done) Box(Modifier.size(46.dp).clip(CircleShape).background(EisenColors.Primary), contentAlignment = Alignment.Center) {
+            Icon(Icons.Check, null, tint = EisenColors.OnPrimary)
+        } else ProgressRing(view.fraction, EisenColors.Foreground, 46.dp, 4.dp) {
             if (view.counts) Icon(Icons.Plus, null, Modifier.size(20.dp))
             else if (view.rule.source != HabitSource.MANUAL) Icon(Icons.ChevronRight, null, Modifier.size(20.dp), tint = EisenColors.MutedForeground)
         }

@@ -42,6 +42,7 @@ class LocalizedLayoutScreenTest {
 
     @Test fun habitsKeepTheirWordsWholeOnASmallPhone() = with(app.screen) {
         runOnUiThread { Eisen.dispatch(Msg.Habits.Open) }
+        readable("Gewohnheiten")
         for (label in listOf("Wähle deine erste Gewohnheit", "Krafttraining", "Wasser trinken")) { find(label); readable(label) }
         tap("Wasser trinken")
         for (label in listOf("Ziel pro Tag", "Erinnerung", "8 Gläser · Jeden Tag", "Gewohnheit hinzufügen")) { find(label); readable(label) }

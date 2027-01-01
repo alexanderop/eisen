@@ -353,7 +353,6 @@
     <string name="ui_meals">Mahlzeiten</string>
     <string name="ui_meet_every_target_at_the_working_weight_to_increase_it_open_sets">Erreiche alle Ziele mit dem Arbeitsgewicht, um es zu steigern. Offene Sätze allein lösen keine Steigerung aus.</string>
     <string name="ui_minimum_reps">Mindestwiederholungen</string>
-    <string name="ui_mmm_d">d. MMM</string>
     <string name="ui_monday_to_sunday_set_optional_goals_to_zero_to_turn_them_off">Montag bis Sonntag. Setze optionale Ziele auf null, um sie zu deaktivieren.</string>
     <string name="ui_monday_to_sunday_top_to_bottom_brighter_days_have_more_sessions">Montag bis Sonntag, oben bis unten. Hellere Tage haben mehr Sitzungen.</string>
     <string name="ui_monthly_averages_per_logged_day">Monatliche Durchschnittswerte pro protokollierter Tag</string>

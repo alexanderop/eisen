@@ -173,9 +173,10 @@ internal fun HomeScreen(
             editing.revealed()
         }
     }
-    // On the adaptive page the shortcut to customize pins sits just after the workout, even with no pins.
+    // On the adaptive page the shortcut to customize pins sits just after the workout and its habits, even with no pins.
     val workoutRow = source.rows.indexOfFirst { TodaySection.WORKOUT.key in it }
-    val progressStart = if (layout == null) rows.indexOfFirst { it.first().row > workoutRow } else -1
+    val leadRow = if (source.rows.getOrNull(workoutRow + 1) == listOf(TodaySection.HABITS.key)) workoutRow + 1 else workoutRow
+    val progressStart = if (layout == null) rows.indexOfFirst { it.first().row > leadRow } else -1
     TodayList(scroll, original, cards, edit, editing) { drag ->
         item("header") {
             if (header) {

@@ -1,5 +1,6 @@
 package io.github.alexanderop.eisen.screens
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import io.github.alexanderop.eisen.app.elm.Msg
 import io.github.alexanderop.eisen.app.runtime.Eisen
 import io.github.alexanderop.eisen.app.state.TodayLayout
@@ -149,5 +150,46 @@ class HabitsScreenTest {
         assertTrue(persistedState().habits.single().entries.isEmpty())
         tap("Habits")
         has("Add 5 to Read")
+    }
+
+    @Test fun quickActionsOpenHabitsAndTheBarLeavesThemWithoutLosingADraft() = with(app.screen) {
+        tab("Food")
+        tap("Quick actions")
+        has("Add your first")
+        tap("Habits")
+        tap("Read")
+        // A tab would drop the form without asking.
+        gone("Progress")
+        tap("Just do it")
+        tap("Add habit")
+        tap("Read")
+        has("Edit Read")
+        tab("Food")
+        tap("Quick actions")
+        has("0 of 1 done")
+        tap("Habits")
+        // A new visit starts on the list, not on the habit left open.
+        gone("Edit Read")
+        tap("Complete Read")
+        tap("Quick actions")
+        gone("Add your first")
+        back()
+        tab("Today")
+        tap("Clear Read")
+        assertTrue(persistedState().habits.single().entries.isEmpty())
+    }
+
+    @Test fun anEarlierWeekIsBrowsedAndCorrected() = with(app.screen) {
+        openHabits()
+        tap("Read")
+        tap("Just do it")
+        tap("Add habit")
+        has("This week · Nov 23 – Nov 29")
+        find("Previous week").assertIsNotEnabled()
+        find("Next week").assertIsNotEnabled()
+        tap(Regex("Tuesday, November 24, 2026, .*"))
+        has("YESTERDAY", "Nothing planned")
+        tap("Back to today")
+        has("Complete Read")
     }
 }

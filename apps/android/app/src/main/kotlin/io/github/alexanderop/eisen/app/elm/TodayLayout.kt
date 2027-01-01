@@ -51,17 +51,19 @@ enum class TodayPreset(val label: String) {
 fun Model.adaptiveToday(cards: List<String>, morning: Boolean): TodayLayout {
     val firstVisit = firstLaunch && cards.isEmpty() && state.plan.isEmpty() && state.routines == defaultRoutines()
     return originalToday(cards, state.morningWeighIn, morning, showStart = state.history.isEmpty(), startFirst = firstVisit,
-        prioritizeFood = state.foodLog.isNotEmpty())
+        prioritizeFood = state.foodLog.isNotEmpty(), prioritizeHabits = state.habits.isNotEmpty())
 }
 
 /** A first edit starts with the person's existing progress cards, including repeats. */
 fun originalToday(
     cards: List<String>, weigh: Boolean, morning: Boolean = true, showStart: Boolean = false, startFirst: Boolean = false,
-    prioritizeFood: Boolean = false,
+    prioritizeFood: Boolean = false, prioritizeHabits: Boolean = false,
 ): TodayLayout = TodayLayout(buildList {
     add(listOf("@greeting"))
     if (showStart && startFirst) add(listOf("@start"))
     add(listOf("@workout"))
+    // Once someone keeps habits they are ticked daily. Before that the card only offers the first one, further down.
+    if (prioritizeHabits) add(listOf("@habits"))
     // A legacy pin list can come from an imported backup. Only the dashboard creates section keys.
     val pins = cards.filterNot { it.startsWith("@") }
     if (pins.isNotEmpty()) {
@@ -79,7 +81,7 @@ fun originalToday(
     add(listOf("@week"))
     if (!prioritizeFood) add(listOf("@food"))
     if (weigh && !morning) add(listOf("@weigh"))
-    add(listOf("@habits"))
+    if (!prioritizeHabits) add(listOf("@habits"))
     add(listOf("@last"))
 })
 
