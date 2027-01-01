@@ -4,6 +4,11 @@ import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.app.state.*
 import io.github.alexanderop.eisen.feature.food.FoodEntry
 import io.github.alexanderop.eisen.feature.habits.*
+import io.github.alexanderop.eisen.core.WeightUnit
+import io.github.alexanderop.eisen.feature.workout.ActivityBlock
+import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
+import io.github.alexanderop.eisen.feature.workout.ActivitySession
+import io.github.alexanderop.eisen.feature.workout.Workout
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -97,6 +102,54 @@ class HabitsTest {
         val paused = second.send(Msg.Habits.Pause("habit1", true), now = tomorrow + 86_400_000)
         assertEquals(HabitStatus.NOT_DUE, habitReading(paused.model, paused.state.habits.single(), date.plusDays(2)).status)
         assertEquals(2, paused.state.habits.single().entries.size)
+    }
+
+    @Test fun aNewAutomaticWeeklyHabitCreditsEarlierNativeLogsInItsFirstWeek() {
+        val friday = date.plusDays(4)
+        val now = morning + 4 * 86_400_000
+        fun at(offset: Long) = morning + offset * 86_400_000 - 3_600_000
+        fun cardio(offset: Long, id: String) = ActivitySession(id, at(offset),
+            ActivityRoutine("Cardio", listOf(ActivityBlock("Cross trainer", 20))))
+        val strength = Workout("strength", "r", "Strength", WeightUnit.KG, at(0), at(0) + 60_000, emptyList())
+        val native = freshState().copy(history = listOf(strength),
+            activitySessions = listOf(cardio(-1, "previous-week"), cardio(0, "same-day"),
+                cardio(1, "tuesday"), cardio(4, "today"), cardio(5, "future")))
+        val rule = HabitRule(day, source = HabitSource.WORKOUT, kind = HabitKind.MEASURE, weeklyDays = 5)
+        val added = stepOf(native).send(create(rule), now = now, id = "workouts")
+        val item = added.state.habits.single()
+        assertEquals(friday.toString(), item.rules.single().from)
+        assertEquals(HabitWeek(3, 5), habitWeek(added.model, item, friday))
+        // Credit the week without inventing retrospective check-ins or counting a second session on one day.
+        assertEquals(HabitStatus.NOT_DUE, habitReading(added.model, item, date).status)
+        assertNull(habitWeek(added.model, item, date.minusDays(1)))
+        assertTrue(item.entries.isEmpty())
+        assertEquals(native.activitySessions, added.state.activitySessions)
+        assertEquals(native.history, added.state.history)
+        val restored = requireNotNull(decodeState(backupJson(added.state)))
+        assertEquals(HabitWeek(3, 5), habitWeek(added.model.copy(state = restored), restored.habits.single(), friday))
+        val corrected = added.model.copy(state = added.state.copy(activitySessions =
+            added.state.activitySessions.filterNot { it.id == "tuesday" }))
+        assertEquals(HabitWeek(2, 5), habitWeek(corrected, item, friday))
+        val nextWeek = added.send(Msg.Home.Refresh, now = morning + 7 * 86_400_000)
+        assertEquals(HabitWeek(0, 5), habitWeek(nextWeek.model, item, date.plusDays(7)))
+        val smaller = stepOf(native).send(create(rule.copy(weeklyDays = 3)), now = now, id = "smaller")
+        assertTrue(habitDoneToday(smaller.model, smaller.state.habits.single()))
+    }
+
+    @Test fun firstWeekCreditDoesNotBackfillManualHabitsOrPausedAndEditedRules() {
+        val wednesday = date.plusDays(2)
+        val now = morning + 2 * 86_400_000
+        val mondayWithSteps = initial().send(Msg.Steps.Log(day, 7100), now = morning)
+        val rule = HabitRule(day, source = HabitSource.STEPS, kind = HabitKind.MEASURE, target = 7000.0, weeklyDays = 3)
+        val added = mondayWithSteps.send(create(rule), now = now, id = "steps")
+        assertEquals(HabitWeek(1, 3), habitWeek(added.model, added.state.habits.single(), wednesday))
+        val paused = added.send(Msg.Habits.Pause("steps", true), now = now + 86_400_000)
+        assertEquals(HabitWeek(0, 3), habitWeek(paused.model, paused.state.habits.single(), wednesday.plusDays(1)))
+        val resumed = paused.send(Msg.Habits.Pause("steps", false), now = now + 2 * 86_400_000)
+        assertEquals(HabitWeek(0, 3), habitWeek(resumed.model, resumed.state.habits.single(), wednesday.plusDays(2)))
+        val manual = mondayWithSteps.send(create(HabitRule(day, weeklyDays = 3)), now = now, id = "manual")
+        assertEquals(HabitWeek(0, 3), habitWeek(manual.model, manual.state.habits.single(), wednesday))
+        assertEquals(HabitStatus.NOT_DUE, habitReading(manual.model, manual.state.habits.single(), date).status)
     }
 
     @Test fun reminderFollowsOptInAndIsCancelledWhenNoHabitsRemainDue() {

@@ -1,6 +1,8 @@
 package io.github.alexanderop.eisen.screens
 
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,9 +64,16 @@ class SessionBuilderScreenTest {
         has("Round 1 of 4", "Last finish")
         later(2)
         tap("Push-ups done →")
-        has("20 × Sit-ups", "Push-ups · −5s")
+        // The previous run included the restart, so Compose's frame clock can move the saved split
+        // across a second boundary. Compare the actual persisted times, not an assumed wall time.
+        val currentSplit = requireNotNull(persistedState().liveTraining).exerciseSplits.single()
+        val fasterBy = -(currentSplit - block.exerciseSplits.first()).roundToInt()
+        assertTrue("The repeated first exercise should be faster", fasterBy > 0)
+        val cue = "Push-ups · −${fasterBy}s"
+        val announcement = "Push-ups, ${fasterBy}s faster"
+        has("20 × Sit-ups", cue, announcement)
         later(3)
-        gone("Push-ups · −5s")
+        gone(cue, announcement)
         tap("Undo")
         has("50 × Push-ups")
     }
