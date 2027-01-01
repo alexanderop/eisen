@@ -3,6 +3,22 @@
 This is an optional, manually started [T3 Code workflow](https://t3.codes/docs/workflows).
 It runs on your T3 server. Adding it to Eisen does not start a job on GitHub.
 
+## Reading the workflow
+
+Start with the [workflow file](workflows/pstack.ts). Search for these names
+to jump between sections.
+
+| Section | What it controls |
+| --- | --- |
+| [`export default workflow`](workflows/pstack.ts#L30) | Runs one stage at a time, limits retries and asks for approval |
+| [`stages`](workflows/pstack.ts#L135) | Lists the worker and allowed next steps for each stage, in priority order |
+| [`prompts`](workflows/pstack.ts#L266) | Describes the task for each stage |
+| [`workers`](workflows/pstack.ts#L451) | Gives each role its instructions and PStack principles |
+
+For example, follow the bug-fix route from `intake` to `reproduce`. A localized
+fix goes to `build`, then `verify` and `review`. Either check can send the work
+back to `build`. A passing review goes to `deliver`.
+
 ## Install
 
 Register the Eisen checkout in T3 Code, select a default model for the project,
@@ -34,10 +50,8 @@ your PATH, use `~/.t3/bin/t3`.
 
 The first stage opens a worktree from `origin/main` by default. You can supply
 `baseRef` in the input. Local uncommitted changes are outside that worktree.
-Intake picks a route. A bug fix goes through reproduction, implementation,
-verification, review and delivery. A failed check can send the patch back for
-rework, with three build attempts total. A coding task leaves the patch in its
-worktree. Explicit external operations have a separate approval step.
+Each run allows up to three build attempts. A coding task leaves the patch in
+its worktree. Explicit external operations have a separate approval step.
 
 All roles share one thread. The agent reports test outcomes and chooses among
 the allowed transitions. Inspect the diff and check output before shipping.
