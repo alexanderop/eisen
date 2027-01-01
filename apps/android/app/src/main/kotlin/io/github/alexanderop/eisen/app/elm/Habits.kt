@@ -50,9 +50,20 @@ fun habitWeek(model: Model, habit: Habit, day: LocalDate, logs: HabitLogs = Habi
     val rule = habit.ruleOn(day.toString()) ?: return null
     val goal = rule.weeklyDays ?: return null
     val monday = day.minusDays(day.dayOfWeek.value - 1L)
+    val today = LocalDate.ofEpochDay(planningToday(model))
+    // Native logs already exist before an automatic habit is created. Credit those days in its first
+    // calendar week, without inventing entries or introducing a retrospective daily obligation.
+    // Later rule versions (including pause/resume) keep their original effective dates.
+    val firstAutomaticRule = rule.source != HabitSource.MANUAL && rule == habit.rules.firstOrNull()
     val done = (0L..6L).count {
         val date = monday.plusDays(it)
-        habit.ruleOn(date.toString()) == rule && habitReading(model, habit, date, logs).status == HabitStatus.COMPLETE
+        val datedRule = habit.ruleOn(date.toString())
+        when {
+            datedRule == rule -> habitReading(model, habit, date, logs).status == HabitStatus.COMPLETE
+            datedRule == null && firstAutomaticRule ->
+                habitDay(rule, date, today, logs.value(rule.source, date.toString())).status == HabitStatus.COMPLETE
+            else -> false
+        }
     }
     return HabitWeek(done, goal)
 }

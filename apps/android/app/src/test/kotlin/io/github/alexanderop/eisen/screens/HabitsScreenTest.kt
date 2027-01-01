@@ -2,6 +2,10 @@ package io.github.alexanderop.eisen.screens
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import io.github.alexanderop.eisen.app.elm.Msg
+import io.github.alexanderop.eisen.app.elm.exportJson
+import io.github.alexanderop.eisen.feature.workout.ActivityBlock
+import io.github.alexanderop.eisen.feature.workout.ActivityRoutine
+import io.github.alexanderop.eisen.feature.workout.ActivitySession
 import io.github.alexanderop.eisen.app.runtime.Eisen
 import io.github.alexanderop.eisen.app.state.TodayLayout
 import io.github.alexanderop.eisen.feature.habits.*
@@ -43,6 +47,26 @@ class HabitsScreenTest {
         assertEquals(before, persistedState().habits)
         back()
         has("0 of 1 done")
+    }
+
+    @Test fun addingAWorkoutGoalMidweekShowsTheWorkoutsAlreadyLogged() = with(app.screen) {
+        // Wednesday's fixture clock. Two earlier days, one today, plus Sunday and a second session on Monday.
+        fun workout(daysAgo: Long, id: String) = ActivitySession(id, NOW - daysAgo * 86_400_000 - 3_600_000,
+            ActivityRoutine("Cardio", listOf(ActivityBlock("Cross trainer", 20))))
+        val sessions = listOf(workout(3, "sunday"), workout(2, "monday"), workout(2, "duplicate-day"),
+            workout(1, "tuesday"), workout(0, "today"))
+        val state = Eisen.model.state.copy(activitySessions = sessions, history = emptyList(), timerSessions = emptyList())
+        runOnUiThread { Eisen.dispatch(Msg.Data.Import(exportJson(Eisen.model.copy(state = state)))) }
+        waitForIdle()
+        openHabits()
+        tap("Any workout")
+        tap("5× a week, any day")
+        tap("Add habit")
+        has("Any workout", "3 of 5 this week")
+        assertTrue(persistedState().habits.single().entries.isEmpty())
+        app.restart()
+        openHabits()
+        has("3 of 5 this week")
     }
 
     @Test fun anIdeaBringsItsAmountAndACountCanBeUndoneAndTyped() = with(app.screen) {
