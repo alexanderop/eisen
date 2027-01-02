@@ -67,6 +67,8 @@ import io.github.alexanderop.eisen.app.elm.weightChart
 import io.github.alexanderop.eisen.core.counted
 import io.github.alexanderop.eisen.core.formatNumber
 import io.github.alexanderop.eisen.core.ui.EisenColors
+import io.github.alexanderop.eisen.core.ui.ChoiceGroup
+import io.github.alexanderop.eisen.core.ui.largeText
 import io.github.alexanderop.eisen.core.ui.ScreenBottom
 import io.github.alexanderop.eisen.core.ui.ScreenInset
 import io.github.alexanderop.eisen.core.ui.formatDate
@@ -77,8 +79,11 @@ import java.time.LocalDate
 @Composable
 fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @Composable () -> Unit) {
     var range by rememberSaveable { mutableStateOf(HistoryRange.THREE_MONTHS) }
-    val chart = remember(model.state.weights, model.state.foodLog, model.state.weightGoal, model.state.foodGoal, model.state.settings.unit, range, today(model), model.zone) {
-        weightChart(model, range.days(LocalDate.parse(today(model))))
+    var week by rememberSaveable { mutableStateOf(false) }
+    val localToday = LocalDate.parse(today(model))
+    val shortRange = week || range == HistoryRange.MONTH || range == HistoryRange.THREE_MONTHS
+    val chart = remember(model.state.weights, model.state.foodLog, model.state.weightGoal, model.state.foodGoal, model.state.settings.unit, range, week, today(model), model.zone) {
+        weightChart(model, if (week) 6 else range.days(localToday))
     }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenInset).padding(bottom = ScreenBottom),
@@ -95,41 +100,67 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                     Text(stringResource(R.string.shared_log_weight))
                 }
             }
+            HorizontalDivider(Modifier.padding(vertical = 14.dp), color = EisenColors.Border)
+            val labels = mapOf(
+                0 to stringResource(R.string.insights_seven_days),
+                1 to HistoryRange.MONTH.label(), 2 to HistoryRange.THREE_MONTHS.label(),
+                3 to HistoryRange.YEAR.label(), 4 to HistoryRange.ALL.label(),
+            )
+            val compact = largeText()
+            val choices = listOf(0, 1, 2, 3, 4)
+            ChoiceGroup(choices, if (week) 0 else range.ordinal + 1,
+                { if (compact) listOf("7d", "1m", "3m", "12m", labels.getValue(4))[it] else labels.getValue(it) },
+                { index -> week = index == 0; if (index != 0) range = HistoryRange.entries[index - 1] },
+                description = { labels.getValue(it) })
+            if (shortRange) {
+                val first = if (week) localToday.minusDays(6) else range.start(localToday) ?: localToday
+                WeightInsightsCharts(model, first, chart?.summary?.substringBefore(", dashed:") ?: stringResource(R.string.insights_empty_weights))
+            }
             if (chart == null) {
                 Text(stringResource(R.string.shared_log_your_weight_on_a_few_mornings_to_see_your_trend), Modifier.padding(top = 12.dp), color = EisenColors.MutedForeground)
                 return@Section
             }
-            HorizontalDivider(Modifier.padding(vertical = 14.dp), color = EisenColors.Border)
-            HistoryRangePicker(range, { range = it }, allTime = true)
-            var at by rememberSaveable(range) { mutableStateOf<Long?>(null) }
-            val primary = EisenColors.Primary
-            val series = remember(chart, primary) {
-                listOf(
-                    ChartSeries("weights", "Weights", EisenColors.MutedForeground, chart.weights.map { ChartPoint(it.first, it.second) }, dots = true),
-                    ChartSeries("trend", "Trend", primary, chart.trend.map { ChartPoint(it.first, it.second) }),
-                    ChartSeries("plan", "Plan", EisenColors.MutedForeground, chart.plan.map { ChartPoint(it.first, it.second) }, style = LineStyle.DASHED),
-                    ChartSeries("forecast", "Forecast", EisenColors.Warn, chart.forecast.map { ChartPoint(it.first, it.second) }, style = LineStyle.DOTTED),
-                ).filter { it.points.isNotEmpty() }
+            // The future target chart remains available without extending the calorie history into future days.
+            // Keep the plan visible when a goal is set, as before. The lifter may hide it for a
+            // more compact weight-and-calorie view; a changed goal reveals its new line.
+            var projection by rememberSaveable(range, week, chart.plan.lastOrNull()) { mutableStateOf(true) }
+            val hasProjection = chart.plan.isNotEmpty() || chart.forecast.isNotEmpty()
+            if (shortRange && hasProjection) {
+                TextButton(onClick = { projection = !projection }) {
+                    Text(stringResource(if (projection) R.string.insights_hide_projection else R.string.insights_show_projection))
+                }
             }
-            val unit = model.state.settings.unit
-            // The day under the crosshair: its weight (if one was logged) and its trend.
-            val active = at
-            val readout = if (active == null) null else listOfNotNull(
-                formatDate(active),
-                chart.weights.firstOrNull { it.first == active }?.let { "weight ${formatNumber(it.second)} ${unit.label}" },
-                chart.trend.firstOrNull { it.first == active }?.let { "trend ${String.format(Locale.ROOT, "%.1f", it.second)} ${unit.label}" },
-            ).joinToString(" · ")
-            val chartCaption = if (chart.weights.isEmpty()) stringResource(R.string.shared_history_no_entries) else "Dots: your weights. Line: the trend."
-            Text(readout ?: chartCaption, Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
-            TimeChart(
-                series = series,
-                active = at,
-                onActiveChange = { at = it },
-                format = { formatNumber(it) },
-                formatTime = ::formatShortDate,
-                label = chart.summary,
-            )
-            if (chart.plan.isNotEmpty()) Legend(primary, forecast = chart.forecast.isNotEmpty())
+            if (!shortRange || (hasProjection && projection)) {
+                var at by rememberSaveable(range) { mutableStateOf<Long?>(null) }
+                val primary = EisenColors.Primary
+                val series = remember(chart, primary) {
+                    listOf(
+                        ChartSeries("weights", "Weights", EisenColors.MutedForeground, chart.weights.map { ChartPoint(it.first, it.second) }, dots = true),
+                        ChartSeries("trend", "Trend", primary, chart.trend.map { ChartPoint(it.first, it.second) }),
+                        ChartSeries("plan", "Plan", EisenColors.MutedForeground, chart.plan.map { ChartPoint(it.first, it.second) }, style = LineStyle.DASHED),
+                        ChartSeries("forecast", "Forecast", EisenColors.Warn, chart.forecast.map { ChartPoint(it.first, it.second) }, style = LineStyle.DOTTED),
+                    ).filter { it.points.isNotEmpty() }
+                }
+                val unit = model.state.settings.unit
+                // The day under the crosshair: its weight (if one was logged) and its trend.
+                val active = at
+                val readout = if (active == null) null else listOfNotNull(
+                    formatDate(active),
+                    chart.weights.firstOrNull { it.first == active }?.let { "weight ${formatNumber(it.second)} ${unit.label}" },
+                    chart.trend.firstOrNull { it.first == active }?.let { "trend ${String.format(Locale.ROOT, "%.1f", it.second)} ${unit.label}" },
+                ).joinToString(" · ")
+                val chartCaption = if (chart.weights.isEmpty()) stringResource(R.string.shared_history_no_entries) else "Dots: your weights. Line: the trend."
+                Text(readout ?: chartCaption, Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
+                TimeChart(
+                    series = series,
+                    active = at,
+                    onActiveChange = { at = it },
+                    format = { formatNumber(it) },
+                    formatTime = ::formatShortDate,
+                    label = chart.summary,
+                )
+                if (chart.plan.isNotEmpty()) Legend(primary, forecast = chart.forecast.isNotEmpty())
+            }
             Stats(
                 listOf(
                     Stat("Trend", chart.trendText ?: "–"),

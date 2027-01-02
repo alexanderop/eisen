@@ -164,6 +164,15 @@ the scale's rolling average and smoothed trend stay the same between ranges, and
 charts keep their existing quick summaries. Long result lists reveal older rows on demand. A range
 with no readings offers the same choices so the lifter can recover by selecting a longer period.
 The step chart includes older manual totals but Health Connect continues to read only its existing 28 days.
+Body's 7-day, 1-month and 3-month ranges align weigh-ins and calorie bars on the same calendar axis.
+Tap either chart or use the day arrows to read the same date and its Monday–Sunday week. The week
+compares first and last actual weigh-ins, not missing readings, and averages past logged food days
+against their own goals. Current-day intake is visible but excluded from the week's energy balance.
+The expenditure line is estimated using the three weeks before each displayed week, never that
+week's own outcome; missing estimates and meals remain missing. This is context, not a body-fat or
+water measurement. The longer history and the optional goal chart retain plan and forecast.
+No additional Today card: existing weight and calorie cards cover the daily decisions; reviewing
+the relationship belongs on Body.
 
 ## Muscle map and strength profile
 
