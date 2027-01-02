@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import io.github.alexanderop.eisen.core.WeightUnit
@@ -16,8 +18,6 @@ import io.github.alexanderop.eisen.core.unitDefaults
 import io.github.alexanderop.eisen.feature.workout.ui.plateColor
 import io.github.alexanderop.eisen.feature.workout.weightAt
 import io.github.alexanderop.eisen.core.ui.EisenColors
-import io.github.alexanderop.eisen.core.ui.formatClock
-import io.github.alexanderop.eisen.app.elm.restSecondsLeft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -195,9 +195,10 @@ class FocusWorkoutScreenTest {
     }
 
     private fun Screen.restColor(expected: Color) {
-        val countdown = runOnIdle { formatClock(restSecondsLeft(requireNotNull(Eisen.model.rest), Eisen.model.now)) }
+        // Identify the rendered countdown, not a sampled model value: a frame can tick between reads.
         val layout = mutableListOf<TextLayoutResult>()
-        find(countdown).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        onNodeWithTag("inline-rest-countdown").assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
         val color = layout.single().layoutInput.style.color
         assertEquals(expected, color)
         assertTrue((color.luminance() + 0.05) / (EisenColors.Background.luminance() + 0.05) >= 4.5)

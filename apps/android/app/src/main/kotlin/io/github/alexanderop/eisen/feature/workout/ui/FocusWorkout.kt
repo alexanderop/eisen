@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -324,7 +325,7 @@ private fun InlineClock(rest: RestState, now: Long, next: Int, log: ExerciseLog,
     else Text(stringResource(R.string.ui_rest_remaining), fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, color = clockColor)
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         RestAdjustment(false) { dispatch(Msg.Rest.Shorten) }
-        Text(formatClock(remaining), Modifier.weight(1f), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+        Text(formatClock(remaining), Modifier.weight(1f).testTag("inline-rest-countdown"), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
             color = clockColor, maxLines = 1, autoSize = TextAutoSize.StepBased(18.sp, if (compact) 50.sp else 68.sp), style = TabularNumbers)
         RestAdjustment(true) { dispatch(Msg.Rest.Lengthen) }
     }
