@@ -94,7 +94,7 @@ import io.github.alexanderop.eisen.app.elm.workoutRunning
 import io.github.alexanderop.eisen.core.incrementStep
 import io.github.alexanderop.eisen.core.stepFor
 import io.github.alexanderop.eisen.core.typedIncrementSnap
-import io.github.alexanderop.eisen.core.typedWeightSnap
+import io.github.alexanderop.eisen.core.TYPED_WEIGHT_SNAP
 import io.github.alexanderop.eisen.core.unitDefaults
 import io.github.alexanderop.eisen.feature.health.ui.HealthConnectRows
 import io.github.alexanderop.eisen.core.ui.ADDED_WEIGHT_HINT
@@ -835,7 +835,7 @@ private fun WorkingWeightSheet(exercise: Exercise, progress: ExerciseProgress, u
                 max = MAX_WEIGHT,
                 label = "${exercise.name} weight",
                 format = { fmt(it, unit) },
-                snap = typedWeightSnap(exercise.equipment, unit),
+                snap = TYPED_WEIGHT_SNAP,
                 large = true,
             )
         }

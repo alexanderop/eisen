@@ -6,7 +6,7 @@ import io.github.alexanderop.eisen.feature.workout.MAX_LOGGED_REPS
 import io.github.alexanderop.eisen.feature.workout.MAX_INCREMENT
 import io.github.alexanderop.eisen.core.MAX_WEIGHT
 import io.github.alexanderop.eisen.core.typedIncrementSnap
-import io.github.alexanderop.eisen.core.typedWeightSnap
+import io.github.alexanderop.eisen.core.TYPED_WEIGHT_SNAP
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -114,7 +114,7 @@ internal fun EditExerciseSheet(
                     max = MAX_WEIGHT,
                     label = "weight",
                     format = { fmt(it, unit) },
-                    snap = typedWeightSnap(log.equipment, unit),
+                    snap = TYPED_WEIGHT_SNAP,
                 )
             }
         }
@@ -199,7 +199,7 @@ internal fun TypeWeightSheet(log: ExerciseLog, unit: WeightUnit, onWeightChange:
                     max = MAX_WEIGHT,
                     label = "weight",
                     format = { fmt(it, unit) },
-                    snap = typedWeightSnap(log.equipment, unit),
+                    snap = TYPED_WEIGHT_SNAP,
                     autoFocus = true,
                     onDone = { close() },
                 )

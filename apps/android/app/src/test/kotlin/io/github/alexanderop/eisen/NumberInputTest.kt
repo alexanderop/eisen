@@ -14,7 +14,8 @@ import io.github.alexanderop.eisen.core.snapTo
 import io.github.alexanderop.eisen.core.typedAffixes
 import io.github.alexanderop.eisen.core.typedIncrementSnap
 import io.github.alexanderop.eisen.core.typedValue
-import io.github.alexanderop.eisen.core.typedWeightSnap
+import io.github.alexanderop.eisen.core.TYPED_WEIGHT_SNAP
+import io.github.alexanderop.eisen.core.stepFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -92,13 +93,24 @@ class NumberInputTest {
         assertEquals(81.3, typed("81.3", 0.0)!!, 0.0)
     }
 
-    @Test fun `typed weights keep what the plates or increments allow`() {
-        assertEquals(1.25, typedWeightSnap(Equipment.BARBELL, WeightUnit.KG), 0.0)
-        assertEquals(1.25, typedWeightSnap(Equipment.MACHINE, WeightUnit.KG), 0.0)
-        assertEquals(2.5, typedWeightSnap(Equipment.BARBELL, WeightUnit.LB), 0.0)
-        assertEquals(0.5, typedWeightSnap(Equipment.WEIGHT, WeightUnit.KG), 0.0)
+    @Test fun `equipment steps and automatic increment entry stay on their original grids`() {
+        assertEquals(2.5, stepFor(Equipment.BARBELL, WeightUnit.KG), 0.0)
+        assertEquals(2.5, stepFor(Equipment.MACHINE, WeightUnit.KG), 0.0)
+        assertEquals(5.0, stepFor(Equipment.BARBELL, WeightUnit.LB), 0.0)
+        assertEquals(1.0, stepFor(Equipment.WEIGHT, WeightUnit.KG), 0.0)
         assertEquals(0.25, typedIncrementSnap(WeightUnit.KG), 0.0)
         assertEquals(1.25, typed("1.25", typedIncrementSnap(WeightUnit.KG), min = 0.5)!!, 0.0)
+    }
+
+    @Test fun `typed machine weight keeps the actual 88 kg instead of a plate rounded weight`() {
+        for (equipment in Equipment.entries) for (unit in WeightUnit.entries) {
+            val min = if (equipment == Equipment.BODYWEIGHT) 0.0 else stepFor(equipment, unit)
+            assertEquals(88.0, typed("88", TYPED_WEIGHT_SNAP, min = min)!!, 0.0)
+            assertEquals(88.25, typed("88,25", TYPED_WEIGHT_SNAP, min = min)!!, 0.0)
+            assertEquals(81.25, typed("81.25", TYPED_WEIGHT_SNAP, min = min)!!, 0.0)
+        }
+        assertEquals(88.13, typed("88.125", TYPED_WEIGHT_SNAP)!!, 0.0)
+        assertEquals(2000.0, typed("2001", TYPED_WEIGHT_SNAP, max = 2000.0)!!, 0.0)
     }
 
     private val added = { value: Double -> if (value == 0.0) "None" else "+" + formatWeight(value, WeightUnit.KG) }

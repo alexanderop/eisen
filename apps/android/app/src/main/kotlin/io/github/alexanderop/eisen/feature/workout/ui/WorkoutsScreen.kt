@@ -109,7 +109,7 @@ import io.github.alexanderop.eisen.core.ui.Stepper
 import io.github.alexanderop.eisen.core.ui.AddedWeightStepper
 import io.github.alexanderop.eisen.core.ui.fmt
 import io.github.alexanderop.eisen.core.MAX_WEIGHT
-import io.github.alexanderop.eisen.core.typedWeightSnap
+import io.github.alexanderop.eisen.core.TYPED_WEIGHT_SNAP
 import io.github.alexanderop.eisen.core.stepFor
 import io.github.alexanderop.eisen.core.ui.ReorderableColumnItem
 import io.github.alexanderop.eisen.core.ui.fmtLoad
@@ -502,7 +502,7 @@ private fun SlotCard(
                         else Stepper(
                             value = weight, onValueChange = onLoad, label = "weight",
                             step = stepFor(equipment, unit), min = 0.0, max = MAX_WEIGHT,
-                            format = { fmt(it, unit) }, snap = typedWeightSnap(equipment, unit),
+                            format = { fmt(it, unit) }, snap = TYPED_WEIGHT_SNAP,
                         )
                     }
                 }

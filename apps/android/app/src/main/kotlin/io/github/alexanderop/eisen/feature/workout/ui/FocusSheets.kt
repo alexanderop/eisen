@@ -153,7 +153,7 @@ internal fun FocusEditor(
         Text((if (added) stringResource(R.string.shared_added_weight) else stringResource(R.string.shared_weight)) + " (${unit.label})", fontWeight = FontWeight.Bold)
         val step = stepFor(log.equipment, unit)
         Stepper(kg, { kg = it }, step, "weight", min = if (added) 0.0 else step, max = MAX_WEIGHT,
-            snap = typedWeightSnap(log.equipment, unit), large = true)
+            snap = TYPED_WEIGHT_SNAP, large = true)
         if (isPlateLoaded(log.equipment)) {
             PlateBreakdown(log, model, original, kg)
         }

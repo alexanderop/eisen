@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.unitDefaults
 import io.github.alexanderop.eisen.feature.workout.ui.plateColor
+import io.github.alexanderop.eisen.feature.workout.weightAt
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.formatClock
 import io.github.alexanderop.eisen.app.elm.restSecondsLeft
@@ -75,6 +76,33 @@ class FocusWorkoutScreenTest {
         assertEquals(7, log.sets.first())
         assertEquals(5, log.targetReps)
         assertEquals(77.5, log.setWeights.first())
+    }
+
+    @Test fun manuallyTypedOffGridWeightMatchesTheLogButtonAndSurvivesRestart() = with(app.screen) {
+        tap("Start workout")
+        tap("weight 80")
+        type("88")
+        has("Log 88kg × 5 reps")
+        // Tap Log while the number is still being edited, as on the phone with the keyboard open.
+        tap("Log 88kg × 5 reps")
+        has("End rest")
+        checkRows("Hack Squat set 1, 5 reps, 88kg")
+        assertEquals(88.0, persistedState().active!!.exercises.first().weightAt(0), 0.0)
+        app.restart()
+        has("End rest")
+        checkRows("Hack Squat set 1, 5 reps, 88kg")
+        tap("Edit set 1")
+        tap("weight 88")
+        type("88,25")
+        tap("Save changes")
+        checkRows("Hack Squat set 1, 5 reps, 88.25kg")
+        assertEquals(88.25, persistedState().active!!.exercises.first().weightAt(0), 0.0)
+        tap("End rest")
+        has("Log 88kg × 5 reps")
+        tap("Increase weight")
+        has("Log 90.5kg × 5 reps")
+        tap("Decrease weight")
+        has("Log 88kg × 5 reps")
     }
 
     @Test fun changingTheOrderAndSubstitutingAWaitingLiftOnlyAffectsToday() = with(app.screen) {

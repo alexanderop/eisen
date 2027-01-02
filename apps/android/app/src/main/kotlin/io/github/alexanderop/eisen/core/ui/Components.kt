@@ -111,7 +111,7 @@ import io.github.alexanderop.eisen.core.Equipment
 import io.github.alexanderop.eisen.core.TypedAffixes
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.stepFor
-import io.github.alexanderop.eisen.core.typedWeightSnap
+import io.github.alexanderop.eisen.core.TYPED_WEIGHT_SNAP
 import io.github.alexanderop.eisen.core.formatNumber
 import io.github.alexanderop.eisen.core.typedAffixes
 import io.github.alexanderop.eisen.core.NumberEntry
@@ -347,7 +347,7 @@ fun AddedWeightStepper(
         min = 0.0,
         max = MAX_WEIGHT,
         format = { fmtAdded(it, unit) },
-        snap = typedWeightSnap(Equipment.BODYWEIGHT, unit),
+        snap = TYPED_WEIGHT_SNAP,
         large = large,
         autoFocus = autoFocus,
         onDone = onDone,

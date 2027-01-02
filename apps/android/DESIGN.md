@@ -308,7 +308,9 @@ table, use the compact column label with the full accessible name. Keep the full
 
 [Focus](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/FocusWorkout.kt) uses the shared numeric steppers
 [inline](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/SetInputs.kt) so the Log button can show the actual result
-before the lifter commits. Reps can exceed the target up to 100. Zero records an attempt. When weight changes and more sets remain, the checkbox starts
+before the lifter commits. Typed measured training weights keep up to two decimal places, independent of
+the plate or equipment step; +/− keep their normal increments, and the plate guide reports any unmatched load.
+Reps can exceed the target up to 100. Zero records an attempt. When weight changes and more sets remain, the checkbox starts
 on for the first set, off for later sets. The next-set preview shows the effect on this lift. Log commits once.
 Hide workout, the down chevron, leaves the session running. Unlogged inputs are drafts. Timed holds keep their timer.
 

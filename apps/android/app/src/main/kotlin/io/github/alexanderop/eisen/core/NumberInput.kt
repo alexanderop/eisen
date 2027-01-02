@@ -35,11 +35,10 @@ fun typedValue(text: String, min: Double, max: Double, snap: Double): Double? {
 }
 
 /**
- * The finest working weight a typed number keeps. Plate-loaded equipment changes by the smallest
- * plate, which is also where a 1.25kg increment leads. Dumbbells and stacks follow the smallest increment.
+ * A measured training weight is not a plate calculation. Preserve the two decimal places shown by
+ * formatNumber, even off an equipment's normal step grid. The +/- buttons still use stepFor.
  */
-fun typedWeightSnap(equipment: Equipment, unit: WeightUnit): Double =
-    if (isPlateLoaded(equipment)) unitDefaults(unit).plates.last() else incrementStep(unit)
+const val TYPED_WEIGHT_SNAP = 0.01
 
 /** Increments in kg include 1.25, which the 0.5 grid of the buttons cannot hold. */
 fun typedIncrementSnap(unit: WeightUnit): Double = if (unit == WeightUnit.KG) 0.25 else incrementStep(unit)
