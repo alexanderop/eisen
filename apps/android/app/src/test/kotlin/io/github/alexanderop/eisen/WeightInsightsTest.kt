@@ -93,6 +93,18 @@ class WeightInsightsTest {
         assertEquals(old.intake, weightWeekInsight(model(kcal = 4000), monday.minusDays(1)).intake)
     }
 
+    @Test fun weeklyTrendUsesTheSameCalendarBaselineAsWeeklyHistory() {
+        val seeded = model()
+        val state = seeded.state.copy(weights = listOf(
+            weight(monday.minusDays(1), 100.0), weight(monday, 103.0), weight(now, 98.3),
+        ))
+        val report = weightWeekInsight(seeded.copy(state = state), now)
+        val history = weeklyChanges(state.weights, now.toString()).first { it.week == monday.toString() }
+        assertEquals(-4.7, report.scaleChange ?: 0.0, 1e-8)
+        assertEquals(0.1, history.kg, 1e-8)
+        assertEquals(history.kg, report.trendChange ?: 0.0, 1e-8)
+    }
+
     @Test fun aRecordedZeroIsNotAMissingDay() {
         val days = weightInsightDays(model(kcal = 0), monday, now)
         assertEquals(0, days.first().kcal)

@@ -21,20 +21,20 @@
     <string name="insights_prior_estimate">Expenditure is estimated from the 21 days before each week (at least 18 food days and enough weights). Missing estimates are not zero.</string>
     <string name="insights_week_heading">Week in context</string>
     <string name="insights_scale_change">Scale change</string>
-    <string name="insights_trend_change">Trend change</string>
-    <string name="insights_weigh_in_span">First to last weigh-in: %1$s – %2$s</string>
+    <string name="insights_trend_change">Weekly trend change</string>
+    <string name="insights_weigh_in_span">Scale, first to last weigh-in: %1$s – %2$s</string>
     <string name="insights_avg_intake">Average logged intake</string>
     <string name="insights_avg_goal">Average goal (logged days)</string>
-    <string name="insights_food_coverage">Food days (before today)</string>
+    <string name="insights_food_coverage">Days with food entries (before today)</string>
     <string name="insights_coverage">%1$d of %2$d days</string>
     <string name="insights_weigh_ins">Weigh-ins</string>
     <string name="insights_above_goal">Average intake was %1$s kcal above the daily goal on logged days.</string>
     <string name="insights_below_goal">Average intake was %1$s kcal below the daily goal on logged days.</string>
     <string name="insights_on_goal">Average intake matched the goal on logged days (%1$s kcal difference).</string>
     <string name="insights_burn_change">Estimate vs prior week</string>
-    <string name="insights_deficit">Logged intake suggests a deficit.</string>
-    <string name="insights_surplus">Logged intake suggests a surplus.</string>
-    <string name="insights_near_balance">Logged intake is near the expenditure estimate.</string>
+    <string name="insights_deficit">If your food logs are complete, the recorded intake suggests a deficit.</string>
+    <string name="insights_surplus">If your food logs are complete, the recorded intake suggests a surplus.</string>
+    <string name="insights_near_balance">If your food logs are complete, the recorded intake is near the expenditure estimate.</string>
     <string name="insights_unknown_balance">Not enough information to assess energy balance yet.</string>
     <string name="insights_fluctuation">Scale and trend tell different stories. Water, glycogen and gut contents can shift scale weight; the cause cannot be measured here.</string>
     <string name="insights_limits">Intake averages exclude today and missing days. Logged days may be incomplete. Expenditure is an estimate, not a measurement; changes in it do not prove a change in metabolism or fat mass.</string>
@@ -44,6 +44,7 @@
     <string name="insights_hide_projection">Hide goal chart</string>
     <string name="insights_show_projection">View goal chart</string>
     <string name="insights_intake_change">Intake vs same days last week</string>
-    <string name="insights_estimated_gap">Approx. intake minus expenditure / day</string>
+    <string name="insights_estimated_gap">Estimated daily balance (if logs complete)</string>
     <string name="insights_balance_conflict">The estimated balance and weight trend disagree. Check for incomplete logs and look at the next few weeks before changing your target.</string>
+    <string name="insights_trend_span">Trend: previous Sunday to week end, or from the first recorded weight if history is shorter.</string>
 </resources>

@@ -4,6 +4,7 @@ import io.github.alexanderop.eisen.feature.food.Estimate
 import io.github.alexanderop.eisen.feature.food.estimate
 import io.github.alexanderop.eisen.feature.food.roundKcal
 import io.github.alexanderop.eisen.feature.food.roundToStep
+import io.github.alexanderop.eisen.feature.food.weeklyChanges
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -70,6 +71,10 @@ fun weightWeekInsight(model: Model, selected: LocalDate): WeightWeekInsight {
     val weights = days.filter { it.scale != null }
     val a = weights.firstOrNull()
     val b = weights.lastOrNull()?.takeIf { it.date != a?.date }
+    // Same calendar baseline as WeekByWeek. The raw scale comparison still uses two actual readings.
+    // With fewer than two in-week readings, do not draw a conclusion from a carried trend.
+    val weeklyTrend = if (b == null) null else weeklyChanges(model.state.weights, end.toString())
+        .firstOrNull { it.week == first.toString() }?.kg
     val intake = logged.takeIf { it.isNotEmpty() }?.let { roundKcal(it.mapNotNull(InsightDay::kcal).average()) }
     val goals = logged.mapNotNull { it.goal }
     val goal = goals.takeIf { logged.isNotEmpty() && it.size == logged.size }?.let { roundKcal(it.average()) }
@@ -89,7 +94,7 @@ fun weightWeekInsight(model: Model, selected: LocalDate): WeightWeekInsight {
     val report = recap(model, RecapRange(RecapPeriod.WEEK, first, end))
     return WeightWeekInsight(first, end, finished.size, logged.size, weights.size,
         if (a?.scale != null && b?.scale != null) b.scale - a.scale else null,
-        if (a?.trend != null && b?.trend != null) b.trend - a.trend else null,
+        weeklyTrend,
         a?.date, b?.date, intake, goal, previousIntake, burn, prior, balance,
         steps.takeIf { it.isNotEmpty() }?.let { roundKcal(it.average()) }, steps.size, report.activeDays)
 }

@@ -125,11 +125,12 @@ private fun WeekInsight(week: WeightWeekInsight, unit: WeightUnit) {
     Text(stringResource(R.string.insights_week_heading), style = MaterialTheme.typography.titleLarge)
     Text(dates, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
     InsightValue(stringResource(R.string.insights_scale_change), change(week.scaleChange))
-    InsightValue(stringResource(R.string.insights_trend_change), change(week.trendChange))
     if (week.firstWeight != null && week.lastWeight != null) {
         Text(stringResource(R.string.insights_weigh_in_span, dateLabel(week.firstWeight.toEpochDay()), dateLabel(week.lastWeight.toEpochDay())),
             color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
     }
+    InsightValue(stringResource(R.string.insights_trend_change), change(week.trendChange))
+    Text(stringResource(R.string.insights_trend_span), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
     InsightValue(stringResource(R.string.insights_avg_intake), kcal(week.intake))
     InsightValue(stringResource(R.string.insights_avg_goal), kcal(week.goal))
     InsightValue(stringResource(R.string.insights_burn), kcal(week.burn))
