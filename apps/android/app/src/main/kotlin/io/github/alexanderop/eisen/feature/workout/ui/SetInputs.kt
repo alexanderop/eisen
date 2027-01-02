@@ -48,7 +48,7 @@ internal fun SetInputs(log: ExerciseLog, draft: SetDraft, model: Model, plates: 
         }
     }
     Stepper(draft.weight, { draft.weight = it }, step, "weight", min = if (added) 0.0 else step,
-        max = MAX_WEIGHT, snap = typedWeightSnap(log.equipment, unit), large = wide)
+        max = MAX_WEIGHT, snap = TYPED_WEIGHT_SNAP, large = wide)
     Text(stringResource(R.string.shared_reps), Modifier.fillMaxWidth().padding(vertical = 8.dp))
     IntStepper(draft.reps, { draft.reps = it }, "reps", max = MAX_LOGGED_REPS, large = wide)
     if (draft.weight != log.weight && log.sets.count { it == null } > 1) {
@@ -79,7 +79,7 @@ internal fun PlateGuide(log: ExerciseLog, draft: SetDraft, model: Model, close: 
         Text(if (log.equipment == Equipment.BARBELL) "${log.name} · ${fmt(settings.bar, unit)} bar" else log.name)
         Text(if (log.equipment == Equipment.BARBELL) "Total weight (${unit.label})" else "Plates only (${unit.label})")
         Stepper(weight, { weight = it }, step, "weight", min = step, max = MAX_WEIGHT,
-            snap = typedWeightSnap(log.equipment, unit), large = true)
+            snap = TYPED_WEIGHT_SNAP, large = true)
         PlateBreakdown(log, model, baseline, weight)
         PrimaryButton(if (weight == draft.weight) stringResource(R.string.shared_done) else "Use ${fmt(weight, unit)}") {
             draft.weight = weight

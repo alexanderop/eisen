@@ -76,7 +76,7 @@ import io.github.alexanderop.eisen.feature.workout.rirOf
 import io.github.alexanderop.eisen.feature.workout.rirText
 import io.github.alexanderop.eisen.feature.workout.withReps
 import io.github.alexanderop.eisen.core.stepFor
-import io.github.alexanderop.eisen.core.typedWeightSnap
+import io.github.alexanderop.eisen.core.TYPED_WEIGHT_SNAP
 import io.github.alexanderop.eisen.core.ui.AddedWeightStepper
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import io.github.alexanderop.eisen.core.ui.Haptic
@@ -252,7 +252,7 @@ internal fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () -
                                     label = "${log.name} set ${at + 1} weight",
                                     max = MAX_WEIGHT,
                                     format = { fmtLoad(log.equipment, it, draft.unit) },
-                                    snap = typedWeightSnap(log.equipment, draft.unit),
+                                    snap = TYPED_WEIGHT_SNAP,
                                 )
                             }
                         }
@@ -279,7 +279,7 @@ internal fun EditSheet(draft: Workout, onChange: (Workout) -> Unit, onSave: () -
                                 max = MAX_WEIGHT,
                                 label = "${log.name} weight",
                                 format = { fmt(it, draft.unit) },
-                                snap = typedWeightSnap(log.equipment, draft.unit),
+                                snap = TYPED_WEIGHT_SNAP,
                             )
                         }
                     }

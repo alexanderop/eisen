@@ -126,9 +126,6 @@ private val WHEEL_BOX_PADDING = 6.dp
 /** The number keys beside the weight wheel: [columns] by [rows], of which [shown] rows show at once, [width] with the box around them. */
 private class KeyGrid(val columns: Int, val rows: Int, val shown: Int, val width: Dp)
 
-/** The last seconds of a rest turn the bar amber, like the rest bar. */
-private const val SOON_SECONDS = 10
-
 /** A drag this far down puts the screen away, or a flick this fast (px/s). */
 private val MinimiseDistance = 120.dp
 private const val MINIMISE_VELOCITY = 1_500f
@@ -292,13 +289,14 @@ private class RestParts(
     @Composable
     fun Clock(rest: RestState, modifier: Modifier) {
         val remaining = restSecondsLeft(rest, now)
+        val clockColor = if (over) EisenColors.Warn else restCountdownColor(remaining)
         val overtime = maxOf(0, floor((now - rest.endsAt) / 1000.0).toInt())
         val total = ((rest.endsAt - rest.startedAt) / 1000).toInt()
         Column(modifier.fillMaxWidth().padding(top = if (compact) 4.dp else 12.dp)) {
             if (!tight) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     if (over) "Rest over" else "Rest",
-                    color = if (over) EisenColors.Warn else EisenColors.Foreground,
+                    color = clockColor,
                     fontSize = if (compact) 17.sp else 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
@@ -314,15 +312,15 @@ private class RestParts(
             }
             Digits(
                 if (over) "+${formatClock(overtime)}" else formatClock(remaining),
-                color = if (over) EisenColors.Warn else EisenColors.Foreground,
+                color = clockColor,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
-            Drain(rest, now, over, color = if (!over && remaining <= SOON_SECONDS) EisenColors.Warn else EisenColors.Primary)
+            Drain(rest, now, over, color = clockColor)
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     buildAnnotatedString {
                         if (tight) {
-                            withStyle(SpanStyle(color = if (over) EisenColors.Warn else EisenColors.Foreground, fontWeight = FontWeight.ExtraBold)) {
+                            withStyle(SpanStyle(color = clockColor, fontWeight = FontWeight.ExtraBold)) {
                                 append(if (over) "Rest over " else "Rest ")
                             }
                         }

@@ -37,10 +37,10 @@ visual noise in [Linear’s interface redesign](https://linear.app/changelog/202
 | Important terminal action | Accent text and a familiar icon when a separate review follows | Finish with a flag |
 | Secondary action | Neutral label, icon, outline or tonal surface | All exercises, View sets, Plates, Edit, ±15 seconds |
 | Selection | High-contrast neutral fill, outline or checkmark. Expose the selected state to accessibility services. | Selected face, active exercise, current set |
-| Information and progress | Neutral text and shapes. Make the most important number larger. | Rest clock, completed sets, All sets logged |
+| Information and progress | Neutral text and shapes. Make the most important number larger. | Completed sets, All sets logged |
 
 Keep meaningful colors for actual warnings, destructive actions and data where the color
-identifies something, such as a plate denomination inside the plate guide. Always pair those
+identifies something, such as a plate denomination inside the plate guide or a blue rest countdown. Always pair those
 colors with text or a symbol. Use the neutral ProgressTrack default for goals. Never use the accent to decorate a heading, progress bar or
 success message. Check in grayscale and with another accent. The primary action should
 still be obvious and every status should still be distinguishable.
@@ -308,7 +308,9 @@ table, use the compact column label with the full accessible name. Keep the full
 
 [Focus](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/FocusWorkout.kt) uses the shared numeric steppers
 [inline](app/src/main/kotlin/io/github/alexanderop/eisen/feature/workout/ui/SetInputs.kt) so the Log button can show the actual result
-before the lifter commits. Reps can exceed the target up to 100. Zero records an attempt. When weight changes and more sets remain, the checkbox starts
+before the lifter commits. Typed measured training weights keep up to two decimal places, independent of
+the plate or equipment step; +/− keep their normal increments, and the plate guide reports any unmatched load.
+Reps can exceed the target up to 100. Zero records an attempt. When weight changes and more sets remain, the checkbox starts
 on for the first set, off for later sets. The next-set preview shows the effect on this lift. Log commits once.
 Hide workout, the down chevron, leaves the session running. Unlogged inputs are drafts. Timed holds keep their timer.
 
@@ -316,6 +318,10 @@ The full-width All exercises picker shows the next lift and includes Do later. V
 opens the detailed table and Add set. Each completed set has a checkmark. The final unlogged
 set has an outline until it is logged. Plates opens the animated guide with the working draft.
 Use applies the preview to the draft only. Cancel and Back leave the draft alone.
+
+During a running strength rest, the clock and its drain use the same fixed blue as interval rest,
+turning amber for the final ten seconds. The named rest state and countdown remain visible; the End rest
+action keeps the selected accent. The focus clock, full rest screen and minimised bar share this convention.
 
 During rest and after the last set, each optional effort face and its number form one target.
 Tap once to rate, tap another to change, or tap the selection again to clear. Keep the

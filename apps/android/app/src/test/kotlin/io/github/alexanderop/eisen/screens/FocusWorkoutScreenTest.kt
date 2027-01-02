@@ -5,15 +5,21 @@ import android.os.SystemClock
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 import io.github.alexanderop.eisen.app.runtime.Eisen
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.unitDefaults
 import io.github.alexanderop.eisen.feature.workout.ui.plateColor
+import io.github.alexanderop.eisen.feature.workout.weightAt
 import io.github.alexanderop.eisen.core.ui.EisenColors
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +76,33 @@ class FocusWorkoutScreenTest {
         assertEquals(7, log.sets.first())
         assertEquals(5, log.targetReps)
         assertEquals(77.5, log.setWeights.first())
+    }
+
+    @Test fun manuallyTypedOffGridWeightMatchesTheLogButtonAndSurvivesRestart() = with(app.screen) {
+        tap("Start workout")
+        tap("weight 80")
+        type("88")
+        has("Log 88kg × 5 reps")
+        // Tap Log while the number is still being edited, as on the phone with the keyboard open.
+        tap("Log 88kg × 5 reps")
+        has("End rest")
+        checkRows("Hack Squat set 1, 5 reps, 88kg")
+        assertEquals(88.0, persistedState().active!!.exercises.first().weightAt(0), 0.0)
+        app.restart()
+        has("End rest")
+        checkRows("Hack Squat set 1, 5 reps, 88kg")
+        tap("Edit set 1")
+        tap("weight 88")
+        type("88,25")
+        tap("Save changes")
+        checkRows("Hack Squat set 1, 5 reps, 88.25kg")
+        assertEquals(88.25, persistedState().active!!.exercises.first().weightAt(0), 0.0)
+        tap("End rest")
+        has("Log 88kg × 5 reps")
+        tap("Increase weight")
+        has("Log 90.5kg × 5 reps")
+        tap("Decrease weight")
+        has("Log 88kg × 5 reps")
     }
 
     @Test fun changingTheOrderAndSubstitutingAWaitingLiftOnlyAffectsToday() = with(app.screen) {
@@ -161,6 +194,16 @@ class FocusWorkoutScreenTest {
         assertEquals(listOf(80L, 90L), deadlines)
     }
 
+    private fun Screen.restColor(expected: Color) {
+        // Identify the rendered countdown, not a sampled model value: a frame can tick between reads.
+        val layout = mutableListOf<TextLayoutResult>()
+        onNodeWithTag("inline-rest-countdown").assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        val color = layout.single().layoutInput.style.color
+        assertEquals(expected, color)
+        assertTrue((color.luminance() + 0.05) / (EisenColors.Background.luminance() + 0.05) >= 4.5)
+    }
+
     @Test fun inlineRestKeepsTheExercisePickerAndAdvancesWhenTimeRunsOut() = with(app.screen) {
         tap("Start workout")
         has("Hack Squat", "SET 1 OF 5", "Log 80kg × 5 reps", "All exercises")
@@ -170,11 +213,18 @@ class FocusWorkoutScreenTest {
         val first = find("All exercises").fetchSemanticsNode().boundsInRoot.top
         doubleTap("Log 80kg × 5 reps")
         has("End rest", "Set 1 · Reps in reserve · Optional", "Hack Squat", "1 OF 5 LOGGED")
+        restColor(EisenColors.Rest)
         assertEquals(first, find("All exercises").fetchSemanticsNode().boundsInRoot.top, 1f)
         assertEquals(json("[5,null,null,null,null]"), saved("active.exercises.0.sets"))
         tap("Rest 15 seconds more")
         tap("Rest 15 seconds less")
-        later(91)
+        later(81)
+        restColor(EisenColors.Warn)
+        tap("Rest 15 seconds more")
+        restColor(EisenColors.Rest)
+        tap("Rest 15 seconds less")
+        restColor(EisenColors.Warn)
+        later(10)
         has("SET 2 OF 5", "Log 80kg × 5 reps")
         gone("End rest")
         tap("Decrease reps")

@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -317,18 +318,19 @@ private fun Target(log: ExerciseLog, next: Int, following: ExerciseLog?, model: 
 @Composable
 private fun InlineClock(rest: RestState, now: Long, next: Int, log: ExerciseLog, unit: WeightUnit, compact: Boolean, dispatch: (Msg) -> Unit) {
     val remaining = restSecondsLeft(rest, now)
+    val clockColor = restCountdownColor(remaining)
     val logged = rest.set?.let { log.sets.getOrNull(it) }
     val missed = logged != null && log.targetReps != null && logged < log.minimumReps
     if (missed) Text(rest.note, style = MaterialTheme.typography.bodyMedium, color = EisenColors.Foreground)
-    else Text(stringResource(R.string.ui_rest_remaining), fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, color = EisenColors.Foreground)
+    else Text(stringResource(R.string.ui_rest_remaining), fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, color = clockColor)
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         RestAdjustment(false) { dispatch(Msg.Rest.Shorten) }
-        Text(formatClock(remaining), Modifier.weight(1f), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-            maxLines = 1, autoSize = TextAutoSize.StepBased(18.sp, if (compact) 50.sp else 68.sp), style = TabularNumbers)
+        Text(formatClock(remaining), Modifier.weight(1f).testTag("inline-rest-countdown"), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+            color = clockColor, maxLines = 1, autoSize = TextAutoSize.StepBased(18.sp, if (compact) 50.sp else 68.sp), style = TabularNumbers)
         RestAdjustment(true) { dispatch(Msg.Rest.Lengthen) }
     }
     val total = (rest.endsAt - rest.startedAt).coerceAtLeast(1)
-    ProgressTrack((rest.endsAt - now).toFloat() / total, EisenColors.Foreground, height = 4.dp)
+    ProgressTrack((rest.endsAt - now).toFloat() / total, clockColor, height = 4.dp)
     val upcoming = if (log.sets.count { it == null } == 1) stringResource(R.string.ui_final_set) else stringResource(R.string.ui_set_1_s, next + 1)
     Text("Next up · $upcoming · ${fmtLoad(log.equipment, log.weight, unit)} × ${log.goalText()}",
         Modifier.padding(top = if (compact) 3.dp else 6.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
