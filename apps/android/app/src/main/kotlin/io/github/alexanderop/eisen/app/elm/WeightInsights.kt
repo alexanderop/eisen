@@ -1,6 +1,11 @@
 package io.github.alexanderop.eisen.app.elm
 
+import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.feature.food.Estimate
+import io.github.alexanderop.eisen.feature.food.bodyIn
+import io.github.alexanderop.eisen.feature.food.bodyText
+import io.github.alexanderop.eisen.feature.food.changeText
+import io.github.alexanderop.eisen.feature.food.kcalText
 import io.github.alexanderop.eisen.feature.food.estimate
 import io.github.alexanderop.eisen.feature.food.roundKcal
 import io.github.alexanderop.eisen.feature.food.roundToStep
@@ -43,7 +48,7 @@ fun weightInsightDays(model: Model, first: LocalDate, last: LocalDate): List<Ins
 enum class InsightBalance { UNKNOWN, DEFICIT, SURPLUS, NEAR_BALANCE }
 
 data class WeightWeekInsight(
-    val start: LocalDate, val end: LocalDate, val completed: Int, val foodDays: Int, val weighIns: Int,
+    val start: LocalDate, val end: LocalDate, val elapsedDays: Int, val foodDays: Int, val weighIns: Int,
     val scaleChange: Double?, val trendChange: Double?, val firstWeight: LocalDate?, val lastWeight: LocalDate?,
     val intake: Int?, val goal: Int?, val earlierIntake: Int?, val burn: Int?, val earlierBurn: Int?, val balance: InsightBalance,
     val steps: Int?, val stepDays: Int, val activeDays: Int,
@@ -98,3 +103,11 @@ fun weightWeekInsight(model: Model, selected: LocalDate): WeightWeekInsight {
         a?.date, b?.date, intake, goal, previousIntake, burn, prior, balance,
         steps.takeIf { it.isNotEmpty() }?.let { roundKcal(it.average()) }, steps.size, report.activeDays)
 }
+
+
+// Use the food feature's established unit and number formatting through the app layer.
+// Progress UI does not depend on the food domain directly.
+fun insightWeightIn(kg: Double, unit: WeightUnit): Double = bodyIn(kg, unit)
+fun insightWeightText(kg: Double, unit: WeightUnit): String = bodyText(kg, unit)
+fun insightWeightChangeText(kg: Double, unit: WeightUnit): String = changeText(kg, unit)
+fun insightKcalText(kcal: Int): String = kcalText(kcal)

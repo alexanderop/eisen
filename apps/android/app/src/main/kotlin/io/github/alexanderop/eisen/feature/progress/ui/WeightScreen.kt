@@ -121,7 +121,9 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                 return@Section
             }
             // The future target chart remains available without extending the calorie history into future days.
-            var projection by rememberSaveable(range, week) { mutableStateOf(false) }
+            // Keep the plan visible when a goal is set, as before. The lifter may hide it for a
+            // more compact weight-and-calorie view; a changed goal reveals its new line.
+            var projection by rememberSaveable(range, week, model.state.weightGoal.target) { mutableStateOf(true) }
             val hasProjection = chart.plan.isNotEmpty() || chart.forecast.isNotEmpty()
             if (shortRange && hasProjection) {
                 TextButton(onClick = { projection = !projection }) {

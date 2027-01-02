@@ -16,10 +16,6 @@ import io.github.alexanderop.eisen.app.elm.*
 import io.github.alexanderop.eisen.core.WeightUnit
 import io.github.alexanderop.eisen.core.formatNumber
 import io.github.alexanderop.eisen.core.ui.*
-import io.github.alexanderop.eisen.feature.food.bodyIn
-import io.github.alexanderop.eisen.feature.food.bodyText
-import io.github.alexanderop.eisen.feature.food.changeText
-import io.github.alexanderop.eisen.feature.food.kcalText
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
@@ -67,11 +63,11 @@ internal fun WeightInsightsCharts(model: Model, first: LocalDate, summary: Strin
     val burnName = stringResource(R.string.insights_burn)
     val noEntry = stringResource(R.string.insights_not_logged)
     val noEstimate = stringResource(R.string.insights_not_enough_data)
-    fun w(kg: Double?) = kg?.let { bodyText(it, unit) } ?: noEntry
-    fun k(kcal: Int?) = kcal?.let { "${kcalText(it)} kcal" } ?: noEntry
+    fun w(kg: Double?) = kg?.let { insightWeightText(it, unit) } ?: noEntry
+    fun k(kcal: Int?) = kcal?.let { "${insightKcalText(it)} kcal" } ?: noEntry
     val weightLines = remember(days, unit, grey, primary, scaleName, trendName) {
-        listOf(ChartSeries("scale", scaleName, grey, points(days) { it.scale?.let { kg -> bodyIn(kg, unit) } }, dots = true),
-            ChartSeries("trend", trendName, primary, points(days) { it.trend?.let { kg -> bodyIn(kg, unit) } }))
+        listOf(ChartSeries("scale", scaleName, grey, points(days) { it.scale?.let { kg -> insightWeightIn(kg, unit) } }, dots = true),
+            ChartSeries("trend", trendName, primary, points(days) { it.trend?.let { kg -> insightWeightIn(kg, unit) } }))
     }
     val calorieLines = remember(days, primary, foreground, warn, intakeName, goalName, burnName) {
         listOf(ChartSeries("intake", intakeName, primary, points(days) { it.kcal?.toDouble() }, bars = true)) +
@@ -119,8 +115,8 @@ private fun InsightValue(label: String, value: String) {
 @Composable
 private fun WeekInsight(week: WeightWeekInsight, unit: WeightUnit) {
     val unknown = stringResource(R.string.insights_not_enough_data)
-    fun change(value: Double?) = value?.let { changeText(it, unit) } ?: unknown
-    fun kcal(value: Int?) = value?.let { "${kcalText(it)} kcal" } ?: unknown
+    fun change(value: Double?) = value?.let { insightWeightChangeText(it, unit) } ?: unknown
+    fun kcal(value: Int?) = value?.let { "${insightKcalText(it)} kcal" } ?: unknown
     val dates = "${dateLabel(week.start.toEpochDay())} – ${dateLabel(week.end.toEpochDay())}"
     Text(stringResource(R.string.insights_week_heading), style = MaterialTheme.typography.titleLarge)
     Text(dates, color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodyMedium)
@@ -134,13 +130,13 @@ private fun WeekInsight(week: WeightWeekInsight, unit: WeightUnit) {
     InsightValue(stringResource(R.string.insights_avg_intake), kcal(week.intake))
     InsightValue(stringResource(R.string.insights_avg_goal), kcal(week.goal))
     InsightValue(stringResource(R.string.insights_burn), kcal(week.burn))
-    InsightValue(stringResource(R.string.insights_food_coverage), stringResource(R.string.insights_coverage, week.foodDays, week.completed))
+    InsightValue(stringResource(R.string.insights_food_coverage), stringResource(R.string.insights_coverage, week.foodDays, week.elapsedDays))
     InsightValue(stringResource(R.string.insights_weigh_ins), week.weighIns.toString())
     week.goalGap?.let { gap ->
         Text(stringResource(if (gap > 0) R.string.insights_above_goal else if (gap < 0) R.string.insights_below_goal else R.string.insights_on_goal,
-            kcalText(abs(gap))), style = MaterialTheme.typography.bodyMedium)
+            insightKcalText(abs(gap))), style = MaterialTheme.typography.bodyMedium)
     }
-    fun signed(change: Int) = if (change > 0) "+${kcalText(change)}" else if (change < 0) "−${kcalText(-change)}" else "0"
+    fun signed(change: Int) = if (change > 0) "+${insightKcalText(change)}" else if (change < 0) "−${insightKcalText(-change)}" else "0"
     week.intakeChange?.let { InsightValue(stringResource(R.string.insights_intake_change), "${signed(it)} kcal") }
     val change = if (week.burn != null && week.earlierBurn != null) week.burn - week.earlierBurn else null
     change?.let { InsightValue(stringResource(R.string.insights_burn_change), "${signed(it)} kcal") }
@@ -155,5 +151,5 @@ private fun WeekInsight(week: WeightWeekInsight, unit: WeightUnit) {
     if (week.scaleTrendDiffer) Text(stringResource(R.string.insights_fluctuation), style = MaterialTheme.typography.bodyMedium)
     Text(stringResource(R.string.insights_limits), color = EisenColors.MutedForeground, style = MaterialTheme.typography.bodySmall)
     InsightValue(stringResource(R.string.insights_active_days), week.activeDays.toString())
-    InsightValue(stringResource(R.string.insights_average_steps), week.steps?.let { stringResource(R.string.insights_steps_coverage, kcalText(it), week.stepDays, week.completed) } ?: stringResource(R.string.insights_not_logged))
+    InsightValue(stringResource(R.string.insights_average_steps), week.steps?.let { stringResource(R.string.insights_steps_coverage, insightKcalText(it), week.stepDays, week.elapsedDays) } ?: stringResource(R.string.insights_not_logged))
 }

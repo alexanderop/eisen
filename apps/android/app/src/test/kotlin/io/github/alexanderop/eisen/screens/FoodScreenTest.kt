@@ -1096,6 +1096,10 @@ class FoodScreenTest {
         screen.has("Goal: 80 kg by Mar 16, 2027 · $kcal kcal a day", "Change weight goal")
         // The chart draws the plan at once.
         screen.has(Regex("Weight over time, .*, dashed: the plan to 80 kg by Mar 16, 2027"))
+        screen.tap("Hide goal chart")
+        screen.has("View goal chart", "Energy (kcal)")
+        screen.tap("View goal chart")
+        screen.has(Regex("Weight over time, .*, dashed: the plan to 80 kg by Mar 16, 2027"))
         screen.has(Regex("Goal 80 kg by Mar 16, 2027, .+, 0% of the way, 83\\.3 kg → 83\\.3 kg, 3\\.3 kg to go, .*"))
         assertEquals(json("""[80, "2027-03-16", "2026-11-25"]"""), json(listOf("kg", "day", "since").map { saved("weightGoal.target.$it") }.toString()))
         assertEquals(json("""["lose", 0.21]"""), json(listOf("direction", "pace").map { saved("weightGoal.$it") }.toString()))

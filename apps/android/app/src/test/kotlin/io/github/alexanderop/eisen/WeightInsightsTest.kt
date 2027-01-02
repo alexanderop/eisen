@@ -46,7 +46,7 @@ class WeightInsightsTest {
         val report = weightWeekInsight(model(), now)
         assertEquals(monday, report.start)
         assertEquals(now, report.end)
-        assertEquals(5, report.completed)
+        assertEquals(5, report.elapsedDays)
         assertEquals(5, report.foodDays)
         assertEquals(2500, report.intake)
         assertEquals(2520, report.goal)
@@ -88,7 +88,7 @@ class WeightInsightsTest {
         val old = weightWeekInsight(model(), monday.minusDays(1))
         assertEquals(monday.minusWeeks(1), old.start)
         assertEquals(monday.minusDays(1), old.end)
-        assertEquals(7, old.completed)
+        assertEquals(7, old.elapsedDays)
         assertEquals(3000, old.intake)
         assertEquals(old.intake, weightWeekInsight(model(kcal = 4000), monday.minusDays(1)).intake)
     }
