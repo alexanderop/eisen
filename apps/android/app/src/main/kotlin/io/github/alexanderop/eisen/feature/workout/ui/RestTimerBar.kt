@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.alexanderop.eisen.app.elm.EXTEND_SECONDS
+import io.github.alexanderop.eisen.app.elm.WARN_SECONDS
 import io.github.alexanderop.eisen.app.elm.RestState
 import io.github.alexanderop.eisen.app.elm.restSecondsLeft
 import io.github.alexanderop.eisen.core.ui.ActionIcon
@@ -61,8 +63,9 @@ import io.github.alexanderop.eisen.core.ui.Icons
 import io.github.alexanderop.eisen.core.ui.formatClock
 import kotlin.math.floor
 
-/** The last seconds of a rest change colour, so a glance from the bar is enough. */
-private const val SOON_SECONDS = 10
+/** Match interval training: blue means rest, amber means the next effort is close. */
+internal fun restCountdownColor(remaining: Int): Color =
+    if (remaining <= WARN_SECONDS) EisenColors.Warn else EisenColors.Rest
 
 /**
  * The running rest ([rest], null when none runs), as a band below the workout header. It floats over
@@ -121,11 +124,7 @@ private fun RestBand(rest: RestState, now: Long, onExtend: () -> Unit, onDismiss
             drain.animateTo(leftAt(now + untilTick), tween(untilTick.toInt(), easing = LinearEasing))
         }
     }
-    val stage = when {
-        over -> EisenColors.Destructive
-        remaining <= SOON_SECONDS -> EisenColors.Warn
-        else -> EisenColors.Primary
-    }
+    val stage = if (over) EisenColors.Destructive else restCountdownColor(remaining)
     val shake = shakeOffset(enabled = over)
 
     Surface(
@@ -151,7 +150,7 @@ private fun RestBand(rest: RestState, now: Long, onExtend: () -> Unit, onDismiss
                     Text(
                         if (over) "+${formatClock(overtime)}" else formatClock(remaining),
                         modifier = Modifier.widthIn(min = 124.dp),
-                        color = if (over || remaining <= SOON_SECONDS) stage else EisenColors.Foreground,
+                        color = stage,
                         fontSize = 48.sp,
                         lineHeight = 48.sp,
                         fontWeight = FontWeight.ExtraBold,
