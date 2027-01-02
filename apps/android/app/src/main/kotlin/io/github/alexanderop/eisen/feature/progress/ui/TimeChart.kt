@@ -59,7 +59,7 @@ data class ChartPoint(
 enum class LineStyle { SOLID, DASHED, DOTTED }
 
 /** [dots]: every point as a dot and no line between them, as the weights under their trend. */
-data class ChartSeries(val id: String, val name: String, val color: Color, val points: List<ChartPoint>, val dots: Boolean = false, val style: LineStyle = LineStyle.SOLID)
+data class ChartSeries(val id: String, val name: String, val color: Color, val points: List<ChartPoint>, val dots: Boolean = false, val style: LineStyle = LineStyle.SOLID, val bars: Boolean = false)
 
 /** The web chart's viewBox. The chart keeps its shape at any width. */
 private const val ASPECT = 328f / 196f
@@ -112,11 +112,13 @@ fun TimeChart(
     modifier: Modifier = Modifier,
     events: Boolean = false,
     activeDescription: String? = null,
+    axisTimes: List<Long>? = null,
+    zeroBased: Boolean = false,
 ) {
-    val times = remember(series) { series.flatMap { line -> line.points.map { it.time } }.distinct().sorted() }
-    val ticks = remember(series) {
+    val times = remember(series, axisTimes) { axisTimes ?: series.flatMap { line -> line.points.map { it.time } }.distinct().sorted() }
+    val ticks = remember(series, zeroBased) {
         val values = series.flatMap { line -> line.points.map { it.value } }
-        if (values.isEmpty()) emptyList() else niceTicks(values.min(), values.max())
+        if (values.isEmpty()) emptyList() else niceTicks(if (zeroBased) 0.0 else values.min(), values.max().coerceAtLeast(if (zeroBased) 1.0 else values.min()))
     }
     val haptics = rememberHaptics()
     val measurer = rememberTextMeasurer()
@@ -140,7 +142,7 @@ fun TimeChart(
         }
     }
 
-    if (times.isEmpty()) return
+    if (times.isEmpty() || ticks.isEmpty()) return
 
     fun step(by: Int): Boolean {
         val index = cursor.time?.let { times.indexOf(it) }?.takeIf { it >= 0 } ?: times.size
@@ -197,7 +199,19 @@ fun TimeChart(
             drawLine(EisenColors.MutedForeground, Offset(x, frame.top), Offset(x, frame.bottom), strokeWidth = 1.dp.toPx())
         }
 
-        for (line in series) drawSeries(line, frame, events, drawn.value)
+        for (line in series) {
+            if (line.bars) {
+                val half = ((frame.right - frame.left) / times.size * .32f).coerceAtMost(12.dp.toPx())
+                for (point in line.points) {
+                    val x = frame.x(point.time)
+                    val left = (x - half).coerceAtLeast(frame.left)
+                    val right = (x + half).coerceAtMost(frame.right)
+                    val baseline = frame.y(0.0)
+                    val height = ((baseline - frame.y(point.value)) * drawn.value).coerceAtLeast(1.dp.toPx())
+                    drawRect(line.color, Offset(left, baseline - height), Size((right - left).coerceAtLeast(1f), height))
+                }
+            } else drawSeries(line, frame, events, drawn.value)
+        }
 
         if (active != null) {
             for (line in series) {
