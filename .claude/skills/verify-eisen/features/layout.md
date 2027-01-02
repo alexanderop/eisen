@@ -219,7 +219,7 @@ eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weigh
 eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Progress && eisenctl tap "Body"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 61e-progress-weight-1.0
-for i in 1 2 3; do eisenctl visible "1 month" "3 months" "12 months" "All" 2> /dev/null && break; eisenctl scroll up; done
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do eisenctl visible "1 month" "3 months" "12 months" "All" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "1 month" "3 months" "12 months" "All" && eisenctl has "Weight over time, 22 weights, .*" && eisenctl small && eisenctl shot 61f-progress-chart-1.0
 for i in 1 2 3 4 5 6 7 8; do eisenctl visible "Trend" "Change" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Trend" "Change"
@@ -237,7 +237,7 @@ eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weigh
 eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Progress && eisenctl tap "Body"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 62e-progress-weight-1.3
-for i in 1 2 3; do eisenctl visible "1 month" "3 months" "12 months" "All" 2> /dev/null && break; eisenctl scroll up; done
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do eisenctl visible "1 month" "3 months" "12 months" "All" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "1 month" "3 months" "12 months" "All" && eisenctl has "Weight over time, 22 weights, .*" && eisenctl small && eisenctl shot 62f-progress-chart-1.3
 for i in 1 2 3 4 5 6 7 8; do eisenctl visible "Trend" "Change" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Trend" "Change"
@@ -255,7 +255,7 @@ eisenctl tap "Weight" && eisenctl wait "Save 82.4 kg" && eisenctl visible "Weigh
 eisenctl tap "Close" && eisenctl wait "Manage" && eisenctl tab Progress && eisenctl tap "Body"
 for i in 1 2 3 4; do eisenctl visible "Log weight" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Log weight" "Share recap" && eisenctl small && eisenctl shot 63e-progress-weight-2.0
-for i in 1 2 3; do eisenctl visible "1 month" "3 months" "12 months" "All" 2> /dev/null && break; eisenctl scroll up; done
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do eisenctl visible "1 month" "3 months" "12 months" "All" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "1 month" "3 months" "12 months" "All" && eisenctl has "Weight over time, 22 weights, .*" && eisenctl small && eisenctl shot 63f-progress-chart-2.0
 for i in 1 2 3 4 5 6 7 8; do eisenctl visible "Trend" "Change" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "Trend" "Change"

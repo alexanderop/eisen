@@ -1,0 +1,1114 @@
+{
+  "version": 9,
+  "settings": {
+    "unit": "kg",
+    "bar": 20.0,
+    "restDone": 90,
+    "restMissed": 300,
+    "sound": true,
+    "haptics": true,
+    "restFullScreen": true,
+    "timerCalls": {
+      "minutes": 1,
+      "halfway": true,
+      "final": true,
+      "phases": true,
+      "beeps": true
+    },
+    "trackRir": true,
+    "accent": "lime"
+  },
+  "progress": {
+    "hackSquat": {
+      "weight": 80.0,
+      "fails": 0,
+      "increment": 5.0
+    },
+    "bench": {
+      "weight": 80.0,
+      "fails": 0,
+      "increment": 2.5
+    },
+    "row": {
+      "weight": 60.0,
+      "fails": 0,
+      "increment": 2.5
+    },
+    "ohp": {
+      "weight": 40.0,
+      "fails": 0,
+      "increment": 2.5
+    },
+    "deadlift": {
+      "weight": 100.0,
+      "fails": 0,
+      "increment": 5.0
+    }
+  },
+  "routines": [
+    {
+      "id": "A",
+      "name": "Workout A",
+      "slots": [
+        {
+          "exerciseId": "hackSquat",
+          "sets": 5,
+          "reps": 5
+        },
+        {
+          "exerciseId": "bench",
+          "sets": 5,
+          "reps": 5
+        },
+        {
+          "exerciseId": "row",
+          "sets": 5,
+          "reps": 5
+        },
+        {
+          "exerciseId": "dips",
+          "sets": 3,
+          "reps": null
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Workout B",
+      "slots": [
+        {
+          "exerciseId": "hackSquat",
+          "sets": 5,
+          "reps": 5
+        },
+        {
+          "exerciseId": "ohp",
+          "sets": 5,
+          "reps": 5
+        },
+        {
+          "exerciseId": "deadlift",
+          "sets": 5,
+          "reps": 5
+        },
+        {
+          "exerciseId": "pullups",
+          "sets": 3,
+          "reps": null
+        }
+      ]
+    }
+  ],
+  "nextRoutineId": "A",
+  "customExercises": [],
+  "active": null,
+  "history": [],
+  "pickedReps": false,
+  "foods": [
+    {
+      "id": "off:4056489000006",
+      "name": "Skyr Natur",
+      "brand": "Milbona",
+      "barcode": "4056489000006",
+      "kcal": 60.0,
+      "protein": 11.0,
+      "carbs": 4.0,
+      "fat": 0.2,
+      "unit": "g",
+      "serving": null,
+      "pack": 450.0,
+      "source": "scanned"
+    }
+  ],
+  "plainIcons": {},
+  "foodLog": [
+    {
+      "id": "f48",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791180000000,
+      "day": "2026-10-05"
+    },
+    {
+      "id": "f47",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791266400000,
+      "day": "2026-10-06"
+    },
+    {
+      "id": "f46",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791352800000,
+      "day": "2026-10-07"
+    },
+    {
+      "id": "f45",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791439200000,
+      "day": "2026-10-08"
+    },
+    {
+      "id": "f44",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791525600000,
+      "day": "2026-10-09"
+    },
+    {
+      "id": "f43",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791612000000,
+      "day": "2026-10-10"
+    },
+    {
+      "id": "f42",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791698400000,
+      "day": "2026-10-11"
+    },
+    {
+      "id": "f41",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791784800000,
+      "day": "2026-10-12"
+    },
+    {
+      "id": "f40",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791871200000,
+      "day": "2026-10-13"
+    },
+    {
+      "id": "f39",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1791957600000,
+      "day": "2026-10-14"
+    },
+    {
+      "id": "f38",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792044000000,
+      "day": "2026-10-15"
+    },
+    {
+      "id": "f37",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792130400000,
+      "day": "2026-10-16"
+    },
+    {
+      "id": "f36",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792216800000,
+      "day": "2026-10-17"
+    },
+    {
+      "id": "f35",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792303200000,
+      "day": "2026-10-18"
+    },
+    {
+      "id": "f34",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792389600000,
+      "day": "2026-10-19"
+    },
+    {
+      "id": "f33",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792476000000,
+      "day": "2026-10-20"
+    },
+    {
+      "id": "f32",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792562400000,
+      "day": "2026-10-21"
+    },
+    {
+      "id": "f31",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792648800000,
+      "day": "2026-10-22"
+    },
+    {
+      "id": "f30",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792735200000,
+      "day": "2026-10-23"
+    },
+    {
+      "id": "f29",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792821600000,
+      "day": "2026-10-24"
+    },
+    {
+      "id": "f28",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792911600000,
+      "day": "2026-10-25"
+    },
+    {
+      "id": "f27",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1792998000000,
+      "day": "2026-10-26"
+    },
+    {
+      "id": "f26",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793084400000,
+      "day": "2026-10-27"
+    },
+    {
+      "id": "f25",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793170800000,
+      "day": "2026-10-28"
+    },
+    {
+      "id": "f24",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793257200000,
+      "day": "2026-10-29"
+    },
+    {
+      "id": "f23",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793343600000,
+      "day": "2026-10-30"
+    },
+    {
+      "id": "f22",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793430000000,
+      "day": "2026-10-31"
+    },
+    {
+      "id": "f21",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793516400000,
+      "day": "2026-11-01"
+    },
+    {
+      "id": "f20",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793602800000,
+      "day": "2026-11-02"
+    },
+    {
+      "id": "f19",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793689200000,
+      "day": "2026-11-03"
+    },
+    {
+      "id": "f18",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793775600000,
+      "day": "2026-11-04"
+    },
+    {
+      "id": "f17",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793862000000,
+      "day": "2026-11-05"
+    },
+    {
+      "id": "f16",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 2500,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1793948400000,
+      "day": "2026-11-06"
+    },
+    {
+      "id": "f15",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794034800000,
+      "day": "2026-11-07"
+    },
+    {
+      "id": "f14",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794121200000,
+      "day": "2026-11-08"
+    },
+    {
+      "id": "f13",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794207600000,
+      "day": "2026-11-09"
+    },
+    {
+      "id": "f12",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794294000000,
+      "day": "2026-11-10"
+    },
+    {
+      "id": "f11",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794380400000,
+      "day": "2026-11-11"
+    },
+    {
+      "id": "f10",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794466800000,
+      "day": "2026-11-12"
+    },
+    {
+      "id": "f9",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 700,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794553200000,
+      "day": "2026-11-13"
+    },
+    {
+      "id": "f8",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794639600000,
+      "day": "2026-11-14"
+    },
+    {
+      "id": "f7",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794726000000,
+      "day": "2026-11-15"
+    },
+    {
+      "id": "f6",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794812400000,
+      "day": "2026-11-16"
+    },
+    {
+      "id": "f5",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794898800000,
+      "day": "2026-11-17"
+    },
+    {
+      "id": "f4",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1794985200000,
+      "day": "2026-11-18"
+    },
+    {
+      "id": "f3",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 700,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1795071600000,
+      "day": "2026-11-19"
+    },
+    {
+      "id": "f2",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1795158000000,
+      "day": "2026-11-20"
+    },
+    {
+      "id": "f1",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1795244400000,
+      "day": "2026-11-21"
+    },
+    {
+      "id": "f0",
+      "foodId": null,
+      "name": "Breakfast",
+      "amount": null,
+      "unit": "g",
+      "kcal": 1800,
+      "protein": 40.0,
+      "carbs": null,
+      "fat": null,
+      "at": 1795330800000,
+      "day": "2026-11-22"
+    }
+  ],
+  "foodGoal": {
+    "kcal": 2400,
+    "protein": 160,
+    "carbs": null,
+    "fat": null
+  },
+  "meals": [],
+  "weights": [
+    {
+      "day": "2026-10-05",
+      "kg": 85.1,
+      "at": 1791180000000
+    },
+    {
+      "day": "2026-10-06",
+      "kg": 84.7,
+      "at": 1791266400000
+    },
+    {
+      "day": "2026-10-07",
+      "kg": 84.9,
+      "at": 1791352800000
+    },
+    {
+      "day": "2026-10-08",
+      "kg": 85.3,
+      "at": 1791439200000
+    },
+    {
+      "day": "2026-10-09",
+      "kg": 85.1,
+      "at": 1791525600000
+    },
+    {
+      "day": "2026-10-10",
+      "kg": 84.8,
+      "at": 1791612000000
+    },
+    {
+      "day": "2026-10-11",
+      "kg": 85.2,
+      "at": 1791698400000
+    },
+    {
+      "day": "2026-10-12",
+      "kg": 85.1,
+      "at": 1791784800000
+    },
+    {
+      "day": "2026-10-13",
+      "kg": 84.8,
+      "at": 1791871200000
+    },
+    {
+      "day": "2026-10-14",
+      "kg": 85.1,
+      "at": 1791957600000
+    },
+    {
+      "day": "2026-10-15",
+      "kg": 84.9,
+      "at": 1792044000000
+    },
+    {
+      "day": "2026-10-16",
+      "kg": 85.2,
+      "at": 1792130400000
+    },
+    {
+      "day": "2026-10-17",
+      "kg": 85.1,
+      "at": 1792216800000
+    },
+    {
+      "day": "2026-10-18",
+      "kg": 84.7,
+      "at": 1792303200000
+    },
+    {
+      "day": "2026-10-19",
+      "kg": 85.2,
+      "at": 1792389600000
+    },
+    {
+      "day": "2026-10-20",
+      "kg": 84.9,
+      "at": 1792476000000
+    },
+    {
+      "day": "2026-10-21",
+      "kg": 84.8,
+      "at": 1792562400000
+    },
+    {
+      "day": "2026-10-22",
+      "kg": 85.3,
+      "at": 1792648800000
+    },
+    {
+      "day": "2026-10-23",
+      "kg": 85.0,
+      "at": 1792735200000
+    },
+    {
+      "day": "2026-10-24",
+      "kg": 84.8,
+      "at": 1792821600000
+    },
+    {
+      "day": "2026-10-25",
+      "kg": 85.2,
+      "at": 1792911600000
+    },
+    {
+      "day": "2026-10-26",
+      "kg": 85.1,
+      "at": 1792998000000
+    },
+    {
+      "day": "2026-10-27",
+      "kg": 84.7,
+      "at": 1793084400000
+    },
+    {
+      "day": "2026-10-28",
+      "kg": 84.9,
+      "at": 1793170800000
+    },
+    {
+      "day": "2026-10-29",
+      "kg": 85.3,
+      "at": 1793257200000
+    },
+    {
+      "day": "2026-10-30",
+      "kg": 85.1,
+      "at": 1793343600000
+    },
+    {
+      "day": "2026-10-31",
+      "kg": 84.8,
+      "at": 1793430000000
+    },
+    {
+      "day": "2026-11-01",
+      "kg": 85.2,
+      "at": 1793516400000
+    },
+    {
+      "day": "2026-11-02",
+      "kg": 85.1,
+      "at": 1793602800000
+    },
+    {
+      "day": "2026-11-03",
+      "kg": 84.8,
+      "at": 1793689200000
+    },
+    {
+      "day": "2026-11-04",
+      "kg": 85.1,
+      "at": 1793775600000
+    },
+    {
+      "day": "2026-11-05",
+      "kg": 84.9,
+      "at": 1793862000000
+    },
+    {
+      "day": "2026-11-06",
+      "kg": 85.2,
+      "at": 1793948400000
+    },
+    {
+      "day": "2026-11-07",
+      "kg": 85.1,
+      "at": 1794034800000
+    },
+    {
+      "day": "2026-11-08",
+      "kg": 84.7,
+      "at": 1794121200000
+    },
+    {
+      "day": "2026-11-09",
+      "kg": 85.2,
+      "at": 1794207600000
+    },
+    {
+      "day": "2026-11-10",
+      "kg": 84.9,
+      "at": 1794294000000
+    },
+    {
+      "day": "2026-11-11",
+      "kg": 84.8,
+      "at": 1794380400000
+    },
+    {
+      "day": "2026-11-12",
+      "kg": 85.3,
+      "at": 1794466800000
+    },
+    {
+      "day": "2026-11-13",
+      "kg": 85.0,
+      "at": 1794553200000
+    },
+    {
+      "day": "2026-11-14",
+      "kg": 84.8,
+      "at": 1794639600000
+    },
+    {
+      "day": "2026-11-15",
+      "kg": 85.2,
+      "at": 1794726000000
+    },
+    {
+      "day": "2026-11-16",
+      "kg": 85.1,
+      "at": 1794812400000
+    },
+    {
+      "day": "2026-11-17",
+      "kg": 84.7,
+      "at": 1794898800000
+    },
+    {
+      "day": "2026-11-18",
+      "kg": 84.9,
+      "at": 1794985200000
+    },
+    {
+      "day": "2026-11-19",
+      "kg": 85.3,
+      "at": 1795071600000
+    },
+    {
+      "day": "2026-11-20",
+      "kg": 85.1,
+      "at": 1795158000000
+    },
+    {
+      "day": "2026-11-21",
+      "kg": 84.8,
+      "at": 1795244400000
+    },
+    {
+      "day": "2026-11-22",
+      "kg": 85.2,
+      "at": 1795330800000
+    }
+  ],
+  "weightGoal": {
+    "direction": "lose",
+    "pace": 0.5,
+    "adjust": true,
+    "checkIn": null
+  },
+  "timerPresets": [],
+  "timerSessions": [],
+  "timerConfigs": {
+    "tabata": {
+      "mode": "tabata",
+      "work": 20,
+      "rest": 10,
+      "rounds": 8
+    },
+    "emom": {
+      "mode": "emom",
+      "work": 60,
+      "rest": 0,
+      "rounds": 10
+    },
+    "amrap": {
+      "mode": "amrap",
+      "work": 600,
+      "rest": 0,
+      "rounds": 1
+    },
+    "forTime": {
+      "mode": "forTime",
+      "work": 1200,
+      "rest": 0,
+      "rounds": 1
+    },
+    "boxing": {
+      "mode": "boxing",
+      "work": 180,
+      "rest": 60,
+      "rounds": 6,
+      "boxing": {
+        "rounds": [
+          {
+            "theme": "jab",
+            "every": 4,
+            "split": 0,
+            "pick": [],
+            "cues": "off",
+            "burnout": 0
+          },
+          {
+            "theme": "two",
+            "every": 4,
+            "split": 0,
+            "pick": [],
+            "cues": "off",
+            "burnout": 0
+          },
+          {
+            "theme": "three",
+            "every": 6,
+            "split": 0,
+            "pick": [],
+            "cues": "off",
+            "burnout": 0
+          },
+          {
+            "theme": "four",
+            "every": 6,
+            "split": 0,
+            "pick": [],
+            "cues": "off",
+            "burnout": 0
+          },
+          {
+            "theme": "mix",
+            "every": 6,
+            "split": 30,
+            "pick": [],
+            "cues": "off",
+            "burnout": 0
+          },
+          {
+            "theme": "freestyle",
+            "every": 6,
+            "split": 0,
+            "pick": [],
+            "cues": "off",
+            "burnout": 0
+          }
+        ],
+        "style": "names",
+        "stance": "orthodox",
+        "room": "normal",
+        "own": []
+      }
+    }
+  },
+  "wods": []
+}

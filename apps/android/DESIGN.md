@@ -164,7 +164,14 @@ the scale's rolling average and smoothed trend stay the same between ranges, and
 charts keep their existing quick summaries. Long result lists reveal older rows on demand. A range
 with no readings offers the same choices so the lifter can recover by selecting a longer period.
 The step chart includes older manual totals but Health Connect continues to read only its existing 28 days.
-Body's 7-day, 1-month and 3-month ranges align weigh-ins and calorie bars on the same calendar axis.
+Body opens with why the weight does what it does. One sentence answers from the three weeks up to yesterday,
+then come the bars (eaten, burned), what the food predicts beside what the trend did, the days that cause it and a
+preview of eating another amount that never changes the goal. The burn is from the same three weeks, so the bars
+always agree with the trend. The burn of the three weeks before only checks the food log: the food goes through the
+same smoothing as the trend, so a new diet is not called a wrong log. When they disagree, list the possible causes,
+say that the app cannot tell them apart and lead to the days that look short. Give no amount to eat while short days
+may hide food. With too little data say what is missing and never guess a reason.
+Show all numbers opens the detail below it. There the 7-day, 1-month and 3-month ranges align weigh-ins and calorie bars on the same calendar axis.
 Tap either chart or use the day arrows to read the same date and its Monday–Sunday week. The week
 compares first and last actual weigh-ins, not missing readings, and averages past logged food days
 against their own goals. Current-day intake is visible but excluded from the week's energy balance.

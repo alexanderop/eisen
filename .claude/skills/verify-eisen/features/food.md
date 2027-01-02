@@ -95,6 +95,9 @@ is added from a photo of its nutrition table, read on the phone. The food story 
   gone for the week once answered, back after a restart while it is not.
 - `food-weight-progress` Progress › Body: the weights as dots, the trend as a line, the range, the trend, its
   change a week and what the lifter burns, `Log weight`.
+- `food-weight-why` Progress › Body, under the latest weight: why the weight moves or holds, `You eat` against `You burn`, the
+  days above and below the burn, `What if you ate…` as a preview. `--state food-weight-mismatch`: the log does not fit
+  the weight, `Show a day that looks short` picks the day and `Open food log` leads to it. `Show all numbers` opens the week's detail.
 - `food-weight-target` Progress › Body › `Goal`: a weight to reach by a day (`Set a weight goal`: the number, the
   day from the date picker, the pace it takes), then how far the trend came from where it stood: the share of the way, what
   is left, the days left, the change a week it takes and whether the trend is ahead of a straight line or behind it. The
@@ -411,7 +414,9 @@ eisenctl tap "Weight" && eisenctl wait "Delete" && eisenctl tap "Delete" && eise
 eisenctl shot 46-deleted && eisenctl tap "Undo" && eisenctl tap "Manage" && eisenctl wait "Weight trend 82.7 kg.*" && eisenctl tap "Close"
 jq -e '.weights | map(.kg) == [82.8, 82.1]' "$(eisenctl state 47-state)"
 eisenctl tab Progress && eisenctl tap "Body" && eisenctl wait "Log weight"
-eisenctl visible "Body" "Trend" "82.7 kg" "Log weight" && eisenctl has "Weight over time, 2 weights, trend 82.7 kg, from 82.8 kg yesterday" && eisenctl small && eisenctl shot 48-progress
+eisenctl visible "Body" "Log weight" "Your answer needs two weeks of food."
+for i in 1 2 3 4 5; do eisenctl visible "Trend" "82.7 kg" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Trend" "82.7 kg" && eisenctl has "Weight over time, 2 weights, trend 82.7 kg, from 82.8 kg yesterday" && eisenctl small && eisenctl shot 48-progress
 for i in 1 2 3 4; do eisenctl visible "You burn" "Learning" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "You burn" "Learning" "0 of 14 days" && eisenctl shot 48-progress-learning
 eisenctl doctor && eisenctl cleanup
@@ -433,7 +438,9 @@ eisenctl tab Food && eisenctl wait "2,200 kcal left" && eisenctl gone "Weekly ch
 eisenctl tap "Manage"
 eisenctl visible "Weight" "Weight trend 83.3 kg.*" && eisenctl shot 52-weight-card && eisenctl tap "Close"
 eisenctl tab Progress && eisenctl tap "Body" && eisenctl wait "Log weight"
-eisenctl visible "Body" "1 month" "3 months" "12 months" "All" "Weight over time, 22 weights, trend 83.3 kg, .*" "Trend" "83.3 kg" "Change" "Log weight" && eisenctl small && eisenctl shot 53-progress-weight
+eisenctl has "You eat: .* kcal" "You burn: .* kcal" && eisenctl shot 53-progress-why
+for i in 1 2 3 4 5; do eisenctl visible "1 month" "Weight over time, 22 weights, .*" "Change" 2> /dev/null && break; eisenctl scroll down; done
+eisenctl visible "Body" "1 month" "3 months" "12 months" "All" "Weight over time, 22 weights, trend 83.3 kg, .*" "Trend" "83.3 kg" "Change" && eisenctl small && eisenctl shot 53-progress-weight
 eisenctl tap "All" && eisenctl has "Weight over time, 22 weights, trend 83.3 kg, .*, from 84.2 kg on .*"
 for i in 1 2 3 4 5; do eisenctl visible "You burn" "kcal a day" 2> /dev/null && break; eisenctl scroll down; done
 eisenctl visible "You burn" "[0-9],[0-9]{3}" "kcal a day" && eisenctl shot 53-burn

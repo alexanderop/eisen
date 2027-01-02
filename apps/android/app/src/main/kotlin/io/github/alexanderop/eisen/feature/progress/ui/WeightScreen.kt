@@ -80,6 +80,7 @@ import java.time.LocalDate
 fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @Composable () -> Unit) {
     var range by rememberSaveable { mutableStateOf(HistoryRange.THREE_MONTHS) }
     var week by rememberSaveable { mutableStateOf(false) }
+    var numbers by rememberSaveable { mutableStateOf(false) }
     val localToday = LocalDate.parse(today(model))
     val shortRange = week || range == HistoryRange.MONTH || range == HistoryRange.THREE_MONTHS
     val chart = remember(model.state.weights, model.state.foodLog, model.state.weightGoal, model.state.foodGoal, model.state.settings.unit, range, week, today(model), model.zone) {
@@ -100,7 +101,9 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                     Text(stringResource(R.string.shared_log_weight))
                 }
             }
-            HorizontalDivider(Modifier.padding(vertical = 14.dp), color = EisenColors.Border)
+        }
+        WeightWhySection(model, dispatch)
+        Section {
             val labels = mapOf(
                 0 to stringResource(R.string.insights_seven_days),
                 1 to HistoryRange.MONTH.label(), 2 to HistoryRange.THREE_MONTHS.label(),
@@ -112,7 +115,11 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
                 { if (compact) listOf("7d", "1m", "3m", "12m", labels.getValue(4))[it] else labels.getValue(it) },
                 { index -> week = index == 0; if (index != 0) range = HistoryRange.entries[index - 1] },
                 description = { labels.getValue(it) })
-            if (shortRange) {
+            if (shortRange) TextButton(onClick = { numbers = !numbers }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(if (numbers) R.string.why_hide_numbers else R.string.why_show_numbers))
+            }
+            val insights = shortRange && numbers
+            if (insights) {
                 val first = if (week) localToday.minusDays(6) else range.start(localToday) ?: localToday
                 WeightInsightsCharts(model, first, chart?.summary?.substringBefore(", dashed:") ?: stringResource(R.string.insights_empty_weights))
             }
@@ -125,12 +132,12 @@ fun WeightScreen(model: Model, dispatch: (Msg) -> Unit, report: Recap, picker: @
             // more compact weight-and-calorie view; a changed goal reveals its new line.
             var projection by rememberSaveable(range, week, chart.plan.lastOrNull()) { mutableStateOf(true) }
             val hasProjection = chart.plan.isNotEmpty() || chart.forecast.isNotEmpty()
-            if (shortRange && hasProjection) {
+            if (insights && hasProjection) {
                 TextButton(onClick = { projection = !projection }) {
                     Text(stringResource(if (projection) R.string.insights_hide_projection else R.string.insights_show_projection))
                 }
             }
-            if (!shortRange || (hasProjection && projection)) {
+            if (!insights || (hasProjection && projection)) {
                 var at by rememberSaveable(range) { mutableStateOf<Long?>(null) }
                 val primary = EisenColors.Primary
                 val series = remember(chart, primary) {

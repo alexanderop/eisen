@@ -1096,6 +1096,9 @@ class FoodScreenTest {
         screen.has("Goal: 80 kg by Mar 16, 2027 · $kcal kcal a day", "Change weight goal")
         // The chart draws the plan at once.
         screen.has(Regex("Weight over time, .*, dashed: the plan to 80 kg by Mar 16, 2027"))
+        screen.tap("Show all numbers")
+        // From below, so the button does not stop under the tab bar.
+        screen.find("Change weight goal")
         screen.tap("Hide goal chart")
         screen.has("View goal chart", "Energy (kcal)")
         screen.tap("View goal chart")

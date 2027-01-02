@@ -165,5 +165,5 @@ wait "Log weight"
 tap "Log weight"
 wait "Save 80 kg"
 tap "Save 80 kg"
-wait "Weight over time, 1 weight, trend 80 kg.*"
+reach "Weight over time, 1 weight, trend 80 kg.*"
 shot 11-weight

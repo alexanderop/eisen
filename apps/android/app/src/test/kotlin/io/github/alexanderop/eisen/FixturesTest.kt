@@ -81,6 +81,7 @@ class FixturesTest {
         },
         "food-routine" to ::foodRoutine,
         "food-weight" to ::foodWeight,
+        "food-weight-mismatch" to ::foodWeightMismatch,
         "routines" to ::routines,
     )
 
@@ -230,6 +231,18 @@ class FixturesTest {
             assertTrue("$today: ${io.github.alexanderop.eisen.app.elm.burnNow(model)}", io.github.alexanderop.eisen.app.elm.burnNow(model) is io.github.alexanderop.eisen.feature.food.Estimate.Ready)
             val due = io.github.alexanderop.eisen.app.elm.checkIn(model)
             assertTrue("$today: $due", due is io.github.alexanderop.eisen.app.elm.CheckIn.Due && due.offer.note == null && due.offer.target != 2400)
+        }
+    }
+
+    /** Seven weeks of a weight that holds on 2,500 kcal, with a log that holds less for the last sixteen days and two short days. */
+    private fun foodWeightMismatch(state: AppState) {
+        val last = java.time.LocalDate.parse(state.weights.maxOf { it.day })
+        assertEquals("its last day is not a Sunday", java.time.DayOfWeek.SUNDAY, last.dayOfWeek)
+        for (offset in 1L..7L) {
+            val now = last.plusDays(offset).atTime(10, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+            val why = io.github.alexanderop.eisen.app.elm.weightWhy(io.github.alexanderop.eisen.app.elm.Model(state, now = now))
+            assertEquals("$offset", io.github.alexanderop.eisen.app.elm.WhyVerdict.MISMATCH, why.verdict)
+            assertEquals(2, why.short.size)
         }
     }
 

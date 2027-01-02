@@ -99,7 +99,8 @@ private class Cursor(var time: Long?)
 /**
  * Lines over time on one shared axis. A sideways drag or a tap moves a crosshair that snaps
  * to the nearest workout; the parent shows what is under it through [active].
- * [events] draws every point with its outcome, for a single exercise.
+ * [events] draws every point with its outcome, for a single exercise. Bars start at zero and go down for a value below it.
+ * [timeMark] labels every time under the chart, as weekdays; where they do not fit, the first and last date stand there.
  */
 @Composable
 fun TimeChart(
@@ -114,11 +115,12 @@ fun TimeChart(
     activeDescription: String? = null,
     axisTimes: List<Long>? = null,
     zeroBased: Boolean = false,
+    timeMark: ((Long) -> String)? = null,
 ) {
     val times = remember(series, axisTimes) { axisTimes ?: series.flatMap { line -> line.points.map { it.time } }.distinct().sorted() }
     val ticks = remember(series, zeroBased) {
         val values = series.flatMap { line -> line.points.map { it.value } }
-        if (values.isEmpty()) emptyList() else niceTicks(if (zeroBased) 0.0 else values.min(), values.max().coerceAtLeast(if (zeroBased) 1.0 else values.min()))
+        if (values.isEmpty()) emptyList() else niceTicks(if (zeroBased) minOf(0.0, values.min()) else values.min(), values.max().coerceAtLeast(if (zeroBased) 1.0 else values.min()))
     }
     val haptics = rememberHaptics()
     val measurer = rememberTextMeasurer()
@@ -187,9 +189,14 @@ fun TimeChart(
             }
         }
         val baseline = size.height - 4.dp.toPx()
+        val marks = timeMark?.let { mark -> times.map { measurer.measure(mark(it), LabelStyle) } }.orEmpty()
+        val fits = marks.isNotEmpty() && marks.maxOf { it.size.width } + 2.dp.toPx() <= (frame.right - frame.left) / times.size
         val first = measurer.measure(formatTime(times.first()), LabelStyle)
-        drawText(first, topLeft = Offset(frame.left, baseline - first.firstBaseline))
-        if (times.size > 1) {
+        if (fits) marks.forEachIndexed { index, mark ->
+            drawText(mark, if (times[index] == active) EisenColors.Foreground else EisenColors.MutedForeground,
+                Offset(frame.x(times[index]) - mark.size.width / 2f, baseline - mark.firstBaseline))
+        } else drawText(first, topLeft = Offset(frame.left, baseline - first.firstBaseline))
+        if (!fits && times.size > 1) {
             val last = measurer.measure(formatTime(times.last()), LabelStyle)
             drawText(last, topLeft = Offset(frame.right - last.size.width, baseline - last.firstBaseline))
         }
@@ -201,14 +208,17 @@ fun TimeChart(
 
         for (line in series) {
             if (line.bars) {
+                // The first and last bar may stand a little outside the axis, so they are as wide as the others.
+                val outside = 6.dp.toPx()
                 val half = ((frame.right - frame.left) / times.size * .32f).coerceAtMost(12.dp.toPx())
                 for (point in line.points) {
                     val x = frame.x(point.time)
-                    val left = (x - half).coerceAtLeast(frame.left)
-                    val right = (x + half).coerceAtMost(frame.right)
+                    val left = (x - half).coerceAtLeast(frame.left - outside)
+                    val right = (x + half).coerceAtMost(frame.right + outside)
                     val baseline = frame.y(0.0)
-                    val height = ((baseline - frame.y(point.value)) * drawn.value).coerceAtLeast(1.dp.toPx())
-                    drawRect(line.color, Offset(left, baseline - height), Size((right - left).coerceAtLeast(1f), height))
+                    val rise = (baseline - frame.y(point.value)) * drawn.value
+                    val height = abs(rise).coerceAtLeast(1.dp.toPx())
+                    drawRect(line.color, Offset(left, if (rise < 0) baseline else baseline - height), Size((right - left).coerceAtLeast(1f), height))
                 }
             } else drawSeries(line, frame, events, drawn.value)
         }

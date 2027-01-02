@@ -1,0 +1,177 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Eisen · Why is my weight doing this?</title>
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 var(--font-sans,system-ui);color:var(--foreground,CanvasText);font-variant-numeric:tabular-nums}
+main{max-width:760px;margin:auto}
+p,h2,h3{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #68bff4;outline-offset:2px}
+.try{display:grid;grid-template-columns:344px minmax(0,1fr);gap:28px;align-items:start}
+.side{display:grid;gap:20px}
+.dim{color:var(--muted-foreground,#7b818c)}
+.lab{font-size:13px;font-weight:600;margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:40px;padding:0 13px;border:1px solid var(--border,#8886);border-radius:10px;font-size:14px;font-weight:600}
+.opts button[aria-pressed=true]{background:var(--foreground,CanvasText);color:var(--background,Canvas);border-color:transparent}
+.phone{--fg:#f4f5f7;--gray:#a4abb7;--bg:#0b0c0e;--card:#15171b;--muted:#1f2228;--line:#2b2f37;--lime:#c6f135;--ink:#141a02;--over:#ff7a45;--under:#5bc8ff;--warn:#ffb020;
+ width:344px;max-width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:30px;padding:18px 16px 24px;font:15px/1.38 system-ui,sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark}
+.phone.small{width:320px}.phone.big{font-size:19.5px}
+.g{color:var(--gray)}.s{font-size:.88em}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:22px}
+.top b{display:block;font-size:2em;font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.btn{min-height:48px;padding:0 18px;border-radius:24px;background:var(--lime);color:var(--ink);font-weight:700}
+.btn.q{background:var(--muted);color:var(--fg)}
+.verdict{font-size:1.6em;line-height:1.16;font-weight:800;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.bars{display:grid;gap:8px;margin:20px 0 0}
+.br{display:grid;grid-template-columns:4.3em 1fr 3.4em;gap:8px;align-items:center}
+.br b{text-align:right}
+.tr{position:relative;height:26px}
+.tr i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:#cfd3da}
+.tr .burn{background:#6d7480}
+.tr .gap{border-radius:0 6px 6px 0;left:auto}
+.gapline{font-weight:700;margin-top:10px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);margin-top:18px}
+.three div{padding:12px 4px 12px 10px;border-left:1px solid var(--line)}
+.three div:first-child{border:0;padding-left:0}
+.three b{display:block;font-size:1.35em;font-weight:800;line-height:1.2;white-space:nowrap}
+.big .three{grid-template-columns:1fr}.big .three div{border-left:0;padding:8px 0;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.next{margin-top:16px;display:grid;gap:12px;justify-items:start}
+h3{font-size:1.2em;font-weight:800;letter-spacing:-.01em}
+.sec{margin-top:30px}
+svg.ch{display:block;width:100%;height:auto;touch-action:pan-y;cursor:pointer;margin-top:10px}
+.day{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;margin-top:4px;min-height:56px}
+.ib{width:48px;height:48px;border-radius:14px;display:grid;place-items:center}.ib:disabled{opacity:.3}
+.link{min-height:48px;font-weight:700;color:var(--lime)}
+.sum{margin-top:6px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:6px}
+.kv{display:flex;justify-content:space-between;gap:12px}.kv b{white-space:nowrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+input[type=range]{width:100%;height:48px;margin:0;accent-color:var(--lime)}
+details{margin-top:26px;border-top:1px solid var(--line)}
+summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+summary:after{content:"Show";margin-left:auto;color:var(--gray);font-weight:600}details[open] summary:after{content:"Hide"}
+details .kv{padding:7px 0}
+ul{margin:8px 0 0;padding-left:1.15em}li{margin:5px 0}
+.toast{display:flex;align-items:center;justify-content:space-between;background:var(--muted);border-radius:14px;padding:0 14px;min-height:48px;margin-top:10px}
+@media(max-width:640px){.try{grid-template-columns:minmax(0,1fr)}.side{order:-1}.phone{margin:auto}}
+</style></head><body><main><div class="try">
+<div class="phone" id="phone"></div>
+<div class="side">
+<div><div class="lab">Whose weight?</div><div class="opts" id="who"></div></div>
+<div><div class="lab">Your task</div><p id="task"></p></div>
+<div><div class="lab">Screen</div><div class="opts" id="size"></div></div>
+<button id="reset" style="justify-self:start;text-decoration:underline;min-height:40px">Reset this example</button>
+<p class="dim" style="font-size:13.5px">Invented people and numbers. The trend, the weekly change and every sentence are calculated from the days shown. Adding food is simulated.</p>
+</div></div></main>
+<script>
+const $=s=>document.querySelector(s), KG=7700, END=new Date(2027,0,1), N=21, NEED=14;
+const date=i=>new Date(2027,0,1-(N-1-i));
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], LONG=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const dl=d=>DN[d.getDay()]+', '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getDate();
+const n=x=>Math.round(x).toString().replace(/\B(?=(\d{3})+$)/g,',');
+const r10=x=>Math.round(x/10)*10;
+const kg=x=>{const v=Math.round(x*10)/10;return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)};
+const noise=[.3,-.4,.1,.5,-.2,-.5,.2,.4,-.3,0,.5,-.4,-.1,.3,-.5,.2,.4,-.2,.1,-.3,.1];
+const wob=[40,-60,20,70,-30,-50,10];
+// week: kcal for Sun..Sat. slope: true kg a week. Starting trend carries the formula's usual lag.
+function make(o){return{...o,kcal:Array.from({length:N},(_,i)=>{const d=date(i).getDay();
+  if(o.only&&i<N-o.only)return null; if(o.skip?.includes(i))return null; if(o.short?.includes(i))return 800+wob[i%7];
+  return o.week[d]+wob[(i*3)%7]}),
+  scale:Array.from({length:N},(_,i)=>{if(o.only&&i<N-o.only)return null;if([4,12].includes(i))return null;
+  return Math.round((o.kg+o.slope*(i+1)/7+noise[i]+(o.bump&&i>=N-3?o.bump:0))*10)/10})}}
+const flat=v=>[v,v,v,v,v,v,v];
+const CASES={
+ stuck:{name:'Not losing',task:'Jo wants to lose 0.5 kg a week, but nothing moves. Find out why, and which days matter most.',make:()=>make({kg:84.6,slope:0,burn:2480,goal:1930,pace:-.5,week:[3150,2070,2050,2090,2110,2430,3480]})},
+ hidden:{name:'Scale went up',task:'Sam ate less for three weeks and the scale just jumped. Should Sam eat even less?',make:()=>make({kg:79.8,slope:-.5,bump:1.3,burn:2480,goal:1930,pace:-.5,week:flat(1940)})},
+ gain:{name:'Gaining',task:'Alex wants to keep their weight, but it creeps up. How much less would stop it?',make:()=>make({kg:72.1,slope:.34,burn:2310,goal:2300,pace:0,week:[2760,2640,2620,2660,2650,2710,2800]})},
+ odd:{name:'Does not add up',task:'Kim logs under 2,000 a day and still does not lose. Find what looks wrong and fix it.',make:()=>make({kg:88.2,slope:0,burn:2480,goal:1950,pace:-.5,week:flat(2360),short:[1,6,10,14,19]})},
+ gaps:{name:'Missing days',task:'Robin logs only some days. Get far enough to see an answer.',make:()=>make({kg:68.4,slope:.05,burn:2050,goal:1700,pace:-.3,week:flat(2040),skip:[0,1,7,8,9,13,14,15,20]})},
+ first:{name:'First week',task:'This is day 5 with Eisen. What is there to see, and what comes next?',make:()=>make({kg:81,slope:0,burn:null,goal:2000,pace:-.5,week:flat(2050),only:5})}};
+let who='stuck',size='normal',S,sel,undo,what;
+function load(){S=CASES[who].make();sel=N-1;undo=null;what=null;
+ if(who==='stuck')sel=S.kcal.indexOf(Math.max(...S.kcal));
+ if(who==='odd')sel=19;if(who==='gaps')sel=20}
+function calc(){const first=S.scale.findIndex(x=>x!=null);let t=S.only?S.scale[first]:S.kg-9*S.slope/7;const t0=t;
+ const trend=S.scale.map((w,i)=>{if(i<first)return null;if(w!=null)t+=.1*(w-t);return t});
+ const ds=S.kcal.map((k,i)=>({k,i})).filter(x=>x.k!=null), ate=ds.reduce((a,x)=>a+x.k,0)/ds.length;
+ const act=S.only?null:(t-t0)/3, ok=S.burn&&ds.length>=NEED, gap=ok?ate-S.burn:null, exp=ok?gap*7/KG:null;
+ const sc=S.scale.filter(x=>x!=null), jump=sc.at(-1)-sc.at(-4);
+ let v='unknown';if(ok)v=Math.abs(exp-act)>.25?'odd':(jump>=.7&&act<-.1)?'hidden':Math.abs(act)<.1?'even':act*gap<0?'odd':gap<0?'under':'over';
+ // Weekdays that are usually above what is burned
+ const by=Array.from({length:7},(_,d)=>ds.filter(x=>date(x.i).getDay()===d).map(x=>x.k));
+ const heavy=ok?[1,2,3,4,5,6,0].filter(d=>by[d].length&&by[d].reduce((a,b)=>a+b)/by[d].length>S.burn+150):[];
+ const plus=ok?ds.reduce((a,x)=>a+Math.max(0,x.k-S.burn),0)/ds.length*7:0, minus=ok?ds.reduce((a,x)=>a+Math.min(0,x.k-S.burn),0)/ds.length*7:0;
+ return{trend,t,days:ds.length,ate,act,gap,exp,jump,v,heavy,plus,minus,weighs:sc.length,last:sc.at(-1),short:S.burn?ds.filter(x=>x.k<S.burn*.5).map(x=>x.i):[]}}
+function words(c){const a=n(r10(c.ate)),b=n(S.burn||0),g=n(Math.abs(r10(c.gap||0))),lose=S.pace<0;
+ const hv=c.heavy.map(d=>LONG[d]).join(' and ');
+ switch(c.v){
+ case'even':return[lose?'You’re not losing because you eat about what you burn.':'Your weight holds because you eat about what you burn.',
+  c.heavy.length&&c.heavy.length<4&&lose?`Your lighter days work. ${hv} cancel${c.heavy.length>1?'':'s'} them out.`:`That is a good balance for holding weight${lose?', but losing takes a gap':''}.`];
+ case'over':return['You’re gaining because you eat more than you burn.',c.heavy.length>=6?'It is a little every day, not one big day.':`Most of it comes from ${hv}.`];
+ case'under':return['You’re losing because you eat less than you burn.','Your food and your weight tell the same story. Keep going.'];
+ case'hidden':return['You’re losing. The scale is hiding it.',`The scale is up ${c.jump.toFixed(1)} kg in 3 days, but your trend is still going down. Gaining that much as fat takes about ${n(Math.round(c.jump*KG/100)*100)} kcal more than you burn. A jump this quick is usually water and food in your gut.`];
+ case'odd':return['Your food log and your weight don’t match.',`By your log you should be losing ${Math.abs(c.exp).toFixed(1)} kg a week. Your trend says otherwise.`];
+ default:return S.burn?['Too many days are missing to say why.',`${c.days} of 21 days have food. ${NEED-c.days} more day${NEED-c.days>1?'s':''} and you get an answer. Only add what you remember well.`]
+  :['Your answer needs two weeks of food.',`${c.days} of ${NEED} days done. Eisen compares what you eat with what your weight does to work out what you burn.`]}}
+const chev=d=>`<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>`;
+function chart(c){const W=312,x=i=>8+i*(W-16)/(N-1)*.985+2,bw=10,fs=size==='big'?14:12;
+ const all=[...S.scale,...c.trend].filter(v=>v!=null),lo=Math.min(...all)-.1,hi=Math.max(...all)+.1,wy=v=>24+(hi-v)/(hi-lo)*62;
+ const base=S.burn&&c.days?S.burn:null,z=178,sc=Math.max(1100,...S.kcal.filter(v=>v!=null).map(v=>Math.abs(v-(base||0)))),by=v=>z-(v-base)/sc*56;
+ let o=`<svg class="ch" viewBox="0 0 ${W} 262" role="img" aria-label="Weight trend above, food compared with what you burn below, for 21 days" font-size="${fs}" font-family="system-ui" font-weight="600">`;
+ o+=`<rect x="${x(sel)-7}" y="18" width="14" height="224" rx="5" fill="#1f2228"/>`;
+ o+=`<text x="0" y="${fs}" fill="#a4abb7">Weight: dots are the scale, line is the trend</text>`;
+ S.scale.forEach((w,i)=>{if(w!=null)o+=`<circle cx="${x(i)}" cy="${wy(w)}" r="2.6" fill="#a4abb7"/>`});
+ o+=`<polyline fill="none" stroke="#c6f135" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${c.trend.map((t,i)=>t==null?'':x(i)+','+wy(t)).join(' ')}"/>`;
+ o+=`<text x="0" y="112" fill="#a4abb7">${base?'Food: above or below what you burn':'Food each day'}</text>`;
+ S.kcal.forEach((k,i)=>{
+  if(k==null){if(!S.only)o+=`<rect x="${x(i)-4.5}" y="${z-9}" width="9" height="18" rx="3" fill="none" stroke="#a4abb7" stroke-dasharray="2 2"/>`;return}
+  if(!base){const h=k/3000*90;o+=`<rect x="${x(i)-bw/2}" y="${236-h}" width="${bw}" height="${h}" rx="3" fill="#cfd3da"/>`;return}
+  const y=by(k),sh=c.v==='odd'&&c.short.includes(i);
+  o+=`<rect x="${x(i)-bw/2}" y="${Math.min(y,z)}" width="${bw}" height="${Math.max(2,Math.abs(y-z))}" rx="3" fill="${k>base?'#ff7a45':'#5bc8ff'}" ${sh?'stroke="#ffb020" stroke-width="2.5" fill-opacity=".35"':''}/>`});
+ if(base)o+=`<line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="#f4f5f7" stroke-width="1.5"/>`;
+ for(let i=0;i<N;i++)o+=`<text x="${x(i)}" y="257" text-anchor="middle" font-size="12" fill="${i===sel?'#f4f5f7':'#a4abb7'}">${DN[date(i).getDay()][0]}</text>`;
+ return o+'</svg>'}
+function dayText(c){const k=S.kcal[sel];if(k==null)return'No food logged';if(!S.burn)return n(k)+' kcal eaten';
+ const d=r10(k-S.burn);return`${n(k)} kcal · <b>${n(Math.abs(d))} ${d>0?'over':'under'}</b>`}
+function whatText(){const g=what-S.burn,w=g*7/KG,c=calc(),d=new Date(2027,0,29);
+ return`<div class="kv" style="flex-wrap:wrap;gap:0 12px"><b style="font-size:1.35em">${n(what)} kcal a day</b><b style="font-size:1.35em">${kg(w)} kg a week</b></div><p class="g s">About ${(c.t+w*4).toFixed(1)} kg by ${dl(d).slice(5)}, from ${c.t.toFixed(1)} now.</p>`}
+function draw(){const c=calc(),[h,p]=words(c),known=c.v!=='unknown',mx=Math.max(c.ate,S.burn||0)*1.02,pc=v=>v/mx*100;
+ what??=S.goal;
+ let o=`<div class="top"><div><span class="g">Today’s weight</span><b>${c.last.toFixed(1)} kg</b></div><button class="btn" data-a="weigh">Log weight</button></div>`;
+ o+=`<div aria-live="polite"><h2 class="verdict">${h}</h2><p>${p}</p></div>`;
+ if(known){const over=c.gap>0,m=Math.min(c.ate,S.burn),M=Math.max(c.ate,S.burn),big=Math.abs(c.gap)>100;
+  const gapI=`<i class="gap" style="left:${pc(m)}%;width:${pc(M-m)}%;background:${over?'var(--over)':'repeating-linear-gradient(135deg,var(--under) 0 3px,#0000 3px 7px)'}"></i>`;
+  o+=`<div class="bars"><div class="br"><span>You eat</span><div class="tr"><i style="width:${pc(big?m:c.ate)}%;${big?'border-radius:6px 0 0 6px':''}"></i>${big?gapI:''}</div><b>${n(r10(c.ate))}</b></div>
+  <div class="br"><span>You burn</span><div class="tr"><i class="burn" style="width:${pc(S.burn)}%"></i></div><b>${n(S.burn)}</b></div></div>
+  <p class="gapline">${big?`<span class="sw" style="background:var(--${over?'over':'under'})"></span>${n(Math.abs(r10(c.gap)))} kcal ${over?'more':'less'} than you burn, each day`:'Almost no gap, so almost no change'}</p>${(c.v==='even'&&S.pace<0)||(c.v==='over'&&S.pace<=0)?`<p>To ${S.pace<0?`lose ${Math.abs(S.pace)} kg a week`:'hold your weight'}, eat about <b>${n(r10(c.ate-S.burn-S.pace*KG/7))} kcal less</b> a day.</p>`:''}
+  <p class="g s">Daily averages, last 3 weeks. Burn is an estimate.</p>`;
+  o+=`<div class="three"><div><span class="g s">Food predicts</span><b>${kg(c.exp)} kg</b></div><div><span class="g s">Trend shows</span><b${c.v==='odd'?' style="color:var(--warn)"':''}>${kg(c.act)} kg</b></div><div><span class="g s">Your goal</span><b>${kg(S.pace)} kg</b></div></div><p class="g s" style="margin-top:6px">Change per week</p>`}
+ if(c.v==='odd')o+=`<div class="next"><div><b>What can cause this</b><ul><li>Food that isn’t in the log${c.short.length?`. <b>${c.short.length} days look too short</b>`:''}</li><li>You burn less than three weeks ago</li><li>Water is hiding a loss</li></ul><p class="g s" style="margin-top:8px">Eisen can’t tell which. The log is the one you can check now.</p></div>${c.short.length?`<button class="btn" data-a="short">Check the ${c.short.length} short day${c.short.length>1?'s':''}</button>`:''}</div>`;
+ if(!known&&S.burn)o+=`<div class="next"><button class="btn" data-a="gap">Go to a missing day</button></div>`;
+ o+=`<div class="sec" id="days"><h3>Day by day</h3>${chart(c)}<div class="day"><button class="ib" data-a="prev" aria-label="Previous day" ${sel?'':'disabled'}>${chev(-1)}</button><div aria-live="polite"><div class="g s">${dl(date(sel))}</div>${dayText(c)}</div><button class="ib" data-a="nextd" aria-label="Next day" ${sel<N-1?'':'disabled'}>${chev(1)}</button></div>`;
+ const k=S.kcal[sel],fix=(k==null&&!S.only)||(k!=null&&c.short.includes(sel));
+ if(fix)o+=`<button class="btn q" style="width:100%" data-a="fix">${k==null?'Add this day’s food':'Add what’s missing'}</button>`;
+ if(undo)o+=`<div class="toast" role="status"><span>Food added</span><button class="link" data-a="undo">Undo</button></div>`;
+ if(known&&c.v!=='odd'){const hv=c.heavy.length&&c.heavy.length<4?c.heavy.map(d=>DN[d]).join(', '):'Days over';
+  o+=`<div class="sum"><b>In a typical week</b><div class="kv"><span><span class="sw" style="background:var(--under)"></span>Days under</span><b>${r10(c.minus)?'−':''}${n(r10(-c.minus))} kcal</b></div><div class="kv"><span><span class="sw" style="background:var(--over)"></span>Days over${c.heavy.length&&c.heavy.length<4?` (mostly ${hv})`:''}</span><b>${r10(c.plus)?'+':''}${n(r10(c.plus))} kcal</b></div><div class="kv"><span>Left over</span><b>${c.plus+c.minus>0?'+':'−'}${n(r10(Math.abs(c.plus+c.minus)))} kcal</b></div><p class="g s">About 7,700 kcal is 1 kg.</p></div>`}
+ o+='</div>';
+ if(known&&c.v!=='odd')o+=`<div class="sec"><h3>What if you ate…</h3><input type="range" id="wi" min="1400" max="3400" step="10" value="${what}" aria-label="Calories a day"><div id="wt" aria-live="polite">${whatText()}</div><p class="g s" style="margin-top:6px">Only a preview. Your calorie goal stays ${n(S.goal)}. Burn shifts as you change, so check again in a few weeks.</p></div>`;
+ const kv=(a,b)=>`<div class="kv"><span class="g">${a}</span><b>${b}</b></div>`;
+ o+=`<details><summary>All numbers</summary>${kv('Days with food',c.days+' of 21')}${kv('Weigh-ins',c.weighs)}${kv('Average eaten',n(r10(c.ate))+' kcal')}${kv('Calorie goal',n(S.goal)+' kcal')}${kv('Estimated burn',S.burn?n(S.burn)+' kcal':'Not known yet')}${kv('Trend now',c.t.toFixed(1)+' kg')}<p class="g s">Burn is estimated from the three weeks before these.</p></details>`;
+ $('#phone').className='phone '+size;$('#phone').innerHTML=o;$('#task').textContent=CASES[who].task;
+ $('#who').innerHTML=Object.entries(CASES).map(([k,v])=>`<button data-w="${k}" aria-pressed="${k===who}">${v.name}</button>`).join('');
+ $('#size').innerHTML=[['normal','Normal'],['small','Narrow'],['big','Large text']].map(([k,v])=>`<button data-s="${k}" aria-pressed="${k===size}">${v}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('button'),s=e.target.closest('svg.ch');
+ if(s){const r=s.getBoundingClientRect(),i=Math.round(((e.clientX-r.left)/r.width*312-10)/((312-16)/(N-1)*.985));sel=Math.max(0,Math.min(N-1,i));undo=null;return draw()}
+ if(!b)return;if(b.dataset.w){who=b.dataset.w;load()}else if(b.dataset.s)size=b.dataset.s;else if(b.id==='reset')load();
+ const a=b.dataset.a,c=calc();
+ if(a==='prev'){sel--;undo=null}if(a==='nextd'){sel++;undo=null}
+ if(a==='short')sel=c.short.at(-1);if(a==='gap')sel=S.kcal.lastIndexOf(null);
+ if(a==='fix'){undo=[sel,S.kcal[sel]];S.kcal[sel]=S.week[date(sel).getDay()]}
+ if(a==='undo'){S.kcal[undo[0]]=undo[1];undo=null}
+ draw();
+ if(a==='short'||a==='gap')$('#days').scrollIntoView({block:'nearest',behavior:'smooth'});
+ const f=a&&$(`[data-a="${a}"]`);if(f)f.focus({preventScroll:true})});
+document.addEventListener('input',e=>{if(e.target.id==='wi'){what=+e.target.value;$('#wt').innerHTML=whatText()}});
+load();draw();
+</script></body></html>
